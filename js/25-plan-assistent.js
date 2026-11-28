@@ -52,6 +52,7 @@ var PAT = {
     info2:"Leichtwoche in Woche {n}: etwa 60 % der Sätze, Gewicht gleich oder etwas leichter und bis zu 4 Wiederholungen in Reserve, damit du dich erholst.",
     info3:"Laufen für Einsteiger: im Wechsel 1 Minute laufen und 1,5 bis 2 Minuten gehen, bis zu dreimal pro Woche mit Ruhetag dazwischen, jede Woche etwas länger laufen.",
     info3b:"Laufumfang langsam steigern. „Etwa 10 % pro Woche“ ist eine bekannte Faustregel, Studien zeigen aber nicht, dass sie vor Verletzungen schützt. Achte vor allem darauf, einzelne Läufe nicht plötzlich deutlich länger zu machen als deine längsten der letzten Wochen.",
+    infoLaufKraft:"Der Kraftteil ist bei Ausdauer mit Run bewusst etwas schwerer mit weniger Wiederholungen und längeren Pausen. Das kann das Laufen unterstützen; die Studien stammen vor allem von trainierten Läufern.",
     info4:"Bei Schmerzen (nicht bei Muskelbrennen), Schwindel oder Druck auf der Brust sofort abbrechen. Bei Vorerkrankungen vorher ärztlich abklären. Orientierung, keine medizinische Beratung.",
     info5:"Ab 65: dazu eine Gleichgewichts-Übung (sicher an Wand oder Stuhl), langsam und kontrolliert, feste Standfläche.",
     info6:"Nach dem Sport „{s}“ bleibt der Unterkörper zwei Tage ohne schwere Belastung.",
@@ -110,6 +111,7 @@ var PAT = {
     info2:"Easy week in week {n}: about 60 % of the sets, same weight or a little lighter and up to 4 reps in reserve so you recover.",
     info3:"Running for beginners: alternate 1 minute running and 1.5 to 2 minutes walking, up to three times a week with a rest day between, run a little longer each week.",
     info3b:"Increase your running volume slowly. “About 10 % a week” is a well-known rule of thumb, but studies do not show that it protects against injury. Above all, avoid suddenly making single runs much longer than your longest ones of recent weeks.",
+    infoLaufKraft:"For endurance with running, the strength part is deliberately a bit heavier with fewer reps and longer rests. This can support your running; the studies are mainly from trained runners.",
     info4:"Stop at once if you feel pain (not muscle burn), dizziness or chest pressure. Check with a doctor first if you have a medical condition. Guidance, not medical advice.",
     info5:"From 65: add a balance exercise (safe at a wall or chair), slow and controlled, stable stance.",
     info6:"After your sport “{s}” the lower body stays free of heavy loads for two days.",
@@ -160,6 +162,14 @@ var PA_REGELN = {
   allgemein: { anfaenger:[2, 10, 75], leicht:[2, 10, 60], mittel:[3, 10, 60], schwer:[3, 8, 75]  },
   beweglich: { anfaenger:[2, 8, 60],  leicht:[2, 8, 45],  mittel:[2, 10, 45], schwer:[3, 10, 45] }
 };
+/* Test 17, G (Sportwissenschaftler 2026-11-28): Ausdauer als Hauptziel - Kraftteil je Rolle [Sätze, Wdh., Pause s] statt überall 15 Wdh. mit 35 s.
+   lauf (Run im Plan): schwerer mit längeren Pausen (PA16, PA17: hohe Lasten verbessern Laufökonomie und Laufleistung); plain (ohne Run): milder Mittelweg. Einzelwerte Praxis. */
+var PA_AUSDAUER = {
+  lauf:  { anfaenger:{ haupt:[2, 10, 75], neben:[2, 12, 60], iso:[2, 12, 45] }, leicht:{ haupt:[2, 8, 90], neben:[2, 10, 75], iso:[2, 12, 45] },
+           mittel:{ haupt:[3, 6, 90], neben:[2, 8, 75], iso:[2, 12, 45] },     schwer:{ haupt:[3, 5, 120], neben:[3, 8, 90], iso:[2, 12, 45] } },
+  plain: { anfaenger:{ haupt:[2, 12, 60], neben:[2, 12, 45], iso:[2, 15, 40] }, leicht:{ haupt:[2, 12, 60], neben:[2, 12, 45], iso:[2, 15, 40] },
+           mittel:{ haupt:[3, 10, 75], neben:[2, 12, 60], iso:[2, 15, 40] },   schwer:{ haupt:[3, 8, 75], neben:[3, 10, 60], iso:[2, 15, 35] } }
+};
 var PA_CARDIO = { anfaenger:[2, 25, 35], leicht:[3, 30, 30], mittel:[3, 40, 20], schwer:[4, 45, 15] };   // Runden, Arbeit s, Pause s im Intervall-Cardio
 var PA_RIR = { anfaenger:"4", leicht:"3 bis 4", mittel:"2 bis 3", schwer:"1 bis 2" };   // Einsteiger schätzen die Reserve zu knapp (ACSM 2026, Halperin 2022), darum mehr Reserve
 /* Übungen, die je Einschränkung wegfallen (Teilwörter der Übungs-Kennung); Alternativen kommen aus dem Rest des Katalogs */
@@ -180,6 +190,8 @@ var PA_NIE = /planche|front-lever|back-lever|human-flag|one-arm|muscle-up|skin-t
    Power-/Box-Übungen wie der drehende Aufwärtshaken nicht in Muskelaufbau- und Kraftpläne; Trage- und Halteübungen laufen nach Zeit statt Wiederholungen */
 var PA_SPEZIAL = /trap-bar|hex-bar|safety-bar|swiss-bar|cambered|landmine|meadows-row|jammer|deficit-deadlift|box-squat/;
 var PA_POWER = /uppercut|punch|jab|hook-punch|boxing|shadow-box|judo-flip|rotational-overhead-press|woodchop|clean|snatch|jerk|thruster|(kettlebell|kb|db|dumbbell|russian|american|single-arm|one-arm)-swing/;
+/* Test 17, G: olympische und Schlag-Übungen sowie Thruster nie im Kraft-BLOC, bei keinem Ziel (ACSM 2026: Schnellkraft mit höchstens 24 Wdh. gesamt); im Cardio-Zirkel bleiben sie möglich */
+var PA_KRAFT_NIE = /uppercut|punch|(^|-)jab(-|$)|boxing|shadow-box|judo-flip|rotational-overhead-press|(^|-)cleans?(-|$)|snatch|jerk|thruster/;
 var PA_ZEIT = /carry|farmer|plate-pinch-hold|boat-hold|bridge-hold|active-hang|dead-hang|(^|-)plank$|hollow-hold|superman-hold|squat-hold|wall-sit|support-hold|^l-sit$/;
 var PA_ZEIT_SEK = 35, PA_ZEIT_SEK_JE = { "superman-hold":30 };   // Startzeit; Superman Hold für Einsteiger kürzer
 /* Echte Zugübung (Rudern, Latzug, Klimmzug) - nicht Tragen, aufrechtes Rudern oder Rückenstrecker */
@@ -371,6 +383,7 @@ function paPools(a){
     if(nurLeicht && ex.level > 2) return;
     if(ex.main === "ausdauer" && sanft && (ex.level > 1 || PA_SANFT_RAUS.test(ex.id))) return;
     if(ex.main !== "ausdauer" && kStart && (PA_SPEZIAL_START.test(ex.id) || paKettenPos(ex.id) > 1)) return;
+    if(ex.main !== "ausdauer" && PA_KRAFT_NIE.test(ex.id)) return;   // Test 17, G
     var lv = ex.level || 2, art = exTrainArt(ex);
     var sc = (sw === "anfaenger" ? (lv === 1 ? 3 : lv === 2 ? -1 : -5) : sw === "leicht" ? (lv === 1 ? 3 : lv === 2 ? 1 : -4) : sw === "mittel" ? (lv === 2 ? 3 : lv === 1 ? 2 : 0) : (lv === 3 ? 3 : lv === 2 ? 2 : 0));
     sc += paGrundUebung(ex) + paArtBonus(ex, art, a);
@@ -379,7 +392,8 @@ function paPools(a){
     if(a.einschr.indexOf("knie") > -1 && PA_KNIE_GUT[ex.id]) sc += 3;
     var anf = nurLeicht || a.ziele.indexOf("allgemein") > -1;
     if(anf && /side-bend|kickback/.test(ex.id)) return;   // Seitbeugen und Kickback nicht für Einsteiger / „Allgemein fit“ (fachliche Prüfung Test 5)
-    if(anf && PA_RUMPF_GUT[ex.id]) sc += 3;   // knieschonende Bein-/Hüft-Grundübungen bevorzugen
+    if(a.ziel === "ausdauer" && /side-bend/.test(ex.id)) sc -= 4;   // Test 17, G: Seitbeugen nur, wenn nichts Besseres für den Rumpf da ist
+    if((anf || a.ziel === "ausdauer") && PA_RUMPF_GUT[ex.id]) sc += 3;   // knieschonende Bein-/Hüft-Grundübungen bevorzugen
     if(ex.main !== "ausdauer" && (a.ziele.indexOf("muskel") > -1 || a.ziele.indexOf("kraft") > -1) && (PA_AUS.impact.test(ex.id) || PA_KRAFT_RUHIG.test(ex.id) || /overhead-squat/.test(ex.id))) return;
     var o = { ex:ex, sc:sc };
     if(ex.main === "ausdauer") cardio.push(o); else { var g = paTopGruppe(ex); if(g) (kraft[g] = kraft[g] || []).push(o); }
@@ -520,7 +534,17 @@ function paErzeuge(a0){
   }
   var sanftCardio = 0, mobIdx = 0, cardioIdx = 0, ohneZug = false, lhKreuzheben = false, nBank = 0, kraftZiel = haupt === "kraft" || a.ziele.indexOf("kraft") > -1;
   /* Sätze, Wiederholungen, Pause je Rolle (auch für Übungen, die der Wochenausgleich später austauscht) */
-  function paZielFuer(r){
+  function paZielFuer(r, ex){
+    if(haupt === "ausdauer"){
+      var q = PA_AUSDAUER[hatRun ? "lauf" : "plain"][sw][r], s1 = q[0], w1 = q[1], p1 = q[2];
+      if(r !== "iso" && a.ziele.indexOf("muskel") > -1) w1 = Math.max(w1, 8);
+      if(ex && studioNurBlock(ex) && !ex.equip.some(function(e0){ return e0 === "bar" || e0 === "dip"; })) w1 = Math.max(w1, 12);   // ohne Gewicht lässt sich die Last nicht erhöhen
+      if(r === "haupt" && a.dauer <= 30) p1 = Math.min(p1, 90);
+      if(a.niveau === "gar"){ s1 = Math.min(s1, 2); p1 += 15; }
+      if(a.alter === "65"){ w1 = Math.max(w1 + 2, 10); p1 += 15; } else if(a.alter === "50"){ w1 = Math.max(w1, 8); p1 += 10; }
+      if(a.dauer <= 20) s1 = Math.max(2, s1 - 1);
+      return { s:s1, w:w1, p:p1 };
+    }
     var kraft = haupt === "kraft", muskel = haupt === "muskel" || a.ziele.indexOf("muskel") > -1, jung = a.alter === "u50", w = wdh, sz = saetze, ps = pause;
     if(r === "haupt" && jung) w = kraft ? 5 : muskel ? 8 : wdh;
     else if(r === "neben" && jung) w = kraft || muskel ? 8 : wdh;
@@ -616,7 +640,7 @@ function paErzeuge(a0){
           if(mainIds.some(function(id){ return r7.ok(findExercise(id)); })) return;
           var kand = []; r7.g.forEach(function(g5){ (pools.kraft[g5] || []).forEach(function(o){ if(r7.ok(o.ex)) kand.push(o); }); });
           var nx = paWaehle(kand, benutzt, seed + "r7" + ri, planBenutzt); if(!nx) return;
-          var ziel7 = -1; for(var q7 = mainIds.length - 1; q7 >= 0; q7--){ var e7 = findExercise(mainIds[q7]); if(!paMehrgelenk(e7) && !PA_RUMPF_GUT[mainIds[q7]] && !PA_KNIE_GUT[mainIds[q7]] && !rollen7.some(function(rr, rj){ return rj !== ri && rr.ok(e7) && mainIds.filter(function(id){ return rr.ok(findExercise(id)); }).length === 1; })){ ziel7 = q7; break; } }
+          var ziel7 = -1; for(var q7 = mainIds.length - 1; q7 >= 0; q7--){ var e7 = findExercise(mainIds[q7]); if(!paMehrgelenk(e7) && !paIstZug(e7) && !PA_RUMPF_GUT[mainIds[q7]] && !PA_KNIE_GUT[mainIds[q7]] && !rollen7.some(function(rr, rj){ return rj !== ri && rr.ok(e7) && mainIds.filter(function(id){ return rr.ok(findExercise(id)); }).length === 1; })){ ziel7 = q7; break; } }
           benutzt[nx.id] = 1; planBenutzt[nx.id] = 1;
           if(ziel7 >= 0){ delete benutzt[mainIds[ziel7]]; mainIds[ziel7] = nx.id; gruppen[ziel7] = r7.g[0]; } else if(mainIds.length < nMain + 1){ mainIds.push(nx.id); gruppen.push(r7.g[0]); }
         });
@@ -668,7 +692,7 @@ function paErzeuge(a0){
         info.sort(function(x, y){ return ordnung[x.rolle] - ordnung[y.rolle] || (x.rolle === "haupt" ? hauptK.indexOf(x.k) - hauptK.indexOf(y.k) : x.k - y.k); });
         mainIds = info.map(function(x){ return x.id; }); gruppen = info.map(function(x){ return x.g; });
         var rollen = info.map(function(x){ return x.rolle; });
-        var z0 = mainIds.map(function(id, k){ return paZielFuer(rollen[k]); });
+        var z0 = mainIds.map(function(id, k){ return paZielFuer(rollen[k], findExercise(id)); });
         var max = PA_SAETZE_MAX[a.dauer] || 20, summe = function(){ return z0.reduce(function(x, q){ return x + q.s; }, 0) + balance.length*2; };
         /* Test 9 U4b (Sportwissenschaftler): Hauptübungen behalten mindestens 3 Sätze; gekürzt wird zuerst bei Isolation und Neben, dann wird Isolation gestrichen */
         ["iso", "neben"].forEach(function(r){ for(var k = z0.length - 1; k >= 0 && summe() > max; k--) if(rollen[k] === r && z0[k].s > 2) z0[k].s--; });
@@ -741,7 +765,7 @@ function paErzeuge(a0){
       function musterFrei(o){ var m = paMuster(o.ex.id); return !m || (mz0[m] || 0) < 2; }   // auch hier höchstens zwei je Bewegungsmuster (Test 8 T1)
       var neu = paWaehle(lieber.filter(musterFrei), belegt, seedBase + "zd" + runde, planBenutzt) || paWaehle(zugPool.filter(musterFrei), belegt, seedBase + "zd2" + runde, planBenutzt);
       if(!neu) break;
-      var zAlt = ziele[best.id]; ziele[neu.id] = paZielFuer(paRang(neu) >= 3 ? "haupt" : paRang(neu) >= 1 ? "neben" : "iso");   // Test 8 T1: Rudern als Ersatz bekommt Neben-Ziele, nicht die der ersetzten Isolation
+      var zAlt = ziele[best.id]; ziele[neu.id] = paZielFuer(paRang(neu) >= 3 ? "haupt" : paRang(neu) >= 1 ? "neben" : "iso", neu);   // Test 8 T1: Rudern als Ersatz bekommt Neben-Ziele, nicht die der ersetzten Isolation
       if(zAlt && paRang(neu) < 3) ziele[neu.id] = { s:Math.min(ziele[neu.id].s, Math.max(zAlt.s, 2)), w:ziele[neu.id].w, p:ziele[neu.id].p };   // Satzsumme bleibt im Rahmen; Hauptübungen behalten ihre Sätze (Test 9 U4b)
       best.b.ids[best.k] = neu.id; planBenutzt[neu.id] = 1;
       /* Test 9 U4b: bekommt eine Hauptübung ihre vollen Sätze, werden an diesem Tag Isolation und Neben gekürzt (sonst gestrichen), damit die Satzzahl zur Dauer passt */
@@ -775,10 +799,41 @@ function paErzeuge(a0){
       r.sort(function(x, y){ return x.iso - y.iso || x.k - y.k; }); b.ids = r.map(function(x){ return x.id; });
     });
   })();
+  /* Test 17, G (Praxis): Ausdauer mit Run - je Woche mindestens eine Hüftstreckung und einmal Wadenheben im Kraftteil; sie ersetzen eine Isolation (keine Zugübung) */
+  if(haupt === "ausdauer" && hatRun) (function(){
+    var mains = []; tageSpecs.forEach(function(t0){ if(t0.typ === "gk" || t0.typ === "uk") t0.teile.forEach(function(tl){ if(tl.bloc && tl.bloc.main) mains.push(tl.bloc); }); });
+    if(!mains.length) return;
+    var istWade = function(ex){ return /calf/.test(ex.id); }, istHuefte = function(ex){ return paMuster(ex.id) === "huefte" && paMehrgelenk(ex) || /glute-bridge|hip-thrust/.test(ex.id); };
+    [{ ok:istHuefte, rolle:"neben" }, { ok:istWade, rolle:"iso" }].forEach(function(reg, ri){
+      if(mains.some(function(b){ return b.ids.some(function(id){ return reg.ok(findExercise(id)); }); })) return;
+      var pool = []; Object.keys(pools.kraft).forEach(function(g){ (pools.kraft[g] || []).forEach(function(o){ if(reg.ok(o.ex) && !PA_ZEIT.test(o.ex.id) && !/good-morning|swing/.test(o.ex.id)) pool.push(o); }); });
+      var bel = {}; mains.forEach(function(m){ m.ids.forEach(function(id){ bel[id] = 1; }); });
+      var neu = paWaehle(pool, bel, seedBase + "lauf" + ri, planBenutzt); if(!neu) return;
+      /* Wochenbilanz Zug : Druck wie oben - eine Zug-Isolation darf nur weichen, wenn danach noch mindestens so viel gezogen wie gedrückt wird */
+      var p0 = 0, z0 = 0; mains.forEach(function(m){ m.ids.forEach(function(id){ var ex = findExercise(id); if(paDrueckt(ex)) p0++; else if(paIstZug(ex)) z0++; else if(paZiehtEx(ex)) z0 += 0.5; }); });
+      var best = null;
+      mains.forEach(function(m, mi){ m.ids.forEach(function(id, k){
+        var ex = findExercise(id), g = paTopGruppe(ex);
+        if(paRang(ex) > 0 || PA_RUECKEN_ERSATZ.indexOf(id) > -1 || id === "single-leg-stand" || istWade(ex) || istHuefte(ex)) return;
+        if(paZiehtEx(ex) && (paIstZug(ex) || z0 - 0.5 < p0)) return;
+        var w = /arme|schulter|brust/.test(g) ? 3 : /beine|po/.test(g) ? 2 : m.ids.filter(function(x){ return /rumpf|bauch/.test(paTopGruppe(findExercise(x))); }).length > 1 ? 2.5 : paZiehtEx(ex) ? 1.5 : 1;
+        if(/side-bend|shrug/.test(id)) w = 4;
+        if(mi === ri % mains.length) w += 0.2;   // Hüfte und Wade möglichst an verschiedenen Tagen
+        if(w >= 1.5 && (!best || w >= best.w)) best = { m:m, k:k, w:w };
+      }); });
+      var b = best ? best.m : mains[ri % mains.length];
+      if(best) b.ids.splice(best.k, 1);
+      else if(b.ids.reduce(function(x, id){ return x + ((ziele[id] && ziele[id].s) || 2); }, 0) + 2 > (PA_SAETZE_MAX[a.dauer] || 20)) return;   // kein Platz: lieber nichts streichen
+      var z = paZielFuer(reg.rolle, neu); ziele[neu.id] = { s:2, w:z.w, p:z.p }; planBenutzt[neu.id] = 1;
+      if(reg.rolle === "iso") b.ids.push(neu.id);
+      else { var st = 0; b.ids.forEach(function(id, k){ if(paRang(findExercise(id)) > 0 || id === "single-leg-stand") st = k + 1; }); b.ids.splice(st, 0, neu.id); }   // nach den Grundübungen, vor Isolation und Rumpf
+    });
+  })();
   tageSpecs.sort(function(x, y){ return x.tag - y.tag; });
   var info = [pt("info0"), pt("info1", { r:PA_RIR[sw] })];
   info.push(pt("info2", { n:paLeichtWochen(a.wochen).map(function(i){ return i + 1; }).join(a.wochen >= 8 ? " und " : "") }));
   if(a.laufen === "ein" && hatRun) info.push(pt("info3")); else if(a.laufen === "reg" && hatRun) info.push(pt("info3b"));
+  if(haupt === "ausdauer" && hatRun && tageSpecs.some(function(t0){ return t0.typ === "gk" || t0.typ === "uk" || t0.typ === "ok"; })) info.push(pt("infoLaufKraft"));
   if(a.sport) info.push(pt("info6", { s:a.sport.name }));
   if(a.alter === "65") info.push(pt("info5"));
   if(tageSpecs.some(function(t0){ return t0.typ === "geh"; })) info.push(pt("infoGehen"));

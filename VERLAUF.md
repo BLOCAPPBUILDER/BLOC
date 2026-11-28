@@ -3,6 +3,13 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-28 · Kraftteil bei Ausdauer (Test 17, G) (Fassung 2026-11-28-9)
+
+- **Plan-Assistent:** Umsetzen, Reißen, Stoßen, Thruster und Schlagübungen stehen bei keinem Ziel mehr im Kraft-BLOC. Beim Hauptziel Ausdauer gelten eigene Werte je Rolle (`PA_AUSDAUER`): mit Run schwerer und mit längeren Pausen, ohne Run ein milder Mittelweg; ohne Gewicht mindestens 12 Wiederholungen.
+- **Ausdauer:** Seitbeugen nur noch, wenn nichts Besseres für den Rumpf da ist; mit Run je Woche eine Hüftstreckung und, wenn Platz ist, Wadenheben. Hinweis im Plan, neue Quellen PA16 und PA17.
+- **Nebenbei:** Die Rollenprüfung bei „Fitter werden“ ersetzt keine Zugübung mehr.
+- Bestehende Pläne bleiben, wie sie sind; die neuen Regeln gelten für neue und angepasste Pläne.
+
 ## 2026-11-28 · Lauf verstehen, Phase 1: Daten (Fassung 2026-11-28-8, ohne Puls)
 
 - **Routenpunkte mit Zeit und Höhe:** `pts` speichert jetzt `[lat, lon, t, alt]` (t = Sekunden ohne Pausen, alt = geglättete Höhe in m oder `null`). Alte Läufe mit `[lat, lon]` bleiben gültig. `runAusduennen` behält t und alt und lässt mindestens alle 10 s einen Punkt stehen (bei vollem Speicher 30 s), damit Tempo und Höhe für die spätere Kurve erhalten bleiben. Pausen stehen als `pz:[[t, s]…]` am Lauf.

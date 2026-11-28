@@ -2050,6 +2050,22 @@
     } finally { W.state.db = dbAlt; W.save(); W.go("#home"); }
   });
 
+  test("Test 17 G: Kraftteil bei Ausdauer, keine Schnellkraft-Übungen im Kraft-BLOC, Hüfte und Wade für Läufer", function () {
+    function plan(o) { return W.paErzeuge(Object.assign({ ziele: ["ausdauer"], niveau: "n3", schwer: "mittel", tage: [0, 2, 4, 6], dauer: 45, train: ["studio"], ausr: ["kh", "maschine"], impact: "gerne", einschr: [], bereiche: ["workout", "run"], laufen: "reg", alter: "u50", wochen: 8 }, o)); }
+    function kraft(sp) { var l = []; sp.tage.forEach(function (t) { t.teile.forEach(function (x) { if (x.bloc && x.bloc.main) l = l.concat(x.bloc.ids); }); }); return l; }
+    var hanna = plan({}), ids = kraft(hanna);
+    ["db-thruster", "db-clean", "rotational-uppercut", "db-side-bend"].forEach(function (id) { wahr(ids.indexOf(id) < 0, id + " nicht mehr im Kraftteil"); });
+    var z = hanna.ziele["db-squat"] || hanna.ziele["db-bench-press"]; gleich([z.s, z.w, z.p], [3, 6, 90], "Hauptübung"); wahr(ids.every(function (id) { return hanna.ziele[id].p >= 45; }), "keine 35-s-Pausen");
+    wahr(ids.some(function (id) { return W.paMuster(id) === "huefte"; }), "Hüftstreckung"); wahr(ids.some(function (id) { return /calf/.test(id); }), "Wadenheben");
+    wahr(hanna.info.indexOf(W.pt("infoLaufKraft")) > -1, "Hinweis im Plan");
+    var ohne = plan({ bereiche: ["workout"] }), oz = kraft(ohne).map(function (id) { return ohne.ziele[id]; }); wahr(oz.some(function (q) { return q.s === 3 && q.w === 10 && q.p === 75; }), "ohne Run: milder"); wahr(ohne.info.indexOf(W.pt("infoLaufKraft")) < 0, "ohne Run kein Laufhinweis");
+    var body = plan({ train: ["body"], ausr: ["keine"] }); wahr(kraft(body).every(function (id) { return body.ziele[id].w >= 12; }), "ohne Gewicht nicht unter 12 Wdh.");
+    ["ausdauer", "abnehmen", "allgemein", "beweglich", "muskel", "kraft"].forEach(function (ziel) { ["gar", "unreg", "n12", "n3"].forEach(function (n) { [["kh"], ["kb"], ["lh", "kh", "maschine", "kabel"]].forEach(function (au) { [[0, 3], [0, 2, 4, 6]].forEach(function (t) {
+      kraft(plan({ ziele: [ziel], niveau: n, schwer: n === "gar" ? "anfaenger" : "mittel", ausr: au, tage: t })).forEach(function (id) { wahr(!W.PA_KRAFT_NIE.test(id), ziel + "/" + n + ": " + id); });
+    }); }); }); });
+    var mk = plan({ ziele: ["muskel"], ausr: ["lh", "kh", "maschine"] }); wahr(kraft(mk).some(function (id) { return mk.ziele[id].w === 8; }), "Muskelaufbau unverändert");
+  });
+
   function eintrag(name) { var li = document.createElement("li"); li.textContent = name + " …"; liste.appendChild(li); return li; }
   document.getElementById("los").addEventListener("click", async function () {
     var knopf = this;
