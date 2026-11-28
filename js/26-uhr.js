@@ -110,6 +110,7 @@ function uhrDaten(){
   function katalog(l){ var r = []; l.katalog.forEach(function(g){ r = r.concat(g.refs); }); return r.slice(0, 40); }
   var d = {
     v:1,
+    lang:currentLang() === "en" ? "en" : "de",   // Test 18, C: die Uhr zeigt ihre Texte in der Sprache der App
     hfmax:(typeof runHrMax === "function" && runHrMax()) ? Math.round(runHrMax()) : 190,
     favoriten:liste(favRefs),
     workout:{ blocs:liste(lw.blocs), katalog:liste(katalog(lw)) },
@@ -245,14 +246,25 @@ function uhrAllesDrin(p, runden){
   runden.forEach(function(r){ n[r.id] = (n[r.id] || 0) + arbeitsSaetze(r.l).length; });
   return uhrMitBloc(p, function(){ return stPlanIds(p).every(function(id){ var z = studioZiel(id).saetze; return (n[id] || 0) >= (leicht ? leichtSaetze(z) : z); }); });
 }
+/* Anteil der geschafften Ziel-Sätze (0 bis 1); ohne BLOC 1 */
+var UHR_TERMIN_AB = 0.5;   // Test 18, B: ohne „fertig“ von der Uhr hakt ein Training den Termin erst ab der Hälfte der Sätze ab
+function uhrZaehlung(p, runden){
+  var n = {}, leicht = runden.some(function(r){ return r.l.leicht; }), ist = 0, soll = 0;
+  runden.forEach(function(r){ n[r.id] = (n[r.id] || 0) + arbeitsSaetze(r.l).length; });
+  if(p) uhrMitBloc(p, function(){ stPlanIds(p).forEach(function(id){ var z = studioZiel(id).saetze; z = leicht ? leichtSaetze(z) : z; soll += z; ist += Math.min(z, n[id] || 0); }); });
+  return { ist:ist, soll:soll };
+}
+function uhrAnteil(p, runden){ var z = uhrZaehlung(p, runden); return z.soll > 0 ? z.ist/z.soll : 1; }
 /* Der Termin im Kalender, zu dem das Training gehört (Tag des Trainings, passender BLOC) */
 function uhrTermin(x){
   var st = kalStatus(x.tag), l = kalAn(x.tag).filter(function(e){ return x.plan && ["workout", "lib", "timer", "zufall"].indexOf(e.art) < 0 && kalTerminPasst(e, x.plan); });
   function genau(e){ var pg = e.prog ? programmFinde(e.prog.id) : null; return pg && pg.items[e.prog.i] === "plan:"+x.plan ? 0 : 1; }
   return l.filter(function(e){ return !st[e.id]; }).sort(function(a, b){ return genau(a) - genau(b); })[0] || null;
 }
-/* Wie „Training speichern“ – am Tag des Trainings. Ein schon gespeichertes Uhr-Training wird neu gerechnet (Nachzügler, Korrektur). Liefert nur ein neues. */
-function uhrSpeichern(sid){
+/* Wie „Training speichern“ – am Tag des Trainings. Ein schon gespeichertes Uhr-Training wird neu gerechnet (Nachzügler, Korrektur). Liefert nur ein neues.
+   auto: von selbst gespeichert (45 Minuten kein Satz), nicht auf der Uhr abgeschlossen: unter der Hälfte der Sätze bleibt der Termin offen
+   (x.terminOffen) und BLOC fragt nach (x.terminFrage, uhrTerminFragen). */
+function uhrSpeichern(sid, auto){
   var r = uhrRunden(sid);
   if(!r.length) return null;
   var b = r[0].l.b || "", p = b ? stPlanFind(b) : null, tag = studioTag(r[0].l.at), x = uhrEinheit(sid), neu = !x;
@@ -278,14 +290,39 @@ function uhrSpeichern(sid){
   var l = einheitenListe();
   if(neu){
     var pr = einheitProg(x), te = uhrTermin(x);
-    if(te){ x.termin = te.id; if(te.prog) pr = te.prog.id; }
+    if(te){
+      if(auto && uhrAnteil(p, r) < UHR_TERMIN_AB){ x.terminOffen = te.id; x.terminFrage = 1; } else x.termin = te.id;
+      if(te.prog) pr = te.prog.id;
+    }
     if(pr) x.prog = pr;
     l.push(x);
     if(te && kalTerminAktiv && kalTerminAktiv.id === te.id) kalTerminAktiv = null;
     if(l.length > 1000) l.splice(0, l.length - 1000);
   }
+  else if(x.terminOffen && (!auto || uhrAnteil(p, r) >= UHR_TERMIN_AB)) uhrTerminErledigt(x);   // Nachzügler: jetzt reicht es
   l.sort(function(q, w){ return (q.at || 0) - (w.at || 0); });
   return neu ? x : null;
+}
+function uhrTerminErledigt(x){ x.termin = x.terminOffen; delete x.terminOffen; delete x.terminFrage; }
+/* „Training von der Uhr unvollständig: erledigt?“ – einmal je Training, nur wenn gerade kein anderes Fenster offen ist und kein Training läuft */
+function uhrTerminFragen(){
+  var root = document.getElementById("overlayRoot"), seite = parseHash()[0] || "home";
+  if(!root || root.innerHTML || ["home", "kalender", "stats", "training"].indexOf(seite) < 0) return false;
+  var x = einheitenListe().filter(function(q){ return q && q.terminFrage; }).pop();
+  if(!x) return false;
+  if(!kalFinde(x.terminOffen)){ delete x.terminOffen; delete x.terminFrage; save(); return false; }
+  var p = x.plan ? stPlanFind(x.plan) : null, z = uhrZaehlung(p, uhrRunden(x.uhr));
+  root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet" role="dialog" aria-label="'+esc(t("uhrUnvollTitel"))+'"><h3>'+esc(t("uhrUnvollTitel"))+'</h3>'+
+    '<p>'+esc(t("uhrUnvollText", { n:z.ist, m:z.soll, b:x.name || t("trFrei"), d:kalTagText(x.tag) }))+'</p>'+
+    '<div class="btn-row"><button class="btn btn-secondary" data-uhroffen>'+esc(t("uhrUnvollNein"))+'</button><button class="btn btn-primary" data-uhrerledigt>'+esc(t("uhrUnvollJa"))+'</button></div></div></div>';
+  function zu(ja){
+    root.innerHTML = "";
+    if(ja) uhrTerminErledigt(x); else delete x.terminFrage;   // offen: der Termin bleibt offen, das Training zählt ohne Termin
+    save(); render();
+  }
+  root.querySelector("[data-uhrerledigt]").addEventListener("click", function(){ zu(true); });
+  root.querySelector("[data-uhroffen]").addEventListener("click", function(){ zu(false); });
+  return true;
 }
 /* Nachrichten der Uhr (JSON-Texte) übernehmen: { n:Sätze, korrigiert, trainings:[neu gespeicherte], rest:Sätze ohne passende Übung } */
 function uhrUebernehmen(texte){
@@ -327,8 +364,8 @@ function uhrUebernehmen(texte){
     if(!r.length) return;
     var von = Math.min.apply(null, r.map(function(q){ return q.l.at; })), bis = Math.max.apply(null, r.map(function(q){ return q.l.letzte || q.l.at; })), p = r[0].l.b ? stPlanFind(r[0].l.b) : null;
     var handy = r.some(function(q){ return (q.l.letzte || 0) > (q.l.uhrBis || 0); });   // auf dem Handy weitertrainiert: dann speichert das Handy
-    if(uhrEinheit(sid)){ if(beruehrt[sid]) uhrSpeichern(sid); return; }
-    if(fertig[sid] || (!handy && (uhrAllesDrin(p, r) || Date.now() - bis > UHR_FERTIG_MS))){ var x = uhrSpeichern(sid); if(x) erg.trainings.push(x); }
+    if(uhrEinheit(sid)){ if(beruehrt[sid] || fertig[sid]) uhrSpeichern(sid, !fertig[sid]); return; }
+    if(fertig[sid] || (!handy && (uhrAllesDrin(p, r) || Date.now() - bis > UHR_FERTIG_MS))){ var x = uhrSpeichern(sid, !fertig[sid]); if(x) erg.trainings.push(x); }
     else if(beruehrt[sid]) uhrVerlauf(sid, von, bis, r.map(function(q){ return q.id; }));
   });
   return erg;
@@ -349,6 +386,7 @@ function uhrSaetzeAbholen(){
       var seite = parseHash()[0] || "home", ov = document.getElementById("overlayRoot");
       if(["home", "kalender", "stats"].indexOf(seite) > -1 && !(ov && ov.innerHTML)){ var y = window.scrollY; render(); window.scrollTo(0, y); }
     }
+    uhrTerminFragen();
     return erg;
   }).catch(function(e){ console.error("BLOC: Sätze von der Uhr", e); return null; });
 }

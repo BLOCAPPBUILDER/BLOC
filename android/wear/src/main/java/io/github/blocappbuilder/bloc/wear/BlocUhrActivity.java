@@ -47,6 +47,7 @@ public class BlocUhrActivity extends Activity implements SensorEventListener, Da
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        Texte.laden(this);   // vor der Ansicht: sie baut gleich das Menü
         ansicht = new UhrAnsicht(this);
         setContentView(ansicht);
         ansicht.requestFocus();

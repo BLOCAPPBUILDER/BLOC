@@ -1779,8 +1779,8 @@ body.mit-tabs .fab-menu{ bottom:calc(166px + env(safe-area-inset-bottom)); }
 /* Workout: das BLOC-Orange (Akzent) als Farbe des Bereichs - Symbol auf der Startseite, im Sortieren und in „Was ist was?“ */
 .area-tile[data-bereich="katalog"] .at-ico, .bs-zeile[data-bereich="katalog"] .at-ico, .wi-zeile[data-bereich="katalog"] .at-ico{
   background:color-mix(in srgb, var(--accent) 14%, transparent); color:var(--accent); }
-/* Kontrast: kleine Schrift in der Akzentfarbe nimmt --accent-ink (Koralle auf Weiß hat nur 3,1:1; so 4,6:1) */
-:root{ --accent-ink:#d93a14; --link-ink:#b9330f; }   /* link-ink: Links auf grauer Zweitfläche (Hinweiskarte) mit ≥ 4,5:1 */
+/* Kontrast: kleine Schrift in der Akzentfarbe nimmt --accent-ink (Koralle auf Weiß hat nur 3,1:1; so 4,9:1 auf Weiß und 4,5:1 auf dem Seitengrund, Test 18, F) */
+:root{ --accent-ink:#cf3a12; --link-ink:#b9330f; }   /* link-ink: Links auf grauer Zweitfläche (Hinweiskarte) mit ≥ 4,5:1 */
 :root[data-theme="dark"]{ --accent-ink:var(--accent); --link-ink:var(--accent); }
 @media (prefers-color-scheme: dark){ :root:not([data-theme]){ --accent-ink:var(--accent); --link-ink:var(--accent); } }
 
@@ -1952,7 +1952,7 @@ body.mit-tabs .fab-menu{ bottom:calc(166px + env(safe-area-inset-bottom)); }
 .sch-sheet .sch-bar{ display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 10px; }
 .st-stats .st-sicht{ margin:0 0 12px; }
 .st-stats .st-stats-zahlen{ margin-bottom:12px; }
-.st-v-zeile .st-rekord{ color:var(--accent); margin-left:6px; }
+.st-v-zeile .st-rekord{ color:var(--accent-ink, var(--accent)); margin-left:6px; }
 /* Plan-Zeile: je Übung Satz für Satz oder Timer, Start nur dieser Übung */
 .pz-modus{ margin:0 0 8px; }
 .pz-modus button{ display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:7px 6px; font-size:13px; }
@@ -1964,7 +1964,7 @@ body.mit-tabs .fab-menu{ bottom:calc(166px + env(safe-area-inset-bottom)); }
 .tr-sheet textarea{ width:100%; }
 .tr-schon{ margin:0 0 10px; font-size:13px; color:var(--text-dim); }
 .tr-notiz{ margin:12px 0 0; font-style:italic; color:var(--text-dim); font-size:14px; }
-.st-rekord{ font-style:normal; color:var(--accent); margin-left:6px; }
+.st-rekord{ font-style:normal; color:var(--accent-ink, var(--accent)); margin-left:6px; }
 .tr-zeile{ display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; padding:10px 0; border:0; border-top:1px solid var(--border); background:none; color:var(--text); font:inherit; text-align:left; cursor:pointer; }
 .tr-zeile:first-of-type{ border-top:0; }
 .tr-zeile > span:first-child{ display:flex; flex-direction:column; min-width:0; }
@@ -1985,7 +1985,7 @@ body.mit-tabs .fab-menu{ bottom:calc(166px + env(safe-area-inset-bottom)); }
 .pz-blockkopf b{ font-size:14px; }
 .pz-blockkopf span{ color:var(--text-dim); text-align:right; }
 .pz-block .pz-verbinder{ margin:-6px 0 -6px; }
-.pz-bm{ font-size:12px; font-weight:700; color:var(--accent); }
+.pz-bm{ font-size:12px; font-weight:700; color:var(--accent-ink, var(--accent)); }
 /* Übungskarte im Block */
 .st-block{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 12px; padding:10px 12px; border-radius:14px; text-align:left;
   background:color-mix(in srgb, var(--accent) 12%, transparent); font-size:14px; }
@@ -2182,9 +2182,9 @@ body.mit-tabs .fab-menu{ bottom:calc(166px + env(safe-area-inset-bottom)); }
 .intro-schaubild .sb-tage::after{ content:""; position:absolute; top:0; left:calc(16.667% - 2.67px); right:calc(16.667% - 2.67px); height:2px; background:var(--text-dim); opacity:.6; }   /* Querlinie über den drei Tagen */
 .intro-schaubild .sb-tag{ position:relative; display:flex; flex-direction:column; gap:5px; padding:7px 6px 6px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); min-width:0; }
 .intro-schaubild .sb-tag::before{ content:""; position:absolute; top:-14px; left:50%; width:2px; height:14px; margin-left:-1px; background:var(--text-dim); opacity:.6; }   /* Abzweig zum Tag */
-.intro-schaubild .sb-tb{ font-style:normal; font-size:9.5px; font-weight:800; letter-spacing:.02em; color:var(--accent); text-align:center; white-space:nowrap; }
+.intro-schaubild .sb-tb{ font-style:normal; font-size:9.5px; font-weight:800; letter-spacing:.02em; color:var(--accent-ink, var(--accent)); text-align:center; white-space:nowrap; }
 .intro-schaubild .sb-bloc{ display:flex; flex-direction:column; gap:1px; padding:5px 4px 5px; border-radius:7px; background:var(--surface); border:1.2px solid var(--accent); text-align:center; min-width:0; }
-.intro-schaubild .sb-bloc b{ font-size:10.5px; font-weight:800; letter-spacing:.04em; color:var(--accent); }
+.intro-schaubild .sb-bloc b{ font-size:10.5px; font-weight:800; letter-spacing:.04em; color:var(--accent-ink, var(--accent)); }
 .intro-schaubild .sb-bloc span{ font-size:10px; line-height:1.25; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .intro-schaubild .sb-zu{ border-style:dashed; background:transparent; }
 .intro-schaubild .sb-zu .sb-bloc{ background:transparent; border-style:dashed; border-color:var(--text-dim); opacity:.55; }
@@ -2248,7 +2248,7 @@ details[open] > summary > .pg-pfeil{ transform:rotate(180deg); }
 .pg-leer{ color:var(--text-dim); font-size:13.5px; padding:6px 2px; }
 .pg-rub{ display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; padding:4px; margin:4px 0 8px; border-radius:14px; background:color-mix(in srgb, var(--text) 8%, transparent); }
 .pg-rub button{ border:0; background:none; color:var(--text); font:inherit; font-size:13px; font-weight:600; padding:8px 2px; border-radius:11px; cursor:pointer; }
-.pg-rub button.active{ background:var(--surface); box-shadow:0 1px 3px rgba(0,0,0,.18); color:var(--accent); }
+.pg-rub button.active{ background:var(--surface); box-shadow:0 1px 3px rgba(0,0,0,.18); color:var(--accent-ink, var(--accent)); }
 .bloc-sheet .kat-gr{ margin:0 0 6px; }
 .bloc-sheet .kat-inhalt{ padding:4px 0 2px; }
 .cover-acts [data-savemy], .cover-acts [data-share], .cover-acts [data-coverhide]{ display:none; }

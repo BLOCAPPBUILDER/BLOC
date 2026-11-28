@@ -46,7 +46,7 @@ abstract class Bildschirm {
     }
     static String kg(float k) {
         String s = (k == Math.floor(k)) ? String.valueOf((int) k) : String.valueOf(k);
-        return s.replace('.', ',');
+        return Texte.en ? s : s.replace('.', ',');
     }
 
     /** Puls-Zone 1..5 nach % der HFmax (50/60/70/80/90) */

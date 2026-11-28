@@ -78,6 +78,7 @@ public class UhrAnsicht extends View {
     void neueDaten(Daten d) {
         if (d == null) return;
         daten = d;
+        Texte.setze(activity, d.lang);   // vor dem Neuaufbau: das Menü liest die Texte neu
         if (screen instanceof MenueBildschirm) ((MenueBildschirm) screen).neuAufbauen();
     }
 

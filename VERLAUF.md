@@ -3,6 +3,14 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-28 · Test 18 A bis F (Fassung 2026-11-28-11)
+
+- **Pause ohne Gewicht (A):** nach mehr als 14 Tagen schlägt BLOC auch bei Übungen ohne Gewicht leichter vor (bis 8 Wochen −2, bis 16 Wochen −3, bis 6 Monate −4 Wdh., darüber die leichtere Variante; Praxiswerte). Nach „Übernehmen“ steht genau das neue Ziel da.
+- **Uhr-Training unvollständig (B):** ohne „fertig“ und unter der Hälfte der Sätze bleibt der Termin offen (`terminOffen`), BLOC fragt einmal nach. Das Training ist trotzdem gespeichert.
+- **Uhr auf Englisch (C):** Texte in `Texte.java`, Sprache kommt mit den Daten vom Handy. **Play (D):** „Starten“ steht gleich in der Mitte.
+- **Ziehen zu Hause (E):** neu `towel-row` (Handtuch-Rudern im Sitzen) und `prone-towel-pull` (Handtuch-Zug in Bauchlage). Rudern unter dem Tisch bewusst nicht (Kippgefahr).
+- **Kontrast (F):** kleine Schrift in der Akzentfarbe im Hellen dunkler (`--accent-ink` #cf3a12: 4,9 : 1 auf Weiß, 4,5 : 1 auf dem Seitengrund).
+
 ## 2026-11-28 · Lauf verstehen, Phase 2: ein Satz, eine Kurve (Fassung 2026-11-28-10)
 
 - **Lauf-Detail:** oben dauerhaft die Karte mit einem Satz nach festen Regeln (`runSatz`, keine KI) und eingeklappt „Was heißt das?“; darunter die Tempo-Kurve als eigenes SVG (`runVerlauf`, `runKurveHTML`; Höhe als leise Fläche, ab Beginn der Entkopplung im Akzent, Ziehen zeigt km, Zeit, Tempo, Puls, Höhe) und die drei Werte Pace, Puls, Höhenmeter mit ⓘ. Läufe ohne Zeiten: keine Kurve. Kommt der Puls später, zeichnet sich der obere Teil neu, Notizen bleiben.

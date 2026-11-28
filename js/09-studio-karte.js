@@ -94,7 +94,7 @@ function studioVorschlag(id){
   var vor = studioLetzte(id, false), va = vor ? arbeitsSaetze(vor) : [];
   var kg = e.kg != null ? e.kg : (vor ? (rundeArbeitsKg(vor) || 0) : 0);
   var amKg = va.filter(function(x){ return x[0] === kg; }), wdh = amKg.length ? amKg[0][1] : va.length ? va[0][1] : z.wdh;
-  if(e.erhoeht && (!vor || e.erhoeht >= vor.at)) wdh = studioBereich(id).min;
+  if(e.erhoeht && (!vor || e.erhoeht >= vor.at)) wdh = e.pauseWdh && e.pauseWdh.at === e.erhoeht ? e.pauseWdh.wdh : studioBereich(id).min;   // Test 18, A: nach einer Pause mit dem neuen Ziel beginnen, nicht noch tiefer
   else if((!amKg.length && e.kg != null) || (e.manuell && vor && e.manuell >= vor.at)){ var b0 = studioBereich(id); if(wdh < b0.min || wdh > b0.max) wdh = z.wdh; }   // Test 13, B/D: letzte Runde mit anderem Gewicht oder Ziel seitdem geändert: Wiederholungen passend zum Ziel des BLOCs
   return { kg:kg, wdh:wdh, erstes:!vor && e.kg == null };
 }
@@ -172,6 +172,14 @@ function studioProg(id, mitOffen){
     var r0 = studioRunterPct(kg, z.schritt, pTage > 180 ? 0.25 : pTage > 112 ? 0.20 : pTage > PAUSE_LANG_TAGE ? 0.15 : pTage > 21 ? 0.10 : 0.05, pTage > 180 ? 0.30 : pTage > 112 ? 0.25 : pTage > PAUSE_LANG_TAGE ? RUNTER_MAX_LANG : RUNTER_MAX);   // 15–21 Tage ≈ 5 %, 3–8 Wochen ≈ 10 %, darüber ≈ 15 % (Praxiswerte)   // lange Pause: etwas leichter wieder einsteigen (nach > 8 Wochen bis 20 %)
     if(r0 > 0) return { art:"pause", kg:r0, alt:kg, tage:pTage };
     if(z.wdh > 6) return { art:"wdhRunter", grund:"pause", wdh:Math.max(Math.min(5, z.wdh), z.wdh - 2), alt:z.wdh, kg:kg, tage:pTage };   // Stufe zu groß: Gewicht halten, Wdh. senken
+  }
+  /* Test 18, A: ohne Gewicht dieselben Pausenstufen auf Wiederholungen (Praxiswerte von BLOC): bis 8 Wochen −2, bis 16 Wochen −3, bis 6 Monate −4;
+     darüber die leichtere Variante aus der Kette, wenn sie zu den Antworten passt, sonst −4 */
+  if(!mitOffen && !(kg > 0) && !assist && pTage > trainerStufe().pause && !(e.erhoeht && e.erhoeht >= letzte0.at) && !(e.manuell && e.manuell >= letzte0.at)){
+    var lt = pTage > 180 ? studioLeichtereStufe(id) : "";
+    if(lt) return { art:"stufeZurueck", grund:"pause", naechste:lt, tage:pTage };
+    var wN = Math.max(Math.min(5, z.wdh), z.wdh - (pTage > 112 ? 4 : pTage > PAUSE_LANG_TAGE ? 3 : 2));
+    if(wN < z.wdh) return { art:"wdhRunter", grund:"pause", ohneKg:true, wdh:wN, alt:z.wdh, tage:pTage };
   }
   var NR = trainerStufe().runden;   // Runden, die geschafft sein müssen (Einsteiger/Fortgeschritten 2, Erfahren 3)
   if(l.length < NR) return null;
@@ -464,6 +472,15 @@ function studioNaechsteStufe(id){
   if(typeof paStufeOk === "function" && !paStufeOk(lz.s, paAntwortenFuer(id))) return null;   // Test 16, H: passt zu Einschränkungen, Geräten und Niveau
   return lz.s;
 }
+/* Test 18, A: die nächstleichtere Variante nach sehr langer Pause (nur Kraftketten, gleiche Einheit, passend zu den Plan-Antworten); "" = keine */
+function studioLeichtereStufe(id){
+  if(KETTE_OHNE_TIPP[id] || typeof leichterSchwerer !== "function") return "";
+  var lz = leichterSchwerer(id), l = lz && lz.l;
+  if(!l || KETTE_OHNE_TIPP[l]) return "";
+  if(typeof PA_ZEIT !== "undefined" && PA_ZEIT.test(l) !== PA_ZEIT.test(id)) return "";
+  if(typeof paStufeOk === "function" && !paStufeOk(l, paAntwortenFuer(id))) return "";
+  return l;
+}
 /* Übung in einem BLOC durch die nächste Stufe ersetzen (Block-Zugehörigkeit und Modus wandern mit); die neue Übung startet unten im Bereich bzw. mit 25 s */
 var KETTE_START_SEK = 25;
 function ketteStartSek(id){ return KETTE_START_KURZ[id] || KETTE_START_SEK; }
@@ -497,6 +514,7 @@ function studioSteigerTippText(v){
   if(v.art === "zeitRunter") return v.grund === "pause" ? t("tippPauseZeit", { d:v.tage, neu:v.sek }) : t("tippZeitRunter", { alt:v.alt, neu:v.sek });
   if(v.art === "assist") return t("tippAssist", { max:v.max, neu:studioKg(v.kg), min:v.min });
   if(v.art === "assistRunter") return v.pause ? t("tippAssistPause", { d:v.tage, neu:studioKg(v.kg) }) : t("tippAssistRunter", { w:v.wdh, neu:studioKg(v.kg) });
+  if(v.art === "stufeZurueck" && v.grund === "pause") return t("tippPauseStufe", { d:v.tage, n:tplText(findExercise(v.naechste).name) });
   if(v.art === "stufeZurueck") return t("tippStufeZurueck", { n:tplText(findExercise(v.naechste).name) });
   if(v.art === "stufeHinweis") return t(v.zeit ? "tippStufeZeit" : "tippStufeWdh", { max:v.max })+(v.saetze ? " "+t("tippStufeSatz", { s:v.saetze }) : "")+(v.rucksack ? " "+t("tippStufeRucksack") : "");
   if(v.art === "variante" && v.naechste && typeof PA_ZEIT !== "undefined" && !PA_ZEIT.test(v.naechste)) return t("tippVarianteZuWdh", { alt:v.alt, n:tplText(findExercise(v.naechste).name), min:KOERPER_NEU - 2, max0:KOERPER_NEU + 2 });
@@ -510,7 +528,7 @@ function studioSteigerTippText(v){
   if(v.art === "kg") return t("tippKg", { max:v.max, neu:studioKg(v.kg), p:v.prozent, min:v.min, max0:v.max0 })+(v.rpeLeicht ? " "+t("tippRpeLeicht") : "")+(v.gross ? " "+t("tippGross") : "");
   if(v.art === "runter") return t("tippRunter", { w:v.wdh, neu:studioKg(v.kg) });
   if(v.art === "pause") return t(v.tage > 180 ? "tippPauseNeustart" : "tippPause", { d:v.tage, neu:studioKg(v.kg) });
-  if(v.art === "wdhRunter") return v.grund === "pause" ? t("tippPauseWdh", { d:v.tage, kg:studioKg(v.kg), neu:v.wdh }) : t("tippWdhRunter", { neu:v.wdh });
+  if(v.art === "wdhRunter") return v.grund === "pause" && v.ohneKg ? t("tippPauseWdhOhne", { d:v.tage, neu:v.wdh }) : v.grund === "pause" ? t("tippPauseWdh", { d:v.tage, kg:studioKg(v.kg), neu:v.wdh }) : t("tippWdhRunter", { neu:v.wdh });
   if(v.grund === "nachRueck") return t("tippNachRueck", { kg:studioKg(v.sprung), neu:v.wdh });
   return v.grund === "sprung" ? t("tippSprung", { max:v.max, kg:studioKg(v.sprung), neu:v.wdh }) : t("tippWdh", { max:v.max, neu:v.wdh });
 }
@@ -559,7 +577,9 @@ function studioTippUebernehmen(id, tp){
     if((tp.grund === "sprung" || tp.grund === "nachRueck") && !en.zielBasis) en.zielBasis = z.wdh;
     en.ziel = { saetze:z.saetze, wdh:tp.wdh };
   }
-  en.erhoeht = Date.now(); studioSpiegeln(id); save();
+  en.erhoeht = Date.now();
+  if(tp.ohneKg) en.pauseWdh = { wdh:tp.wdh, at:en.erhoeht }; else delete en.pauseWdh;
+  studioSpiegeln(id); save();
   return tp.art === "kg" || tp.art === "runter" || tp.art === "pause" || tp.art === "assist" || tp.art === "assistRunter" ? tp.kg : null;
 }
 /* Leichtwoche: steht heute im Kalender ein Termin aus dem Plan-Assistenten mit Leichtwoche, zu dem dieser BLOC gehört? */

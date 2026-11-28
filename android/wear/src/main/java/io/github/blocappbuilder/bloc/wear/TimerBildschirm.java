@@ -42,7 +42,7 @@ class TimerBildschirm extends Bildschirm {
     }
 
     private static String label(String ph) {
-        switch (ph) { case "work": return "LOS!"; case "rest": return "PAUSE"; case "prep": return "LOS GEHT'S"; default: return "FERTIG"; }
+        switch (ph) { case "work": return Texte.s("LOS!", "GO!"); case "rest": return Texte.s("PAUSE", "REST"); case "prep": return Texte.s("LOS GEHT'S", "GET READY"); default: return Texte.s("FERTIG", "DONE"); }
     }
 
     @Override void zeichne(Canvas c, long jetzt) {
@@ -87,7 +87,7 @@ class TimerBildschirm extends Bildschirm {
             z.alpha = ein * blink;
             z.mitte(c, zeit, 96, ly + 10, 27, z.fett, Zeichner.WEISS);
             z.alpha = ein;
-            String unter = done ? "gut gemacht" : s.ph.equals("rest") ? "kurz erholen" : s.block;
+            String unter = done ? Texte.s("gut gemacht", "well done") : s.ph.equals("rest") ? Texte.s("kurz erholen", "recover") : s.block;
             z.mitte(c, unter, 96, ly + 20, 6.2f, s.ph.equals("work") ? z.fett : z.normal, s.ph.equals("work") ? 0xE6FFFFFF : 0xB3FFFFFF);
         }
         c.restore();
@@ -95,9 +95,9 @@ class TimerBildschirm extends Bildschirm {
 
         // Seiten
         z.mitte(c, s.r + "/" + s.n, 35, 82, 12, z.fett, Zeichner.WEISS);
-        z.text(c, "RUNDE", 35, 91, 5.4f, z.fett, 0xA6FFFFFF, 0.18f, android.graphics.Paint.Align.CENTER);
+        z.text(c, Texte.s("RUNDE", "ROUND"), 35, 91, 5.4f, z.fett, 0xA6FFFFFF, 0.18f, android.graphics.Paint.Align.CENTER);
         z.mitte(c, uhr.puls > 0 ? String.valueOf(uhr.puls) : "–", 157, 82, 12, z.fett, Zeichner.WEISS);
-        z.text(c, uhr.puls > 0 ? "PULS · Z" + zone(uhr.puls) : "PULS", 157, 91, 5.4f, z.fett, 0xA6FFFFFF, 0.18f, android.graphics.Paint.Align.CENTER);
+        z.text(c, uhr.puls > 0 ? Texte.s("PULS · Z", "HR · Z") + zone(uhr.puls) : Texte.s("PULS", "HR"), 157, 91, 5.4f, z.fett, 0xA6FFFFFF, 0.18f, android.graphics.Paint.Align.CENTER);
 
         // Übungs-Kreise rechts unten entlang der Kontur
         if (mitUebungen && !done) uebungsPunkte(c, uebungen.size(), uebungen.indexOf(s.name));
@@ -106,11 +106,11 @@ class TimerBildschirm extends Bildschirm {
         float uy = nameOben ? 131.5f : 130;
         if (done) {
             z.text(c, "WORKOUT", 96, uy, 5.4f, z.fett, 0x99FFFFFF, 0.16f, android.graphics.Paint.Align.CENTER);
-            z.mitte(c, "geschafft ✓", 96, uy + 8, 6.8f, z.fett, Zeichner.WEISS);
+            z.mitte(c, Texte.s("geschafft ✓", "complete ✓"), 96, uy + 8, 6.8f, z.fett, Zeichner.WEISS);
         } else if (idx + 1 < w.schritte.size()) {
             Daten.Schritt n = w.schritte.get(idx + 1);
-            String was = n.ph.equals("done") ? "Fertig" : n.ph.equals("rest") ? "Pause" : (mitUebungen && !n.name.isEmpty() ? n.name : "Los!");
-            z.text(c, "ALS NÄCHSTES", 96, uy, 5.4f, z.fett, 0x99FFFFFF, 0.16f, android.graphics.Paint.Align.CENTER);
+            String was = n.ph.equals("done") ? Texte.s("Fertig", "Done") : n.ph.equals("rest") ? Texte.s("Pause", "Rest") : (mitUebungen && !n.name.isEmpty() ? n.name : Texte.s("Los!", "Go!"));
+            z.text(c, Texte.s("ALS NÄCHSTES", "UP NEXT"), 96, uy, 5.4f, z.fett, 0x99FFFFFF, 0.16f, android.graphics.Paint.Align.CENTER);
             z.mitte(c, n.d > 0 ? was + " · " + mmss(n.d) : was, 96, uy + 8, 6.8f, z.fett, Zeichner.WEISS);
         }
 
@@ -136,9 +136,9 @@ class TimerBildschirm extends Bildschirm {
 
     @Override void knopf(int k) {
         if (st().ph.equals("done")) { if (k == 2) uhr.menue(); return; }
-        if (k == 1) { weiter(); uhr.hinweis("Übersprungen"); }
-        else if (k == 2) { pause = !pause; uhr.activity.vibriere(40); uhr.hinweis(pause ? "Pausiert" : "Weiter geht’s"); }
-        else if (k == 3) { rest = st().d; wechselZeit = SystemClock.uptimeMillis(); uhr.hinweis("Phase neu"); }
+        if (k == 1) { weiter(); uhr.hinweis(Texte.s("Übersprungen", "Skipped")); }
+        else if (k == 2) { pause = !pause; uhr.activity.vibriere(40); uhr.hinweis(pause ? Texte.s("Pausiert", "Paused") : Texte.s("Weiter geht’s", "Let’s go on")); }
+        else if (k == 3) { rest = st().d; wechselZeit = SystemClock.uptimeMillis(); uhr.hinweis(Texte.s("Phase neu", "Phase restarted")); }
     }
 
     private long zurueckSeit = 0;
@@ -147,7 +147,7 @@ class TimerBildschirm extends Bildschirm {
         long j = SystemClock.uptimeMillis();
         if (j - zurueckSeit < 2500) return false;
         zurueckSeit = j;
-        uhr.hinweis("Nochmal wischen = beenden");
+        uhr.hinweis(Texte.s("Nochmal wischen = beenden", "Swipe again = finish"));
         return true;
     }
 }

@@ -24,7 +24,7 @@ final class Daten {
         float schritt = 2.5f;
         /** mit Gewicht; zeit: wdh sind Sekunden; tipp: auf dem Handy wartet ein Vorschlag */
         boolean mitKg = false, zeit = false, tipp = false;
-        String einheit() { return zeit ? "s" : "Wdh."; }
+        String einheit() { return zeit ? "s" : Texte.s("Wdh.", "reps"); }
     }
 
     /** heute als JJJJ-MM-TT */
@@ -70,6 +70,8 @@ final class Daten {
             mobBlocs = new ArrayList<>(), mobKatalog = new ArrayList<>(), timer = new ArrayList<>();
     int hfMax = 190;
     boolean vomHandy = false;
+    /** Sprache der App auf dem Handy („de“ oder „en“), leer bei älterer Handy-App */
+    String lang = "";
 
     // ---------- vom Handy ----------
     static Daten ausJson(String text) {
@@ -78,6 +80,7 @@ final class Daten {
             Daten d = new Daten();
             d.vomHandy = true;
             d.hfMax = o.optInt("hfmax", 190);
+            d.lang = o.optString("lang");
             JSONObject p = o.optJSONObject("programm");
             if (p != null) {
                 d.programmName = p.optString("name");
@@ -182,31 +185,31 @@ final class Daten {
 
     static Daten beispiel() {
         Daten d = new Daten();
-        String[][] hiit = {{"Burpees", "burpees"}, {"Kniebeuge", "air-squats"}, {"Mountain Climbers", "mountain-climbers"}, {"Liegestütze", "push-ups"}};
-        Workout beine = saetzeWorkout("Beine schwer", "3 Übungen · Sätze",
-                ue("Kniebeuge", "barbell-squat", 4, 10, 60, "10 × 57,5 kg"),
-                ue("Bankdrücken", "bench-press", 3, 8, 50, "8 × 47,5 kg"),
-                ue("Liegestütze", "push-ups", 3, 12, 0, "12 Wdh."));
-        Workout ganz = timerWorkout("Ganzkörper HIIT", "4 Übungen · 8 Runden", 40, 20, 8, "Ganzkörper", hiit);
-        Workout mob = timerWorkout("Morgen-Mobility", "8 min · 4 Übungen", 45, 15, 8, "Mobility",
-                new String[][]{{"Kniebeuge", "air-squats"}, {"Liegestütze", "push-ups"}});
+        String[][] hiit = {{"Burpees", "burpees"}, {Texte.s("Kniebeuge", "Squat"), "air-squats"}, {"Mountain Climbers", "mountain-climbers"}, {Texte.s("Liegestütze", "Push-ups"), "push-ups"}};
+        Workout beine = saetzeWorkout(Texte.s("Beine schwer", "Heavy legs"), Texte.s("3 Übungen · Sätze", "3 exercises · sets"),
+                ue(Texte.s("Kniebeuge", "Squat"), "barbell-squat", 4, 10, 60, Texte.s("10 × 57,5 kg", "10 × 57.5 kg")),
+                ue(Texte.s("Bankdrücken", "Bench press"), "bench-press", 3, 8, 50, Texte.s("8 × 47,5 kg", "8 × 47.5 kg")),
+                ue(Texte.s("Liegestütze", "Push-ups"), "push-ups", 3, 12, 0, Texte.s("12 Wdh.", "12 reps")));
+        Workout ganz = timerWorkout(Texte.s("Ganzkörper HIIT", "Full body HIIT"), Texte.s("4 Übungen · 8 Runden", "4 exercises · 8 rounds"), 40, 20, 8, Texte.s("Ganzkörper", "Full body"), hiit);
+        Workout mob = timerWorkout(Texte.s("Morgen-Mobility", "Morning mobility"), Texte.s("8 min · 4 Übungen", "8 min · 4 exercises"), 45, 15, 8, "Mobility",
+                new String[][]{{Texte.s("Kniebeuge", "Squat"), "air-squats"}, {Texte.s("Liegestütze", "Push-ups"), "push-ups"}});
         Workout tabata = timerWorkout("Tabata", "8 × 20 / 10", 20, 10, 8, "Tabata", null);
         Workout t3015 = timerWorkout("8 × 30 / 15", "Timer", 30, 15, 8, "Block A", null);
-        Workout emom = timerWorkout("EMOM 12 min", "jede Minute neu", 60, 0, 12, "EMOM", null);
+        Workout emom = timerWorkout("EMOM 12 min", Texte.s("jede Minute neu", "every minute"), 60, 0, 12, "EMOM", null);
         emom.schritte.removeIf(s -> s.ph.equals("rest"));
 
-        d.programmName = "Kraft-Aufbau · Woche 2";
-        d.programmInfo = "Tag 3 von 4 · ca. 45 min";
+        d.programmName = Texte.s("Kraft-Aufbau · Woche 2", "Strength · week 2");
+        d.programmInfo = Texte.s("Tag 3 von 4 · ca. 45 min", "Day 3 of 4 · about 45 min");
         d.heute = beine;
-        Tag t1 = new Tag(); t1.name = "Tag 1 · Push"; t1.info = "erledigt ✓"; t1.w = beine;
-        Tag t2 = new Tag(); t2.name = "Tag 2 · Pull"; t2.info = "erledigt ✓"; t2.w = beine;
-        Tag t4 = new Tag(); t4.name = "Tag 4 · Ganzkörper"; t4.info = "Intervall · 24 min"; t4.w = ganz;
+        Tag t1 = new Tag(); t1.name = Texte.s("Tag 1 · Push", "Day 1 · Push"); t1.info = Texte.s("erledigt ✓", "done ✓"); t1.w = beine;
+        Tag t2 = new Tag(); t2.name = Texte.s("Tag 2 · Pull", "Day 2 · Pull"); t2.info = Texte.s("erledigt ✓", "done ✓"); t2.w = beine;
+        Tag t4 = new Tag(); t4.name = Texte.s("Tag 4 · Ganzkörper", "Day 4 · Full body"); t4.info = Texte.s("Intervall · 24 min", "Interval · 24 min"); t4.w = ganz;
         d.tage.add(t1); d.tage.add(t2); d.tage.add(t4);
         d.favoriten.add(beine); d.favoriten.add(mob); d.favoriten.add(tabata);
         d.workoutBlocs.add(beine); d.workoutBlocs.add(ganz);
-        d.workoutKatalog.add(timerWorkout("Bodyweight Basics", "20 min · ohne Geräte", 40, 20, 10, "Basics", hiit));
+        d.workoutKatalog.add(timerWorkout("Bodyweight Basics", Texte.s("20 min · ohne Geräte", "20 min · no equipment"), 40, 20, 10, "Basics", hiit));
         d.mobBlocs.add(mob);
-        d.mobKatalog.add(timerWorkout("Dehnen nach dem Lauf", "8 min", 45, 15, 8, "Dehnen", new String[][]{{"Kniebeuge", "air-squats"}}));
+        d.mobKatalog.add(timerWorkout(Texte.s("Dehnen nach dem Lauf", "Stretching after the run"), "8 min", 45, 15, 8, Texte.s("Dehnen", "Stretching"), new String[][]{{Texte.s("Kniebeuge", "Squat"), "air-squats"}}));
         d.timer.add(t3015); d.timer.add(tabata); d.timer.add(emom);
         return d;
     }

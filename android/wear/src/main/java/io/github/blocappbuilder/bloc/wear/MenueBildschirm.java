@@ -47,59 +47,60 @@ class MenueBildschirm extends Bildschirm {
         switch (id) {
             case "start":
                 kopf = "";
-                add("Play", h != null ? "Heute: " + h.name : d.programmName.isEmpty() ? "Kein Programm aktiv" : "Heute nichts geplant", PLAY, true, () -> oeffne("play", true));
-                add("Favoriten", d.favoriten.size() + " gespeichert", STERN, false, () -> oeffne("fav", true));
-                add("Workout", "BLOCs & Katalog", HANTEL, false, () -> oeffne("workout", true));
-                add("Mobility & Stretch", "BLOCs & Katalog", MOBIL, false, () -> oeffne("mob", true));
-                add("Timer", "Gespeicherte Timer", UHR, false, () -> oeffne("timer", true));
-                add("Run", "GPS übers Handy", RUN, false, () -> uhr.zeige(new LaufBildschirm(uhr, false)));
+                add("Play", h != null ? Texte.s("Heute: ", "Today: ") + h.name : d.programmName.isEmpty() ? Texte.s("Kein Programm aktiv", "No programme active") : Texte.s("Heute nichts geplant", "Nothing planned today"), PLAY, true, () -> oeffne("play", true));
+                add(Texte.s("Favoriten", "Favourites"), d.favoriten.size() + Texte.s(" gespeichert", " saved"), STERN, false, () -> oeffne("fav", true));
+                add("Workout", Texte.s("BLOCs & Katalog", "BLOCs & catalogue"), HANTEL, false, () -> oeffne("workout", true));
+                add("Mobility & Stretch", Texte.s("BLOCs & Katalog", "BLOCs & catalogue"), MOBIL, false, () -> oeffne("mob", true));
+                add("Timer", Texte.s("Gespeicherte Timer", "Saved timers"), UHR, false, () -> oeffne("timer", true));
+                add("Run", Texte.s("GPS übers Handy", "GPS via phone"), RUN, false, () -> uhr.zeige(new LaufBildschirm(uhr, false)));
                 break;
             case "play":
                 kopf = "PLAY";
-                Eintrag i = add(d.programmName.isEmpty() ? "Kein Programm" : d.programmName, d.programmInfo, null, false, null);
+                Eintrag i = add(d.programmName.isEmpty() ? Texte.s("Kein Programm", "No programme") : d.programmName, d.programmInfo, null, false, null);
                 i.info = true;
-                if (h != null) add("Starten", h.name + " · " + h.info, PLAY, true, () -> starte(h));
-                if (!d.tage.isEmpty()) add(h != null ? "Anderen Tag wählen" : "Tag wählen", d.tage.size() + (h != null ? " weitere" : " Trainings"), HANTEL, false, () -> oeffne("tage", true));
+                if (h != null) add(Texte.s("Starten", "Start"), h.name + " · " + h.info, PLAY, true, () -> starte(h));
+                if (!d.tage.isEmpty()) add(h != null ? Texte.s("Anderen Tag wählen", "Other day") : Texte.s("Tag wählen", "Choose a day"), d.tage.size() + (h != null ? Texte.s(" weitere", " more") : Texte.s(" Trainings", " workouts")), HANTEL, false, () -> oeffne("tage", true));
                 break;
             case "tage":
-                kopf = "PROGRAMM";
+                kopf = Texte.s("PROGRAMM", "PROGRAMME");
                 for (Daten.Tag t : d.tage) { Eintrag e = add(t.name, t.info, HANTEL, false, () -> starte(t.w)); e.typ = typ(t.w); }
                 break;
-            case "fav": kopf = "FAVORITEN"; workouts(d.favoriten, STERN); break;
+            case "fav": kopf = Texte.s("FAVORITEN", "FAVOURITES"); workouts(d.favoriten, STERN); break;
             case "workout":
                 kopf = "WORKOUT";
-                add("Meine BLOCs", d.workoutBlocs.size() + " BLOCs", HANTEL, false, () -> oeffne("wblocs", true));
-                add("Katalog", "Fertige Workouts", KATALOG, false, () -> oeffne("wkat", true));
+                add(Texte.s("Meine BLOCs", "My BLOCs"), d.workoutBlocs.size() + " BLOCs", HANTEL, false, () -> oeffne("wblocs", true));
+                add(Texte.s("Katalog", "Catalogue"), Texte.s("Fertige Workouts", "Ready-made workouts"), KATALOG, false, () -> oeffne("wkat", true));
                 break;
-            case "wblocs": kopf = "WORKOUT · MEINE BLOCS"; workouts(d.workoutBlocs, HANTEL); break;
-            case "wkat": kopf = "WORKOUT · KATALOG"; workouts(d.workoutKatalog, KATALOG); break;
+            case "wblocs": kopf = Texte.s("WORKOUT · MEINE BLOCS", "WORKOUT · MY BLOCS"); workouts(d.workoutBlocs, HANTEL); break;
+            case "wkat": kopf = Texte.s("WORKOUT · KATALOG", "WORKOUT · CATALOGUE"); workouts(d.workoutKatalog, KATALOG); break;
             case "mob":
                 kopf = "MOBILITY & STRETCH";
-                add("Meine BLOCs", d.mobBlocs.size() + " BLOCs", MOBIL, false, () -> oeffne("mblocs", true));
-                add("Katalog", "Fertige Routinen", KATALOG, false, () -> oeffne("mkat", true));
+                add(Texte.s("Meine BLOCs", "My BLOCs"), d.mobBlocs.size() + " BLOCs", MOBIL, false, () -> oeffne("mblocs", true));
+                add(Texte.s("Katalog", "Catalogue"), Texte.s("Fertige Routinen", "Ready-made routines"), KATALOG, false, () -> oeffne("mkat", true));
                 break;
-            case "mblocs": kopf = "MOBILITY · MEINE BLOCS"; workouts(d.mobBlocs, MOBIL); break;
-            case "mkat": kopf = "MOBILITY · KATALOG"; workouts(d.mobKatalog, KATALOG); break;
+            case "mblocs": kopf = Texte.s("MOBILITY · MEINE BLOCS", "MOBILITY · MY BLOCS"); workouts(d.mobBlocs, MOBIL); break;
+            case "mkat": kopf = Texte.s("MOBILITY · KATALOG", "MOBILITY · CATALOGUE"); workouts(d.mobKatalog, KATALOG); break;
             case "timer": kopf = "TIMER"; workouts(d.timer, UHR); break;
         }
         if (!id.equals("start")) {
             Eintrag zu = new Eintrag();
-            zu.titel = "‹ Zurück"; zu.zurueck = true; zu.aktion = this::zurueckIntern;
+            zu.titel = Texte.s("‹ Zurück", "‹ Back"); zu.zurueck = true; zu.aktion = this::zurueckIntern;
             liste.add(0, zu);
         }
         mitten.clear();
         float y = 0;
         for (Eintrag e : liste) { mitten.add(y + e.h() / 2); y += e.h() + 5; }
         int erst = id.equals("start") ? 0 : Math.min(1, liste.size() - 1);
+        if (id.equals("play") && h != null) erst = 2;   // Test 18, D: „Starten“ steht gleich in der Mitte, die Programm-Info darüber
         pos = ziel = mitten.isEmpty() ? 0 : mitten.get(erst);
     }
 
     private void workouts(List<Daten.Workout> l, Zeichner.Icon icon) {
-        if (l.isEmpty()) { Eintrag e = add("Noch nichts da", "In der BLOC-App anlegen", null, false, null); e.info = true; }
+        if (l.isEmpty()) { Eintrag e = add(Texte.s("Noch nichts da", "Nothing here yet"), Texte.s("In der BLOC-App anlegen", "Create it in the BLOC app"), null, false, null); e.info = true; }
         for (Daten.Workout w : l) { Eintrag e = add(w.name, w.info, icon, false, () -> starte(w)); e.typ = typ(w); }
     }
 
-    private static String typ(Daten.Workout w) { return w == null ? "" : w.art.equals("saetze") ? "SÄTZE" : "TIMER"; }
+    private static String typ(Daten.Workout w) { return w == null ? "" : w.art.equals("saetze") ? Texte.s("SÄTZE", "SETS") : "TIMER"; }
 
     private void starte(Daten.Workout w) {
         if (w == null) return;
@@ -184,7 +185,7 @@ class MenueBildschirm extends Bildschirm {
         z.marke(c, 21);
         if (kopf.isEmpty()) z.mitte(c, uhrzeit.format(new Date()), 96, 30, 7.5f, z.halbfett, 0xCCFFFFFF);
         else z.text(c, kopf, 96, 30, 6.2f, z.fett, 0xE6FFFFFF, 0.14f, android.graphics.Paint.Align.CENTER);
-        if (!uhr.daten.vomHandy) z.text(c, "BEISPIELDATEN · HANDY NICHT VERBUNDEN", 96, 180, 4.6f, z.halbfett, 0x80FFFFFF, 0.1f, android.graphics.Paint.Align.CENTER);
+        if (!uhr.daten.vomHandy) z.text(c, Texte.s("BEISPIELDATEN · HANDY NICHT VERBUNDEN", "SAMPLE DATA · PHONE NOT CONNECTED"), 96, 180, 4.6f, z.halbfett, 0x80FFFFFF, 0.1f, android.graphics.Paint.Align.CENTER);
     }
 
     private void eintrag(Canvas c, Eintrag e, float cy) {

@@ -38,8 +38,8 @@ class SatzBildschirm extends Bildschirm {
         for (int i = 0; i < w.uebungen.size(); i++) if (!fertig(i)) { ue = i; break; }   // nach einer Unterbrechung dort weiter
         if (!w.uebungen.isEmpty()) laden();
         uhr.activity.vibriere(60);
-        if (sitzung.gesamt() > 0) uhr.hinweis("Weiter bei Satz " + satz);
-        else if (w.leichtHeute()) uhr.hinweis("Leichtwoche: weniger Sätze");
+        if (sitzung.gesamt() > 0) uhr.hinweis(Texte.s("Weiter bei Satz ", "Continue at set ") + satz);
+        else if (w.leichtHeute()) uhr.hinweis(Texte.s("Leichtwoche: weniger Sätze", "Easy week: fewer sets"));
     }
 
     private Daten.Uebung u() { return w.uebungen.get(ue); }
@@ -71,7 +71,7 @@ class SatzBildschirm extends Bildschirm {
     private String werte(Daten.Uebung u, int wd, float k) { return u.mitKg ? wd + (u.zeit ? " s" : "") + " × " + kg(k) + " kg" : wd + " " + u.einheit(); }
 
     @Override void zeichne(Canvas c, long jetzt) {
-        if (w.uebungen.isEmpty()) { z.mitte(c, "Keine Übungen", 96, 96, 9, z.fett, Zeichner.WEISS); return; }
+        if (w.uebungen.isEmpty()) { z.mitte(c, Texte.s("Keine Übungen", "No exercises"), 96, 96, 9, z.fett, Zeichner.WEISS); return; }
         if (pauseLaeuft && !angehalten) {
             rest -= (jetzt - letzt) / 1000f;
             if (rest <= 0) pauseVorbei();
@@ -130,16 +130,16 @@ class SatzBildschirm extends Bildschirm {
             }
             z.text(c, eh, x, y, ge, z.normal, 0xBFFFFFFF, 0, android.graphics.Paint.Align.LEFT);
             if (mod > 0) {
-                z.text(c, mod == 1 ? "GEWICHT · KRONE" : u.zeit ? "SEKUNDEN · KRONE" : "WDH. · KRONE", 96, 104, 5, z.fett, 0xB3FFFFFF, 0.12f, android.graphics.Paint.Align.CENTER);
+                z.text(c, mod == 1 ? Texte.s("GEWICHT · KRONE", "WEIGHT · CROWN") : u.zeit ? Texte.s("SEKUNDEN · KRONE", "SECONDS · CROWN") : Texte.s("WDH. · KRONE", "REPS · CROWN"), 96, 104, 5, z.fett, 0xB3FFFFFF, 0.12f, android.graphics.Paint.Align.CENTER);
                 minusPlus(c);
             }
         } else {
             if (fig != null) fig.zeichne(c, z.p, 96, 65, 30, ein * 0.45f, jetzt, false);
-            z.text(c, "SATZPAUSE", 96, 85, 5.4f, z.fett, 0xA6FFFFFF, 0.22f, android.graphics.Paint.Align.CENTER);
+            z.text(c, Texte.s("SATZPAUSE", "REST"), 96, 85, 5.4f, z.fett, 0xA6FFFFFF, 0.22f, android.graphics.Paint.Align.CENTER);
             z.alpha = angehalten ? 0.35f + 0.65f * (float) (0.5 + 0.5 * Math.cos(jetzt / 1600.0 * 2 * Math.PI)) : 1f;
             z.mitte(c, mmss((int) Math.ceil(rest)), 96, 104, 21, z.fett, Zeichner.WEISS);
             z.alpha = ein;
-            if (lUe >= 0) z.text(c, "TIPPEN = ÄNDERN", 96, 113.5f, 4.6f, z.fett, 0x99FFFFFF, 0.1f, android.graphics.Paint.Align.CENTER);
+            if (lUe >= 0) z.text(c, Texte.s("TIPPEN = ÄNDERN", "TAP = EDIT"), 96, 113.5f, 4.6f, z.fett, 0x99FFFFFF, 0.1f, android.graphics.Paint.Align.CENTER);
         }
         c.restore();
         z.alpha = 1f;
@@ -147,9 +147,9 @@ class SatzBildschirm extends Bildschirm {
         // Seiten
         int sZeig = korr ? lSatz : satz;
         z.mitte(c, (korr ? lSatz : Math.min(sZeig, Math.max(soll, sitzung.saetze(u.id)))) + "/" + soll, 35, 82, 12, z.fett, Zeichner.WEISS);
-        z.text(c, "SATZ", 35, 91, 5.4f, z.fett, 0xA6FFFFFF, 0.18f, android.graphics.Paint.Align.CENTER);
+        z.text(c, Texte.s("SATZ", "SET"), 35, 91, 5.4f, z.fett, 0xA6FFFFFF, 0.18f, android.graphics.Paint.Align.CENTER);
         z.mitte(c, uhr.puls > 0 ? String.valueOf(uhr.puls) : "–", 157, 82, 12, z.fett, Zeichner.WEISS);
-        z.text(c, uhr.puls > 0 ? "PULS · Z" + zone(uhr.puls) : "PULS", 157, 91, 5.4f, z.fett, 0xA6FFFFFF, 0.18f, android.graphics.Paint.Align.CENTER);
+        z.text(c, uhr.puls > 0 ? Texte.s("PULS · Z", "HR · Z") + zone(uhr.puls) : Texte.s("PULS", "HR"), 157, 91, 5.4f, z.fett, 0xA6FFFFFF, 0.18f, android.graphics.Paint.Align.CENTER);
 
         // Übungs-Kreise
         for (int i = 0; i < Math.min(w.uebungen.size(), 18); i++) {
@@ -161,16 +161,16 @@ class SatzBildschirm extends Bildschirm {
 
         // unten
         if (korr) {
-            z.text(c, "SATZ " + lSatz + " KORRIGIEREN", 96, 131.5f, 5.4f, z.fett, Zeichner.ORANGE, 0.16f, android.graphics.Paint.Align.CENTER);
-            z.mitte(c, "eingetragen: " + werte(u, lWdh, lKg), 96, 139.5f, 6.8f, z.fett, Zeichner.WEISS);
+            z.text(c, Texte.s("SATZ ", "SET ") + lSatz + Texte.s(" KORRIGIEREN", " · EDIT"), 96, 131.5f, 5.4f, z.fett, Zeichner.ORANGE, 0.16f, android.graphics.Paint.Align.CENTER);
+            z.mitte(c, Texte.s("eingetragen: ", "logged: ") + werte(u, lWdh, lKg), 96, 139.5f, 6.8f, z.fett, Zeichner.WEISS);
         } else if (!pauseSicht) {
             boolean tipp = u.tipp && sitzung.saetze(u.id) == 0;
-            z.text(c, tipp ? "VORSCHLAG AUF DEM HANDY" : "ZULETZT", 96, 131.5f, 5.4f, z.fett, tipp ? Zeichner.ORANGE : 0x99FFFFFF, 0.16f, android.graphics.Paint.Align.CENTER);
+            z.text(c, tipp ? Texte.s("VORSCHLAG AUF DEM HANDY", "TIP ON YOUR PHONE") : Texte.s("ZULETZT", "LAST TIME"), 96, 131.5f, 5.4f, z.fett, tipp ? Zeichner.ORANGE : 0x99FFFFFF, 0.16f, android.graphics.Paint.Align.CENTER);
             z.mitte(c, u.zuletzt.isEmpty() ? "–" : kurz(u.zuletzt, 6.8f, 92), 96, 139.5f, 6.8f, z.fett, Zeichner.WEISS);
         } else {
             int nw = neueUe ? zeig.wdh : wdh; float nk = neueUe ? zeig.kg : kg; int ns = neueUe ? sitzung.saetze(zeig.id) + 1 : satz;
-            z.text(c, "ALS NÄCHSTES", 96, 131.5f, 5.4f, z.fett, 0x99FFFFFF, 0.16f, android.graphics.Paint.Align.CENTER);
-            z.mitte(c, "Satz " + ns + " · " + werte(zeig, nw, nk), 96, 139.5f, 6.8f, z.fett, Zeichner.WEISS);
+            z.text(c, Texte.s("ALS NÄCHSTES", "UP NEXT"), 96, 131.5f, 5.4f, z.fett, 0x99FFFFFF, 0.16f, android.graphics.Paint.Align.CENTER);
+            z.mitte(c, Texte.s("Satz ", "Set ") + ns + " · " + werte(zeig, nw, nk), 96, 139.5f, 6.8f, z.fett, Zeichner.WEISS);
         }
 
         // Knöpfe
@@ -197,15 +197,15 @@ class SatzBildschirm extends Bildschirm {
         z.mitte(c, kurz(w.name, 7.5f, 110), 96, 37, 7.5f, z.normal, 0xE6FFFFFF);
         z.glasKreis(c, 96, 82, 40, gesendet ? 0x52FFFFFF : Zeichner.ORANGE);
         if (gesendet) {
-            z.text(c, w.id.isEmpty() ? "FERTIG" : "GESPEICHERT", 96, 78, 5.4f, z.fett, 0xA6FFFFFF, 0.2f, android.graphics.Paint.Align.CENTER);
-            z.mitte(c, "Stark!", 96, 96, 17, z.fett, Zeichner.WEISS);
-            z.text(c, w.id.isEmpty() ? "NUR BEISPIELDATEN" : "DAS HANDY ÜBERNIMMT ES", 96, 135, 5.4f, z.fett, 0x99FFFFFF, 0.14f, android.graphics.Paint.Align.CENTER);
+            z.text(c, w.id.isEmpty() ? Texte.s("FERTIG", "DONE") : Texte.s("GESPEICHERT", "SAVED"), 96, 78, 5.4f, z.fett, 0xA6FFFFFF, 0.2f, android.graphics.Paint.Align.CENTER);
+            z.mitte(c, Texte.s("Stark!", "Great!"), 96, 96, 17, z.fett, Zeichner.WEISS);
+            z.text(c, w.id.isEmpty() ? Texte.s("NUR BEISPIELDATEN", "SAMPLE DATA ONLY") : Texte.s("DAS HANDY ÜBERNIMMT ES", "YOUR PHONE TAKES OVER"), 96, 135, 5.4f, z.fett, 0x99FFFFFF, 0.14f, android.graphics.Paint.Align.CENTER);
         } else {
-            z.text(c, alles ? "TRAINING FERTIG?" : "SCHON FERTIG?", 96, 68, 5.4f, z.fett, 0xA6FFFFFF, 0.16f, android.graphics.Paint.Align.CENTER);
+            z.text(c, alles ? Texte.s("TRAINING FERTIG?", "WORKOUT DONE?") : Texte.s("SCHON FERTIG?", "DONE ALREADY?"), 96, 68, 5.4f, z.fett, 0xA6FFFFFF, 0.16f, android.graphics.Paint.Align.CENTER);
             z.mitte(c, ist + "/" + soll, 96, 91, 21, z.fett, Zeichner.WEISS);
-            z.mitte(c, "Sätze", 96, 103, 7, z.normal, 0xBFFFFFFF);
-            z.text(c, "HAKEN = SPEICHERN", 96, 131.5f, 5.4f, z.fett, 0x99FFFFFF, 0.14f, android.graphics.Paint.Align.CENTER);
-            z.mitte(c, alles ? "Pfeil = noch ein Satz" : "Pfeil = weiter trainieren", 96, 139.5f, 6.4f, z.halbfett, Zeichner.WEISS);
+            z.mitte(c, Texte.s("Sätze", "sets"), 96, 103, 7, z.normal, 0xBFFFFFFF);
+            z.text(c, Texte.s("HAKEN = SPEICHERN", "CHECK = SAVE"), 96, 131.5f, 5.4f, z.fett, 0x99FFFFFF, 0.14f, android.graphics.Paint.Align.CENTER);
+            z.mitte(c, alles ? Texte.s("Pfeil = noch ein Satz", "Arrow = one more set") : Texte.s("Pfeil = weiter trainieren", "Arrow = keep training"), 96, 139.5f, 6.4f, z.halbfett, Zeichner.WEISS);
             z.knopfKlein(c, Zeichner.KL_X, druck(1), Zeichner.WEITER);
             if (lUe >= 0) z.knopfKlein(c, Zeichner.KR_X, druck(3), Zeichner.STIFT);
         }
@@ -245,7 +245,7 @@ class SatzBildschirm extends Bildschirm {
         if (fertig(ue) && naechsteOffene() != ue) zu(naechsteOffene(), 1);
         wechselZeit = SystemClock.uptimeMillis();
         uhr.activity.vibriere(300);
-        uhr.hinweis("Los, Satz " + satz + "!");
+        uhr.hinweis(Texte.s("Los, Satz ", "Go, set ") + satz + "!");
     }
 
     /** Wie auf dem Handy: deutlich mehr als das Arbeitsgewicht (über 30 % und über 5 kg) braucht einen zweiten Haken */
@@ -254,7 +254,7 @@ class SatzBildschirm extends Bildschirm {
         long j = SystemClock.uptimeMillis();
         if (j < schwerBis && schwerKg == kg) return false;
         schwerBis = j + 5000; schwerKg = kg;
-        uhr.hinweis("Wirklich " + kg(kg) + " kg? Nochmal ✓");
+        uhr.hinweis(Texte.s("Wirklich ", "Really ") + kg(kg) + Texte.s(" kg? Nochmal ✓", " kg? ✓ again"));
         uhr.activity.vibriere(120);
         return true;
     }
@@ -268,7 +268,7 @@ class SatzBildschirm extends Bildschirm {
         sitzung.satz(uhr.activity, u.id, lAt);
         uhr.activity.vibriere(80);
         uhr.activity.satzEingetragen(w, u, lSatz, lWdh, lKg, lAt, sitzung.sid);
-        uhr.hinweis("Satz " + lSatz + " eingetragen ✓");
+        uhr.hinweis(Texte.s("Satz ", "Set ") + lSatz + Texte.s(" eingetragen ✓", " logged ✓"));
         satz++;
         mod = 0; angehalten = false; richtung = 0; schwerBis = 0;
         wechselZeit = SystemClock.uptimeMillis();
@@ -292,7 +292,7 @@ class SatzBildschirm extends Bildschirm {
             lWdh = wdh; lKg = kg;
             u.wdh = wdh; u.kg = kg; u.zuletzt = werte(u, wdh, kg);
             uhr.activity.satzEingetragen(w, u, lSatz, lWdh, lKg, lAt, sitzung.sid);
-            uhr.hinweis("Satz " + lSatz + " geändert ✓");
+            uhr.hinweis(Texte.s("Satz ", "Set ") + lSatz + Texte.s(" geändert ✓", " changed ✓"));
             uhr.activity.vibriere(80);
         }
         korr = false; mod = 0;
@@ -335,12 +335,12 @@ class SatzBildschirm extends Bildschirm {
         }
         if (k == 2) {
             if (!pauseLaeuft) eintragen();
-            else { angehalten = !angehalten; uhr.hinweis(angehalten ? "Pause angehalten" : "Weiter"); }
+            else { angehalten = !angehalten; uhr.hinweis(angehalten ? Texte.s("Pause angehalten", "Rest paused") : Texte.s("Weiter", "Resumed")); }
         } else if (k == 1) {
-            if (pauseLaeuft) { uhr.hinweis("Pause beendet"); satzLos(); }
-            else { wechsle(1); uhr.hinweis("Nächste Übung"); }
+            if (pauseLaeuft) { uhr.hinweis(Texte.s("Pause beendet", "Rest ended")); satzLos(); }
+            else { wechsle(1); uhr.hinweis(Texte.s("Nächste Übung", "Next exercise")); }
         } else if (k == 3) {
-            if (pauseLaeuft) { rest += 30; restD = Math.max(restD, rest); uhr.hinweis("+30 s Pause"); }
+            if (pauseLaeuft) { rest += 30; restD = Math.max(restD, rest); uhr.hinweis(Texte.s("+30 s Pause", "+30 s rest")); }
             else modWeiter();
         }
     }
@@ -360,7 +360,7 @@ class SatzBildschirm extends Bildschirm {
         if (korr) { korrEnde(false); return true; }
         if (gesendet || sitzung.gesamt() == 0) return false;
         if (!ende) { ende = true; uhr.activity.vibriere(20); return true; }
-        uhr.hinweis("Offen: auf dem Handy weiter");
+        uhr.hinweis(Texte.s("Offen: auf dem Handy weiter", "Open: continue on phone"));
         return false;
     }
 }

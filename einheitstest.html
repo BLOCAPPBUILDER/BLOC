@@ -2112,6 +2112,54 @@
       sechs: function (mehr) { var l = [], t = vor2.getTime(), i; for (i = 0; i < 3; i++) l.push(satz(A, i + 1, 115, 5, t + i * 180000, mehr)); for (i = 0; i < 3; i++) l.push(satz(B, i + 1, 75, 6, t + (i + 4) * 180000, mehr)); return l; } };
     return Promise.resolve().then(function () { return fn(ctx); }).then(function () { ende(); }, function (e) { ende(); throw e; });
   }
+  /* ---------- Test 18 ---------- */
+  test("Test 18 A: nach langer Pause auch ohne Gewicht leichter (Wiederholungen, ab 6 Monaten leichtere Variante), danach genau mit dem neuen Ziel", function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, T = 86400000;
+    function nach(id, tage, wdh) { var at = Date.now() - tage * T; s.studio = {}; s.studio[id] = { einheit: "wdh", ziel: { saetze: 2, wdh: wdh || 15 }, log: [{ at: at, letzte: at, zu: true, s: [[0, 16], [0, 16]] }] }; return W.studioProg(id); }
+    try {
+      s.niveau = "einsteiger"; s.programme = [];
+      gleich(nach("wall-push-up", 10), null, "10 Tage: nichts");
+      gleich([20, 37, 70, 130].map(function (d) { var tp = nach("wall-push-up", d); return tp && [tp.art, tp.wdh]; }), [["wdhRunter", 13], ["wdhRunter", 13], ["wdhRunter", 12], ["wdhRunter", 11]], "Stufen");
+      gleich(nach("push-ups", 200).naechste, "knee-push-ups", "über 6 Monate: leichtere Variante"); gleich(nach("wall-push-up", 200).wdh, 11, "leichteste Variante: weniger Wiederholungen");
+      gleich(nach("push-ups", 37, 6).wdh, 5, "nie unter 5"); gleich(nach("push-ups", 37, 5), null, "schon unten: nichts");
+      var tp = nach("wall-push-up", 37), txt = W.studioSteigerTippText(tp); wahr(/13 Wdh/.test(txt) && !/kg/.test(txt), "Text ohne Gewicht: " + txt);
+      gleich(W.studioVorschlag("wall-push-up").wdh, 16, "vor dem Übernehmen wie zuletzt");
+      W.studioTippUebernehmen("wall-push-up", tp); gleich(W.studioVorschlag("wall-push-up").wdh, 13, "danach das neue Ziel"); gleich(W.studioProg("wall-push-up"), null, "kein zweiter Tipp");
+    } finally { W.state.db = dbAlt; W.save(); }
+  });
+  test("Test 18 B: ein Satz von der Uhr ohne Abschluss hakt den Termin nicht ab; BLOC fragt nach, ab der Hälfte zählt er", function () {
+    return uhrWelt(async function (c) {
+      c.setze([c.satz(c.A, 1, 115, 5, c.mo)]);
+      var r = await W.uhrSaetzeAbholen(), x = c.s.einheiten[0], root = W.document.getElementById("overlayRoot"); root.innerHTML = "";
+      gleich([r.trainings.length, x.saetze, x.termin, x.terminOffen, x.terminFrage], [1, 1, undefined, c.e1.id, 1], "gespeichert, Termin offen"); wahr(!W.kalErledigt(c.e1), "Termin nicht erledigt");
+      gleich(W.kalAbgleich(c.e1.tag).frei.length, 1, "Training steht ohne Termin im Kalender");
+      wahr(W.uhrTerminFragen(), "fragt nach"); wahr(/1 von 6/.test(root.textContent), "nennt die Sätze: " + root.textContent);
+      root.querySelector("[data-uhroffen]").click(); wahr(!W.kalErledigt(c.e1) && !x.terminFrage && x.terminOffen, "offen gelassen"); wahr(!W.uhrTerminFragen(), "fragt nur einmal");
+      c.setze([c.satz(c.A, 2, 115, 5, c.mo + 180000)]); await W.uhrSaetzeAbholen(); wahr(!W.kalErledigt(c.e1), "2 von 6: noch offen");
+      c.setze([c.satz(c.A, 3, 115, 5, c.mo + 360000)]); await W.uhrSaetzeAbholen(); gleich([x.saetze, x.termin, x.terminOffen], [3, c.e1.id, undefined], "Nachzügler bis zur Hälfte"); wahr(W.kalErledigt(c.e1), "erledigt");
+    });
+  });
+  test("Test 18 B: „Erledigt“ in der Rückfrage und „fertig“ auf der Uhr haken den Termin ab", function () {
+    return uhrWelt(async function (c) {
+      c.setze([c.satz(c.A, 1, 115, 5, c.mo)]); await W.uhrSaetzeAbholen();
+      var root = W.document.getElementById("overlayRoot"); root.innerHTML = ""; W.uhrTerminFragen(); root.querySelector("[data-uhrerledigt]").click();
+      wahr(W.kalErledigt(c.e1) && c.s.einheiten[0].termin === c.e1.id, "von Hand erledigt"); gleich(root.innerHTML, "", "Fenster zu");
+    }).then(function () { return uhrWelt(async function (c) {
+      c.setze([c.satz(c.A, 1, 115, 5, c.mo, { sid: "u9" }), JSON.stringify({ art: "fertig", workout: "plan:ps", sid: "u9", at: c.mo + 60000 })]); await W.uhrSaetzeAbholen();
+      wahr(W.kalErledigt(c.e1) && !c.s.einheiten[0].terminOffen, "auf der Uhr abgeschlossen");
+    }); });
+  });
+  test("Test 18 C/E: Sprache geht an die Uhr; zu Hause ohne Geräte wechseln sich die Zugübungen ab", function () {
+    var alt = W.state.db.settings.lang;
+    try { W.state.db.settings.lang = "en"; gleich(W.uhrDaten().lang, "en", "Englisch"); W.state.db.settings.lang = "de"; gleich(W.uhrDaten().lang, "de", "Deutsch"); }
+    finally { if (alt === undefined) delete W.state.db.settings.lang; else W.state.db.settings.lang = alt; }
+    ["towel-row", "prone-towel-pull"].forEach(function (id) { var e = W.findExercise(id); wahr(e && W.EX_INFO[id] && W.ILLU[id] && W.exAusr(e).length === 0 && W.paTopGruppe(e) === "ruecken", id + " vollständig, ohne Gerät"); });
+    ["leicht", "mittel"].forEach(function (sw) {
+      var sp = W.paErzeuge({ ziele: ["muskel"], niveau: "n12", schwer: sw, tage: [0, 2, 4], dauer: 45, train: ["body"], ausr: ["keine"], impact: "gerne", bereiche: ["workout"] }), n = 0, zug = {};
+      sp.tage.forEach(function (d) { d.teile.forEach(function (x) { (x.bloc && x.bloc.ids || []).forEach(function (id) { if (W.paIstZug(W.findExercise(id))) { zug[id] = (zug[id] || 0) + 1; n++; } }); }); });
+      wahr(n >= 3 && Object.keys(zug).length >= 2 && Object.keys(zug).every(function (k) { return zug[k] < 3; }), sw + ": " + JSON.stringify(zug));
+    });
+  });
   test("Test 17 A: Sätze von der Uhr werden ein Training am richtigen Tag, beim richtigen BLOC, mit Termin; doppelt geliefert zählt nicht doppelt", function () {
     return uhrWelt(async function (c) {
       c.setze(c.sechs());
