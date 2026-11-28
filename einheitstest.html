@@ -394,6 +394,63 @@
     gleich(hr.serie[30], [300, 126], "nach der Pause geht die Laufzeit nahtlos weiter");
     wahr(hr.avg > 120 && hr.max === 129 && hr.pts.length === 2, "avg, max und pts wie bisher");
   });
+  /* Testlauf: n Sekunden, Tempo und Puls als Funktion der Laufzeit, Höhe als Funktion der Laufzeit; ein Punkt je 10 s */
+  function lvLauf(sek, tempo, puls, hoehe, o) {
+    var pts = [], d = 0, serie = [], splits = [];
+    for (var s = 0; s <= sek; s += 10) {
+      pts.push([50 + d / 111195, 8, s, Math.round(hoehe ? hoehe(s) : 100)]); serie.push([s, Math.round(puls(s))]);
+      for (var k = 0; k < 10; k++) { d += tempo(s + k); if (Math.floor(d / 1000) > splits.length) splits.push((s + k) * 1000); }
+    }
+    var x = { id: "lv", at: Date.now(), dur: sek * 1000, dist: Math.round(d), hm: 20, pts: pts, splits: splits, hr: { avg: 150, max: 165, pts: [], serie: serie } };
+    for (var f in o || {}) x[f] = o[f];
+    return x;
+  }
+  var lvEin = function (s) { return 150 * (1 - 0.25 * Math.exp(-s / 100)); };   // normaler Pulsanstieg beim Loslaufen
+  var lvHoch = function (s) { return lvEin(s) * (s > 1600 ? 1 + 0.1 * Math.min(1, (s - 1600) / 500) : 1); };
+  var lvDrei = function () { return 3; };
+  test("Lauf verstehen: „Puls stieg bei gleichem Tempo“ nur, wenn es stimmt", function () {
+    var x = lvLauf(2700, lvDrei, lvHoch), s = W.runSatz(x);
+    wahr(s && s.art === "puls" && /^Ab km [456] stieg dein Puls bei gleichem Tempo\.$/.test(s.satz), "Anstieg erkannt: " + (s && s.satz));
+    gleich(W.runEntkopplung(lvLauf(2700, lvDrei, lvEin)), null, "nur der normale Anstieg beim Loslaufen");
+    gleich(W.runEntkopplung(lvLauf(1700, lvDrei, function (t) { return lvHoch(t + 700); })), null, "unter 30 min");
+    gleich(W.runEntkopplung(lvLauf(2700, function (t) { return t > 1600 ? 2.7 : 3; }, lvEin)), null, "langsamer geworden, Puls gleich: kein Satz über den Puls");
+    gleich(W.runEntkopplung(lvLauf(2700, lvDrei, lvHoch, null, { hm: 120 })), null, "zu viele Höhenmeter");
+    gleich(W.runEntkopplung(lvLauf(2700, lvDrei, lvHoch, function (t) { return 100 + t / 50; })), null, "zweite Hälfte bergauf");
+    gleich(W.runEntkopplung(lvLauf(2700, lvDrei, lvHoch, null, { hm: undefined })), null, "ohne Höhe");
+    gleich(W.runEntkopplung(lvLauf(2700, lvDrei, lvHoch, null, { iv: { lauf: 60, geh: 60 } })), null, "Intervalle");
+    gleich(W.runEntkopplung(lvLauf(2700, lvDrei, lvHoch, null, { art: "rad" })), null, "Rad"); gleich(W.runSatz(lvLauf(2700, lvDrei, lvHoch, null, { art: "gehen" })), null, "Gehen: kein Satz");
+    var l = lvLauf(2700, lvDrei, lvHoch); l.hr.serie = l.hr.serie.filter(function (q, i) { return i % 2; });
+    gleich(W.runEntkopplung(l), null, "Puls nur in der Hälfte der Zeit");
+  });
+  test("Lauf verstehen: Hälften-Sätze, alte Läufe ohne Zeiten und Läufe ohne Puls", function () {
+    var sp = function (l) { var a = 0; return l.map(function (s) { a += s * 1000; return a; }); };
+    gleich(W.runSatz({ dist: 6000, dur: 1980000, splits: sp([330, 331, 329, 330, 330, 330]), pts: [[50, 8], [50.1, 8]] }).art, "gleich", "gleichmäßig");
+    gleich(W.runSatz({ dist: 6000, dur: 1980000, splits: sp([340, 338, 336, 325, 322, 320]), pts: [] }).art, "schneller", "zweite Hälfte schneller");
+    gleich(W.runSatz({ dist: 6000, dur: 1980000, splits: sp([320, 322, 325, 345, 350, 352]), pts: [] }).art, "langsamer", "zweite Hälfte langsamer");
+    gleich(W.runSatz({ dist: 6000, dur: 1980000, splits: sp([280, 380, 330, 380, 280, 330]), pts: [] }), null, "wechselhaft: kein Satz");
+    gleich(W.runSatz({ dist: 2500, dur: 800000, splits: sp([330, 330]), pts: [] }), null, "zu kurz: kein Satz");
+    gleich(W.runVerlauf({ dist: 5000, pts: [[50, 8], [50.1, 8]] }), null, "alter Lauf: keine Kurve");
+    gleich(W.runKurveHTML({ dist: 5000 }, null, -1), "", "ohne Verlauf leer");
+  });
+  test("Lauf verstehen: Verlauf im 10-s-Raster, Strecke endet bei der gespeicherten Distanz, Tempo stimmt", function () {
+    var v = W.runVerlauf(lvLauf(2700, lvDrei, lvEin, function (t) { return 100 + t / 300; }));
+    gleich(v.T.length, 271, "Raster"); nah(v.D[270], 8130, 1, "Ende"); nah(v.V[100], 3, 0.05, "Tempo"); nah(v.A[135], 104.5, 0.6, "Höhe");
+    wahr(v.D.every(function (d, i) { return !i || d >= v.D[i - 1]; }), "Strecke läuft nie rückwärts");
+  });
+  test("Lauf verstehen: Lauf-Detail zeigt Satz, Kurve und Werte, auch für alte Läufe und Rad; Texte DE und EN vollständig", function () {
+    var s = W.state.db.settings, alt = s.runs, D = W.document, seite = W.app.innerHTML;   // ohne Adresswechsel: der käme verspätet an und zeichnete in spätere Tests hinein
+    try {
+      s.runs = [lvLauf(2700, lvDrei, lvHoch), { id: "lvalt", at: Date.now() - 5 * 86400000, dur: 1800000, dist: 5000, pts: [[50, 8], [50.04, 8]], splits: [360000, 720000, 1080000, 1440000, 1800000] },
+        { id: "lvrad", art: "rad", at: Date.now(), dur: 1800000, dist: 12000, pts: [], splits: [] }];
+      W.renderRunDetail("lv");
+      wahr(/stieg dein Puls/.test(D.querySelector(".lv-satz").textContent) && D.querySelectorAll(".lv-linie").length === 2 && D.querySelectorAll("[data-lvwert]").length === 3, "neuer Lauf");
+      D.querySelectorAll("[data-lvwert]")[1].click(); wahr(/höchstens 165/.test(D.querySelector("#lv-text").textContent), "ⓘ Puls");
+      D.querySelectorAll("[data-lvwert]")[1].click(); gleich(D.querySelector("#lv-text").textContent, "", "noch einmal schließt");
+      W.renderRunDetail("lvalt"); wahr(!D.querySelector(".lv-kurve") && /Gleichmäßig/.test(D.querySelector(".lv-satz").textContent), "alter Lauf ohne Kurve");
+      W.renderRunDetail("lvrad"); wahr(!D.querySelector(".lv-satz") && /24,0/.test(D.querySelector(".lv-werte").textContent), "Rad ohne Satz");
+      Object.keys(W.I18N.de).filter(function (k) { return /^lv[A-Z]/.test(k); }).forEach(function (k) { wahr(!!W.I18N.en[k], "EN fehlt: " + k); });
+    } finally { s.runs = alt; if (!alt) delete s.runs; W.app.innerHTML = seite; }
+  });
   test("Run: Laden prüft das neue Punktformat, alte Läufe bleiben gültig", function () {
     var runs = [{ pts: [[50, 8, 12.4, 101.6], [50, 8, "x", 3], [50, 8], [null, 8], [50, 8, 5, "hoch"]], pz: [[10, 5], ["a", 1]], hr: { avg: 1, serie: [[0, 120], [10, 999], [20, "x"]] } }];
     W.streckenSauber(runs);

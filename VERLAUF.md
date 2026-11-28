@@ -3,6 +3,12 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-28 · Lauf verstehen, Phase 2: ein Satz, eine Kurve (Fassung 2026-11-28-10)
+
+- **Lauf-Detail:** oben dauerhaft die Karte mit einem Satz nach festen Regeln (`runSatz`, keine KI) und eingeklappt „Was heißt das?“; darunter die Tempo-Kurve als eigenes SVG (`runVerlauf`, `runKurveHTML`; Höhe als leise Fläche, ab Beginn der Entkopplung im Akzent, Ziehen zeigt km, Zeit, Tempo, Puls, Höhe) und die drei Werte Pace, Puls, Höhenmeter mit ⓘ. Läufe ohne Zeiten: keine Kurve. Kommt der Puls später, zeichnet sich der obere Teil neu, Notizen bleiben.
+- **Puls-Tempo-Satz** (`runEntkopplung`, Grenzen in `RUN_LV`, Faustregeln von BLOC): nur Läufe ab 30 min, ohne die ersten 10 min, Hälften mindestens 4 % auseinander, Tempo höchstens 3 %, Puls mindestens 2 % höher, höchstens 10 Höhenmeter je km, Pulswerte für mindestens 80 % der Zeit, keine Intervalle.
+- **Quellen** LV1–LV6 (alle frei), **Datenschutz:** Zeit und Höhe je Punkt, Pausen, Pulsverlauf. Platzhalter bei Name und Notiz lesbar. Vier neue Einheitstests.
+
 ## 2026-11-28 · Kraftteil bei Ausdauer (Test 17, G) (Fassung 2026-11-28-9)
 
 - **Plan-Assistent:** Umsetzen, Reißen, Stoßen, Thruster und Schlagübungen stehen bei keinem Ziel mehr im Kraft-BLOC. Beim Hauptziel Ausdauer gelten eigene Werte je Rolle (`PA_AUSDAUER`): mit Run schwerer und mit längeren Pausen, ohne Run ein milder Mittelweg; ohne Gewicht mindestens 12 Wiederholungen.
