@@ -3,6 +3,13 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-28 · Kraftteil bei Ausdauer (Test 17, G) (Fassung 2026-11-28-9)
+
+- **Plan-Assistent:** Umsetzen, Reißen, Stoßen, Thruster und Schlagübungen stehen bei keinem Ziel mehr im Kraft-BLOC. Beim Hauptziel Ausdauer gelten eigene Werte je Rolle (`PA_AUSDAUER`): mit Run schwerer und mit längeren Pausen, ohne Run ein milder Mittelweg; ohne Gewicht mindestens 12 Wiederholungen.
+- **Ausdauer:** Seitbeugen nur noch, wenn nichts Besseres für den Rumpf da ist; mit Run je Woche eine Hüftstreckung und, wenn Platz ist, Wadenheben. Hinweis im Plan, neue Quellen PA16 und PA17.
+- **Nebenbei:** Die Rollenprüfung bei „Fitter werden“ ersetzt keine Zugübung mehr.
+- Bestehende Pläne bleiben, wie sie sind; die neuen Regeln gelten für neue und angepasste Pläne.
+
 ## 2026-11-28 · Test 17: Training von der Uhr kommt richtig an (Fassung 2026-11-28-7)
 
 - **Sätze von der Uhr (A):** Je Uhr-Training (`sid`) entsteht ein gespeichertes Training am Tag des Trainings, beim richtigen BLOC und mit Termin. Doppelte Sätze zählen einmal, Nachzügler und Korrekturen landen im selben Training, unbekannte Übungen werden aufgehoben (`settings.uhrRest`). Das übungsweite Arbeitsgewicht bleibt. Gelöscht wird auf der Uhr erst nach `bestaetigen`. Gespeichert wird mit „fertig“, wenn alle Ziel-Sätze drin sind oder 45 Minuten kein Satz kam.

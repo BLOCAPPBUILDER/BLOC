@@ -13,6 +13,9 @@ Der Assistent (`js/25-plan-assistent.js`, Workout-Builder › „Trainingsplan e
 | Wochenstruktur 4/6/8 Wochen, einfache Steigerung (eine Wdh. mehr bzw. schwerere Variante) | Moesgaard 2022, PA1 | Praxis |
 | Aufwärmen 5–10 min, Dehnen ans Ende | Behm 2016, PA9 | Praxis |
 | Kraft + Ausdauer im selben Plan möglich, Cardio-/Lauftage getrennt | PA8 | belegt |
+| Hauptziel Ausdauer mit Run: Kraftteil schwerer (mittel: Haupt 3×6/90 s, Neben 2×8/75 s, Isolation 2×12/45 s); ohne Run milder (mittel: 3×10/75 s, 2×12/60 s, 2×15/40 s); ohne Gewicht mindestens 12 Wdh. | PA16, PA17 (hohe Lasten), PA5 (Pausen) | Richtung belegt (trainierte Läufer), Einzelwerte Praxis |
+| Umsetzen, Reißen, Stoßen, Thruster und Schlagübungen nie im Kraft-BLOC (alle Ziele), im Cardio-Zirkel möglich | PA1 (Schnellkraft: höchstens 24 Wdh. gesamt) | Grundlage belegt, Auswahl Praxis |
+| Ausdauer: Seitbeugen nachrangig (Seitstütz, Pallof-Press, Dead Bug zuerst); mit Run je Woche eine Hüftstreckung und, wenn Platz ist, Wadenheben | Sportwissenschaftler 2026-11-28 | Praxis |
 | Laufeinstieg: Gehen und Laufen im Wechsel, bis 3×/Woche mit Ruhetag; Umfang etwa +10 % pro Woche, nie über 30 % | NHS Couch to 5K (Struktur), PA13 | Praxis (10-%-Regel nicht belegt) |
 | Ab 65: eine Gleichgewichtsübung je Einheit (Einbeinstand), keine Stufe-3-Übungen, Pausen +15 s, Wdh. +2 | PA2, PA10, PA11 | belegt / Praxis |
 | Intensität Anfänger/Leicht/Mittel/Schwer: Anfänger 2 Sätze, 3–4 Wdh. in Reserve, nur Stufe-1-Übungen; Schwer nur ab 1–2× pro Woche aktiv, nicht ab 65 | Sportwissenschaftler-Session, PA4 | Praxis |
