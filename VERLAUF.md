@@ -3,6 +3,13 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-28 · Lauf verstehen, Phase 1: Daten (Fassung 2026-11-28-8, ohne Puls)
+
+- **Routenpunkte mit Zeit und Höhe:** `pts` speichert jetzt `[lat, lon, t, alt]` (t = Sekunden ohne Pausen, alt = geglättete Höhe in m oder `null`). Alte Läufe mit `[lat, lon]` bleiben gültig. `runAusduennen` behält t und alt und lässt mindestens alle 10 s einen Punkt stehen (bei vollem Speicher 30 s), damit Tempo und Höhe für die spätere Kurve erhalten bleiben. Pausen stehen als `pz:[[t, s]…]` am Lauf.
+- **GPX** schreibt `<ele>` und `<time>` (echte Uhrzeit mit Pausen), wenn vorhanden.
+- Laden (`streckenSauber`) prüft das neue Format; neue Einheitstests. Sichtbar ändert sich nichts.
+- Speicher (simulierter 10-km-Lauf, 55 min): vorher ca. 2,2 KB, nachher ca. 11,5 KB je Lauf.
+
 ## 2026-11-28 · Test 17: Gehen als eigene Art, Ankündigung in der Leichtwoche (Fassung 2026-11-28-7)
 
 - **Gehen (E):** eigene Art `gehen` mit Name und Zeitziel aus dem Termin; zählt nicht zu Lauf-Kilometern, Bestzeiten, Pace und Rennzeit, steht als eigene Zeile. Ältere Gänge werden einmal umgestellt. Lauftermine aus einem Plan behalten beim Start Namen und Kilometerziel.
