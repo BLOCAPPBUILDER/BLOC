@@ -173,6 +173,18 @@ function idBereinigen(o, tiefe){
     else if(v && typeof v === "object") idBereinigen(v, (tiefe || 0) + 1);
   });
 }
+/* Einlesen: kaputte Abschnitte werden verworfen, der Lauf bleibt */
+function abSauber(l){
+  if(!Array.isArray(l)) return undefined;
+  function z(v){ return typeof v === "number" && isFinite(v) && v >= 0; }
+  var o = l.filter(function(q){ return q && typeof q === "object" && ["ein", "iv", "pause", "aus"].indexOf(q.a) > -1 && z(q.d) && z(q.t); }).slice(0, 100).map(function(q){
+    var r = { a:q.a, d:Math.round(q.d), t:q.t, b:z(q.b) ? q.b : 0, acc:z(q.acc) ? q.acc : 0, ng:z(q.ng) ? Math.min(1, q.ng) : 1, gap:z(q.gap) ? q.gap : 0 };
+    ["m", "s", "p"].forEach(function(k){ if(z(q[k]) && q[k] > 0) r[k] = q[k]; });
+    if(q.g === "geh" || q.g === "trab") r.g = q.g;
+    if(q.sk) r.sk = 1; if(q.teil) r.teil = 1;
+    return r; });
+  return o.length ? o : undefined;
+}
 function streckenSauber(r){
   if(!Array.isArray(r)) return;
   r.forEach(function(x){
@@ -184,6 +196,8 @@ function streckenSauber(r){
       return zahl(p[2]) ? [+p[0], +p[1], Math.max(0, Math.round(p[2])), zahl(p[3]) ? Math.round(p[3]) : null] : [+p[0], +p[1]];
     });
     if(x.pz != null) x.pz = Array.isArray(x.pz) ? x.pz.filter(function(q){ return Array.isArray(q) && zahl(q[0]) && zahl(q[1]) && q[1] > 0; }).map(function(q){ return [Math.round(q[0]), Math.round(q[1])]; }) : undefined;
+    if(x.ab !== undefined) x.ab = abSauber(x.ab);   // Intervalle (js/16c-laufart.js)
+    if(x.typ !== undefined && typeof x.typ !== "string") x.typ = undefined;
     if(x.hr && x.hr.serie != null) x.hr.serie = Array.isArray(x.hr.serie) ? x.hr.serie.filter(function(q){ return Array.isArray(q) && zahl(q[0]) && zahl(q[1]) && q[1] >= 25 && q[1] <= 250; }).map(function(q){ return [Math.round(q[0]), Math.round(q[1])]; }) : undefined;
   });
 }

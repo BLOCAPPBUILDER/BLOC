@@ -3,6 +3,13 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-29 · Run: Maximalpuls, Laufart, Intervalle (Fassung 2026-11-29-4)
+
+- **Eigener Maximalpuls** (Körperdaten, 120–220, auch ohne Gewicht und Alter); gilt überall über `runHrMax`. Vorschlag aus Läufen nur bei 30 s gehaltenem Wert (`hfVorschlag`), nie automatisch.
+- **Laufart** (`js/16c-laufart.js`): Frei, Locker, Langer Lauf, Tempo, Intervalle, Gehen/Geh-Lauf mit Vorgabe; Dock mit drei Zeilen. Der Lauf merkt `x.typ`.
+- **Intervalle** nach Strecke oder Zeit (`x.ab`), Wechsel anteilig zwischen zwei Messungen, keine Auto-Pause in der Trab-/Gehpause, „Nächster Abschnitt“. Auswertung mit Zielbereich ±3 % plus GPS-Unsicherheit, sonst keine Aussage. Intervalle zählen nicht für Bestzeiten, Pacing, Trend, Rennzeit, Entkopplung und Meter pro Herzschlag.
+- **Leiste unten** neutral statt orange; `--accent-ink` wieder #d93a14 (die dunklere Fassung aus Test 18 F ist zurückgenommen).
+
 ## 2026-11-29 · Fortschritt mit Rubriken, lange Texte hinter ⓘ (Fassung 2026-11-29-3)
 
 - **Rubriken** Generell, Kraft und Run mit Foto (`FK_RUBRIKEN`): Generell ist die bisherige eigene Auswahl, die anderen zeigen von selbst alle Kacheln mit Daten. Stern heftet an Generell an. Fokus gilt, die letzte Rubrik wird gemerkt (`settings.fkRubrik`).

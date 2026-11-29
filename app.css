@@ -1779,8 +1779,8 @@ body.mit-tabs .fab-menu{ bottom:calc(166px + env(safe-area-inset-bottom)); }
 /* Workout: das BLOC-Orange (Akzent) als Farbe des Bereichs - Symbol auf der Startseite, im Sortieren und in „Was ist was?“ */
 .area-tile[data-bereich="katalog"] .at-ico, .bs-zeile[data-bereich="katalog"] .at-ico, .wi-zeile[data-bereich="katalog"] .at-ico{
   background:color-mix(in srgb, var(--accent) 14%, transparent); color:var(--accent); }
-/* Kontrast: kleine Schrift in der Akzentfarbe nimmt --accent-ink (Koralle auf Weiß hat nur 3,1:1; so 4,9:1 auf Weiß und 4,5:1 auf dem Seitengrund, Test 18, F) */
-:root{ --accent-ink:#cf3a12; --link-ink:#b9330f; }   /* link-ink: Links auf grauer Zweitfläche (Hinweiskarte) mit ≥ 4,5:1 */
+/* Kontrast: kleine Schrift in der Akzentfarbe nimmt --accent-ink (Koralle auf Weiß hat nur 3,1:1; so 4,6:1; der Farbton bleibt wie er war, Kevin 2026-11-29) */
+:root{ --accent-ink:#d93a14; --link-ink:#b9330f; }   /* link-ink: Links auf grauer Zweitfläche (Hinweiskarte) mit ≥ 4,5:1 */
 :root[data-theme="dark"]{ --accent-ink:var(--accent); --link-ink:var(--accent); }
 @media (prefers-color-scheme: dark){ :root:not([data-theme]){ --accent-ink:var(--accent); --link-ink:var(--accent); } }
 
@@ -1840,8 +1840,8 @@ body.mit-tabs .fab-menu{ bottom:calc(166px + env(safe-area-inset-bottom)); }
 .plan-sticky .wb-mini-illu{ width:44px; height:44px; }
 
 /* ===== Start und Baukasten nach dem Mockup (Fassung 2026-10-13): Kopfblock, Fotokarten für den Ort, orange Auswahl, Leiste leuchtet orange ===== */
-/* Untere Leiste: der Bereich, in dem man sich befindet, ist orange (Symbole und Namen bleiben wie sie sind) */
-.tabbar .tab.active{ color:var(--accent-ink, var(--accent)); background:none; }
+/* Untere Leiste: der Bereich, in dem man sich befindet, ist neutral hervorgehoben, nicht orange (Kevin 2026-11-29) */
+.tabbar .tab.active{ color:var(--text); background:none; }
 .tabbar .tab.active > span:last-child{ font-weight:700; }
 /* Startseite: Kopfblock mit Foto und orangem Verlauf */
 /* Baukasten: Schritte mit orangem Kreis, der Ort als Fotokarten, Auswahl orange, „Überrasch mich“ als große orange Karte */

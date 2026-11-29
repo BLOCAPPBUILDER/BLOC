@@ -1101,10 +1101,11 @@
       var cbs = [], cb = function (p) { cbs.forEach(function (f) { f(p); }); };
       Object.defineProperty(W.navigator, "geolocation", { configurable: true, value: { watchPosition: function (f) { cbs.push(f); return cbs.length; }, clearWatch: function () {} } });
       W.go("#run");
-      await bis(function () { return $("#run-iv-an"); }, 3000, "Run-Einstellungen");
+      await bis(function () { return $("[data-runtyp]"); }, 3000, "Run-Einstellungen");
       pruefe(!$("#run-auto") && W.runAutoSek() === 10, "Auto-Pause ist fest auf 10 s und keine Einstellung mehr");
-      klick($("#run-iv-an"));
-      await bis(function () { return $("#run-iv-lauf"); }, 2000, "Intervall-Felder");
+      klick($("[data-runtyp]")); klick(await bis(function () { return $('[data-typ="gehen"]'); }, 2000, "Laufart-Fenster"));
+      klick(await bis(function () { return $("[data-runvorgabe]"); }, 2000, "Vorgabe")); klick(await bis(function () { return $('[data-wahl="art:gehlauf"]'); }, 2000, "Geh-Lauf")); klick($("#overlayRoot [data-ok]"));
+      await bis(function () { return !$("#overlayRoot .la-sheet"); }, 2000, "Fenster zu");
       pruefe(daten().settings.runIv && daten().settings.runIv.an === true, "Intervall nicht eingeschaltet");
       klick($("[data-runstart]"));
       klick(await bis(function () { return $("[data-runjetzt]"); }, 3000, "Jetzt starten"));

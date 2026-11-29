@@ -2127,6 +2127,74 @@
       W.FK_RUBRIKEN.forEach(function (r) { (r.module || []).forEach(function (id) { wahr(W.fkDef(id), id); }); wahr(W.I18N.de["fkR_" + r.id] && W.I18N.en["fkR_" + r.id], r.id); });
     } finally { W.state.db = dbAlt; W.save(); W.app.innerHTML = seite; }
   });
+  /* ---------- Run: Maximalpuls, Laufart, Intervalle ---------- */
+  function raWelt(fn) { var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings; ["runTyp", "runVorgabe", "runIv", "runZiel", "runIvVorlagen", "hfNein", "koerper", "programme"].forEach(function (k) { delete s[k]; }); s.runs = []; s.niveau = "fortgeschritten"; s.runArt = "lauf"; try { return fn(s); } finally { W.state.db = dbAlt; W.save(); } }
+  function hfLauf(tage, spitze, o) { var serie = [], h = {}, i, b; for (i = 0; i < 120; i++) { b = i < 30 ? 130 + i : i >= 80 && i < 90 ? spitze : 150 + Math.min(i, 80) % 7 * 2; if (i > 74 && i < 80) b = Math.round(160 + (spitze - 160) * (i - 74) / 6); if (i >= 90 && i < 96) b = Math.round(spitze - (spitze - 160) * (i - 89) / 6); serie.push([i * 10, b]); h[b] = (h[b] || 0) + 10; } var ks = Object.keys(h).map(Number), a = Math.min.apply(null, ks), z = Math.max.apply(null, ks), l = []; for (b = a; b <= z; b++) l.push(h[b] || 0); var x = { id: "hf" + tage + spitze, at: Date.now() - tage * 86400000, dur: 1200000, dist: 4000, pts: [], splits: [], hr: { avg: 155, max: spitze + 2, pts: [], serie: serie, h: { a: a, s: l } } }; for (var k in o || {}) x[k] = o[k]; return x; }
+  test("Maximalpuls: eigener Wert ohne Gewicht und Alter, leer = Formel, Grenzen, Zonen rechnen neu", function () { raWelt(function (s) {
+    gleich(W.runHrMax(), 0, "nichts"); s.koerper = { hfmax: 187 }; gleich(W.runHrMax(), 187, "ohne Gewicht und Alter"); wahr(/selbst/.test(W.runHrQuelle()), "Quelle eigen");
+    var hr = { h: { a: 130, s: [100] } }; gleich(W.runHrZonen(hr), [0, 100, 0, 0, 0], "130 von 187 = Zone 2"); s.koerper.hfmax = 150; gleich(W.runHrZonen(hr)[3], 100, "neu gerechnet"); gleich(W.uhrDaten().hfmax, 150, "Uhr");
+    [119, 221, "x", -5].forEach(function (v) { s.koerper.hfmax = v; gleich(W.runHrMax(), 0, "außerhalb " + v); }); s.koerper = { kg: 75, alter: 40, hfmax: 0 }; gleich(W.runHrMax(), 180, "leer: Formel"); wahr(/geschätzt/.test(W.runHrQuelle()), "Quelle geschätzt");
+    var d = W.document.createElement("div"); d.innerHTML = W.koerperFormHTML(s); W.koerperBinden(d); var f = d.querySelector("#k-hfmax"); f.value = "260"; f.dispatchEvent(new W.Event("change")); gleich([s.koerper.hfmax, f.classList.contains("ungueltig")], [0, true], "260 nicht gespeichert, markiert"); f.value = "187"; f.dispatchEvent(new W.Event("change")); gleich(s.koerper.hfmax, 187, "187 gespeichert"); f.value = ""; f.dispatchEvent(new W.Event("change")); gleich(W.runHrMax(), 180, "leer gelöscht");
+  }); });
+  test("Maximalpuls: Vorschlag nur bei gehaltenem, plausiblem Wert; ab 10 darüber erst mit zweitem Lauf; nie automatisch", function () { raWelt(function (s) {
+    s.koerper = { kg: 75, alter: 40 }; var x = hfLauf(1, 186); s.runs = [x]; gleich(W.hfVorschlag(x), 186, "6 über der Formel"); gleich(W.runHrMax(), 180, "nichts geändert"); wahr(/186/.test(W.hfKarte(x)), "Karte");
+    s.hfNein = 186; gleich(W.hfVorschlag(x), 0, "Nicht jetzt"); delete s.hfNein; gleich(W.hfVorschlag(hfLauf(1, 182)), 0, "nur 2 darüber"); var y = hfLauf(1, 195); s.runs = [y]; gleich(W.hfVorschlag(y), 0, "15 darüber: ein Lauf reicht nicht"); s.runs = [y, hfLauf(20, 192)]; gleich(W.hfVorschlag(y), 192, "mit zweitem: der kleinere"); s.runs = [y, hfLauf(90, 194)]; gleich(W.hfVorschlag(y), 0, "zweiter zu alt"); gleich(W.hfVorschlag(hfLauf(1, 205)), 0, "25 darüber: nie");
+    var sp = hfLauf(1, 160); sp.hr.serie[105][1] = 187; sp.hr.max = 187; gleich(W.hfVorschlag(sp), 0, "Einzelspitze"); gleich(W.hfKandidat(hfLauf(1, 186, { art: "rad" })), 0, "Rad"); s.koerper = {}; var z = hfLauf(1, 186); s.runs = [z]; gleich(W.hfVorschlag(z), 0, "ohne Vergleichswert ein Lauf"); s.runs = [z, hfLauf(5, 184)]; gleich(W.hfVorschlag(z), 184, "ohne Vergleichswert zwei");
+  }); });
+  test("Laufart: alte Einstellungen bleiben, Vorgaben je Art, Kalendertermin geht vor, Rad ohne Laufart", function () { raWelt(function (s) {
+    gleich([W.runTyp(), W.runZielAusTyp()], ["frei", null], "Frei ohne Vorgabe"); s.runIv = { an: true, lauf: 90, geh: 60 }; gleich([W.runTyp(), W.runVorgabe("gehen").art], ["gehen", "gehlauf"], "alter Geh-Lauf"); s.runIv.an = false; s.runZiel = { km: 10, pace: 300 }; gleich([W.runTyp(), W.runZielAusTyp().pace], ["tempo", 300], "altes Ziel mit Pace"); s.runZiel.pace = 0; gleich([W.runTyp(), W.runZielAusTyp().km], ["lang", 10], "altes Ziel");
+    W.runTypSetzen("locker"); W.runVorgabeSetzen("locker", { art: "min", min: 40, km: 5 }); gleich([W.runZielAusTyp().min, W.runVorgabeText("locker")], [40, "40 min"], "Locker"); W.runTypSetzen("gehen"); W.runVorgabeSetzen("gehen", { art: "gehen", min: 25 }); gleich([W.runZielAusTyp().gehen, W.runIvEinst().an], [true, false], "Gehen"); W.runVorgabeSetzen("gehen", { art: "gehlauf", min: 25 }); gleich([W.runZielAusTyp(), W.runIvEinst().an, W.runIvEinst().lauf], [null, true, 90], "Geh-Lauf mit alten Zeiten"); W.runTypSetzen("intervall"); gleich([W.runIvEinst().an, W.runVorgabe("intervall").n], [false, 6], "Intervalle: Vorlage des Niveaus"); s.runTyp = "quatsch"; gleich(W.runTyp(), "lang", "unbekannt fällt zurück");
+    W.runTypSetzen("intervall"); gleich([W.runTypStart({ name: "T", km: 5 }, "lauf"), W.runTypStart({ gehen: true }, "lauf"), W.runTypStart(null, "lauf"), W.runTypStart(null, "rad")], ["frei", "gehen", "intervall", ""], "Termin, Rad");
+    ["frei", "locker", "lang", "tempo", "intervall", "gehen"].forEach(function (k) {
+      W.runTypSetzen(k); var h = W.runDockHTML(null); wahr(h.indexOf("data-runtyp") > -1, k); gleich(h.indexOf("data-runvorgabe") > -1, k !== "frei", k + " Vorgabe"); wahr(h.indexOf("&lt;") < 0 && W.runVorgabeText(k).indexOf("<") < 0, k + ": kein Code im Text");
+      if (k === "frei") return;
+      W.vorgabeSheet(); var r = W.document.getElementById("overlayRoot"), n, i; wahr(r.querySelector("[data-ok]"), k + " Fenster");
+      ["data-plus", "data-minus"].forEach(function (a) { n = r.querySelectorAll("[" + a + "]").length; for (i = 0; i < n; i++) r.querySelectorAll("[" + a + "]")[i].click(); }); r.innerHTML = "";
+    });
+    Object.keys(W.IV_VORLAGEN).forEach(function (k) { W.IV_VORLAGEN[k].forEach(function (v) { var o = W.ivAusVorlage(v); gleich(W.ivSauber(o), o, "Vorlage " + k); }); }); gleich(W.ivSauber({ n: 999, art: "m", wert: "x", pace: -3 }).pace, 0, "Unsinn bereinigt");
+    Object.keys(W.I18N.de).filter(function (k) { return /^(rt[A-Z_s]|iv[A-Z]|hf[A-Z])/.test(k); }).forEach(function (k) { wahr(!!W.I18N.en[k], "EN fehlt: " + k); });
+  }); });
+  /* Simulierter GPS-Lauf: Uhr und Standort laufen gemeinsam, ein Punkt je Sekunde; tempo(Abschnitt, i) liefert m/s */
+  function ivSim(v, tempo, o) {
+    o = o || {}; var echt = W.Date.now, jetzt = 1795000000000, seed = 9, alt = { b: W.phaseBeep, v: W.vibrate, s: W.runSag, d: W.runTeilDong, a: W.runAnzeige, m: W.runMedien }, lat = 51.5, dong = 0, d0 = 0, r, i, nach = 0, leer = function () {};
+    function rnd() { return (seed = (seed * 16807) % 2147483647) / 2147483647; } function g() { return Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(6.28318 * rnd()); }
+    W.Date.now = function () { return jetzt; }; W.phaseBeep = W.vibrate = W.runSag = W.runAnzeige = W.runMedien = leer; W.runTeilDong = function () { dong++; };
+    try {
+      r = W.run = { id: "sim", start: jetzt, pauseAb: 0, pausenMs: 0, dist: 0, pts: [], letzte: null, splits: [], tZ: 0, verlauf: [], gps: null, fehler: 0, stumm: !!o.stumm, gesagt: [], n: 0, sumAcc: 0, hm: 0, alt: null, hRef: null, hasAlt: false, lastMove: jetzt, auto: false, art: "lauf", iv: null, ziel: null, typ: "intervall", ab: W.abNeu(v) };
+      for (i = 0; i < (o.max || 5000) && nach < 3; i++) {
+        jetzt += 1000; var c = W.abAkt(r), v0 = tempo(c, i); if (!c) nach++; lat += v0 / 111195; d0 += v0; var sg = v0 ? (o.rausch || 0.3) : 0.05;
+        W.runPunkt(lat + g() * sg / 111195, 7.46 + g() * sg / 69300, o.acc || 5, jetzt, v0, 100, 5); W.abTick(r); W.runAutoPruefen(); if (o.jede) o.jede(r, i);
+      }
+      var log = W.abEnde(r); return { r: r, log: log, dist: r.dist, echt: d0, dong: dong, zeit: W.runZeit(r) };
+    } finally { W.Date.now = echt; W.phaseBeep = alt.b; W.vibrate = alt.v; W.runSag = alt.s; W.runTeilDong = alt.d; W.runAnzeige = alt.a; W.runMedien = alt.m; W.run = null; }
+  }
+  var IV6 = { n: 6, art: "m", wert: 800, pace: 250, pArt: "s", pWert: 120, gang: "trab", eArt: "m", ein: 1000, aArt: "m", aus: 1000 };
+  function ivTempo(c) { return !c ? 2.4 : c.a === "iv" ? 4 : 2.4; }
+  function ivNur(l, a) { return l.filter(function (q) { return q.a === a; }); }
+  test("Intervalle: 1 km Einlaufen, 6 × 800 m in 4:10, Pause 2:00, 1 km Auslaufen im simulierten GPS-Lauf", function () { raWelt(function (s) {
+    var e = ivSim(IV6, ivTempo), l = e.log, i; gleich(l.map(function (q) { return q.a; }).join(), "ein,iv,pause,iv,pause,iv,pause,iv,pause,iv,pause,iv,aus", "Abschnitte");
+    ivNur(l, "iv").forEach(function (q, k) { nah(q.d, 800, 15, "Intervall " + (k + 1)); nah(q.t, 200, 6, "Zeit " + (k + 1)); }); ivNur(l, "pause").forEach(function (q, k) { nah(q.t, 120, 2, "Pause " + (k + 1)); });
+    nah(l.reduce(function (a, q) { return a + q.d; }, 0), e.dist, 25, "Summe passt zur Strecke"); nah(e.dist, e.echt, e.echt * 0.02, "gemessen gegen gelaufen"); gleich(e.r.splits.length, Math.floor(e.dist / 1000), "Splits"); gleich(e.dong, 0, "im Tempo: kein Dong");
+    var gpx = 0, p = e.r.pts; for (i = 1; i < p.length; i++) gpx += W.runMeter(p[i - 1], p[i]); nah(gpx, e.dist, e.dist * 0.02, "GPX-Strecke"); gleich(W.abSatz({ ab: l }).satz, W.t("ivAlle", { k: 6, n: 6 }), "Satz");
+    var x = { id: "a", at: Date.now(), dur: e.zeit, dist: Math.round(e.dist), hm: 10, pts: p, splits: e.r.splits, ab: l, typ: "intervall" }; s.runs = [x]; gleich(W.runSatz(x).art, "ab", "Satz an der gewohnten Stelle"); gleich([W.runAuswLaeufe().length, W.runEntkopplung(x), W.mhWert(x), W.runPaceVergleich(x)], [0, null, null, null], "zählt nicht für Bestzeiten, Entkopplung, Meter pro Herzschlag, Pace");
+    var alt = { id: "b", at: Date.now() - 864e5, dur: 1800000, dist: 5000, splits: [360000], pts: [] }; s.runs = [alt, x]; wahr(!W.runHighlights(x).some(function (h) { return h === W.t("runSchnellstePace"); }), "keine Bestzeit aus Intervallen");
+    var k2 = JSON.parse(JSON.stringify([x])); W.streckenSauber(k2); gleich([k2[0].ab.length, k2[0].ab[1].m, k2[0].ab[1].p, k2[0].typ], [l.length, 800, 250, "intervall"], "bleibt beim Einlesen"); gleich(W.abKarte(x).split("ab-li").length - 1, 6, "Karte mit 6 Zeilen");
+  }); });
+  test("Intervalle: 400 m mit 10 m GPS-Streuung behaupten nichts; langsamer werdende werden erkannt", function () { raWelt(function () {
+    var e = ivSim(Object.assign({}, IV6, { wert: 400 }), ivTempo, { acc: 10, rausch: 4 }); gleich(W.abSatz({ ab: e.log }).satz, W.t("ivUnsicher"), "keine Aussage"); wahr(W.abKarte({ ab: e.log }).indexOf("/km</b>") < 0, "keine Pace in der Liste");
+    function q(p, o) { return Object.assign({ a: "iv", m: 800, d: 800, t: p * 0.8, acc: 5, ng: 0, gap: 1, p: 250 }, o || {}); }
+    gleich(W.abSatz({ ab: [250, 251, 249, 250, 275, 276].map(function (p) { return q(p); }) }).satz, W.t("ivLangsamer"), "langsamer"); gleich(W.abSatz({ ab: [250, 250, 250, 266].map(function (p) { return q(p); }) }).satz, W.t("ivAlle", { k: 3, n: 4 }), "3 von 4");
+    wahr(W.abUnsicher(q(250, { d: 400 })) != null, "400 m, 5 m: erlaubt"); gleich([W.abUnsicher(q(250, { d: 400, acc: 10 })), W.abUnsicher(q(250, { d: 200, acc: 3 })), W.abUnsicher(q(250, { gap: 11 })), W.abUnsicher(q(250, { ng: 0.3 })), W.abSatz({ ab: [q(250, { sk: 1 })] })], [null, null, null, null, null], "sonst nichts");
+  }); });
+  test("Intervalle: Pause im Stand, Auto-Pause im Intervall, Überspringen, Zeit-Intervalle, Dong, kaputte Felder", function () { raWelt(function () {
+    var v = { n: 3, art: "m", wert: 400, pace: 250, pArt: "s", pWert: 60, gang: "geh", eArt: "s", ein: 0, aArt: "s", aus: 0 }, auto = {};
+    var e = ivSim(v, function (c) { return c && c.a === "pause" ? 0 : 4; }, { jede: function (r) { var c = W.abAkt(r); if (r.pauseAb && c) auto[c.a] = 1; } }); wahr(!auto.pause, "keine Auto-Pause in der Gehpause"); ivNur(e.log, "pause").forEach(function (q) { nah(q.t, 60, 2, "Gehpause im Stand"); wahr(q.d < 25, "Stehen zählt kaum Strecke: " + q.d); }); ivNur(e.log, "iv").forEach(function (q) { nah(q.d, 400, 15, "danach volle Strecke"); });
+    var steh = 0; e = ivSim(Object.assign({}, v, { n: 1 }), function (c, i) { return i > 40 && i < 80 ? 0 : 4; }, { jede: function (r) { if (r.pauseAb) steh = 1; } }); wahr(steh, "im Intervall greift die Auto-Pause"); nah(e.log[0].d, 400, 20, "Stehen zählt nicht zur Strecke");
+    var nun = []; ivSim(v, ivTempo, { max: 30, jede: function (r, i) { if (i === 10) nun.push(W.abWeiter(r), W.abWeiter(r), r.ab.i); if (i === 13) nun.push(W.abWeiter(r), r.ab.i, r.ab.log[0].sk); } }); gleich(nun, [true, false, 1, true, 2, 1], "Doppeltipp überspringt nur einen");
+    e = ivSim({ n: 4, art: "s", wert: 120, pace: 0, pArt: "m", pWert: 200, gang: "trab", eArt: "s", ein: 300, aArt: "s", aus: 0 }, ivTempo); ivNur(e.log, "iv").forEach(function (q) { nah(q.t, 120, 2, "Zeit-Intervall"); }); ivNur(e.log, "pause").forEach(function (q) { nah(q.d, 200, 15, "Pause nach Strecke"); });
+    var lang = function (c) { return c && c.a === "iv" ? 3 : 2; }; wahr(ivSim(Object.assign({}, v, { wert: 800 }), lang).dong > 0, "zu langsam: Dong"); gleich(ivSim(Object.assign({}, v, { wert: 800 }), lang, { stumm: true }).dong, 0, "stumm: still"); gleich(ivSim(Object.assign({}, v, { wert: 800, pace: 0 }), lang).dong, 0, "ohne Zielpace: still");
+    var runs = [{ pts: [], ab: [null, "x", { a: "iv", d: "viel", t: 3 }, { a: "iv", d: 400, t: 100, m: 400, p: "x" }], typ: 7 }, { pts: [], ab: "kaputt" }]; W.streckenSauber(runs); gleich([runs[0].ab.length, runs[0].ab[0].d, runs[0].ab[0].p, runs[0].typ, runs[1].ab], [1, 400, undefined, undefined, undefined], "Import mit kaputten Feldern");
+  }); });
   /* ---------- Lauf verstehen, Phase 3 ---------- */
   function mhLauf(tageHer, faktor, o) {   // lockerer Lauf: 40 min, Ø-Puls 130, 1,15 m/Schlag × Faktor
     var dur = 2400000, x = { id: "mh" + tageHer + Math.random(), at: Date.now() - tageHer * 86400000, dur: dur, dist: Math.round(1.15 * (faktor || 1) * 130 * 40), hm: 20, pts: [], splits: [], hr: { avg: 130, max: 145, pts: [], h: { a: 130, s: [2400] } } };

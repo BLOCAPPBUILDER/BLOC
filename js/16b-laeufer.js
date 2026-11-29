@@ -15,7 +15,7 @@ function mhPulsAnteil(x){
 /* Wert eines Laufs oder null, wenn er nicht zählt (kein Lauf, Intervalle, unter 20 min, ohne Puls, Alter oder Höhe, zu hügelig, nicht locker) */
 function mhWert(x){
   var hf = runHrMax();
-  if(!runIstLauf(x) || x.iv || !hf || !x.hr || !(x.hr.avg > 0) || !(x.dur >= MH.minMs) || !(x.dist > 0)) return null;
+  if(!runIstLauf(x) || runHatIv(x) || !hf || !x.hr || !(x.hr.avg > 0) || !(x.dur >= MH.minMs) || !(x.dist > 0)) return null;
   if(x.hm == null || x.hm/(x.dist/1000) > MH.hmKm || x.hr.avg > MH.hf*hf || mhPulsAnteil(x) < MH.puls) return null;
   return x.dist/(x.hr.avg*x.dur/60000);
 }
