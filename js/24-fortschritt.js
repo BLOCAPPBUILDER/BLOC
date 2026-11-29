@@ -10,7 +10,7 @@ var FK_MODULE = [
   { id:"logbuch", g:"gewichte", gross:1 },
   { id:"woche", g:"training", gross:1 }, { id:"who", g:"training", gross:1 }, { id:"verlauf", g:"training", gross:1 }, { id:"rueckblick", g:"training", gross:1 },
   { id:"kalender", g:"training", gross:1 }, { id:"blocs", g:"training", gross:1 }, { id:"trainings", g:"training", gross:1 }, { id:"einblicke", g:"training", gross:1 },
-  { id:"lauf_best", g:"lauf", gross:1 }, { id:"lauf_pacing", g:"lauf", gross:1 }, { id:"lauf_regel", g:"lauf", gross:1 }, { id:"lauf_trend", g:"lauf", gross:1 }, { id:"lauf_puls", g:"lauf", gross:1 },
+  { id:"lauf_best", g:"lauf", gross:1 }, { id:"lauf_pacing", g:"lauf", gross:1 }, { id:"lauf_regel", g:"lauf", gross:1 }, { id:"lauf_trend", g:"lauf", gross:1 }, { id:"lauf_puls", g:"lauf", gross:1 }, { id:"lauf_mh", g:"lauf", gross:1 },
   { id:"b-katalog", g:"bereiche", gross:1 }, { id:"b-warm", g:"bereiche", gross:1 }, { id:"b-intervall", g:"bereiche", gross:1 }, { id:"b-run", g:"bereiche", gross:1 },
   { id:"dd_freq", g:"muskeln", gross:1 }, { id:"dd_woche", g:"muskeln", gross:1 }, { id:"dd_balance", g:"muskeln", gross:1 }, { id:"dd_anteil", g:"muskeln", gross:1 }, { id:"dd_idee", g:"muskeln", gross:1 }
 ];

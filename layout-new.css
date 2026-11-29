@@ -2075,3 +2075,16 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 /* Name und Notiz im Lauf-Detail: lesbar auf dem dunklen Glas, hell wie dunkel */
 :root[data-layout="new"] .run-bg ~ .run-notiz input, :root[data-layout="new"] .run-bg ~ .run-notiz textarea{ background:rgba(255,255,255,.1); border:1px solid var(--glas-rand); color:var(--glas-text); }
 :root[data-layout="new"] .run-bg ~ .run-notiz input::placeholder, :root[data-layout="new"] .run-bg ~ .run-notiz textarea::placeholder{ color:var(--glas-dim); opacity:1; }
+/* Meter pro Herzschlag und Kraft für Läufer (Phase 3) */
+.mh-wert{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; margin:6px 0 2px; } .mh-wert b{ font-size:40px; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums; line-height:1.1; white-space:nowrap; } .mh-wert span{ font-size:15px; color:var(--text-dim); }
+.mh-trend{ display:inline-block; font-size:13.5px; padding:5px 12px; border-radius:99px; background:color-mix(in srgb, var(--text) 9%, transparent); color:var(--text); }
+.mh-mehr{ margin-top:8px; } .mh-mehr > summary{ list-style:none; cursor:pointer; min-height:44px; display:flex; align-items:center; gap:6px; font-size:14px; color:var(--text-dim); } .mh-mehr > summary::-webkit-details-marker{ display:none; }
+.mh-mehr > summary::after{ content:"▾"; transition:transform .2s; } .mh-mehr[open] > summary::after{ transform:rotate(180deg); }
+.mh-mehr p{ font-size:14px; line-height:1.45; color:var(--text-dim); margin:0 0 8px; } .mh-mehr a{ color:var(--text); text-decoration:underline; }
+.mh-zwei{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:8px 0; } .mh-zwei div{ border:1px solid var(--border); border-radius:16px; padding:12px; } .mh-zwei b{ display:block; font-size:22px; font-weight:800; } .mh-zwei small{ display:block; font-size:12.5px; color:var(--text-dim); line-height:1.35; margin-top:2px; }
+.mh-mehr p.mh-hinweis{ font-size:12.5px; }
+.mh-klein{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin:0 0 14px; } .mh-klein b{ font-size:20px; } .mh-klein small{ display:block; font-size:12.5px; color:var(--text-dim); } .mh-rechts{ text-align:right; } .mh-rechts b{ font-size:16px; }
+.mh-angebot{ position:relative; margin-bottom:14px; } .mh-angebot > b{ display:block; font-size:16px; margin:0 40px 4px 0; } .mh-angebot p{ font-size:14px; line-height:1.45; color:var(--text-dim); margin:0 0 10px; }
+.mh-x{ position:absolute; top:6px; right:6px; width:44px; height:44px; border:0; background:none; color:var(--text-dim); font-size:20px; cursor:pointer; }
+.run-laeufer{ display:flex; width:100%; align-items:center; justify-content:space-between; gap:12px; text-align:left; font:inherit; color:var(--text); cursor:pointer; margin:0 0 14px; } .run-laeufer b{ display:block; font-size:16px; } .run-laeufer small{ color:var(--text-dim); font-size:13px; } .run-laeufer i{ font-style:normal; font-size:22px; color:var(--text-dim); }
+.lk-teil{ margin-top:14px; } .lk-teil ul{ list-style:none; margin:6px 0 0; padding:0; } .lk-teil li{ display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-top:1px solid color-mix(in srgb, currentColor 14%, transparent); font-size:14.5px; } .lk-teil small{ opacity:.75; white-space:nowrap; font-size:13px; }

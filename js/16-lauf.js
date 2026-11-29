@@ -885,6 +885,7 @@ function renderRun(){
     '<div class="card run-hero run-mitte"><div class="rh-km">'+esc(runKm(km*1000))+'<small>km</small></div>'+runHeroRechtsHTML(artRuns, art === "rad")+'</div>'+
     (gaenge.length ? '<div class="card run-gaenge"><span>'+esc(t("runArtGehen"))+'</span><b>'+esc(runKm(gaenge.reduce(function(a, x){ return a + x.dist; }, 0)))+' km</b><small>'+esc(t(gaenge.length === 1 ? "runGaenge1" : "runGaenge", { n:gaenge.length })+" · "+fmtDuration(Math.max(60, Math.round(gaenge.reduce(function(a, x){ return a + x.dur; }, 0)/60000)*60)))+'</small></div>' : '')+
     runEigenerLaufHTML()+runOptionenHTML()+runAnsageHTML()+runZuletztHTML(runs)+
+    (art === "lauf" ? '<button type="button" class="card run-laeufer" data-lkauf><span><b>'+esc(t("lkTitel"))+'</b><small>'+esc(t("lkZeile"))+'</small></span><i aria-hidden="true">&#8250;</i></button>' : "")+
     '<details class="run-klapp run-verlauf" data-k="verlauf"'+(runKlapp.verlauf ? ' open' : '')+'><summary class="section-title"><span>'+esc(t("runVerlauf"))+'</span><span class="tpl-chev" aria-hidden="true">&#9662;</span></summary>'+   // der Verlauf steht unten, einklappbar
     (runs.length ? runs.map(function(x){
       var d = new Date(x.at);
@@ -901,6 +902,7 @@ function renderRun(){
       '<button type="button" class="btn btn-primary run-startbtn" data-runstart>'+ICON_PLAY+' '+esc(t(art === "rad" ? "runStartRad" : geplant && geplant.gehen ? "runStartGeh" : "runStart"))+'</button></div>';
   bindCommon();
   bindTrash(function(){ renderRun(); });
+  laeuferBinden();
   app.querySelectorAll("details.run-klapp").forEach(function(d){ d.addEventListener("toggle", function(){
     var k = d.getAttribute("data-k"), b = app.querySelector('[data-runkachel="'+k+'"]');
     runKlapp[k] = d.open;
@@ -1114,8 +1116,8 @@ function runSatz(x, vl){
 }
 /* Eigene Pace gegen den Schnitt der 4 Wochen davor (Sekunden je km, positiv = schneller); null bei weniger als zwei Läufen */
 function runPaceVergleich(x){
-  var l = runAuswLaeufe().filter(function(o){ return o.id !== x.id && o.at < x.at && o.at >= x.at - 28*86400000; });
-  if(l.length < 2 || !runIstLauf(x)) return null;
+  var l = runAuswLaeufe().filter(function(o){ return o.id !== x.id && !o.iv && o.at < x.at && o.at >= x.at - 28*86400000; });
+  if(l.length < 2 || !runIstLauf(x) || x.iv) return null;   // Geh-Läufe und Intervalle sind kein Maßstab für die Durchschnittspace
   var dur = 0, dist = 0; l.forEach(function(o){ dur += o.dur; dist += o.dist; });
   return Math.round(dur/dist - x.dur/x.dist);
 }
@@ -1184,7 +1186,7 @@ function runObenHTML(x, neu, hl){
     (hl && hl.length ? '<ul class="rf-liste">'+hl.map(function(h){ return '<li>'+svgIcon(ICON_STAR)+'<span>'+esc(h)+'</span></li>'; }).join("")+'</ul>' : '')+
     (neu ? '<div class="rf-gespeichert">'+esc(t("runGespeichert"))+'</div>' : '')+'</div>'+
     runKurveHTML(x, v, s && s.art === "puls" ? s.ab : -1)+
-    '<div class="run-raster lv-werte">'+w.map(function(z, i){ return '<div><button type="button" class="lv-i" data-lvwert="'+i+'" aria-expanded="false" aria-controls="lv-text"><b>'+esc(z[0])+'</b><small>'+esc(z[1])+'</small></button></div>'; }).join("")+'</div><div id="lv-text"></div>';
+    '<div class="run-raster lv-werte">'+w.map(function(z, i){ return '<div><button type="button" class="lv-i" data-lvwert="'+i+'" aria-expanded="false" aria-controls="lv-text"><b>'+esc(z[0])+'</b><small>'+esc(z[1])+'</small></button></div>'; }).join("")+'</div><div id="lv-text"></div>'+mhKarte(x);
 }
 function runObenBinden(x){
   var w = runWerte(x), box = app.querySelector("#lv-text"), kn = app.querySelectorAll("[data-lvwert]");
@@ -1222,7 +1224,7 @@ function renderRunDetail(id){
   app.innerHTML =
     runHintergrundHTML() +
     topbar(runIstLauf(x) ? t("runDetail") : runArtText(x), { back:"#run" }) +
-    '<div id="run-oben" data-neu="'+(neu ? 1 : 0)+'">'+runObenHTML(x, neu, hl)+'</div>'+
+    '<div id="run-oben" data-neu="'+(neu ? 1 : 0)+'">'+runObenHTML(x, neu, hl)+'</div>'+laeuferAngebotHTML(x, neu)+
     (koerperDaten() ? '<div class="sk-unter run-kcal-hinweis">'+esc(t("runKcalHint"))+'</div>' : '<button type="button" class="kh-mehr" data-koerper>'+esc(t("statKcalLink"))+' &#8250;</button>')+
     '<div class="meta-zeile">'+esc(d.toLocaleDateString(currentLang() === "en" ? "en-GB" : "de-DE", { weekday:"long", day:"numeric", month:"long", year:"numeric" }))+
       (x.iv ? SEP+esc(t("runIvMeta", { l:fmtUhr(x.iv.lauf*1000), g:fmtUhr(x.iv.geh*1000) })) : '')+(x.pause ? SEP+esc(t("runPausenMeta", { z:fmtUhr(x.pause) })) : '')+'</div>'+
@@ -1235,6 +1237,7 @@ function renderRunDetail(id){
     '<div style="height:40px"></div>';
   bindCommon();
   runObenBinden(x);
+  laeuferBinden();
   runHrBinden(x);
   var nm = app.querySelector("#run-name"), nt = app.querySelector("#run-note");
   var kb = app.querySelector("[data-koerper]"); if(kb) kb.addEventListener("click", function(){ openKoerperSheet(function(){ renderRunDetail(id); }); });

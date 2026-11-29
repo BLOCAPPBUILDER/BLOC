@@ -314,7 +314,7 @@ var LIB_WORKOUT_ROWS = [
   ["glutes-bw","Po-Fokus (ohne Geräte)","Glute Focus (no equipment)","legs","glute-bridge reverse-lunges single-leg-glute-bridge side-lunges squat-hold lateral-lunge-pulses",40],
   ["db-full-30","Kurzhantel Ganzkörper","Dumbbell Full Body","weight","goblet-squat bent-over-row floor-press romanian-deadlift db-thruster renegade-row shoulder-press",60],
   ["core-stable","Rumpfstabilität (rückenschonend)","Core Stability (back-friendly)","core","dead-bug bird-dog plank side-plank copenhagen-plank glute-bridge hollow-hold",30],
-  ["runner-strength","Kraft für Läufer","Strength for Runners","legs","split-squats single-leg-calf-raise single-leg-rdl nordic-curl lateral-lunge-pulses side-plank copenhagen-plank",40],
+  ["runner-strength","Kraft für Läufer (Zirkel)","Strength for Runners (Circuit)","legs","split-squats single-leg-calf-raise single-leg-rdl nordic-curl lateral-lunge-pulses side-plank copenhagen-plank",40],
   ["stretch-hips","Hüfte mobil","Hip Mobility","stretch","worlds-greatest hip-flexor-stretch pigeon-stretch butterfly-stretch figure-four",10],
   ["stretch-evening","Entspannt dehnen am Abend","Relaxing Evening Stretch","stretch","forward-fold childs-pose sphinx-stretch spinal-twist butterfly-stretch figure-four",10],
   ["advanced-60","Advanced 60","Advanced 60","mix","burpee-squat-jumps pistol-squats archer-push-ups tuck-jumps dragon-flags clap-push-ups bulgarian-split-squats pike-push-ups frogs hollow-hold cossack-squats jackknives",120],

@@ -3,6 +3,12 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-29 · Lauf verstehen, Phase 3: Meter pro Herzschlag, Kraft für Läufer (Fassung 2026-11-29-1)
+
+- **Meter pro Herzschlag** (`js/16b-laeufer.js`, Kachel `lauf_mh` in Fortschritt, kleine Karte im Lauf-Detail): Strecke / (Ø-Puls × Minuten), nur lockere, flache Läufe ab 20 min mit Puls (Ø bis 76 % des geschätzten Maximalpulses). Trend erst ab 6 Läufen in beiden 4-Wochen-Zeiträumen und 5 %. „Kraft und Laufen“: Wochen mit und ohne Läufer-BLOC, ab 4 Wochen und 6 Läufen je Seite, als Beobachtung.
+- **Kraft für Läufer A/B** mit Einstieg, Kurzhantel-Wahl und Ausschlüssen (Knie, Rücken, Handgelenk, Sprunggelenk); Zeile unter Run, einmaliges Angebot nach dem dritten Lauf einer Woche. Das alte Katalog-Workout heißt jetzt „Kraft für Läufer (Zirkel)“.
+- **Quellen** LV7–LV10; keine Aussage zu Verletzungsschutz.
+
 ## 2026-11-28 · Test 18 A bis F (Fassung 2026-11-28-11)
 
 - **Pause ohne Gewicht (A):** nach mehr als 14 Tagen schlägt BLOC auch bei Übungen ohne Gewicht leichter vor (bis 8 Wochen −2, bis 16 Wochen −3, bis 6 Monate −4 Wdh., darüber die leichtere Variante; Praxiswerte). Nach „Übernehmen“ steht genau das neue Ziel da.

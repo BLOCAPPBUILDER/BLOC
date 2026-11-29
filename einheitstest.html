@@ -2112,6 +2112,75 @@
       sechs: function (mehr) { var l = [], t = vor2.getTime(), i; for (i = 0; i < 3; i++) l.push(satz(A, i + 1, 115, 5, t + i * 180000, mehr)); for (i = 0; i < 3; i++) l.push(satz(B, i + 1, 75, 6, t + (i + 4) * 180000, mehr)); return l; } };
     return Promise.resolve().then(function () { return fn(ctx); }).then(function () { ende(); }, function (e) { ende(); throw e; });
   }
+  /* ---------- Lauf verstehen, Phase 3 ---------- */
+  function mhLauf(tageHer, faktor, o) {   // lockerer Lauf: 40 min, Ø-Puls 130, 1,15 m/Schlag × Faktor
+    var dur = 2400000, x = { id: "mh" + tageHer + Math.random(), at: Date.now() - tageHer * 86400000, dur: dur, dist: Math.round(1.15 * (faktor || 1) * 130 * 40), hm: 20, pts: [], splits: [], hr: { avg: 130, max: 145, pts: [], h: { a: 130, s: [2400] } } };
+    for (var k in o || {}) x[k] = o[k];
+    return x;
+  }
+  function mhWelt(fn) {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings;
+    s.koerper = { kg: 75, cm: 180, alter: 40, sex: "m" }; s.runs = []; s.einheiten = []; delete s.laeuferBlocs; delete s.laeuferAngebot;
+    try { return fn(s); } finally { W.state.db = dbAlt; W.save(); }
+  }
+  test("Meter pro Herzschlag: Rechnung und welche Läufe zählen", function () {
+    mhWelt(function (s) {
+      nah(W.mhWert(mhLauf(1)), 1.15, 0.001, "Wert");
+      gleich(W.mhWert(mhLauf(1, 1, { hr: { avg: 137, max: 150, h: { a: 130, s: [2400] } } })) === null, true, "über 76 % (136,8): nicht locker"); wahr(W.mhWert(mhLauf(1, 1, { hr: { avg: 136, max: 150, h: { a: 130, s: [2400] } } })), "136 zählt");
+      [["Rad", { art: "rad" }], ["Gehen", { art: "gehen" }], ["Intervalle", { iv: { lauf: 60, geh: 60 } }], ["unter 20 min", { dur: 1199000 }], ["ohne Puls", { hr: null }], ["hügelig", { hm: 80 }], ["ohne Höhe", { hm: undefined }],
+        ["Puls nur halb", { hr: { avg: 130, max: 140, h: { a: 130, s: [1200] } } }], ["Reihe nur halb", { hr: { avg: 130, max: 140, serie: [[0, 130]] } }]].forEach(function (f) { gleich(W.mhWert(mhLauf(1, 1, f[1])), null, f[0]); });
+      s.koerper.alter = 0; gleich(W.mhWert(mhLauf(1)), null, "ohne Alter"); s.runs = [mhLauf(1)]; wahr(/data-koerper/.test(W.runAuswMh()), "Kachel bittet um das Alter");
+    });
+  });
+  test("Meter pro Herzschlag: Trend erst ab 6 Läufen in beiden Zeiträumen und 5 %", function () {
+    mhWelt(function (s) {
+      function setze(n1, f1, n2) { s.runs = []; for (var i = 0; i < n1; i++) s.runs.push(mhLauf(1 + i * 4, f1)); for (var k = 0; k < n2; k++) s.runs.push(mhLauf(30 + k * 4)); return W.mhTrend(); }
+      gleich(W.mhTrend(), null, "ohne Läufe"); gleich(setze(6, 1.06, 6).art, "hoch", "+6 %"); gleich(setze(6, 0.94, 6).art, "runter", "−6 %"); gleich(setze(6, 1.04, 6).art, "gleich", "+4 %"); gleich(setze(5, 1.2, 6).art, "wenig", "5 Läufe"); gleich(setze(6, 1.2, 5).art, "wenig", "davor nur 5");
+      wahr(/2 von 6/.test((setze(2, 1, 6), W.runAuswMh())), "nennt, wie viele fehlen"); s.runs = [mhLauf(90)]; wahr(W.runAuswMh().indexOf(W.t("mhKeine")) > -1, "nichts in den letzten 4 Wochen"); s.runs = []; gleich(W.runAuswMh(), "", "ganz ohne Puls keine Kachel");
+      setze(6, 1.06, 6); var h = W.runAuswMh(); wahr(/↑ besser/.test(h) && h.indexOf("data-koerper") < 0 && h.indexOf(W.esc(W.t("mhMehr3"))) > -1, "Kachel mit Trend und Hinweis"); wahr(/1,22 m/.test(h), "Wert mit Komma");
+      var x = mhLauf(0); s.runs.push(x); wahr(/1,15 m/.test(W.mhKarte(x)) && /Schnitt/.test(W.mhKarte(x)) && !/[↑↓]/.test(W.mhKarte(x)), "Lauf-Detail ohne Pfeil"); gleich(W.mhKarte(mhLauf(0, 1, { art: "rad" })), "", "Rad ohne Karte");
+    });
+  });
+  test("Lauf-Detail: der Pace-Vergleich lässt Geh-Läufe und Intervalle weg", function () {
+    mhWelt(function (s) {
+      var x = mhLauf(0); s.runs = [x, mhLauf(3), mhLauf(5), mhLauf(7, 0.5, { iv: { lauf: 60, geh: 60 } })]; gleich(W.runPaceVergleich(x), 0, "langsamer Geh-Lauf zählt nicht"); x.iv = { lauf: 60, geh: 60 }; gleich(W.runPaceVergleich(x), null, "Geh-Lauf selbst: kein Vergleich");
+    });
+  });
+  test("Kraft und Laufen: Wochen mit und ohne Läufer-BLOC, erst ab 4 Wochen und 6 Läufen je Seite", function () {
+    mhWelt(function (s) {
+      var i;
+      function woche(n) { return W.runWocheVor(W.runMontag(Date.now()), -n); }
+      function setze(mit, ohne) { s.runs = []; s.einheiten = []; for (i = 0; i < mit + ohne; i++) { var m = woche(i + 1); for (var k = 0; k < 2; k++) s.runs.push(mhLauf(0, i < mit ? 1.04 : 1, { at: m + (k + 1) * 86400000, id: "w" + i + k })); if (i < mit) s.einheiten.push({ id: "e" + i, at: m + 2 * 86400000, tag: W.kalTagKey(m + 2 * 86400000), plan: "lb", ex: [{ id: "clamshell", s: [[0, 12]] }], saetze: 1 }); } return W.mhKraftWochen(); }
+      s.laeuferBlocs = ["lb"]; gleich(setze(3, 5), null, "nur 3 Wochen mit"); gleich(setze(5, 3), null, "nur 3 ohne");
+      var r = setze(4, 5); gleich([r.mit.wochen, r.mit.laeufe, r.ohne.wochen, r.ohne.laeufe], [4, 8, 5, 10], "gezählt"); nah(r.mit.wert, 1.15 * 1.04, 0.001, "mit"); nah(r.ohne.wert, 1.15, 0.001, "ohne");
+      delete s.laeuferBlocs; gleich(W.mhKraftWochen(), null, "ohne Läufer-BLOC nichts");
+    });
+  });
+  test("Kraft für Läufer: Ausschlüsse, Einstieg, Anlegen mit eigenen Werten; kein Verletzungsversprechen", function () {
+    mhWelt(function (s) {
+      function ids(teil, o) { return W.laeuferUebungen(teil, o).map(function (z) { return z[0]; }); }
+      ["A", "B"].forEach(function (k) { W.LAEUFER[k].forEach(function (z) { wahr(W.findExercise(z[0]), z[0]); }); });
+      gleich(ids("B", {})[2], "calf-raises", "ohne Kurzhantel"); gleich(ids("B", { kh: true })[2], "db-seated-calf-raise", "mit Kurzhantel");
+      gleich(ids("A", { einstieg: true }), ["calf-raises", "split-squats", "glute-bridge", "clamshell", "side-plank"], "Einstieg beidbeinig"); wahr(W.laeuferUebungen("A", { einstieg: true }).every(function (z) { return z[1] === 2; }), "Einstieg 2 Sätze");
+      [{ einschr: ["knie"] }, { einschr: ["knie"], einstieg: true }].forEach(function (o) { var a = ids("A", o).concat(ids("B", o)); wahr(a.indexOf("split-squats") < 0 && a.indexOf("step-up") < 0, "Knie: " + a); });
+      wahr(!/calf/.test(ids("A", { einschr: ["sprung"] }).concat(ids("B", { einschr: ["sprung"], kh: true })).join()), "Sprunggelenk: kein Wadenheben");
+      wahr(!/rdl|leg-raise/.test(ids("B", { einschr: ["ruecken"] }).join()), "Rücken"); wahr(ids("A", { einschr: ["handgelenk"] }).indexOf("side-plank") < 0, "Handgelenk");
+      var alle = ["knie", "ruecken", "handgelenk", "sprung"]; ["A", "B"].forEach(function (k) { var l = ids(k, { einschr: alle, einstieg: true }); wahr(l.length >= 2 && l.every(function (x, i) { return l.indexOf(x) === i; }), k + " alles: " + l); });
+      s.stPlaene = [{ id: "alt", name: "Alt", ids: ["clamshell"], startArt: "saetze", updatedAt: 1 }]; s.studio = { clamshell: { ziel: { saetze: 4, wdh: 20 }, log: [] } };
+      var neu = W.laeuferAnlegen({ einschr: [], kh: false, einstieg: false }); gleich([neu.length, s.laeuferBlocs.length, s.laeuferAngebot], [2, 2, 1], "zwei BLOCs");
+      gleich(neu[0].werte.clamshell.ziel, { saetze: 2, wdh: 13 }, "eigene Werte"); gleich(s.stPlaene[0].werte.clamshell.ziel, { saetze: 4, wdh: 20 }, "anderer BLOC behält seine"); gleich(neu[0].werte["side-plank"].timer.work, 25, "Halten nach Zeit");
+      W.stPlanAktiv = neu[0].id; gleich(W.studioEinheit("side-plank"), "zeit", "Seitstütz nach Zeit"); gleich(W.studioEinheit("clamshell"), "wdh", "sonst Wiederholungen"); W.stPlanAktiv = null;
+      ["de", "en"].forEach(function (l) { wahr(!/schützt|Verletzungsschutz|beugt|prevents injur|protects/i.test(JSON.stringify([W.I18N[l].lkText, W.I18N[l].lkAngebot, W.I18N[l].lkZeile, W.I18N[l].lkMehr1])), "kein Versprechen " + l); });
+      Object.keys(W.I18N.de).filter(function (k) { return /^(mh[A-Z]|lk[A-Z_])/.test(k); }).forEach(function (k) { wahr(!!W.I18N.en[k], "EN fehlt: " + k); });
+    });
+  });
+  test("Kraft für Läufer: Angebot einmal nach dem dritten Lauf der Woche, nie für Rad und nie zweimal", function () {
+    mhWelt(function (s) {
+      var mo = W.runMontag(Date.now()) - 3600000; s.runs = [0, 1, 2].map(function (i) { return mhLauf(0, 1, { id: "a" + i, at: mo + i * 60000 }); });
+      gleich(W.laeuferAngebotHTML(s.runs[1], true), "", "zweiter Lauf"); gleich(W.laeuferAngebotHTML(s.runs[2], false), "", "nicht beim späteren Öffnen"); gleich(W.laeuferAngebotHTML(mhLauf(0, 1, { art: "rad" }), true), "", "Rad");
+      wahr(/dritter Lauf/.test(W.laeuferAngebotHTML(s.runs[2], true)), "dritter Lauf"); gleich(W.laeuferAngebotHTML(s.runs[2], true), "", "nur einmal"); delete s.laeuferAngebot; s.laeuferBlocs = ["x"]; gleich(W.laeuferAngebotHTML(s.runs[2], true), "", "wer den BLOC hat, bekommt kein Angebot");
+    });
+  });
   /* ---------- Test 18 ---------- */
   test("Test 18 A: nach langer Pause auch ohne Gewicht leichter (Wiederholungen, ab 6 Monaten leichtere Variante), danach genau mit dem neuen Ziel", function () {
     var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, T = 86400000;
