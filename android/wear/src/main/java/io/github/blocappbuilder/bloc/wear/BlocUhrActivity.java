@@ -1,6 +1,5 @@
 package io.github.blocappbuilder.bloc.wear;
 
-import android.app.Activity;
 import android.content.pm.PackageManager;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
@@ -31,7 +30,7 @@ import java.nio.charset.StandardCharsets;
  * Daten (Programm, Favoriten, BLOCs, Katalog, Timer) kommen direkt vom Handy über die Wear-OS-Verbindung
  * (Data Layer, Pfad /bloc/uhr) – ohne Konto und ohne Server. Eingetragene Sätze gehen als Nachricht zurück.
  */
-public class BlocUhrActivity extends Activity implements SensorEventListener, DataClient.OnDataChangedListener,
+public class BlocUhrActivity extends androidx.activity.ComponentActivity implements SensorEventListener, DataClient.OnDataChangedListener,
         com.google.android.gms.wearable.MessageClient.OnMessageReceivedListener {
 
     static final String PFAD_DATEN = "/bloc/uhr";
@@ -54,6 +53,7 @@ public class BlocUhrActivity extends Activity implements SensorEventListener, Da
         sensoren = (SensorManager) getSystemService(SENSOR_SERVICE);
         pulsSensor = sensoren != null ? sensoren.getDefaultSensor(Sensor.TYPE_HEART_RATE) : null;
         vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+        if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH)) ambient();
     }
 
     @Override
@@ -72,6 +72,54 @@ public class BlocUhrActivity extends Activity implements SensorEventListener, Da
         } catch (Exception ignored) { }
     }
 
+    /**
+     * Stromspar-Modus (Ambient): ohne das hier zeigt Wear OS beim Abdunkeln das Zifferblatt, und der Druck auf die Krone führt aus der App.
+     * So bleibt BLOC gedimmt stehen, der Druck weckt nur auf; während eines Trainings laufen Zeit und Vibration weiter.
+     */
+    private void ambient() {
+        try {
+            getLifecycle().addObserver(androidx.wear.ambient.AmbientLifecycleObserverKt.AmbientLifecycleObserver(this, new androidx.wear.ambient.AmbientLifecycleObserver.AmbientLifecycleCallback() {
+                @Override public void onEnterAmbient(androidx.wear.ambient.AmbientLifecycleObserver.AmbientDetails d) { ansicht.ambient(true); }
+                @Override public void onExitAmbient() { ansicht.ambient(false); }
+                @Override public void onUpdateAmbient() { ansicht.ambient(true); }
+            }));
+        } catch (Throwable ignored) { }   // Uhr ohne Ambient-Bibliothek: alles wie bisher
+    }
+
+    /** Training begonnen oder zu Ende (UhrAnsicht.zeige) */
+    void training(boolean an, String text) {
+        if (an) TrainingDienst.starten(this, text);
+        else {
+            TrainingDienst.beenden(this);
+            if (!sichtbar) abmelden();
+        }
+    }
+
+    private boolean sichtbar = false;
+    /** Display dunkel, Training läuft: der Screen rechnet unsichtbar weiter (Zeit, Vibration, Puls ans Handy) */
+    private final android.os.Handler takt = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable unsichtbar = new Runnable() {
+        @Override public void run() {
+            if (sichtbar || !ansicht.training()) return;
+            ansicht.weiterrechnen();
+            takt.postDelayed(this, 250);
+        }
+    };
+
+    private void abmelden() {
+        if (sensoren != null) sensoren.unregisterListener(this);
+        Wearable.getDataClient(this).removeListener(this);
+        Wearable.getMessageClient(this).removeListener(this);
+    }
+
+    @Override
+    protected void onDestroy() {
+        abmelden();
+        takt.removeCallbacks(unsichtbar);
+        TrainingDienst.beenden(this);
+        super.onDestroy();
+    }
+
     private String pulsRecht() {
         return Build.VERSION.SDK_INT >= 36 ? "android.permission.health.READ_HEART_RATE" : "android.permission.BODY_SENSORS";
     }
@@ -80,10 +128,12 @@ public class BlocUhrActivity extends Activity implements SensorEventListener, Da
     protected void onResume() {
         super.onResume();
         ansicht.requestFocus();
+        sichtbar = true;
+        abmelden();   // nicht doppelt anmelden, wenn das Training im Dunkeln weiterlief
         ansicht.tagPruefen();
         if (pulsSensor != null) {
             if (checkSelfPermission(pulsRecht()) == PackageManager.PERMISSION_GRANTED) pulsStarten();
-            else requestPermissions(new String[]{pulsRecht()}, ANFRAGE_PULS);
+            else rechteFragen();
         }
         Wearable.getDataClient(this).addListener(this);
         datenHolen();
@@ -94,9 +144,24 @@ public class BlocUhrActivity extends Activity implements SensorEventListener, Da
     @Override
     protected void onPause() {
         super.onPause();
-        if (sensoren != null) sensoren.unregisterListener(this);
-        Wearable.getDataClient(this).removeListener(this);
-        Wearable.getMessageClient(this).removeListener(this);
+        sichtbar = false;
+        ansicht.ambient(false);
+        takt.removeCallbacks(unsichtbar);
+        if (ansicht.training()) takt.postDelayed(unsichtbar, 250); else abmelden();
+    }
+
+    /** Einmal fragen: Puls und (ab Android 13) Benachrichtigung, damit das Training auf dem Zifferblatt sichtbar bleibt */
+    private void rechteFragen() {
+        requestPermissions(Build.VERSION.SDK_INT >= 33 ? new String[]{pulsRecht(), "android.permission.POST_NOTIFICATIONS"} : new String[]{pulsRecht()}, ANFRAGE_PULS);
+    }
+
+    /** Wer den Puls schon erlaubt hatte, wird beim ersten Training einmal nach der Benachrichtigung gefragt */
+    void hinweisRecht() {
+        if (Build.VERSION.SDK_INT < 33 || checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED) return;
+        android.content.SharedPreferences sp = getSharedPreferences("texte", MODE_PRIVATE);
+        if (sp.getBoolean("hinweisGefragt", false)) return;
+        sp.edit().putBoolean("hinweisGefragt", true).apply();
+        requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, ANFRAGE_PULS + 1);
     }
 
     private void pulsStarten() {
@@ -122,6 +187,11 @@ public class BlocUhrActivity extends Activity implements SensorEventListener, Da
     void vibriere(long ms) {
         if (vibrator == null || !vibrator.hasVibrator()) return;
         vibrator.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
+    }
+
+    void vibriereMuster(long... muster) {
+        if (vibrator == null || !vibrator.hasVibrator()) return;
+        vibrator.vibrate(VibrationEffect.createWaveform(muster, -1));
     }
 
     @Override

@@ -18,7 +18,7 @@ class TimerBildschirm extends Bildschirm {
     private int idx = 0;
     private float rest;                 // Restsekunden der Phase
     private boolean pause = false;
-    private long letzt = SystemClock.uptimeMillis(), wechselZeit = SystemClock.uptimeMillis(), endeSeit = 0;
+    private long letzt = SystemClock.elapsedRealtime(), wechselZeit = SystemClock.uptimeMillis(), endeSeit = 0;
     private final boolean mitUebungen;
     private final List<String> uebungen = new ArrayList<>();
     private int letzterPiep = -1;
@@ -44,7 +44,7 @@ class TimerBildschirm extends Bildschirm {
         if (i != idx) { idx = i - 1; weiter(); }
         if (Math.abs(rest - ms / 1000f) > 0.4f) rest = ms / 1000f;
         if (p != pause) { pause = p; uhr.hinweis(pause ? Texte.s("Pausiert", "Paused") : Texte.s("Weiter geht’s", "Let’s go on")); }
-        letzt = SystemClock.uptimeMillis();
+        letzt = SystemClock.elapsedRealtime();
     }
 
     /** Auf dem Handy zu Ende oder beendet */
@@ -76,12 +76,13 @@ class TimerBildschirm extends Bildschirm {
     @Override void zeichne(Canvas c, long jetzt) {
         Daten.Schritt s = st();
         if (!pause && !s.ph.equals("done")) {
-            rest -= (jetzt - letzt) / 1000f;
+            rest -= (SystemClock.elapsedRealtime() - letzt) / 1000f;   // echte Zeit, auch wenn die Uhr zwischendurch schlief
             int ganz = (int) Math.ceil(rest);
             if (ganz <= 3 && ganz >= 1 && ganz != letzterPiep) { letzterPiep = ganz; uhr.activity.vibriere(25); }
-            if (rest <= 0) { weiter(); s = st(); }
+            for (int n = 0; rest <= 0 && n < 400 && !st().ph.equals("done"); n++) { float zuviel = rest; weiter(); rest += zuviel; }   // Verpasstes nachholen
+            s = st();
         }
-        letzt = jetzt;
+        letzt = SystemClock.elapsedRealtime();
         boolean done = s.ph.equals("done");
         float anteil = done || s.d <= 0 ? 0 : rest / s.d;
         z.aussenBogen(c, anteil, false, s.ph.equals("work") ? 1f : 0.55f);

@@ -47,14 +47,37 @@ public class UhrAnsicht extends View {
         screen = new MenueBildschirm(this);
     }
 
-    void zeige(Bildschirm b) { screen = b; invalidate(); }
+    /** Stromspar-Modus: schwarzer Grund, gedimmt, ein Bild je Sekunde, alles wandert minimal (Einbrennen) */
+    private boolean ambient = false;
+    void ambient(boolean an) { ambient = an; invalidate(); }
+    boolean training() { return !(screen instanceof MenueBildschirm) && !(screen instanceof EinstellBildschirm); }
+
+    void zeige(Bildschirm b) {
+        boolean vorher = training();
+        screen = b;
+        if (training()) { if (!vorher) { activity.training(true, b instanceof LaufBildschirm ? "Run / Bike" : "Training"); activity.hinweisRecht(); } }
+        else if (vorher) activity.training(false, "");
+        invalidate();
+    }
+
+    private Canvas leer;
+    /** Display dunkel: ein Schritt ohne sichtbare Zeichnung (die Screens rechnen beim Zeichnen) */
+    void weiterrechnen() {
+        if (leer == null) leer = new Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ALPHA_8));
+        long jetzt = SystemClock.uptimeMillis();
+        if (jetzt - letzteSekunde >= 1000) { letzteSekunde = jetzt; screen.sekunde(); }
+        z.alpha = 1f;
+        screen.zeichne(leer, jetzt);
+    }
     void menue() {
         if (screen instanceof TimerBildschirm && ((TimerBildschirm) screen).handyKey != null) verlassen = ((TimerBildschirm) screen).handyKey;
         if (screen instanceof SatzBildschirm && ((SatzBildschirm) screen).handyKey != null) verlassen = ((SatzBildschirm) screen).handyKey;
         zeige(new MenueBildschirm(this));
     }
 
-    void hinweis(String t) { hinweis = t; hinweisBis = SystemClock.uptimeMillis() + 1700; }
+    private long hinweisDauer = 1700;
+    void hinweis(String t) { hinweis(t, 1700); }
+    void hinweis(String t, long ms) { hinweis = t; hinweisDauer = ms; hinweisBis = SystemClock.uptimeMillis() + ms; }
 
     /** Lauf vom Handy wurde auf der Uhr verlassen: nicht bei jeder Nachricht wieder öffnen */
     boolean laufVerlassen = false;
@@ -135,7 +158,7 @@ public class UhrAnsicht extends View {
         ox = (w - 192 * s) / 2f;
         oy = (h - 192 * s) / 2f;
         c.drawColor(Color.BLACK);
-        if (bild != null) {
+        if (bild != null && !ambient) {
             ziel.set(0, 0, w, h);
             z.p.setShader(null);
             z.p.setColor(screen instanceof MenueBildschirm ? 0x96000000 : Color.BLACK);   // feste Deckkraft (nicht die der letzten Zeichnung); im Menü dunkler, damit die Schrift gut lesbar ist
@@ -143,18 +166,20 @@ public class UhrAnsicht extends View {
         }
         c.save();
         c.translate(ox, oy);
+        if (ambient) { int n = (int) (jetzt / 60000 % 4); c.translate((n % 2) * 2 - 1, (n / 2) * 2 - 1); }
         c.scale(s, s);
         z.alpha = 1f;
         screen.zeichne(c, jetzt);
         z.alpha = 1f;
         zeichneHinweis(c, jetzt);
         c.restore();
-        postInvalidateDelayed(33);   // ~30 Bilder/s für Ringe und Figuren
+        if (ambient) c.drawColor(0x66000000);
+        postInvalidateDelayed(ambient ? 1000 : 33);   // ~30 Bilder/s für Ringe und Figuren
     }
 
     private void zeichneHinweis(Canvas c, long jetzt) {
         if (jetzt > hinweisBis || hinweis.isEmpty()) return;
-        float rest = (hinweisBis - jetzt) / 250f, ein = Math.min(1, (1700 - (hinweisBis - jetzt)) / 200f);
+        float rest = (hinweisBis - jetzt) / 250f, ein = Math.min(1, (hinweisDauer - (hinweisBis - jetzt)) / 200f);
         z.alpha = Math.min(1, Math.min(rest, ein));
         float g = 8, b = z.breite(hinweis, g, z.fett, 0) + 18;
         if (b > 138) { g = 8 * 120 / (b - 18); b = 138; }

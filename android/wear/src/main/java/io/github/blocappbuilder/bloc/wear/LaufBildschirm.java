@@ -21,9 +21,11 @@ class LaufBildschirm extends Bildschirm {
     private boolean rad;
     private String typ = "", abschnitt = "";
     private int[] weg = {};
+    /** Coach vom Handy: Puls-Grenze (0 = keine) und zuletzt gezeigter Hinweis */
+    private int grenze = 0, coachNr = 0, sek = 0;
 
     // Uhr allein
-    private long laufMs = 0, letzt = SystemClock.uptimeMillis();
+    private long laufMs = 0, letzt = SystemClock.elapsedRealtime();
     // Handy
     private boolean handy = false, warte = false;
     private long handyZeit = 0, handyMs = 0, handyMsZeit = 0, warteSeit = 0, vorBis = 0;
@@ -80,6 +82,15 @@ class LaufBildschirm extends Bildschirm {
         rad = o.optInt("rad", rad ? 1 : 0) == 1;
         typ = o.optString("typ", typ);
         abschnitt = o.optString("ab", "");
+        JSONObject co = o.optJSONObject("coach");
+        grenze = co != null ? co.optInt("grenze") : 0;
+        JSONObject h = co != null ? co.optJSONObject("hinweis") : null;
+        if (h != null && h.optInt("nr") > coachNr) {
+            coachNr = h.optInt("nr");
+            boolean puls = h.optString("art").equals("puls");
+            if (puls) uhr.activity.vibriereMuster(0, 220, 120, 220, 120, 220); else uhr.activity.vibriere(h.optString("art").equals("ok") ? 60 : 250);
+            uhr.hinweis(h.optString("text"), puls ? 6000 : 4000);
+        }
         org.json.JSONArray a = o.optJSONArray("weg");
         if (a != null) { weg = new int[a.length() / 2 * 2]; for (int i = 0; i < weg.length; i++) weg[i] = a.optInt(i); }
     }
@@ -110,8 +121,8 @@ class LaufBildschirm extends Bildschirm {
     }
 
     @Override void zeichne(Canvas c, long jetzt) {
-        if (!handy && !pause && !fertig && vorBis == 0 && !warte) laufMs += jetzt - letzt;
-        letzt = jetzt;
+        if (!handy && !pause && !fertig && vorBis == 0 && !warte) laufMs += SystemClock.elapsedRealtime() - letzt;
+        letzt = SystemClock.elapsedRealtime();
         if (warte && jetzt - warteSeit > 5000) {
             warte = false;
             uhr.hinweis(Texte.s("Handy nicht erreichbar · Uhr misst allein", "Phone not reachable · watch only"));
@@ -119,6 +130,11 @@ class LaufBildschirm extends Bildschirm {
         z.alpha = 1f;
         float anteil = uhr.puls > 0 ? Math.max(0, Math.min(1, (uhr.puls / (float) uhr.daten.hfMax - 0.5f) / 0.5f)) : 0;
         z.aussenBogen(c, anteil, true, 1f);
+        if (grenze > 0) {   // Coach: Strich an der Grenze; darüber wird der Bogen orange
+            float ag = -120 + 240 * Math.max(0, Math.min(1, (grenze / (float) uhr.daten.hfMax - 0.5f) / 0.5f));
+            if (uhr.puls > grenze) { float ap = -120 + 240 * anteil; z.bogen(c, 88, ag, ap, 2.8f, Zeichner.ORANGE); z.punkt(c, Zeichner.px(88, ap), Zeichner.py(88, ap), 3.4f, Zeichner.ORANGE, true); }
+            z.linie(c, Zeichner.px(91.5f, ag), Zeichner.py(91.5f, ag), Zeichner.px(82, ag), Zeichner.py(82, ag), 1.8f, Zeichner.ORANGE);
+        }
         z.marke(c, 25);
 
         // Vorlauf auf dem Handy (GPS sucht): grosser Countdown
@@ -257,6 +273,11 @@ class LaufBildschirm extends Bildschirm {
             uhr.hinweis(Texte.s("Beendet ", "Ended ") + hmmss(laufMs / 1000));
             uhr.postDelayed(uhr::menue, 1800);
         }
+    }
+
+    /** Nur wenn der Coach läuft: alle 5 s der Puls ans Handy */
+    @Override void sekunde() {
+        if (grenze > 0 && handy && !pause && uhr.puls > 0 && ++sek % 5 == 0 && !getrennt(SystemClock.uptimeMillis())) uhr.activity.anHandy("/bloc/lauf/befehl", "p:" + uhr.puls);
     }
 
     @Override void runter(float x, float y) {

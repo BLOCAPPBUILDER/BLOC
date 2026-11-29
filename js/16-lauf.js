@@ -197,10 +197,10 @@ function runAnsageEinst(){
   var a = state.db.settings.runAnsage || {};
   return { every:(+a.every >= 0 && +a.every <= 10 && +a.every === Math.floor(+a.every)) ? +a.every : 1, was:["km", "pace", "alles"].indexOf(a.was) > -1 ? a.was : "pace" };
 }
-function runSag(text, sprache){
+function runSag(text, sprache, anhaengen){
   try{
     if(!window.speechSynthesis) return;
-    speechSynthesis.cancel();
+    if(!anhaengen) speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(text), de = (sprache || currentLang()) !== "en";
     u.lang = de ? "de-DE" : "en-GB"; u.rate = 1; u.volume = 1;
     var voices = speechSynthesis.getVoices() || [];
@@ -317,7 +317,7 @@ function runLosgehts(){
   runGeplant = null;
   runLauschen();
   runWachen(true);
-  run.uhr = setInterval(function(){ runAutoPruefen(); runAnzeige(); runSichern(); runMedien(false); }, 1000);
+  run.uhr = setInterval(function(){ runAutoPruefen(); coachTick(run); runAnzeige(); runSichern(); runMedien(false); }, 1000);
   renderRun();
   runMedien(true);
 }
@@ -589,7 +589,7 @@ function runAnsageHTML(){
     (e.every ? '<label style="margin-top:12px">'+esc(t("runInhalt"))+'</label><div class="theme-pick wahl-pick">'+
       kn("runwas", "km", e.was === "km", t("runWasKm"))+kn("runwas", "pace", e.was === "pace", t("runWasPace"))+kn("runwas", "alles", e.was === "alles", t("runWasAlles"))+'</div>'+
       '<button type="button" class="btn btn-secondary" data-runtest>'+esc(t("runTest"))+'</button>' : '')+
-    '<div class="tm-hint">'+esc(t("runAnsageHint"))+'</div></details>';
+    '<div class="tm-hint">'+esc(t("runAnsageHint"))+'</div>'+coachHTML()+'</details>';
 }
 /* Pace je Kilometer als Balken: je schneller, desto länger; der schnellste ist kräftig. Ein angefangener Rest-Kilometer (ab 100 m) steht zuletzt */
 function runKmZeilen(x){
@@ -892,7 +892,7 @@ function renderRun(){
   bindCommon();
   laufartBinden(); r6Binden();
   bindTrash(function(){ renderRun(); });
-  laeuferBinden();
+  laeuferBinden(); coachBinden();
   app.querySelectorAll("details.run-klapp").forEach(function(d){ d.addEventListener("toggle", function(){
     var k = d.getAttribute("data-k"), b = app.querySelector('[data-runkachel="'+k+'"]');
     runKlapp[k] = d.open;

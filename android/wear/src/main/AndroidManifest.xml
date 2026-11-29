@@ -8,12 +8,18 @@
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Training läuft bei dunklem Display weiter (TrainingDienst); Benachrichtigung = Symbol auf dem Zifferblatt -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/BlocUhr">
+
+        <uses-library android:name="com.google.android.wearable" android:required="false" />
 
         <!-- Die Uhr-App gehoert zur BLOC-App auf dem Handy (Variante A: Uhr = Anzeige und Fernbedienung) -->
         <meta-data
@@ -37,5 +43,9 @@
                 <data android:scheme="bloc-uhr" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".TrainingDienst"
+            android:exported="false"
+            android:foregroundServiceType="health" />
     </application>
 </manifest>

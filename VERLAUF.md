@@ -3,6 +3,13 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-29 · Coach bei Run und Bike (Fassung 2026-11-29-17)
+
+- **Ziel:** Ansage bei der Hälfte, kurz vor Schluss und am Ziel (`js/16e-coach.js`, `coachTick`), hinter eine laufende Kilometer-Ansage gehängt.
+- **Puls** bei Locker, Langer Lauf, Grundlage, Lange Fahrt: die Uhr schickt ihn alle 5 s (`p:…`), ab 76 % des Maximalpulses für 30 s „Etwas ruhiger“ (Uhr vibriert dreimal, Ansage), danach 4, 8, 16 min Ruhe; nichts in den ersten 5 min und in Pausen. Zeiten sind Praxisfestlegungen. Am Puls-Bogen der Uhr steht die Grenze als oranger Strich.
+- **Schalter** Aus, Nur Uhr, Uhr und Ansage (`settings.runCoach`) unter Puls & Ansagen. Der Puls wird nicht gespeichert.
+- **Uhr im Stromspar-Modus:** BLOC bleibt gedimmt stehen (Ambient), die Krone weckt nur auf; Zeiten laufen nach echter Uhrzeit weiter.
+
 ## 2026-11-29 · Uhr: Satz für Satz aufgeräumt (Fassung 2026-11-29-16)
 
 - Links immer X, rechts immer der Pfeil (nächste Übung, Pause überspringen, im Abschluss weiter trainieren); Stift und +30 entfallen (ändern: Linse, Pause: Krone ± 10 s), „Als Nächstes“ in der Pause entfällt.

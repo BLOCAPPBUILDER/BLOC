@@ -20,7 +20,7 @@ class SatzBildschirm extends Bildschirm {
     private float kg;
     private boolean pauseLaeuft = false, angehalten = false, ende = false, gesendet = false;
     private float rest = 0, restD = 90;
-    private long letzt = SystemClock.uptimeMillis(), wechselZeit = SystemClock.uptimeMillis();
+    private long letzt = SystemClock.elapsedRealtime(), wechselZeit = SystemClock.uptimeMillis();
     private int richtung = 0;
     /** Rückfrage bei ungewöhnlich schwerem Gewicht: bis wann ein zweiter Haken gilt */
     private long schwerBis = 0;
@@ -125,10 +125,10 @@ class SatzBildschirm extends Bildschirm {
     @Override void zeichne(Canvas c, long jetzt) {
         if (w.uebungen.isEmpty()) { z.mitte(c, Texte.s("Keine Übungen", "No exercises"), 96, 96, 9, z.fett, Zeichner.WEISS); return; }
         if (pauseLaeuft && !angehalten) {
-            rest -= (jetzt - letzt) / 1000f;
+            rest -= (SystemClock.elapsedRealtime() - letzt) / 1000f;
             if (rest <= 0) pauseVorbei();
         }
-        letzt = jetzt;
+        letzt = SystemClock.elapsedRealtime();
         if (ende && !korr) { zeichneEnde(c, jetzt); return; }
         Daten.Uebung u = u();
         boolean pauseSicht = pauseLaeuft && !korr;
