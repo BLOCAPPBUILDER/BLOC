@@ -2582,6 +2582,30 @@
     }); });
   });
 
+  test("Coach: Ziel, Puls mit Ruhezeiten, aus und nur Uhr", function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, runAlt = W.run, sagAlt = W.runSag, gesagt = [], T0 = Date.now() - 3600000;
+    function lauf(o) { return Object.assign({ start: Date.now() - 600000, pauseAb: 0, pausenMs: 0, dist: 0, pts: [], verlauf: [], typ: "locker", art: "lauf", ziel: null, splits: [] }, o); }
+    try {
+      W.runSag = function (x) { gesagt.push(x); }; s.koerper = { kg: 75, cm: 180, alter: 40, sex: "m" }; s.runCoach = "alles";
+      var r = lauf({}), i; gleich(W.coachGrenze(r), 137, "76 % von 180");
+      gleich([W.coachGrenze(lauf({ typ: "tempo" })), W.coachGrenze(lauf({ typ: "frei" })), W.coachGrenze(lauf({ typ: "lang", art: "rad" }))], [0, 0, 137], "nur ruhige Arten");
+      function sek(r, bpm, von, n) { for (var q = 0; q < n; q++) { W.coachPulsNeu(bpm, von + q * 1000); W.coachTick(r, von + q * 1000); } return von + n * 1000; }
+      var t = sek(r, 139, T0, 120); gleich(gesagt.length, 0, "bis 2 darüber still"); t = sek(r, 150, t, 30); gleich(gesagt.length, 0, "unter 30 s"); t = sek(r, 150, t, 3); gleich(gesagt.length, 1, "nach 30 s"); wahr(/150/.test(gesagt[0]) && /137/.test(gesagt[0]), gesagt[0]);
+      t = sek(r, 150, t, 200); gleich(gesagt.length, 1, "Ruhe"); t = sek(r, 150, t, 60); gleich(gesagt.length, 2, "nach 4 min"); t = sek(r, 150, t, 400); gleich(gesagt.length, 2, "jetzt 8 min"); t = sek(r, 150, t, 120); gleich(gesagt.length, 3, "nach 8 min");
+      sek(r, 130, t, 25); gleich([r.coach.art, gesagt.length], ["ok", 3], "passt wieder: nur Uhr"); wahr(W.coachStand(r).hinweis.text, "für die Uhr");
+      gesagt = []; sek(lauf({ start: Date.now() - 120000 }), 170, T0, 100); gleich(gesagt.length, 0, "erste 5 Minuten");
+      var p = lauf({ pauseAb: Date.now() }); sek(p, 170, T0, 100); gleich(gesagt.length, 0, "Pause");
+      var a = lauf({}); W.coachPulsNeu(170, T0); for (i = 0; i < 100; i++) W.coachTick(a, T0 + i * 1000); gleich(gesagt.length, 0, "alter Puls zählt nicht");
+      s.runCoach = "uhr"; var u = lauf({}); sek(u, 160, T0, 40); gleich([gesagt.length, u.coach.art], [0, "puls"], "nur Uhr");
+      s.runCoach = "aus"; var x = lauf({ ziel: { km: 5 }, dist: 5000 }); sek(x, 160, T0, 40); gleich([x.coach, W.coachGrenze(x)], [undefined, 0], "aus");
+      s.runCoach = "alles"; gesagt = []; var z = lauf({ typ: "tempo", ziel: { km: 5 }, dist: 2400 });
+      W.coachTick(z); gleich(gesagt.length, 0, "vor der Hälfte"); z.dist = 2510; W.coachTick(z); W.coachTick(z); gleich(gesagt.length, 1, "Hälfte einmal"); z.dist = 4010; W.coachTick(z); z.dist = 5002; W.coachTick(z); W.coachTick(z); gleich(gesagt.length, 3, "Rest und Ziel: " + gesagt.join(" | "));
+      var m = lauf({ ziel: { min: 30 }, start: Date.now() - 26 * 60000 }); gesagt = []; W.coachTick(m); gleich(gesagt.length, 1, "noch 5 Minuten"); m.start -= 5 * 60000; W.coachTick(m); gleich(gesagt.length, 2, "Ziel");
+      delete s.runCoach; s.runAnsage = { every: 0, was: "pace" }; gleich(W.coachModus(), "uhr", "Ansagen aus: nur Uhr"); s.runAnsage = { every: 1, was: "pace" }; gleich(W.coachModus(), "alles", "Ansagen an");
+      wahr(W.coachHTML().indexOf("137") > -1, "Grenze in den Einstellungen"); delete s.koerper; gleich(W.coachGrenze(lauf({})), 0, "ohne Maximalpuls kein Puls-Coach");
+    } finally { W.runSag = sagAlt; W.run = runAlt; W.state.db = dbAlt; W.save(); }
+  });
+
   function eintrag(name) { var li = document.createElement("li"); li.textContent = name + " …"; liste.appendChild(li); return li; }
   document.getElementById("los").addEventListener("click", async function () {
     var knopf = this;

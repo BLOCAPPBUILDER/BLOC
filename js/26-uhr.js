@@ -488,7 +488,7 @@ function uhrLaufStand(){
   var r = run, sek = runZeit(r)/1000;
   return { lauf:1, pause:!!r.pauseAb, auto:!!r.auto, ms:Math.round(runZeit(r)), km:runKm(r.dist),
            pace:r.verlauf && r.verlauf.length > 1 ? runTempoJetzt(r) : runTempo(r, sek, r.dist), einheit:runTempoEinheit(r),
-           gps:r.fehler ? 0 : 1, rad:runIstRad(r) ? 1 : 0, typ:r.typ && r.typ !== "frei" ? t((runIstRad(r) ? "rad_" : "rt_")+r.typ) : "", ab:uhrLaufAb(r), weg:uhrLaufWeg(r.pts) };
+           gps:r.fehler ? 0 : 1, rad:runIstRad(r) ? 1 : 0, typ:r.typ && r.typ !== "frei" ? t((runIstRad(r) ? "rad_" : "rt_")+r.typ) : "", ab:uhrLaufAb(r), weg:uhrLaufWeg(r.pts), coach:coachStand(r) };
 }
 /* Intervalle: „Intervall 2 von 6 · 0:45“ */
 function uhrLaufAb(r){
@@ -521,6 +521,7 @@ function uhrLaufSenden(ende){
 /* Befehle von der Uhr */
 function uhrBefehl(b){
   try{
+    if(b.indexOf("p:") === 0){ coachPulsNeu(b.slice(2)); return; }   // Puls der Uhr für den Coach
     if(b === "stand"){ uhrLaufSenden(); uhrModusSenden(true, false); return; }
     if(b.indexOf("s:pause:") === 0){ var pl0 = uhrSatzOffen(), sek = Math.round(+b.slice(8)) || 0, pid = studioPause ? studioPause.id : pl0 ? uhrSatzUe(pl0) : ""; if(pl0 && sek > 0 && pid) studioPauseStart(pid, Math.min(900, sek)); else if(pl0) studioPauseStop(); return; }
     if(b.indexOf("t:") === 0){ uhrTimerBefehl(b.slice(2)); return; }
