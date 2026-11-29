@@ -2627,6 +2627,19 @@
     } finally { W.showToast = toastAlt; W.vibrate = vibAlt; W.run = runAlt; W.state.db = dbAlt; W.save(); }
   });
 
+  test("Uhr: Zusammenfassung am Ende und Ansehen", function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, natAlt = W.IST_NATIV, plAlt = W.nativPlugins.BlocUhr, idAlt = W.uhrLaufId, akAlt = W.uhrLaufAktiv, m = [], root = W.document.getElementById("overlayRoot");
+    try {
+      W.IST_NATIV = true; W.nativPlugins.BlocUhr = { laufLive: function (o) { m.push(JSON.parse(o.json)); return Promise.resolve(); } };
+      s.runs = [{ id: "zz", at: Date.now() - 3600000, dist: 5020, dur: 1690000, splits: [], pts: [] }];
+      W.uhrLaufId = "zz"; W.uhrLaufSenden("gespeichert"); gleich([m[0].lauf, m[0].gespeichert, m[0].sum.km, m[0].sum.ms, m[0].sum.rad], [0, true, "5,02", 1690000, 0], "gespeichert"); wahr(/^5:3[67]$/.test(m[0].sum.schnitt), m[0].sum.schnitt);
+      W.uhrLaufId = "zz"; W.uhrLaufAktiv = true; W.uhrLaufSenden(); gleich([m[1].lauf, !!m[1].sum, W.uhrLaufAktiv], [0, true, false], "auf dem Handy beendet"); W.uhrLaufSenden(); gleich(m.length, 2, "danach still");
+      W.uhrLaufSenden("verworfen"); gleich([m[2].gespeichert, m[2].sum], [false, undefined], "verworfen ohne Werte");
+      W.uhrLaufId = "gibtsnicht"; W.uhrLaufSenden("gespeichert"); gleich(m[3].sum, undefined, "zu kurz: keine Werte");
+      root.innerHTML = ""; W.go("#home"); wahr(W.uhrLaufZeigen(s.runs[0]), "fragt"); wahr(root.querySelector("[data-uhransehen]"), "Ansehen"); gleich(W.uhrLaufZeigen(s.runs[0]), false, "nicht doppelt"); root.querySelector("[data-uhrspaeter]").click(); gleich(root.innerHTML, "", "später");
+    } finally { root.innerHTML = ""; W.IST_NATIV = natAlt; if (plAlt) W.nativPlugins.BlocUhr = plAlt; else delete W.nativPlugins.BlocUhr; W.uhrLaufId = idAlt; W.uhrLaufAktiv = akAlt; W.state.db = dbAlt; W.save(); }
+  });
+
   function eintrag(name) { var li = document.createElement("li"); li.textContent = name + " …"; liste.appendChild(li); return li; }
   document.getElementById("los").addEventListener("click", async function () {
     var knopf = this;
