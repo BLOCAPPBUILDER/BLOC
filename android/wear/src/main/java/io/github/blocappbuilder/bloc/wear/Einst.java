@@ -22,8 +22,8 @@ final class Einst {
         ablage(c).edit().putString("ton", ton).putString("gps", gps).putInt("vib", vib).putBoolean("display", display).putBoolean("autoPause", autoPause).apply();
     }
 
-    static String tonText() { return ton.equals("aus") ? Texte.s("Aus, nur Vibration", "Off, vibration only") : ton.equals("uhr") ? Texte.s("Uhr", "Watch") : Texte.s("Handy und Box", "Phone and speaker"); }
+    static String tonText() { return ton.equals("aus") ? Texte.s("Stumm, nur Vibration", "Silent, vibration only") : ton.equals("uhr") ? Texte.s("Uhr-Lautsprecher", "Watch speaker") : "Smartphone & Bluetooth"; }
     static String vibText() { return vib == 0 ? Texte.s("Aus", "Off") : vib == 1 ? "Normal" : Texte.s("Stark", "Strong"); }
-    static String gpsText() { return gps.equals("uhr") ? Texte.s("Immer die Uhr", "Always the watch") : Texte.s("Handy, sonst Uhr", "Phone, else watch"); }
+    static String gpsText() { return gps.equals("uhr") ? Texte.s("Immer Uhr", "Always watch") : Texte.s("Automatisch", "Automatic"); }
     static String an(boolean b) { return b ? Texte.s("An", "On") : Texte.s("Aus", "Off"); }
 }

@@ -5,7 +5,7 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 ## 2026-11-29 · Uhr: Einstellungen und Töne (Fassung 2026-11-29-20)
 
-- **Einstellungen** im Uhr-Menü: Ton (Handy und Box, Uhr, aus), Vibration (aus, normal, stark), Medienlautstärke des Handys bzw. der Box, Lautstärke der Uhr, Display an, GPS, Auto-Pause (`Einst.java`, bleibt auf der Uhr).
+- **Einstellungen** im Uhr-Menü: Tonausgabe (Smartphone & Bluetooth, Uhr-Lautsprecher, stumm), Vibration (aus, normal, stark), Medienlautstärke des Handys bzw. der Box, Lautstärke der Uhr, Display an, GPS, Auto-Pause (`Einst.java`, bleibt auf der Uhr).
 - **Töne übers Handy:** läuft ein Timer, eine Satzpause oder ein Lauf nur auf der Uhr, spielt das Handy die Signaltöne der App über Lautsprecher, Box oder Kopfhörer, auch wenn BLOC dort zu ist (`UhrTonService`, `/bloc/ton`). Krone in Timer und Lauf = Medienlautstärke.
 - **Timer:** kein Wischen mehr (nur X, Pause, überspringen).
 

@@ -58,13 +58,13 @@ class MenueBildschirm extends Bildschirm {
                 break;
             case "einst":
                 kopf = Texte.s("EINSTELLUNGEN", "SETTINGS");
-                add("Ton", Einst.tonText(), TON, false, () -> { Einst.ton = Einst.ton.equals("aus") ? "handy" : Einst.ton.equals("handy") ? "uhr" : "aus"; einstellen(); if (Einst.ton.equals("uhr")) Ton.spiele("work"); else if (Einst.ton.equals("handy")) uhr.activity.anHandy("/bloc/ton", "work"); });
+                add(Texte.s("Tonausgabe", "Audio output"), Einst.tonText(), TON, false, () -> { Einst.ton = Einst.ton.equals("aus") ? "handy" : Einst.ton.equals("handy") ? "uhr" : "aus"; einstellen(); if (Einst.ton.equals("uhr")) Ton.spiele("work"); else if (Einst.ton.equals("handy")) uhr.activity.anHandy("/bloc/ton", "work"); });
                 add("Vibration", Einst.vibText(), VIB, false, () -> { Einst.vib = (Einst.vib + 1) % 3; einstellen(); uhr.activity.vibriere(250); });
-                add(Texte.s("Medienlautstärke", "Media volume"), Texte.s("Handy und Box", "Phone and speaker"), LAUT, false, () -> uhr.zeige(new LautBildschirm(uhr, true, this)));
-                add(Texte.s("Lautstärke Uhr", "Watch volume"), Texte.s("Lautsprecher der Uhr", "Watch speaker"), LAUT, false, () -> uhr.zeige(new LautBildschirm(uhr, false, this)));
+                add(Texte.s("Medienlautstärke", "Media volume"), "Smartphone & Bluetooth", LAUT, false, () -> uhr.zeige(new LautBildschirm(uhr, true, this)));
+                add(Texte.s("Uhr-Lautstärke", "Watch volume"), Texte.s("Uhr-Lautsprecher", "Watch speaker"), LAUT, false, () -> uhr.zeige(new LautBildschirm(uhr, false, this)));
                 add(Texte.s("Display an", "Display on"), Einst.an(Einst.display) + (Einst.display ? Texte.s(" im Training", " while training") : Texte.s(", spart Akku", ", saves battery")), UHR, false, () -> { Einst.display = !Einst.display; einstellen(); uhr.activity.displayAnwenden(); });
                 add("GPS", Einst.gpsText(), RUN, false, () -> { Einst.gps = Einst.gps.equals("auto") ? "uhr" : "auto"; einstellen(); });
-                add("Auto-Pause", Einst.an(Einst.autoPause) + Texte.s(" · Lauf ohne Handy", " · runs without phone"), PLAY, false, () -> { Einst.autoPause = !Einst.autoPause; einstellen(); });
+                add("Auto-Pause", Einst.an(Einst.autoPause) + Texte.s(" · Uhr-GPS", " · watch GPS"), PLAY, false, () -> { Einst.autoPause = !Einst.autoPause; einstellen(); });
                 break;
             case "run": kopf = "RUN"; laufarten(d.lauf, false); break;
             case "bike": kopf = "BIKE"; laufarten(d.rad, true); break;

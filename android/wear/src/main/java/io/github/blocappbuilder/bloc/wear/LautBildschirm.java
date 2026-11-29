@@ -31,10 +31,10 @@ class LautBildschirm extends Bildschirm {
         z.bogen(c, 88, -120, 120, 2.2f, 0x2EFFFFFF);
         if (m > 0 && s > 0) z.bogen(c, 88, -120, -120 + 240f * s / m, 2.8f, Zeichner.WEISS);
         z.marke(c, 25);
-        z.mitte(c, handy ? Texte.s("Medienlautstärke", "Media volume") : Texte.s("Lautstärke der Uhr", "Watch volume"), 96, 37, 8, z.normal, 0xE6FFFFFF);
+        z.mitte(c, handy ? Texte.s("Medienlautstärke", "Media volume") : Texte.s("Uhr-Lautstärke", "Watch volume"), 96, 37, 8, z.normal, 0xE6FFFFFF);
         z.glasKreis(c, 96, 82, 40, Zeichner.ORANGE);
         boolean da = m > 0;
-        z.text(c, !handy ? Texte.s("UHR", "WATCH") : !da ? Texte.s("HANDY", "PHONE") : uhr.lautAus.equals("box") ? "BLUETOOTH" : uhr.lautAus.equals("kabel") ? Texte.s("KOPFHÖRER", "HEADPHONES") : Texte.s("HANDY", "PHONE"), 96, 66, 5.8f, z.fett, 0xB3FFFFFF, 0.14f, android.graphics.Paint.Align.CENTER);
+        z.text(c, !handy ? Texte.s("UHR", "WATCH") : !da ? "SMARTPHONE" : uhr.lautAus.equals("box") ? "BLUETOOTH" : uhr.lautAus.equals("kabel") ? Texte.s("KOPFHÖRER", "HEADPHONES") : "SMARTPHONE", 96, 66, 5.8f, z.fett, 0xB3FFFFFF, 0.14f, android.graphics.Paint.Align.CENTER);
         z.mitte(c, da ? String.valueOf(s) : jetzt - seit < 4000 ? "…" : "–", 96, 91, 27, z.fett, Zeichner.WEISS);
         z.mitte(c, da ? Texte.s("von ", "of ") + m : jetzt - seit < 4000 ? "" : Texte.s("nicht erreichbar", "not reachable"), 96, 103, 7, z.normal, 0xB3FFFFFF);
         knopfRund(c, 30, "−");

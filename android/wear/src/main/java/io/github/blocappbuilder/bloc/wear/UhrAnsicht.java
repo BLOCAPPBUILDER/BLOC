@@ -155,7 +155,7 @@ public class UhrAnsicht extends View {
     String lautAus = "handy";
     void lautStand(String[] t) {
         try { lautStufe = Integer.parseInt(t[0]); lautMax = Integer.parseInt(t[1]); lautAus = t.length > 2 ? t[2] : "handy"; } catch (Exception e) { return; }
-        if (training()) hinweis((lautAus.equals("box") ? "Box " : lautAus.equals("kabel") ? Texte.s("Kopfhörer ", "Headphones ") : Texte.s("Handy ", "Phone ")) + lautStufe + "/" + lautMax);
+        if (training()) hinweis((lautAus.equals("box") ? "Bluetooth " : lautAus.equals("kabel") ? Texte.s("Kopfhörer ", "Headphones ") : "Smartphone ") + lautStufe + "/" + lautMax);
     }
 
     private Canvas leer;
