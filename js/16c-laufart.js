@@ -131,9 +131,15 @@ function laufSheet(titel, html, bind){
   root.querySelector(".confirm-overlay").addEventListener("click", function(ev){ if(ev.target.classList.contains("confirm-overlay")) zu(true); });
   bind(root, zu);
 }
+/* ⓘ der Lauf- und Fahrtarten: erst der Pulsbereich (leicht/moderat/intensiv in % des Maximalpulses wie im Wissensaustausch „Schwitzen und Puls“, [F43]), dann der Sprechtest; mit Maximalpuls auch in Schlägen */
+function laufInfo(key){
+  var hf = runHrMax();
+  function z(lo, hi){ return (lo ? lo+"–" : t("rtInfoBis")+" ")+hi+" %"+(hf ? " ("+(lo ? Math.round(lo*hf/100)+"–" : t("rtInfoBis")+" ")+Math.round(hi*hf/100)+")" : ""); }
+  return t(key, { g:z(57, 76), m:z(64, 76), h:z(77, 95) })+"\n\n"+(hf ? t(runHrEigen() ? "rtInfoEigen" : "rtInfoSch", { n:Math.round(hf) }) : t("rtInfoOhne"))+" "+t("rtInfoEnde");
+}
 function laufartSheet(){
   var akt = runTyp();
-  laufSheet(t("rtTitel"), infoKopf(t("rtTitel"), t("rtInfo"))+RUN_TYPEN.map(function(k){ return '<button type="button" class="la-o'+(k === akt ? ' an' : '')+'" data-typ="'+k+'" aria-pressed="'+(k === akt)+'"><b>'+esc(t("rt_"+k))+'</b><small>'+esc(t("rts_"+k))+'</small></button>'; }).join(""), function(root, zu){
+  laufSheet(t("rtTitel"), infoKopf(t("rtTitel"), laufInfo("rtInfo"))+RUN_TYPEN.map(function(k){ return '<button type="button" class="la-o'+(k === akt ? ' an' : '')+'" data-typ="'+k+'" aria-pressed="'+(k === akt)+'"><b>'+esc(t("rt_"+k))+'</b><small>'+esc(t("rts_"+k))+'</small></button>'; }).join(""), function(root, zu){
     root.querySelectorAll("[data-typ]").forEach(function(b){ b.addEventListener("click", function(){ var k = b.getAttribute("data-typ"); runGeplant = null; runTypSetzen(k); zu(true); if(k === "intervall" && !(state.db.settings.runVorgabe || {}).intervall) vorgabeSheet(); }); });
   });
 }

@@ -365,17 +365,52 @@ function uhrTerminFragen(){
   root.querySelector("[data-uhroffen]").addEventListener("click", function(){ zu(false); });
   return true;
 }
+/* Auf der Uhr ohne Speichern verlassen: die Sätze der Uhr wieder entfernen; auf dem Handy eingetragene und andere Trainings bleiben.
+   settings.uhrWeg merkt die Kennung: kommt ein Satz dieses Trainings erst später an, wird er nicht übernommen. */
+function uhrVerwerfen(sid){
+  var s = state.db.settings, weg = Array.isArray(s.uhrWeg) ? s.uhrWeg : (s.uhrWeg = []);
+  if(weg.indexOf(sid) < 0){ weg.push(sid); if(weg.length > 30) weg.splice(0, weg.length - 30); }
+  var ein = (s.uhrEin || []).filter(function(e){ return e[3] === sid; }), r = uhrRunden(sid), x = uhrEinheit(sid), n = 0;
+  if(!r.length) return 0;
+  r.forEach(function(q){ n += q.l.s.length; });
+  if(x && ein.length >= n && r.every(function(q){ return q.l.s.every(function(z){ return ein.some(function(e){ return e[0].split("|")[1] === q.id && e[1] === z[0] && e[2] === z[1]; }); }); })){ einheitLoeschen(x); state.db.history = (state.db.history || []).filter(function(h){ return !h || h.uhr !== sid; }); return n; }
+  var entfernt = 0;
+  r.forEach(function(q){
+    var g = studioEintragAlle(q.id);
+    ein.filter(function(e){ return e[0].split("|")[1] === q.id; }).forEach(function(e){
+      for(var i = q.l.s.length - 1; i >= 0; i--) if(q.l.s[i][0] === e[1] && q.l.s[i][1] === e[2]){ q.l.s.splice(i, 1); entfernt++; break; }
+    });
+    if(!q.l.s.length){ g.log = g.log.filter(function(l){ return l !== q.l; }); einheitKgNeu(q.id, [q.l]); }
+    else if(!x){ delete q.l.uhr; delete q.l.uhrBis; }   // was bleibt, ist vom Handy
+  });
+  var rest = uhrRunden(sid);
+  if(x && rest.length) uhrSpeichern(sid, true);
+  else if(x) s.einheiten = einheitenListe().filter(function(e){ return e.id !== x.id; });
+  state.db.history = (state.db.history || []).filter(function(h){
+    if(!h || h.uhr !== sid) return true;
+    if(r.every(function(q){ return !q.l.s.length; })) return false;
+    h.ex = h.ex.filter(function(id){ return !r.some(function(q){ return q.id === id && !q.l.s.length; }); });
+    if(!rest.length) delete h.uhr;
+    return true;
+  });
+  return entfernt;
+}
 /* Nachrichten der Uhr (JSON-Texte) übernehmen: { n:Sätze, korrigiert, trainings:[neu gespeicherte], rest:Sätze ohne passende Übung } */
 function uhrUebernehmen(texte){
-  var s = state.db.settings, ein = Array.isArray(s.uhrEin) ? s.uhrEin : (s.uhrEin = []), saetze = [], fertig = {}, beruehrt = {}, rest = [], erg = { n:0, korrigiert:0, trainings:[], rest:0 };
-  var altRest = Array.isArray(s.uhrRest) ? s.uhrRest : [];
+  var s = state.db.settings, ein = Array.isArray(s.uhrEin) ? s.uhrEin : (s.uhrEin = []), saetze = [], fertig = {}, beruehrt = {}, rest = [], erg = { n:0, korrigiert:0, trainings:[], rest:0, verworfen:0 }, weg = {};
+  (Array.isArray(s.uhrWeg) ? s.uhrWeg : []).forEach(function(sid){ weg[sid] = 1; });
+  var altRest = Array.isArray(s.uhrRest) ? s.uhrRest : [], verworfen = [];
   altRest.concat(texte || []).forEach(function(txt){
     var o; try{ o = typeof txt === "string" ? JSON.parse(txt) : txt; }catch(e){ return; }
     if(!o || typeof o !== "object") return;
+    if(o.art === "verwerfen"){ if(o.sid){ verworfen.push(String(o.sid)); weg[o.sid] = 1; } return; }
     if(o.art === "fertig"){ var f = uhrSatzSauber(o); fertig[f.sid] = f.at; return; }
     if(!o.uebung) return;
     saetze.push({ o:o, x:uhrSatzSauber(o) });
   });
+  saetze = saetze.filter(function(q){ return !weg[q.x.sid]; });
+  Object.keys(fertig).forEach(function(sid){ if(weg[sid]) delete fertig[sid]; });
+  verworfen.forEach(function(sid){ erg.verworfen += uhrVerwerfen(sid); });
   saetze.sort(function(a, b){ return a.x.at - b.x.at || a.x.satz - b.x.satz; });
   saetze.forEach(function(q){
     var x = q.x, key = uhrSatzKey(x), da = ein.filter(function(y){ return y[0] === key; })[0];
@@ -419,12 +454,13 @@ function uhrSaetzeAbholen(){
   return pl.abholen().then(function(r){
     var l = (r && r.saetze) || [], uris = (r && r.uris) || [], erg = uhrUebernehmen(l);
     if(save() === false) return erg;   // Speicher voll: auf der Uhr liegen lassen
-    if(erg.n || erg.korrigiert) uhrSatzSeite(l);
+    if(erg.n || erg.korrigiert || erg.verworfen) uhrSatzSeite(l);
     if(l.length && typeof pl.bestaetigen === "function") pl.bestaetigen({ eintraege:l.map(function(j, i){ return { uri:uris[i] || "", json:j }; }) }).catch(function(){});
     if(erg.trainings.length){ var x = erg.trainings[erg.trainings.length-1]; showToast(t("uhrTraining", { n:x.name || t("trFrei"), d:kalTagText(x.tag) })); }
     else if(erg.n) showToast(erg.n === 1 ? t("uhrSaetze1") : t("uhrSaetze", { n:erg.n }));
+    else if(erg.verworfen) showToast(t("uhrVerworfen"));
     else if(erg.rest) showToast(t("uhrUnbekannt", { n:erg.rest }));
-    if(erg.n || erg.korrigiert || erg.trainings.length){   // Startseite und Kalender zeigen es gleich
+    if(erg.n || erg.korrigiert || erg.verworfen || erg.trainings.length){   // Startseite und Kalender zeigen es gleich
       var seite = parseHash()[0] || "home", ov = document.getElementById("overlayRoot");
       if(["home", "kalender", "stats"].indexOf(seite) > -1 && !(ov && ov.innerHTML)){ var y = window.scrollY; render(); window.scrollTo(0, y); }
     }
@@ -486,6 +522,7 @@ function uhrLaufSenden(ende){
 function uhrBefehl(b){
   try{
     if(b === "stand"){ uhrLaufSenden(); uhrModusSenden(true, false); return; }
+    if(b.indexOf("s:pause:") === 0){ var pl0 = uhrSatzOffen(), sek = Math.round(+b.slice(8)) || 0, pid = studioPause ? studioPause.id : pl0 ? uhrSatzUe(pl0) : ""; if(pl0 && sek > 0 && pid) studioPauseStart(pid, Math.min(900, sek)); else if(pl0) studioPauseStop(); return; }
     if(b.indexOf("t:") === 0){ uhrTimerBefehl(b.slice(2)); return; }
     if(b === "start" || b.indexOf("start:") === 0){
       if((typeof run !== "undefined" && run) || (typeof runVor !== "undefined" && runVor)){ uhrLaufSenden(); return; }
@@ -593,6 +630,7 @@ function uhrSatzSeite(texte){
   if(!p || document.querySelector("#satzRoot .satz-ende")) return;
   texte.forEach(function(x){ try{ var q = JSON.parse(x); if(q.uebung && q.workout === "plan:"+p.id && (!o || q.at > o.at)) o = q; }catch(e){} });
   var ids = satzListe(p), i = o ? ids.indexOf(o.uebung) : -1;
+  if(i < 0 && texte.some(function(x){ return String(x).indexOf('"verwerfen"') > -1; })){ studioPauseStop(); renderSatzTraining(p.id, Math.max(0, ids.indexOf(uhrSatzUe(p)))); return; }
   if(i < 0) return;
   var e = studioEintrag(o.uebung) || {}, rest = (e.pause || (studioNurBlock(findExercise(o.uebung)) ? 60 : 90)) - Math.max(0, Math.round((Date.now() - o.at)/1000));
   if(rest > 3) studioPauseStart(o.uebung, rest);
