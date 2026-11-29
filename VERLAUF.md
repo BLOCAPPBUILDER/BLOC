@@ -3,6 +3,10 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-29 · Fortschritt: Hinzufügen in Kraft und Run (Fassung 2026-11-29-6)
+
+- **„Weitere Auswertungen hinzufügen“** auch in Kraft und Run, jeweils nur mit den Auswertungen des Bereichs (Kraft zusätzlich: BLOCs im Verlauf, Gespeicherte Trainings). Gespeichert werden nur Abweichungen (`settings.fkBereich`), alles Übrige erscheint weiter von selbst, sobald es Daten gibt.
+
 ## 2026-11-29 · Logbuch ruhiger, Rubrik größer (Fassung 2026-11-29-5)
 
 - **Fortschritt-Rubriken:** die gewählte Kachel ist 30 % größer (Breite und Höhe) und hat keinen Rand mehr.
