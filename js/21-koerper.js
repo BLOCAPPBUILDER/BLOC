@@ -1,13 +1,13 @@
 "use strict";
 /* ============ Trainingsplan (früher Path; Kachel unter Tools) ============
    Trainingspläne: Einträge, die der Reihe nach abgearbeitet werden. Ein Trainingsplan hat einen Namen, eine Liste von Einträgen (nur aus Vorhandenem: BLOCs,
-   Favoriten, Workouts aus dem Katalog; Rubriken Mobility, Workout, Run, Stretch) und einen Wochenplan (Wochentage + 4/6/8/12 Wochen), der als normale
-   Kalender-Einträge übernommen wird. Gespeichert wird settings.programme = [{ id, name, items:["my:ID" | "lib:ID" | "plan:ID" | "run" | "zufall"],
+   Favoriten, Workouts aus dem Katalog; Rubriken Mobility, Workout, Run, Bike, Stretch) und einen Wochenplan (Wochentage + 4/6/8/12 Wochen), der als normale
+   Kalender-Einträge übernommen wird. Gespeichert wird settings.programme = [{ id, name, items:["my:ID" | "lib:ID" | "plan:ID" | "run" | "rad" | "zufall"],
    tage:[0-6], wochen, pos, fav, updatedAt }]; pos = nächster Eintrag. Die Karten stehen zugeklappt; Kopieren · Teilen · Löschen per langem Drücken.
    Fortschritt und Deep Dive stehen zusammen auf der Seite Fortschritt (js/24-fortschritt.js); dort liefert ddModule die Muskel-Kacheln.
    Alles bleibt auf dem Gerät. */
 var KP_WOCHEN = [4, 6, 8, 12];
-var PG_RUBRIKEN = ["mobility", "workout", "run", "stretch"];
+var PG_RUBRIKEN = ["mobility", "workout", "run", "bike", "stretch"];
 var pgNachBau = null;   // TrainingsBLOC, in den ein gerade gebauter BLOC gleich hinein soll (Test 3, P7)
 var pgOffen = {};   // aufgeklappte Karten und Wochenpläne (nur für diesen Besuch)
 
@@ -244,6 +244,7 @@ function progEintrag(ref){
   if(ref.indexOf("plan:") === 0) return { art:"plan", ref:ref.slice(5) };
   if(ref.indexOf("tw:") === 0) return { art:"timer", ref:ref.slice(3) };   // Timer-Workout (Tools › Timer)
   if(ref === "run") return { art:"run" };
+  if(ref === "rad") return { art:"run", rad:true };
   return { art:"zufall" };
 }
 function progTagName(d){   // 0 = Montag
@@ -640,7 +641,7 @@ function openProgrammWahl(p, neu){
   }
   function draw(){
     var sc = root.querySelector(".bloc-sheet"), y = sc ? sc.scrollTop : 0, l = pgListen(rub), html = "";
-    if(rub === "run") html = opt("run");
+    if(rub === "run" || rub === "bike") html = opt(rub === "bike" ? "rad" : "run");
     else {
       html += abschnitt("fav", t("pgFav"), l.favs.length, l.favs.map(opt).join(""));
       html += abschnitt("bloc", t("pgBlocs"), l.blocs.length, l.blocs.map(opt).join(""));
@@ -666,7 +667,7 @@ function openProgrammWahl(p, neu){
     if(nb) nb.addEventListener("click", function(){ pgNachBau = p.id; zu(); go("#katalog"); if(typeof katPlanNeu === "function") katPlanNeu(); });
     root.querySelectorAll("[data-pgpick]").forEach(function(b){ b.addEventListener("click", function(){
       var ref = b.getAttribute("data-pgpick");
-      if(p.items.indexOf(ref) > -1 && ref !== "run"){ showToast(t("pgSchonDrin")); return; }   // schon enthalten (Test 5, R6)
+      if(p.items.indexOf(ref) > -1 && ref !== "run" && ref !== "rad"){ showToast(t("pgSchonDrin")); return; }   // schon enthalten (Test 5, R6)
       p.items.push(ref); p.updatedAt = Date.now(); pgOffen[p.id] = true; save(); zu(); neu();
     }); });
   }

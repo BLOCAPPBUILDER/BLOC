@@ -2120,7 +2120,7 @@
     try {
       s.koerper = { kg: 75, cm: 180, alter: 40, sex: "m" }; s.fortschrittKacheln = ["lauf_best", "logbuch"]; delete s.fkRubrik; s.fokus = undefined;
       s.runs = [0, 1].map(function (i) { return { id: "fr" + i, at: Date.now() - (i + 1) * 86400000, dist: 5000, dur: 1500000, splits: [300000, 600000, 900000, 1200000, 1500000], pts: [] }; });
-      W.renderFortschritt(); gleich(kacheln(), ["lauf_best", "logbuch"], "Generell = bisherige Auswahl"); gleich(D.querySelectorAll("[data-fkrub]").length, 3, "drei Rubriken"); wahr(D.querySelector(".fk-blick"), "Zahlen auf einen Blick");
+      W.renderFortschritt(); gleich(kacheln(), ["lauf_best", "logbuch"], "Generell = bisherige Auswahl"); gleich(D.querySelectorAll("[data-fkrub]").length, 4, "vier Rubriken"); wahr(D.querySelector(".fk-blick"), "Zahlen auf einen Blick");
       D.querySelector('[data-fkrub="run"]').click(); gleich(s.fkRubrik, "run", "gemerkt"); var l = kacheln(); wahr(l.indexOf("lauf_best") > -1 && l.indexOf("lauf_pacing") > -1 && l.indexOf("logbuch") < 0 && !D.querySelector(".fk-blick") && D.querySelector("[data-fkhinzu]"), "Run: " + l);
       function zeile(id) { return D.querySelector('#overlayRoot [data-fkw="' + id + '"]'); }
       delete s.fkBereich; var run = W.FK_RUBRIKEN[2], kraft = W.FK_RUBRIKEN[1]; D.querySelector("[data-fkhinzu]").click();
@@ -2132,7 +2132,7 @@
       D.querySelector('[data-fkstern="lauf_pacing"]').click(); gleich(s.fortschrittKacheln, ["lauf_best", "logbuch", "lauf_pacing"], "angeheftet"); D.querySelector('[data-fkstern="lauf_best"]').click(); gleich(s.fortschrittKacheln, ["logbuch", "lauf_pacing"], "gelöst"); gleich(W.fkRubrik().id, "run", "bleibt in der Rubrik");
       wahr(D.querySelector('.fk[data-fk="lauf_best"] .ik summary') && D.querySelector('.fk[data-fk="lauf_best"] .ik p').textContent === W.t("runBestHint"), "langer Text hinter dem ⓘ, gleicher Wortlaut");
       s.fkRubrik = "quatsch"; gleich(W.fkRubrik().id, "generell", "unbekannt: Generell");
-      var f0 = W.fokusAus; try { W.fokusAus = function (k) { return k === "run"; }; s.fkRubrik = "run"; gleich([W.fkRubrik().id, W.fkRubriken().length], ["generell", 1], "Run nicht im Fokus"); W.fokusAus = function (k) { return k !== "run"; }; gleich([W.fkRubriken().length, W.fkRubrikenHTML()], [1, ""], "nur eine Rubrik: keine Reihe"); } finally { W.fokusAus = f0; }
+      var f0 = W.fokusAus; try { W.fokusAus = function (k) { return k === "run" || k === "bike"; }; s.fkRubrik = "run"; gleich([W.fkRubrik().id, W.fkRubriken().length], ["generell", 1], "Run nicht im Fokus"); W.fokusAus = function (k) { return k !== "run"; }; gleich([W.fkRubriken().length, W.fkRubrikenHTML()], [1, ""], "nur eine Rubrik: keine Reihe"); } finally { W.fokusAus = f0; }
       W.FK_RUBRIKEN.forEach(function (r) { (r.module || []).concat(r.mehr || []).forEach(function (id) { wahr(W.fkDef(id), id); }); wahr(W.I18N.de["fkR_" + r.id] && W.I18N.en["fkR_" + r.id], r.id); });
     } finally { W.state.db = dbAlt; W.save(); W.app.innerHTML = seite; }
   });
@@ -2180,12 +2180,40 @@
       var st2 = W.kalMontag(W.r6Start()); gleich(W.kalTagKey(st2), W.kalTagKey(W.r6Start()), "Start ist ein Montag");
     });
   });
+  test("Bike: eigener Bereich mit Kachel, Seite und Kalender; Run und Bike trennen sich", function () {
+    radWelt(function (s, D) {
+      delete s.toolsReihe; gleich(W.toolsReihe(), ["katalog", "warm", "plan", "intervall", "run", "bike", "faq", "protein"], "Standard");
+      s.toolsReihe = ["katalog", "warm", "plan", "intervall", "run", "protein", "faq"]; gleich(W.toolsReihe()[7], "protein", "alter Standard wird neu"); s.toolsReihe = ["faq", "run", "katalog"]; gleich(W.toolsReihe().slice(0, 4), ["faq", "run", "bike", "plan"], "eigene Reihenfolge: Bike nach Run"); s.toolsReihe = ["bike", "faq"]; gleich(W.toolsReihe().slice(0, 2), ["bike", "faq"], "Bike bleibt, wo es liegt"); delete s.toolsReihe;
+      gleich(W.bereichDaten("bike")[0], "#bike", "Weg"); wahr(W.HOME_ICON.bike && W.bereichFotosNeu().bike, "Symbol und Foto");
+      var T = 86400000, n = Date.now(); s.runs = [{ id: "bl", at: n - T, dist: 5000, dur: 1500000, pts: [], splits: [] }, { id: "br", art: "rad", at: n - 2 * T, dist: 30000, dur: 4500000, hm: 100, pts: [], splits: [] }];
+      W.runBereich(false); W.renderRun(); wahr(D.querySelector('[data-nav="#rundetail/bl"]') && !D.querySelector('[data-nav="#rundetail/br"]') && !D.querySelector("[data-runart]"), "Run ohne Fahrten und ohne Umschalter");
+      W.runBereich(true); W.renderRun(); wahr(D.querySelector('[data-nav="#rundetail/br"]') && !D.querySelector('[data-nav="#rundetail/bl"]'), "Bike ohne Läufe"); gleich(D.querySelector(".kb-text h1").textContent, W.t("bikeTitle"), "Titel");
+      gleich([W.runSeite(s.runs[0]), W.runSeite(s.runs[1])], ["#run", "#bike"], "Zurück");
+      W.runGeplant = { name: "L", km: 5, t: n }; W.renderRun(); wahr(!D.querySelector(".run-geplant"), "Lauf-Termin nicht auf Bike"); W.runGeplant = null;
+      var st = W.statModule(); wahr(st.zahlen.some(function (z) { return z.id === "km" && /5,00/.test(z.wert); }) && st.zahlen.some(function (z) { return z.id === "radkm" && /30,00/.test(z.wert); }), "Kilometer getrennt: " + JSON.stringify(st.zahlen.map(function (z) { return [z.id, z.wert]; })));
+      s.kalender = { e: [] }; var tag = W.kalTagKey(n - 2 * T), eL = W.kalHinzu(tag, { art: "run", name: "Lauf", km: 5 }), eR = W.kalHinzu(tag, { art: "run", rad: true, name: "Tour", km: 30 }), k = W.kalStatus(tag); gleich([k[eL.id], k[eR.id]], [false, true], "Fahrt hakt nur den Bike-Termin ab");
+    });
+  });
+  test("Bike im Trainingsplan: von Hand, beim Teilen und im Plan-Assistenten", function () {
+    gleich(W.progEintrag("rad"), { art: "run", rad: true }, "Eintrag"); wahr(W.PG_RUBRIKEN.indexOf("bike") > -1 && W.I18N.de.pgRub_bike && W.I18N.en.pgRub_bike, "Rubrik");
+    function plan(o) { return W.paErzeuge(Object.assign({ ziele: ["allgemein"], niveau: "n12", schwer: "mittel", tage: [0, 2, 4, 5], dauer: 45, train: ["studio"], ausr: ["kh", "maschine", "kabel"], impact: "gerne", einschr: [], fokus: [], zonen: [], mobility: "auto", alter: "u50", wochen: 6 }, o)); }
+    function typen(p) { return p.tage.map(function (t0) { return t0.typ; }); }
+    var a = plan({ bereiche: ["workout", "bike"] }); wahr(typen(a).indexOf("rad") > -1 && typen(a).indexOf("run") < 0, "nur Bike: " + typen(a)); wahr(JSON.stringify(a.info).indexOf("Bike") > -1, "Hinweis");
+    var b = plan({ bereiche: ["workout", "run", "bike"], laufen: "reg", tage: [0, 1, 2, 3, 4] }); wahr(typen(b).indexOf("rad") > -1 && typen(b).indexOf("run") > -1, "beides: " + typen(b));
+    var c = plan({ bereiche: ["workout", "run"], laufen: "reg" }); wahr(typen(c).indexOf("rad") < 0, "ohne Bike keine Fahrt");
+    var d = plan({ bereiche: ["bike"], tage: [0, 2, 4] }); wahr(typen(d).some(function (x) { return x === "rad"; }) && typen(d).every(function (x) { return ["gk", "ok", "uk"].indexOf(x) < 0; }), "nur Bike ohne Workout: " + typen(d));
+    for (var i = 0; i < 40; i++) { var p = plan({ bereiche: [["bike"], ["workout", "bike"], ["run", "bike"], ["workout", "run", "bike", "mobility"]][i % 4], laufen: i % 3 ? "reg" : "ein", tage: [[1], [1, 4], [0, 2, 4], [0, 1, 3, 4], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5]][i % 6], ziele: [["ausdauer"], ["muskel", "ausdauer"], ["abnehmen"], ["beweglich"], ["kraft"]][i % 5], sport: i % 7 === 0 ? { name: "Fußball", tag: 3 } : null }); wahr(p.tage.length > 0 && p.tage.every(function (t0) { return t0.teile.length > 0 && t0.name; }), "Plan " + i); }
+    radWelt(function (s) {
+      s.kalender = { e: [] }; s.programme = []; var r = W.paAnlegen({ ziele: ["allgemein"], niveau: "n12", schwer: "mittel", tage: [0, 2, 4, 5], dauer: 45, train: ["studio"], ausr: ["kh", "maschine", "kabel"], impact: "gerne", einschr: [], bereiche: ["workout", "bike"], alter: "u50", wochen: 6 });
+      var pr = r.progs.filter(function (p) { return p.items.join() === "rad"; })[0]; wahr(pr && pr.radMin === 45, "TrainingsBLOC Bike"); var es = W.kalListe().filter(function (e) { return e.prog && e.prog.id === pr.id; }); wahr(es.length >= 5 && es.every(function (e) { return e.rad && (e.min === 45 || e.min === 35); }) && es.some(function (e) { return e.min === 35; }), "Termine: " + es.map(function (e) { return e.min; }));
+    });
+  });
   test("Rad: Kacheln in Fortschritt zählen nur Fahrten", function () {
     radWelt(function (s) {
       gleich([W.radAuswFahrten(), W.radAuswBest(), W.radAuswPuls()], ["", "", ""], "ohne Fahrten leer");
       var T = 86400000, n = Date.now(); s.runs = [{ id: "a", art: "rad", at: n - T, dist: 20000, dur: 3600000, hm: 120, pts: [], splits: [] }, { id: "b", art: "rad", at: n - 40 * T, dist: 48200, dur: 8460000, hm: 90, pts: [], splits: [] }, { id: "c", at: n - T, dist: 90000, dur: 9999000, hm: 999, pts: [], splits: [] }];
       var f = W.radAuswFahrten(), b = W.radAuswBest(); wahr(/<b>1<\/b>/.test(f) && /20,00? km|20,0 km/.test(f) && /120 m/.test(f), "letzte 4 Wochen: " + f.replace(/<[^>]+>/g, " ").slice(0, 160)); wahr(/48,2/.test(b) && /120 m/.test(b) && !/999/.test(b) && !/90,0/.test(b), "Rekorde: " + b.replace(/<[^>]+>/g, " "));
-      ["rad_fahrten", "rad_best", "rad_puls"].forEach(function (id) { wahr(W.fkDef(id) && W.FK_RUBRIKEN[2].module.indexOf(id) > -1 && W.I18N.de["fk_" + id] && W.I18N.en["fk_" + id], id); });
+      ["rad_fahrten", "rad_best", "rad_puls"].forEach(function (id) { wahr(W.fkDef(id) && W.FK_RUBRIKEN[3].module.indexOf(id) > -1 && W.FK_RUBRIKEN[2].module.indexOf(id) < 0 && W.I18N.de["fk_" + id] && W.I18N.en["fk_" + id], id); });
       gleich(W.runHighlights(Object.assign({}, s.runs[0], { id: "d", hm: 300 })), [W.t("radMeisteHm")], "Besonderheit");
     });
   });

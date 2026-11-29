@@ -28,13 +28,14 @@ function fkWahl(){
   return l;
 }
 /* ---------- Rubriken (2026-11-29, Kevin) ----------
-   Generell ist die eigene Seite: genau die bisherige Auswahl (settings.fortschrittKacheln) samt Zahlen auf einen Blick. Kraft und Run zeigen von selbst alle
+   Generell ist die eigene Seite: genau die bisherige Auswahl (settings.fortschrittKacheln) samt Zahlen auf einen Blick. Kraft, Run und Bike zeigen von selbst alle
    passenden Kacheln mit Daten („Weitere Auswertungen hinzufügen“ ändert das je Rubrik, angeboten wird nur, was in den Bereich gehört: module und mehr); der Stern heftet eine Kachel an Generell an (oder nimmt sie dort weg). Sichtbar sind nur Rubriken im Fokus; bleibt neben Generell nur
    eine, entfällt die Reihe. Die zuletzt geöffnete Rubrik steht in settings.fkRubrik (Standard Generell). */
 var FK_RUBRIKEN = [
   { id:"generell", foto:"img/neu-kopf-meer.webp", pos:"50% 62%" },
   { id:"kraft", foto:"img/neu-p-frau-kniebeuge.jpg", pos:"50% 40%", fokus:"katalog", module:["logbuch", "b-katalog", "einblicke", "dd_freq", "dd_woche", "dd_balance", "dd_anteil", "dd_idee"], mehr:["blocs", "trainings"] },
-  { id:"run", foto:"img/bereich-run.jpg", pos:"66% 50%", fokus:"run", module:["b-run", "lauf_mh", "lauf_best", "lauf_pacing", "lauf_trend", "lauf_puls", "lauf_regel", "rad_fahrten", "rad_best", "rad_puls"] }
+  { id:"run", foto:"img/bereich-run.jpg", pos:"66% 50%", fokus:"run", module:["b-run", "lauf_mh", "lauf_best", "lauf_pacing", "lauf_trend", "lauf_puls", "lauf_regel"] },
+  { id:"bike", foto:"img/bereich-bike.jpg", pos:"30% 58%", fokus:"bike", module:["rad_fahrten", "rad_best", "rad_puls", "lauf_regel"] }
 ];
 function fkRubriken(){
   var l = FK_RUBRIKEN.filter(function(r){ return !r.fokus || !fokusAus(r.fokus); });
@@ -82,7 +83,7 @@ function fkZahlenHTML(Z){
   }).join("")+'</div></section>';
 }
 /* Verlauf zu einer Zahl: gibt es ihn schon als Kachel auf der Seite (Tage und Zeit im Verlauf, Kilometer im Run-Bereich), springt die Seite dorthin; sonst öffnet sich ein Fenster mit dem Diagramm */
-var FK_SCHON = { tage:"verlauf", zeit:"verlauf", km:"b-run" };
+var FK_SCHON = { tage:"verlauf", zeit:"verlauf", km:"b-run", radkm:"rad_fahrten" };
 function fkZahlTippen(id, st, Z){
   var ziel = FK_SCHON[id], el = ziel && app.querySelector('[data-fk="'+ziel+'"]');
   if(el){

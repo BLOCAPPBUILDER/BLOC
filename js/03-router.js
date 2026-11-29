@@ -183,6 +183,7 @@ var app = document.getElementById("app");
 /* Fotos gibt es nur noch auf der Startseite und bei Tools (feste Zuordnung, keine wechselnden Bilder, Favoriten ohne Foto). */
 var FOTO_FOKUS = {
   "img/bereich-run.jpg":"85% 50%",
+  "img/bereich-bike.jpg":"30% 62%",
   "img/neu-p-mobility-sitz.jpg":"50% 60%",
   "img/neu-p-dehnung-silhouette.jpg":"35% 45%",
   "img/neu-p-frau-kniebeuge.jpg":"50% 30%"
@@ -190,7 +191,7 @@ var FOTO_FOKUS = {
 function fotoFokus(pfad){ return FOTO_FOKUS[pfad] || ""; }
 function fotoHash(s){ var h = 0; s = String(s); for(var i = 0; i < s.length; i++) h = (h*31 + s.charCodeAt(i)) % 100003; return h; }
 function bereichFotosNeu(){
-  return { run:"img/bereich-run.jpg", warm:"img/neu-p-mobility-sitz.jpg", intervall:"img/neu-p-dehnung-silhouette.jpg" };
+  return { run:"img/bereich-run.jpg", bike:"img/bereich-bike.jpg", warm:"img/neu-p-mobility-sitz.jpg", intervall:"img/neu-p-dehnung-silhouette.jpg" };
 }
 var builderAuto = null;   // "zufall" | "selber": der Workout-Builder auf Heute löst im Baukasten gleich die Wahl aus
 /* Kopfzeilen-Symbole im Aussehen „New“: fester Aufbau, überall nur Suche + Einstellungen rechts. Hell/Dunkel und Körperdaten stehen in den Einstellungen. */
@@ -299,7 +300,7 @@ function render(){
   if(route==="satz") return renderSatzTraining(parts[1], parts[2]);
   if(route==="warmstretch") return renderWarmStretch();
   if(route==="kalender"){ renderKalender(); setTimeout(kalHeuteSichtbar, 80); return; }   // go() setzt danach nach oben: erst dann den heutigen Tag ins Bild holen
-  if(route==="run") return renderRun();
+  if(route==="run" || route==="bike"){ runBereich(route==="bike"); return renderRun(); }
   if(route==="rundetail") return renderRunDetail(parts[1]);
   if(route==="intervall") return renderIntervall();   // Timer: eigene Seite (früher je ein Reiter in Air und Studio)
   if(route==="timers"){

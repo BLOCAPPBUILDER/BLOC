@@ -9,7 +9,8 @@ var HOME_ICON = {
   protein:'<path d="M12 3.5c3.2 4.1 5.5 7.3 5.5 10.3a5.5 5.5 0 0 1-11 0c0-3 2.3-6.2 5.5-10.3z"/><path d="M9.2 14.2a2.8 2.8 0 0 0 2.8 2.8"/>',   /* Protein: Tropfen */
   faq:'<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.6 2.2c-.8.5-1.2 1-1.2 1.9M12 16.6v.1"/>',
   plan:'<circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M8.2 19h8.3a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7h8.3"/>',   /* Trainingsplan: Pfad (früher Path) */
-  run:'<circle cx="14" cy="4.5" r="2"/><path d="M6 21l3-6 3 2v5M9 15l1-4 4-1 2 3 3 1M10 11L8 8"/>'   /* Lauf: Läufer */
+  run:'<circle cx="14" cy="4.5" r="2"/><path d="M6 21l3-6 3 2v5M9 15l1-4 4-1 2 3 3 1M10 11L8 8"/>',   /* Lauf: Läufer */
+  bike:'<circle cx="5.6" cy="16" r="4.1" stroke-width="1.5"/><circle cx="18.4" cy="16" r="4.1" stroke-width="1.5"/><path stroke-width="1.5" d="M5.6 16L9.4 9h5.8l3.2 7M9.4 9l2.8 7 3-7M8 8.8h2.8M15.2 9l-.9-3h2.4"/>'   /* Bike: Fahrrad */
 };
 /* „Überrasch mich“: ein schlichter Würfel (erwachsener als der frühere Zauberstab mit Funken) */
 var ICON_UEBERRASCH = '<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1.1" fill="currentColor" stroke="none"/>';
@@ -25,13 +26,14 @@ function areaTile(key, href, titel, unter, farbe, art){
 }
 /* Bereiche der Startseite: Reihenfolge per langem Drücken änderbar (settings.bereiche), der oberste steht groß vorn */
 var BEREICH_KEYS = ["lib", "timer", "intervall", "run", "warm"];   // Bereiche im Verlauf (gespeichert bleibt Air = lib und Studio = timer); die Statistik zeigt beide gemeinsam als „Workout“
-var HOME_KEYS = ["katalog", "warm", "intervall", "run"];   // Startseite, Sortierung, Fokus: Air und Studio sind der Katalog
+var HOME_KEYS = ["katalog", "warm", "intervall", "run", "bike"];   // Startseite, Sortierung, Fokus: Air und Studio sind der Katalog
 var HOME_GROSS = ["katalog"];   // steht fest vorn (nicht sortierbar): der Kopfblock (heroNeuHTML) führt dorthin, und Workout hat zusätzlich die erste Kachel unter „Weitere Bereiche“
 function bereichDaten(k){
   if(k === "katalog") return ["#katalog", t("tileWorkout"), t("htKatalog", { w:LIB_WORKOUTS.filter(function(lw){ return !libIstWarmDehn(lw); }).length,
     e:EXERCISES.filter(function(ex){ return !ex.custom && ex.main !== "stretch"; }).length }), "var(--accent)"];
   if(k === "intervall"){ var tw = state.db.workouts.length, tb = state.db.blocks.length; return ["#intervall", t("tabTimer"), tw || tb ? t("tmQuick", { w:tw, b:tb }) : t("tmQuickLeer"), "var(--ti-color)"]; }
-  if(k === "run") return ["#run", t("runTitle"), run ? t("runLaeuft", { km:runKm(run.dist) }) : t("runTeaser"), "var(--run-color, #e5573f)"];
+  if(k === "run") return ["#run", t("runTitle"), run && !runIstRad(run) ? t("runLaeuft", { km:runKm(run.dist) }) : t("runTeaser"), "var(--run-color, #e5573f)"];
+  if(k === "bike") return ["#bike", t("bikeTitle"), run && runIstRad(run) ? t("runLaeuft", { km:runKm(run.dist) }) : t("bikeTeaser"), "var(--run-color, #e5573f)"];
   return ["#warmstretch", t("tileWarm"), t("htWarm", { p:LIB_WORKOUTS.filter(libIstWarmDehn).length }), "var(--ws-color)"];
 }
 /* Gespeicherte Reihenfolgen kennen noch „lib“ (Air) und „timer“ (Studio): beide stehen jetzt als „katalog“ an der Stelle des ersten */

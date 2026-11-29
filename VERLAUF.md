@@ -3,6 +3,12 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-29 · Bike als eigener Bereich (Fassung 2026-11-29-11)
+
+- **Tools:** eigene Kachel Bike (`#bike`, Foto `bereich-bike.jpg`, Pexels, Ali Levlog), Protein-Tracker steht im Standard ganz unten über die volle Breite. Run und Bike haben je ihre eigene Seite; der Umschalter im Dock entfällt.
+- **Fortschritt:** eigene Rubrik Bike, Kilometer getrennt (Run, Bike); Pulszonen und Run-Karte ohne Fahrten. Regelmäßigkeit zählt weiter beides.
+- **Kalender:** eigener Eintrag Bike; eine Fahrt hakt nur Bike-Termine ab. **Trainingsplan:** Rubrik Bike (`rad`), Teilen, Plan-Assistent mit Bereich Bike (Ausdauertage als lockere Fahrt, mit Run im Wechsel, Praxisfestlegung).
+
 ## 2026-11-29 · Rad: 6-Wochen-Einstieg (Fassung 2026-11-29-10)
 
 - Karte auf der Rad-Seite: 2 oder 3 Fahrten, Tage wählbar, Start am nächsten Montag; legt Kalendertermine an (`R6`, `r6Anlegen`). Termine mit zügigen Stücken tragen `riv` und starten die Intervalle von selbst. Praxisfestlegung.

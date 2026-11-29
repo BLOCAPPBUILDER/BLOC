@@ -61,6 +61,9 @@ function runIvEinst(){
 }
 function runKm(m){ return (m/1000).toFixed(2).replace(".", currentLang() === "en" ? "." : ","); }
 /* Art der Aufzeichnung: „lauf“ (zu Fuß, Pace in min/km) oder „rad“ (Tempo in km/h). Die letzte Wahl merkt settings.runArt; gespeichert wird art:"rad" nur bei Fahrten */
+/* Run und Bike sind zwei Bereiche (#run, #bike) auf derselben Technik; der Weg stellt die Art ein, eine laufende Aufzeichnung behält ihre */
+function runBereich(rad){ if(run || runVor) return; var s = state.db.settings, neu = rad ? "rad" : "lauf"; if(s.runArt !== neu){ s.runArt = neu; save(); } }
+function runSeite(x){ return runIstRad(x) ? "#bike" : "#run"; }
 function runArt(){ return state.db.settings.runArt === "rad" ? "rad" : "lauf"; }
 function runIstRad(x){ return !!x && x.art === "rad"; }
 /* Gehen (Test 17, E): aus einem Termin „Zügiges Gehen“; zählt nicht als Lauf (keine Bestzeiten, Rennzeit, Lauf-Kilometer). Vor 2026-11-28 gespeicherte Gänge
@@ -781,7 +784,7 @@ function renderRunVor(){
   var v = runVor;
   app.innerHTML =
     runHintergrundHTML() + '<div class="bloc-quer" aria-hidden="true">BLOC</div>' +
-    topbar(t("runTitle"), { back:"#home" }) +
+    topbar(t(runArt() === "rad" ? "bikeTitle" : "runTitle"), { back:"#home" }) +
     '<div class="run-weiss">' +
     '<div class="run-gross"><div class="rg-label">'+esc(t("runVorTitel"))+'</div><div id="run-vor" class="rg-zeit rg-vor">'+Math.max(1, Math.ceil((v.ende - Date.now())/1000))+'</div></div>'+
     '<div class="run-gps" id="run-vor-gps">'+esc(runVorText())+'</div>'+(runArt() === "rad" && radAbNeu(runTypStart(runGeplant, "rad"), runGeplant) ? '<p class="rad-verkehr">'+esc(t("radVerkehr"))+'</p>' : '')+
@@ -822,7 +825,7 @@ function runHoehenlinien(){
    Das laufende Training (Lauf, Timer, Satz-Training) behält in beiden Modi seinen dunklen Hintergrund. */
 function runSeitenHintergrundHTML(){ return themeIstDunkel() ? runHintergrundHTML() : ""; }
 function runHintergrundHTML(klasse){
-  return '<div class="run-bg'+(klasse ? ' '+klasse : '')+'" aria-hidden="true"><i style="background-image:url('+"img/neu-p-freiluft-meer.jpg"+')"></i>'+'</div>';
+  return '<div class="run-bg'+(klasse ? ' '+klasse : '')+'" aria-hidden="true"><i style="background-image:url('+(runArt() === "rad" ? "img/bereich-bike.jpg" : "img/neu-p-freiluft-meer.jpg")+')"></i>'+'</div>';
 }
 /* Strecke mit Zwischenwerten (Modern, Lauf-Details): weiße Linie, Punkte bei jedem Kilometer, daran kleine Glas-Chips „1 km · 5:44“ */
 function runStreckeNeu(x){
@@ -855,20 +858,20 @@ function renderRun(){
   if(!run && !runVor) runDunkelWeg();
   if(run) return renderRunLive();
   if(runVor) return renderRunVor();
-  var runs = (s.runs || []).slice().sort(function(a, b){ return b.at - a.at; });
   var live = s.runLive, art = runArt();
+  var runs = (s.runs || []).filter(function(x){ return runIstRad(x) === (art === "rad"); }).sort(function(a, b){ return b.at - a.at; });   // Run und Bike haben je ihre eigene Seite
   var artRuns = runs.filter(function(x){ return art === "rad" ? runIstRad(x) : runIstLauf(x); });   // Kachel oben: nur die gewählte Art (Laufen oder Rad); Gänge haben ihre eigene Zeile
-  var gaenge = art === "rad" ? [] : runs.filter(runIstGeh), geplant = runGeplant && !runGeplant.eigen && Date.now() - runGeplant.t < 6*3600000 ? runGeplant : null, zielZ = runZielZeile(geplant);
+  var gaenge = art === "rad" ? [] : runs.filter(runIstGeh), geplant = runGeplant && !runGeplant.eigen && !!runGeplant.rad === (art === "rad") && Date.now() - runGeplant.t < 6*3600000 ? runGeplant : null, zielZ = runZielZeile(geplant);
   var km = artRuns.reduce(function(a, x){ return a + x.dist; }, 0)/1000;
   app.innerHTML =
-    runSeitenHintergrundHTML() + bereichKopfNeuHTML("run", t("runTitle"), t("runKicker"), "", { klar:true }) +
+    runSeitenHintergrundHTML() + (art === "rad" ? bereichKopfNeuHTML("bike", t("bikeTitle"), t("bikeKicker"), "", { klar:true }) : bereichKopfNeuHTML("run", t("runTitle"), t("runKicker"), "", { klar:true })) +
     (live ?'<div class="card run-live"><b>'+esc(t("runBroken"))+'</b><div class="sub">'+esc(t("runBrokenText", { km:runKm(live.dist) }))+'</div>'+
       '<div class="btn-row"><button type="button" class="btn btn-secondary" data-runlivedel>'+esc(t("runDiscard"))+'</button>'+
       '<button type="button" class="btn btn-primary" data-runlivesave>'+esc(t("runRecover"))+'</button></div></div>' : '')+
     (geplant ? '<div class="card run-geplant"><small>'+esc(t("runGeplant"))+'</small><b>'+esc(geplant.name || t("kalRunName"))+'</b>'+
       (zielZ ? '<div class="sub">'+esc(zielZ)+'</div>' : '')+
       '<button type="button" class="btn btn-primary run-startbtn" data-runstart>'+ICON_PLAY+' '+esc(t(geplant.gehen ? "runStartGeh" : geplant.rad ? "runStartRad" : "runStart"))+'</button>'+
-      '<button type="button" class="ghost" data-rungeplantweg>'+esc(t("runGeplantWeg"))+'</button></div>' : '')+
+      '<button type="button" class="ghost" data-rungeplantweg>'+esc(t(geplant.rad ? "bikeGeplantWeg" : "runGeplantWeg"))+'</button></div>' : '')+
     '<div class="card run-hero run-mitte"><div class="rh-km">'+esc(runKm(km*1000))+'<small>km</small></div>'+runHeroRechtsHTML(artRuns, art === "rad")+'</div>'+
     (gaenge.length ? '<div class="card run-gaenge"><span>'+esc(t("runArtGehen"))+'</span><b>'+esc(runKm(gaenge.reduce(function(a, x){ return a + x.dist; }, 0)))+' km</b><small>'+esc(t(gaenge.length === 1 ? "runGaenge1" : "runGaenge", { n:gaenge.length })+" · "+fmtDuration(Math.max(60, Math.round(gaenge.reduce(function(a, x){ return a + x.dur; }, 0)/60000)*60)))+'</small></div>' : '')+
     runAnsageHTML()+runZuletztHTML(runs)+
@@ -880,12 +883,10 @@ function renderRun(){
       return '<div class="list-item entry run-item" data-nav="#rundetail/'+x.id+'"><div class="meta"><div class="name">'+esc(runKm(x.dist))+' km'+(runIstLauf(x) ? '' : '<span class="run-name"> · '+esc(runArtText(x))+'</span>')+(x.name ? '<span class="run-name"> · '+esc(x.name)+'</span>' : '')+'</div>'+
         '<div class="sub">'+esc(d.toLocaleDateString(currentLang() === "en" ? "en-GB" : "de-DE", { weekday:"short", day:"numeric", month:"short" }))+SEP+esc(fmtUhr(x.dur))+SEP+esc(runTempo(x, x.dur/1000, x.dist))+' '+runTempoEinheit(x)+(x.hm != null ? SEP+'↑ '+esc(String(x.hm))+' m' : '')+'</div></div>'+
         '<div class="card-aside"><div class="card-acts">'+trashBtn("run", x.id, runKm(x.dist)+" km")+'</div></div></div>';
-    }).join("") : '<div class="empty" style="padding:24px 20px;">'+esc(t("runNone"))+'</div>')+'</details>'+
+    }).join("") : '<div class="empty" style="padding:24px 20px;">'+esc(t(art === "rad" ? "bikeNone" : "runNone"))+'</div>')+'</details>'+
     '<div class="page-hint">'+esc(t("runBetaHint"))+'</div>'+
     '<div class="run-dock-platz hoch"></div>'+
-    '<div class="run-dock"><div class="theme-pick wahl-pick seg-2 run-art" role="group" aria-label="'+esc(t("runArt"))+'">'+
-        '<button type="button" data-runart="lauf" class="'+(art === "lauf" ? "active" : "")+'">'+esc(t("runArtLauf"))+'</button>'+
-        '<button type="button" data-runart="rad" class="'+(art === "rad" ? "active" : "")+'">'+esc(t("runArtRad"))+'</button></div>'+
+    '<div class="run-dock">'+
       (art === "rad" ? radDockHTML(geplant) : runDockHTML(geplant))+
       '<button type="button" class="btn btn-primary run-startbtn" data-runstart>'+ICON_PLAY+' '+esc(t(art === "rad" ? "runStartRad" : (geplant && geplant.gehen) || ((!geplant || geplant.eigen) && runTyp() === "gehen" && !runIvEinst().an) ? "runStartGeh" : "runStart"))+'</button></div>';
   bindCommon();
@@ -908,15 +909,8 @@ function renderRun(){
     var l = app.querySelector("#run-iv-lauf"), g = app.querySelector("#run-iv-geh");
     if(l && g){ s.runIv = { an:true, lauf:clamp(parseInt(l.value) || 60, 10, 900), geh:clamp(parseInt(g.value) || 60, 10, 900) }; save(); }
   });
-  app.querySelectorAll("[data-runart]").forEach(function(b){
-    b.addEventListener("click", function(){
-      s.runArt = b.getAttribute("data-runart") === "rad" ? "rad" : "lauf";
-      var zz = runZielEinst(); if(s.runArt === "lauf" && zz.km > RUN_MARATHON) zz.km = RUN_MARATHON; if(s.runArt === "rad") zz.pace = 0;   // Laufen höchstens Marathon, Rad bis 200 km und ohne Pace-Vorgabe
-      save(); renderRun();
-    });
-  });
   app.querySelectorAll("[data-runstart]").forEach(function(b){ b.addEventListener("click", function(){
-    if(!runGeplant || runGeplant.eigen) runGeplant = runArt() === "rad" ? radZielAusTyp() : runZielAusTyp();
+    if(!runGeplant || runGeplant.eigen || !!runGeplant.rad !== (runArt() === "rad")) runGeplant = runArt() === "rad" ? radZielAusTyp() : runZielAusTyp();
     runStart();
   }); });
   var zr = app.querySelector("#run-ziel");   // Strecke: beim Ziehen nur die Anzeige, beim Loslassen speichern und neu zeichnen (Pace-Wahl und Speichern-Knopf hängen am Ziel)
@@ -981,7 +975,7 @@ function renderRunLive(){
   var r = run;
   app.innerHTML =
     runHintergrundHTML() + '<div class="bloc-quer" aria-hidden="true">BLOC</div>' +
-    topbar(t(runIstGeh(r) ? "runArtGehen" : "runTitle"), { back:"#home", right:(runAnsageEinst().every ? '<button type="button" class="iconbtn run-laut' + (r.stumm ? ' aus' : '') + '" data-runlaut aria-pressed="' + !!r.stumm + '" aria-label="' + esc(t(r.stumm ? "runStummAus" : "runStummAn")) + '">' + ICON_VOLUME + '</button>' : '') }) +
+    topbar(t(runIstGeh(r) ? "runArtGehen" : runIstRad(r) ? "bikeTitle" : "runTitle"), { back:"#home", right:(runAnsageEinst().every ? '<button type="button" class="iconbtn run-laut' + (r.stumm ? ' aus' : '') + '" data-runlaut aria-pressed="' + !!r.stumm + '" aria-label="' + esc(t(r.stumm ? "runStummAus" : "runStummAn")) + '">' + ICON_VOLUME + '</button>' : '') }) +
     '<div class="run-weiss">' +
     (r.ab ? abLiveHTML() : '')+
     '<div class="run-gross"><div class="rg-label">'+esc(t("runTime"))+'</div><div id="run-zeit" class="rg-zeit">0:00</div><div class="run-gps" id="run-gps"></div>'+(r.iv ? '<div class="run-iv" id="run-iv"></div>' : '')+(runZielZeile(r.ziel) ? '<div class="run-ziel">'+esc(runZielZeile(r.ziel))+'</div>' : '')+'</div>'+
@@ -1209,14 +1203,15 @@ function runFaqPuls(){
 function renderRunDetail(id){
   runDunkelWeg();
   var x = runById(id);
-  if(!x) return go("#run");
+  if(!x) return go(runArt() === "rad" ? "#bike" : "#run");
   var d = new Date(x.at), sp = x.splits || [], bk = runBesterKm(x);
   var neu = runNeu === x.id;
   runNeu = null;
   var hl = neu ? runHighlights(x) : [];
+  if(!run && !runVor) runBereich(runIstRad(x));
   app.innerHTML =
     runHintergrundHTML() +
-    topbar(runIstLauf(x) ? t("runDetail") : runArtText(x), { back:"#run" }) +
+    topbar(runIstLauf(x) ? t("runDetail") : runArtText(x), { back:runSeite(x) }) +
     '<div id="run-oben" data-neu="'+(neu ? 1 : 0)+'">'+runObenHTML(x, neu, hl)+'</div>'+laeuferAngebotHTML(x, neu)+
     (koerperDaten() ? '<div class="run-kcal-hinweis">'+infoKopf(t("runKcalInfo"), t("runKcalHint"))+'</div>' : '<button type="button" class="kh-mehr" data-koerper>'+esc(t("statKcalLink"))+' &#8250;</button>')+
     '<div class="meta-zeile">'+esc(d.toLocaleDateString(currentLang() === "en" ? "en-GB" : "de-DE", { weekday:"long", day:"numeric", month:"long", year:"numeric" }))+
@@ -1516,7 +1511,7 @@ var RUN_ZONEN = [[50, 60, "runPuZ1"], [60, 70, "runPuZ2"], [70, 80, "runPuZ3"], 
 function runAuswPuls(){
   if(!runHrMax()) return runAuswKarte(t("runPuTitel"), '<div class="sk-unter" style="margin-top:0">'+esc(t("runPuLeer"))+'</div><button type="button" class="kh-mehr" data-koerper>'+esc(t("runPuAlter"))+' &#8250;</button>', t("runPuHint"));
   var hfmax = Math.round(runHrMax()), von = Date.now() - 28*86400000, sek = [0, 0, 0, 0, 0];
-  (state.db.settings.runs || []).forEach(function(x){ var z = x && x.at >= von ? runHrZonen(x.hr) : null; if(z) z.forEach(function(s, i){ if(i < 5) sek[i] += +s || 0; }); });
+  (state.db.settings.runs || []).forEach(function(x){ var z = x && !runIstRad(x) && x.at >= von ? runHrZonen(x.hr) : null; if(z) z.forEach(function(s, i){ if(i < 5) sek[i] += +s || 0; }); });
   var summe = sek.reduce(function(a, b){ return a + b; }, 0), html = '<div class="sk-unter" style="margin-top:0">'+esc(runHrEigen() ? runHrQuelle() : t("runPuMax", { n:hfmax }))+'</div>';
   function bpm(z){ return Math.round(hfmax*z[0]/100)+"–"+Math.round(hfmax*z[1]/100); }
   if(summe > 0){

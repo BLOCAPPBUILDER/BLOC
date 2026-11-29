@@ -427,7 +427,7 @@ function uhrBefehl(b){
   try{
     if(b === "start"){
       if((typeof run !== "undefined" && run) || (typeof runVor !== "undefined" && runVor)){ uhrLaufSenden(); return; }
-      if(location.hash.indexOf("#run") !== 0) go("#run");
+      if(location.hash.indexOf("#run") !== 0 && location.hash.indexOf("#bike") !== 0) go("#run");
       setTimeout(function(){ runStart(); uhrLaufSenden(); }, 300);
       return;
     }

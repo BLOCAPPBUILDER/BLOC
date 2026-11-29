@@ -298,7 +298,7 @@ function programmTeilen(p){
     var mw = ref.indexOf("my:") === 0 ? findMy(ref.slice(3)) : null, sp = ref.indexOf("plan:") === 0 ? stPlanFind(ref.slice(5)) : null;
     if(mw) i.push({ w:sharePayload(draftFromMy(mw)) });
     else if(sp && stPlanIds(sp).length) i.push({ p:planPayload(sp) });
-    else if(ref.indexOf("lib:") === 0 || ref === "run" || ref === "zufall") i.push(ref);
+    else if(ref.indexOf("lib:") === 0 || ref === "run" || ref === "rad" || ref === "zufall") i.push(ref);
   });
   if(!i.length){ showToast(t("progTeilenLeer")); return; }
   dateiTeilenBloc("trainingsplan", p.name, { bloc:"programm", v:1, n:p.name, w:p.wochen || null, d:p.tage || [], i:i }, t("shareProgMsg", { n:p.name })+"\n"+programmText(p));
@@ -308,7 +308,7 @@ function programmDateiOeffnen(j, extern){
   var liste = Array.isArray(j.i) ? j.i.slice(0, 60) : [], eintraege = [];
   liste.forEach(function(x){
     if(typeof x === "string"){
-      if(x === "run" || x === "zufall" || (x.indexOf("lib:") === 0 && x === idSauber(x) && findLibWorkout(x.slice(4)))) eintraege.push(x);
+      if(x === "run" || x === "rad" || x === "zufall" || (x.indexOf("lib:") === 0 && x === idSauber(x) && findLibWorkout(x.slice(4)))) eintraege.push(x);
     } else if(x && typeof x === "object" && x.w){
       var d = draftFromShare(x.w);
       if(d) eintraege.push(d);

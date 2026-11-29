@@ -1457,7 +1457,7 @@ body.prot-sheet-offen{ overflow:hidden; }
   -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent;
 }
 :root[data-layout="new"] .tk.tk-r{ translate:0 44px; }
-:root[data-layout="new"] .tk.tk-voll{ grid-column:1 / -1; min-height:92px; margin-top:18px; }
+:root[data-layout="new"] .tk.tk-voll{ grid-column:1 / -1; min-height:92px; margin-top:44px; }
 :root[data-layout="new"] .tk:active{ filter:brightness(.94); }
 :root[data-layout="new"] .tk-foto{ position:absolute; inset:0; z-index:-2; background-size:cover; background-repeat:no-repeat; background-position:50% 50%; }
 :root[data-layout="new"] .tk::before{ content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg, rgba(8,9,11,0) 40%, rgba(8,9,11,.5) 100%); }
@@ -2116,7 +2116,7 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 /* Run: Laufart, Vorgabe, Intervalle */
 .run-kacheln.reihen{ grid-auto-flow:row; grid-auto-columns:auto; }
 .run-kachel.reihe{ min-height:50px; padding:6px 14px; flex-direction:row; justify-content:space-between; text-align:left; } .run-kachel.reihe span{ min-width:0; display:block; } .run-kachel.reihe small, .run-kachel.reihe b{ display:block; } .run-kachel.reihe i{ font-style:normal; font-size:20px; opacity:.7; }
-.run-dock-platz.hoch{ height:calc(330px + env(safe-area-inset-bottom)); }
+.run-dock-platz.hoch{ height:calc(272px + env(safe-area-inset-bottom)); }
 .la-o{ display:block; width:100%; min-height:56px; margin:0 0 8px; padding:9px 16px; text-align:left; border-radius:18px; border:1.5px solid transparent; background:color-mix(in srgb, currentColor 8%, transparent); color:inherit; font:inherit; cursor:pointer; } .la-o.an{ border-color:var(--accent); } .la-o b{ display:block; font-size:16px; } .la-o small{ font-size:13px; opacity:.76; }
 .la-z{ display:grid; grid-template-columns:1fr 44px minmax(84px, auto) 44px; align-items:center; min-height:50px; border-top:1px solid color-mix(in srgb, currentColor 14%, transparent); font-size:15px; } .la-z button{ width:44px; height:44px; border:0; border-radius:14px; background:color-mix(in srgb, currentColor 9%, transparent); color:inherit; font:700 20px/1 inherit; font-family:inherit; cursor:pointer; } .la-z b{ text-align:center; font-size:14.5px; font-variant-numeric:tabular-nums; }
 .la-sheet .pa-chip{ min-height:44px; } .la-wahl{ margin:8px 0; } .la-h{ font-size:13.5px; opacity:.8; margin:8px 0; } .la-vor{ font-weight:600; } .la-sheet .btn-primary{ margin-top:10px; } .la-sheet .ghost{ min-height:44px; padding:0 18px; border:0; border-radius:22px; background:color-mix(in srgb, currentColor 8%, transparent); color:inherit; font:inherit; font-size:14.5px; cursor:pointer; } .la-eigen{ display:inline-flex; align-items:center; } .la-eigen > button:last-child{ width:44px; height:44px; border:0; background:none; color:inherit; font-size:18px; cursor:pointer; }

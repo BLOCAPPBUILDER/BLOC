@@ -173,7 +173,7 @@
       klick('#tabbar [data-nav="#training"]');
       await bis(function () { return $(".training-seite .tools-raster .tk"); }, 3000, "Seite Training");
       var bereiche = $$(".tools-raster .tk").map(function (e) { return e.getAttribute("data-tool"); }).join(",");
-      pruefe(bereiche === "katalog,warm,plan,intervall,run,protein,faq", "Workout (groß oben), dann links Mobility, Timer, Protein, rechts Trainingsplan, Run, Wissensaustausch (Standard seit 2026-11-11): " + bereiche);
+      pruefe(bereiche === "katalog,warm,plan,intervall,run,bike,faq,protein", "Workout (groß oben), dann links Mobility, Timer, Protein, rechts Trainingsplan, Run, Wissensaustausch (Standard seit 2026-11-11): " + bereiche);
       pruefe($(".tools-raster .tk")  && $(".tools-raster .tk").classList.contains("tk-gross"), "Die oberste Kachel auf Tools steht groß");
       pruefe($('.tk[data-tool="intervall"][data-nav="#intervall"]') && $('.tk[data-tool="katalog"][data-nav="#katalog"]'), "Timer und Workout fehlen als Kachel auf Tools");
       pruefe($("#tabbar .tab.active") && /Tools/.test($("#tabbar .tab.active").textContent), "In der Leiste soll „Tools“ markiert sein");
@@ -1380,7 +1380,7 @@
       var body = W.getComputedStyle(W.document.body).color;
       W.go("#training");
       await bis(function () { return $(".tools-raster .tk"); }, 3000, "Seite Training");
-      pruefe($$(".tools-raster .tk").length === 7, "Tools zeigt sieben Kacheln");
+      pruefe($$(".tools-raster .tk").length === 8, "Tools zeigt acht Kacheln");
       pruefe(true, "(Symbole der Startseite: entfällt) Mobility & Stretch in Grün und Workout in Orange)");
       zuWorkout();
       await zuKatalogTab();
@@ -1870,7 +1870,7 @@
       W.state.db.settings.programme = []; W.renderKoerper();
       klick(await bis(function () { return $("[data-pgneu]"); }, 2000, "Neues Programm"));
       klick(await bis(function () { return $("[data-pgplus]"); }, 2000, "Hinzufügen"));
-      await bis(function () { return $$("#overlayRoot [data-pgrub]").length === 4; }, 2000, "Rubriken Workout · Run · Mobility · Stretch");
+      await bis(function () { return $$("#overlayRoot [data-pgrub]").length === 5; }, 2000, "Rubriken Workout · Run · Bike · Mobility · Stretch");
       klick("#overlayRoot [data-pgrub=\"run\"]");
       klick(await bis(function () { return $("#overlayRoot [data-pgpick=\"run\"]"); }, 2000, "Run wählen"));
       await bis(function () { return $$(".pg-eintrag").length === 1; }, 2000, "Eintrag im Programm");
@@ -2072,7 +2072,7 @@
       await antwort('[data-pa-opt="kh"]'); await antwort('[data-pa-opt="band"]'); await antwort('[data-pa-weiter]');
       pruefe($$("[data-pa-opt]").length === 3 && /Trainingsart/.test($(".pa-titel").textContent), "Trainingsart wie im Katalog: Fitnessstudio, Calisthenic-Park, Körpergewicht");
       await antwort('[data-pa-opt="studio"]'); await antwort('[data-pa-opt="cali"]'); await antwort('[data-pa-weiter]');
-      pruefe($$("[data-pa-bereich]").length === 3, "Bereiche: Workout, Run, Mobility & Stretch (kein Timer)");
+      pruefe($$("[data-pa-bereich]").length === 4, "Bereiche: Workout, Run, Bike, Mobility & Stretch (kein Timer)");
       await antwort('[data-pa-bereich="run"]');
       pruefe($$("[data-pa-lauf]").length === 2, "Run: Einsteiger oder regelmäßig");
       await antwort('[data-pa-weiter]');
