@@ -310,7 +310,7 @@ function runVorLos(){
 function runLosgehts(){
   var geplant = runGeplant && Date.now() - runGeplant.t < 6*3600000 ? runGeplant : null, art = geplant && geplant.gehen && runArt() !== "rad" ? "gehen" : runArt(), typ = runTypStart(geplant, runArt());
   run = { id:uid(), start:Date.now(), pauseAb:0, pausenMs:0, dist:0, pts:[], letzte:null, splits:[], tZ:0, verlauf:[], gps:null, fehler:0, stumm:false, gesagt:[], n:0, sumAcc:0, hm:0, alt:null, hRef:null, hasAlt:false,
-    lastMove:Date.now(), auto:false, art:art, iv:art === "lauf" && runIvEinst().an ? runIvEinst() : null, ivPhase:null, ziel:geplant, typ:typ, ab:art === "lauf" && typ === "intervall" ? abNeu(runVorgabe("intervall")) : null };
+    lastMove:Date.now(), auto:false, art:art, iv:art === "lauf" && runIvEinst().an ? runIvEinst() : null, ivPhase:null, ziel:geplant, typ:typ, ab:art === "lauf" && typ === "intervall" ? abNeu(runVorgabe("intervall")) : art === "rad" ? radAbNeu(typ, geplant) : null };
   runGeplant = null;
   runLauschen();
   runWachen(true);
@@ -423,7 +423,7 @@ function runSpeichern(d){   // d: { id, start, dur, dist, pts, splits } -> in de
   var pz = runPausenListe(d.start, d.pausenL);
   if(pz.length) x.pz = pz;   // Pausen [[t, Sekunden] …], t wie bei den Routenpunkten: damit GPX die echte Uhrzeit schreiben kann
   if(d.iv) x.iv = { lauf:d.iv.lauf, geh:d.iv.geh };
-  if(d.typ && d.typ !== "frei" && RUN_TYPEN.indexOf(d.typ) > -1) x.typ = d.typ;
+  if(d.typ && d.typ !== "frei" && (d.art === "rad" ? RAD_TYPEN : RUN_TYPEN).indexOf(d.typ) > -1) x.typ = d.typ;
   var ab = abSauber(d.ab); if(ab) x.ab = ab;
   if(d.name) x.name = d.name;
   if(d.art === "rad" || d.art === "gehen") x.art = d.art;
@@ -474,7 +474,10 @@ function runHighlights(x){
   var others = (state.db.settings.runs || []).filter(function(o){ return o.id !== x.id && runArtVon(o) === art; }), out = [];
   if(art !== "lauf"){
     if(!others.length) out.push(t(art === "rad" ? "runErsteRad" : "runErsteGeh"));
-    else if(x.dist > Math.max.apply(null, others.map(function(o){ return o.dist; }))) out.push(t(art === "rad" ? "runLaengsteRad" : "runLaengsteGeh"));
+    else {
+      if(x.dist > Math.max.apply(null, others.map(function(o){ return o.dist; }))) out.push(t(art === "rad" ? "runLaengsteRad" : "runLaengsteGeh"));
+      if(art === "rad" && x.hm > 0 && others.some(function(o){ return o.hm != null; }) && x.hm > Math.max.apply(null, others.map(function(o){ return o.hm || 0; }))) out.push(t("radMeisteHm"));
+    }
     return out;
   }
   if(!others.length) out.push(t("runErster"));
@@ -556,37 +559,12 @@ function runZuletztHTML(runs){
       '<b>'+esc(runKm(x.dist))+'<span> km</span></b><span class="rz-sub">'+esc(fmtUhr(x.dur))+SEP+esc(runTempo(x, x.dur/1000, x.dist)+" "+runTempoEinheit(x))+'</span>'+runMiniStrecke(x)+'</div>';
   }).join("")+'</div></section>';
 }
-function runEigenerLaufHTML(){
-  var z = runZielEinst(), rad = runArt() === "rad", liste = runWorkouts().slice().sort(function(a, b){ return b.at - a.at; });
-  function chip(attr, wert, an, text){ return '<button type="button" class="kp-chip'+(an ? ' an' : '')+'" data-'+attr+'="'+wert+'" aria-pressed="'+an+'">'+esc(text)+'</button>'; }
-  /* einklappbar: die Zeile oben nennt Titel und aktuelle Strecke, der Rest steht darunter (offen/zu merkt sich runKlapp bis zum Schließen der App) */
-  return '<details class="card run-eigen run-klapp'+(z.km > 0 ? ' rk-an' : '')+'" data-k="eigen"'+(runKlapp.eigen ? ' open' : '')+'><summary class="kp-titel run-ziel-kopf"><i class="rk-ico" aria-hidden="true">'+svgIcon(RK_ICO.eigen)+'</i><span class="rk-text">'+esc(t(rad ? "runEigenRad" : "runEigen"))+'<small id="run-vorschau">'+esc(runVorschauText(z.km, z.pace, rad))+'</small></span><b id="run-ziel-wert">'+esc(runZielText(z.km, rad))+'</b><span class="tpl-chev" aria-hidden="true">&#9662;</span></summary>'+
-    '<input type="range" id="run-ziel" min="0" max="'+(rad ? 200 : 42)+'" step="'+(rad ? 5 : 1)+'" value="'+runReglerVonKm(z.km, rad)+'" aria-label="'+esc(t("runZielKmL"))+'">'+
-    '<div class="run-ziel-marken" aria-hidden="true"><span>'+esc(t("runZielFrei"))+'</span>'+(rad ? '<span>50</span><span>100</span><span>200</span>' : '<span>10</span><span>21</span><span>42</span>')+'</div>'+
-    (z.km && !rad ? '<div class="kp-titel run-ziel-kopf" style="margin-top:12px"><span>'+esc(t("runPaceVorgabe"))+'</span><b id="run-pace-wert">'+esc(runPaceText(z.pace))+'</b></div>'+
-      '<input type="range" id="run-pace" min="0" max="85" step="1" value="'+runPaceRegler(z.pace)+'" aria-label="'+esc(t("runPaceVorgabe"))+'">'+
-      '<div class="run-ziel-marken" aria-hidden="true"><span>'+esc(t("runZielFrei"))+'</span><span>4:30</span><span>6:00</span><span>8:00</span><span>10:00</span></div>' : '')+
-    (z.km ? '<button type="button" class="btn btn-secondary run-wo-sp" data-runwosave>'+esc(t("runWoSpeichern"))+'</button>' : '')+
-    (liste.length ? '<div class="kp-titel" style="margin-top:14px">'+esc(t("runWoTitel"))+'</div><div class="run-wos">'+liste.map(function(w){
-      return '<div class="run-wo"><button type="button" class="run-wo-go" data-runwostart="'+esc(w.id)+'">'+ICON_PLAY+'<b>'+esc(runWoName(w))+'</b></button>'+
-        '<button type="button" class="run-wo-weg" data-runwodel="'+esc(w.id)+'" aria-label="'+esc(t("del"))+'">&times;</button></div>'; }).join("")+'</div>' : '')+
-  '</details>';
-}
 /* Kachel oben rechts auf der Run-Seite: die insgesamt verbrauchten Kalorien aller Läufe und Fahrten (geschätzt, nur mit Körperdaten; sonst ein Link zum Eintragen und die Zahl der Läufe) */
 function runHeroRechtsHTML(runs, rad){
   if(!koerperDaten()) return '<div class="rh-sub"><button type="button" class="kh-mehr" data-koerper>'+esc(t("statKcalLink"))+' &#8250;</button></div>';
   if(!runs.length) return '<div class="rh-sub">'+esc(t("runTeaser"))+'</div>';
   var sum = runs.reduce(function(a, x){ return a + runKcal(x.dist, x.dur/1000, runIstRad(x), x.hm); }, 0);
   return '<div class="rh-sub rh-kcal"><b>≈ '+esc(sum.toLocaleString(currentLang() === "en" ? "en-GB" : "de-DE"))+'</b><small>'+esc(t("runKcalGesamt"))+SEP+esc(t(rad ? "runFahrtenKurz" : "runLaeufeKurz", { n:runs.length }))+'</small></div>';
-}
-/* Daumen-Dock (2026-11-22, Kevin): die drei Einstellungen als Kacheln, jede öffnet ihre Karte direkt über dem Dock */
-function runKachelnHTML(){
-  var z = runZielEinst(), rad = runArt() === "rad", iv = runIvEinst(), e = runAnsageEinst();
-  var l = [["eigen", t(rad ? "runEigenRad" : "runEigen"), runZielText(z.km, rad)]];
-  if(!rad) l.push(["iv", t("runIvAn"), iv.an ? fmtUhr(iv.lauf*1000)+" / "+fmtUhr(iv.geh*1000) : t("runAus")]);
-  l.push(["ans", t("runAnsagen"), e.every ? t("runAlleKm", { n:e.every }) : t("runAus")]);
-  return '<div class="run-kacheln">'+l.map(function(k){ var auf = !!runKlapp[k[0]];
-    return '<button type="button" class="run-kachel'+(auf ? ' an' : '')+'" data-runkachel="'+k[0]+'" aria-expanded="'+auf+'"><small>'+esc(k[1])+'</small><b>'+esc(k[2])+'</b></button>'; }).join("")+'</div>';
 }
 function runKachelWert(k, text){ var b = app.querySelector('[data-runkachel="'+k+'"] b'); if(b) b.textContent = text; }
 var runKlapp = { eigen:false, iv:false, ans:false, verlauf:false };   // welche Karten auf der Run-Seite aufgeklappt sind
@@ -806,7 +784,7 @@ function renderRunVor(){
     topbar(t("runTitle"), { back:"#home" }) +
     '<div class="run-weiss">' +
     '<div class="run-gross"><div class="rg-label">'+esc(t("runVorTitel"))+'</div><div id="run-vor" class="rg-zeit rg-vor">'+Math.max(1, Math.ceil((v.ende - Date.now())/1000))+'</div></div>'+
-    '<div class="run-gps" id="run-vor-gps">'+esc(runVorText())+'</div>'+
+    '<div class="run-gps" id="run-vor-gps">'+esc(runVorText())+'</div>'+(runArt() === "rad" && radAbNeu(runTypStart(runGeplant, "rad"), runGeplant) ? '<p class="rad-verkehr">'+esc(t("radVerkehr"))+'</p>' : '')+
     '<div class="run-knoepfe"><button type="button" class="btn btn-secondary run-dunkelbtn" data-rundark>'+svgIcon(ICON_MOON)+' '+esc(t("runDark"))+'</button>'+
       '<button type="button" class="btn btn-secondary" data-runplus>'+esc(t("runPlus10"))+'</button>'+
       '<button type="button" class="btn btn-primary" data-runjetzt>'+esc(t("runJetzt"))+'</button>'+
@@ -893,7 +871,7 @@ function renderRun(){
       '<button type="button" class="ghost" data-rungeplantweg>'+esc(t("runGeplantWeg"))+'</button></div>' : '')+
     '<div class="card run-hero run-mitte"><div class="rh-km">'+esc(runKm(km*1000))+'<small>km</small></div>'+runHeroRechtsHTML(artRuns, art === "rad")+'</div>'+
     (gaenge.length ? '<div class="card run-gaenge"><span>'+esc(t("runArtGehen"))+'</span><b>'+esc(runKm(gaenge.reduce(function(a, x){ return a + x.dist; }, 0)))+' km</b><small>'+esc(t(gaenge.length === 1 ? "runGaenge1" : "runGaenge", { n:gaenge.length })+" · "+fmtDuration(Math.max(60, Math.round(gaenge.reduce(function(a, x){ return a + x.dur; }, 0)/60000)*60)))+'</small></div>' : '')+
-    (art === "rad" ? runEigenerLaufHTML() : '')+runAnsageHTML()+runZuletztHTML(runs)+
+    runAnsageHTML()+runZuletztHTML(runs)+
     (art === "lauf" ? '<button type="button" class="card run-laeufer" data-lkauf><span><b>'+esc(t("lkTitel"))+'</b><small>'+esc(t("lkZeile"))+'</small></span><i aria-hidden="true">&#8250;</i></button>' : "")+
     '<details class="run-klapp run-verlauf" data-k="verlauf"'+(runKlapp.verlauf ? ' open' : '')+'><summary class="section-title"><span>'+esc(t("runVerlauf"))+'</span><span class="tpl-chev" aria-hidden="true">&#9662;</span></summary>'+   // der Verlauf steht unten, einklappbar
     (runs.length ? runs.map(function(x){
@@ -903,11 +881,11 @@ function renderRun(){
         '<div class="card-aside"><div class="card-acts">'+trashBtn("run", x.id, runKm(x.dist)+" km")+'</div></div></div>';
     }).join("") : '<div class="empty" style="padding:24px 20px;">'+esc(t("runNone"))+'</div>')+'</details>'+
     '<div class="page-hint">'+esc(t("runBetaHint"))+'</div>'+
-    '<div class="run-dock-platz'+(art === "rad" ? '' : ' hoch')+'"></div>'+
+    '<div class="run-dock-platz hoch"></div>'+
     '<div class="run-dock"><div class="theme-pick wahl-pick seg-2 run-art" role="group" aria-label="'+esc(t("runArt"))+'">'+
         '<button type="button" data-runart="lauf" class="'+(art === "lauf" ? "active" : "")+'">'+esc(t("runArtLauf"))+'</button>'+
         '<button type="button" data-runart="rad" class="'+(art === "rad" ? "active" : "")+'">'+esc(t("runArtRad"))+'</button></div>'+
-      (art === "rad" ? runKachelnHTML() : runDockHTML(geplant))+
+      (art === "rad" ? radDockHTML(geplant) : runDockHTML(geplant))+
       '<button type="button" class="btn btn-primary run-startbtn" data-runstart>'+ICON_PLAY+' '+esc(t(art === "rad" ? "runStartRad" : (geplant && geplant.gehen) || ((!geplant || geplant.eigen) && runTyp() === "gehen" && !runIvEinst().an) ? "runStartGeh" : "runStart"))+'</button></div>';
   bindCommon();
   laufartBinden();
@@ -937,9 +915,7 @@ function renderRun(){
     });
   });
   app.querySelectorAll("[data-runstart]").forEach(function(b){ b.addEventListener("click", function(){
-    var z = runZielEinst();
-    if(runArt() !== "rad"){ if(!runGeplant || runGeplant.eigen) runGeplant = runZielAusTyp(); runStart(); return; }
-    if(z.km > 0 && !runGeplant) runGeplant = { name:"", km:z.km, pace:z.pace || 0, rad:runArt() === "rad", t:Date.now() };   // eigener Lauf mit Ziel
+    if(!runGeplant || runGeplant.eigen) runGeplant = runArt() === "rad" ? radZielAusTyp() : runZielAusTyp();
     runStart();
   }); });
   var zr = app.querySelector("#run-ziel");   // Strecke: beim Ziehen nur die Anzeige, beim Loslassen speichern und neu zeichnen (Pace-Wahl und Speichern-Knopf hängen am Ziel)
@@ -1116,6 +1092,7 @@ function runEntkopplung(x, vl){
 }
 /* Der eine Satz über dem Lauf (feste Regeln, keine KI): { satz, text, quelle } oder null. Hälften wie in der Pacing-Kachel (ab 4 ganzen Kilometern) */
 function runSatz(x, vl){
+  if(runIstRad(x) && x.ab) return radSatz(x);   // Rad: nur Beschreibung
   if(runIstLauf(x) && x.ab) return abSatz(x);   // Intervalle: eigener Satz an derselben Stelle
   if(!runIstLauf(x) || x.iv) return null;
   var e = runEntkopplung(x, vl);
@@ -1200,7 +1177,7 @@ function runObenHTML(x, neu, hl){
     (hl && hl.length ? '<ul class="rf-liste">'+hl.map(function(h){ return '<li>'+svgIcon(ICON_STAR)+'<span>'+esc(h)+'</span></li>'; }).join("")+'</ul>' : '')+
     (neu ? '<div class="rf-gespeichert">'+esc(t("runGespeichert"))+'</div>' : '')+'</div>'+
     runKurveHTML(x, v, s && s.art === "puls" ? s.ab : -1)+
-    '<div class="run-raster lv-werte">'+w.map(function(z, i){ return '<div><button type="button" class="lv-i" data-lvwert="'+i+'" aria-expanded="false" aria-controls="lv-text"><b>'+esc(z[0])+'</b><small>'+esc(z[1])+'</small></button></div>'; }).join("")+'</div><div id="lv-text"></div>'+mhKarte(x)+abKarte(x)+hfKarte(x);
+    '<div class="run-raster lv-werte">'+w.map(function(z, i){ return '<div><button type="button" class="lv-i" data-lvwert="'+i+'" aria-expanded="false" aria-controls="lv-text"><b>'+esc(z[0])+'</b><small>'+esc(z[1])+'</small></button></div>'; }).join("")+'</div><div id="lv-text"></div>'+mhKarte(x)+(runIstRad(x) ? radAbKarte(x) : abKarte(x))+hfKarte(x);
 }
 function runObenBinden(x){
   hfBinden(x);

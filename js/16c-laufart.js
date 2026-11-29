@@ -111,7 +111,7 @@ function runZielAusTyp(){
 }
 /* Laufart des startenden Laufs; ein Kalendertermin ohne eigene Laufart ist Frei mit Ziel bzw. Gehen */
 function runTypStart(geplant, art){
-  if(art === "rad") return "";
+  if(art === "rad") return geplant && !geplant.eigen ? "frei" : radTyp();   // js/16d-rad.js
   if(geplant && !geplant.eigen) return RUN_TYPEN.indexOf(geplant.typ) > -1 ? geplant.typ : geplant.gehen ? "gehen" : "frei";
   return runTyp();
 }
@@ -197,8 +197,9 @@ function vorgabeSheet(){
 }
 function laufartBinden(){
   var a = app.querySelector("[data-runtyp]"), b = app.querySelector("[data-runvorgabe]");
-  if(a) a.addEventListener("click", laufartSheet);
-  if(b) b.addEventListener("click", function(){ if(runGeplant && !runGeplant.eigen) return; vorgabeSheet(); });
+  var rad = runArt() === "rad";
+  if(a) a.addEventListener("click", rad ? radTypSheet : laufartSheet);
+  if(b) b.addEventListener("click", function(){ if(runGeplant && !runGeplant.eigen) return; (rad ? radVorgabeSheet : vorgabeSheet)(); });
 }
 
 /* ---------- Intervall-Motor ----------
@@ -249,7 +250,7 @@ function abMelden(r){   // Ton, Vibration und Ansage beim Wechsel; stumm schalte
   try{ phaseBeep(c && c.a === "iv" ? "work" : "rest"); }catch(e){}
   if(runAnsageEinst().every) runSag(abAnsage(r, c));
 }
-function abAnsage(r, c){ return !c ? t("ivSagFertig") : c.a === "iv" ? t("ivSagIv", { n:c.n, m:r.ab.n }) : c.a === "pause" ? t(c.g === "geh" ? "ivSagGeh" : "ivSagTrab") : t(c.a === "ein" ? "ivSagEin" : "ivSagAus"); }
+function abAnsage(r, c){ if(runIstRad(r)) return radAbAnsage(r, c); return !c ? t("ivSagFertig") : c.a === "iv" ? t("ivSagIv", { n:c.n, m:r.ab.n }) : c.a === "pause" ? t(c.g === "geh" ? "ivSagGeh" : "ivSagTrab") : t(c.a === "ein" ? "ivSagEin" : "ivSagAus"); }
 function abWeiter(r){   // „Nächster Abschnitt“; ein Doppeltipp überspringt nur einen
   if(!abAkt(r) || Date.now() < r.ab.sperre) return false;
   r.ab.sperre = Date.now() + 1500;
@@ -287,7 +288,8 @@ function abAnzeige(r){
   var c = abAkt(r), b = r.ab;
   function setze(id, txt){ var el = document.getElementById(id); if(el && el.textContent !== txt) el.textContent = txt; }
   var rest = !c ? "" : c.m ? t("ivNochM", { m:Math.max(0, Math.round((b.d0 + c.m - r.dist)/10)*10) }) : t("ivNochZ", { z:fmtUhr(Math.max(0, Math.ceil((b.t0 + c.s*1000 - runZeit(r))/1000))*1000) });
-  if(!c){ setze("ab-kopf", t("ivFertig")); setze("ab-gross", runTempoJetzt(r)); setze("ab-unter", t("runPaceNow")+" /km"); }
+  if(runIstRad(r)) radAbAnzeige(r, c, setze);
+  else if(!c){ setze("ab-kopf", t("ivFertig")); setze("ab-gross", runTempoJetzt(r)); setze("ab-unter", t("runPaceNow")+" /km"); }
   else if(c.a === "iv"){ setze("ab-kopf", t("ivKopf", { n:c.n, m:b.n })+" · "+rest); setze("ab-gross", runTempoJetzt(r)); setze("ab-unter", t("runPaceNow")+" /km"+(c.p ? " · "+t("ivZiel", { p:fmtUhr(c.p*1000) }) : "")); }
   else {
     var nx = b.plan[b.i+1];
@@ -296,7 +298,7 @@ function abAnzeige(r){
   }
   var bal = document.getElementById("ab-balken"), sig = b.i+"";
   if(bal && bal.getAttribute("data-sig") !== sig){ bal.setAttribute("data-sig", sig); bal.innerHTML = b.plan.filter(function(q){ return q.a === "iv"; }).map(function(q){ var k = b.plan.indexOf(q); return '<i class="'+(k < b.i ? "w" : k === b.i ? "an" : "")+'"></i>'; }).join(""); }
-  var g = document.getElementById("ab-gps"); if(g){ var schlecht = !r.pauseAb && (r.fehler || r.gps == null || r.gps > 20 || Date.now() - (r.fixAm || 0) > 10000); g.hidden = !schlecht; if(schlecht) setze("ab-gps", t("ivGps")); }
+  var g = document.getElementById("ab-gps"); if(g){ var schlecht = !r.pauseAb && !runIstRad(r) && (r.fehler || r.gps == null || r.gps > 20 || Date.now() - (r.fixAm || 0) > 10000); g.hidden = !schlecht; if(schlecht) setze("ab-gps", t("ivGps")); }
   var w = document.querySelector("[data-abweiter]"); if(w) w.hidden = !c;
 }
 

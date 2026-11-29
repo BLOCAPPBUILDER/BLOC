@@ -3,6 +3,12 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-29 · Rad: Fahrtart, Intervalle, Auswertung (Fassung 2026-11-29-9)
+
+- **Fahrtart** (`js/16d-rad.js`) wie die Laufart: Frei, Grundlage, Lange Fahrt, Intervalle, Hügel, Tempoblock. Dock und Fenster wie beim Laufen; der Regler „Eigene Fahrt“ ist durch die Lange Fahrt ersetzt (gemerkte Strecken bleiben dort).
+- **Intervalle** nur nach Zeit und Gefühl, derselbe Motor (`x.ab`), Blöcke mit langer Pause, Verkehrshinweis. Vorlagen sind Praxisfestlegungen.
+- **Auswertung:** Satz und Karte im Detail (Ø-Puls je Intervall), Fortschritt: Radfahrten, längste Fahrten, Pulszonen auf dem Rad. Bewusst ohne Bestzeiten, Pacing, Trend, Entkopplung und Meter pro Herzschlag.
+
 ## 2026-11-29 · Neue Übung Long-Arm-Crunch (Fassung 2026-11-29-8)
 
 - **Long-Arm-Crunch (Beine gestreckt)** nach Kevins Video (`long-arm-crunch`): Figur, Anleitung, Tipps; Stufen Crunch → Crunch mit Armen über dem Kopf → Long-Arm-Crunch → Hollow Hold. Ausführung nach Kevins Angaben (Körper ruhig, Arme gestreckt hinter den Ohren, Beine gestreckt, nur der Bauch zieht die Schultern hoch), Muskeln und Name aus der fachlichen Prüfung, Niveau und Stufen sind Praxisfestlegungen.
