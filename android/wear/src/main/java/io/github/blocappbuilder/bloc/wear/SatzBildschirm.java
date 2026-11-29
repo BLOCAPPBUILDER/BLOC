@@ -130,8 +130,9 @@ class SatzBildschirm extends Bildschirm {
         if (w.uebungen.isEmpty()) { z.mitte(c, Texte.s("Keine Übungen", "No exercises"), 96, 96, 9, z.fett, Zeichner.WEISS); return; }
         if (pauseLaeuft && !angehalten) {
             rest -= (SystemClock.elapsedRealtime() - letzt) / 1000f;
+            boolean geplant = !ende && !korr && handyKey == null && tonPlanen(rest, "work");
             int ganz = (int) Math.ceil(rest);
-            if (ganz <= 3 && ganz >= 1 && ganz != piep) { piep = ganz; if (!ende && handyKey == null) uhr.activity.ton("tick"); } else if (ganz > 3) piep = 0;
+            if (ganz <= 3 && ganz >= 1 && ganz != piep) { piep = ganz; if (!ende && handyKey == null && !geplant) uhr.activity.ton("tick"); } else if (ganz > 3) piep = 0;
             if (rest <= 0) pauseVorbei();
         }
         letzt = SystemClock.elapsedRealtime();
@@ -306,7 +307,7 @@ class SatzBildschirm extends Bildschirm {
         if (fertig(ue) && naechsteOffene() != ue) zu(naechsteOffene(), 1);
         wechselZeit = SystemClock.uptimeMillis();
         uhr.activity.vibriere(300);
-        if (handyKey == null && !selbst) uhr.activity.ton("work");
+        if (selbst) tonStopp(); else if (handyKey == null) tonWechsel("work");
         uhr.hinweis(Texte.s("Los, Satz ", "Go, set ") + satz + "!");
     }
 
@@ -406,8 +407,9 @@ class SatzBildschirm extends Bildschirm {
         }
         if (k == 2) {
             if (!pauseLaeuft) eintragen();
-            else { angehalten = !angehalten; uhr.hinweis(angehalten ? Texte.s("Pause angehalten", "Rest paused") : Texte.s("Weiter", "Resumed")); }
+            else { angehalten = !angehalten; tonStopp(); uhr.hinweis(angehalten ? Texte.s("Pause angehalten", "Rest paused") : Texte.s("Weiter", "Resumed")); }
         } else if (k == 1) {
+            tonStopp();
             if (sitzung.gesamt() > 0) { ende = true; mod = 0; uhr.activity.vibriere(20); }   // schon Sätze drin: speichern, weiter oder ohne Speichern raus
             else if (xZweimal()) { uhr.activity.vibriere(200); uhr.hinweis(Texte.s("Abgebrochen", "Cancelled")); uhr.menue(); }
         } else if (k == 3) {
@@ -428,6 +430,7 @@ class SatzBildschirm extends Bildschirm {
                 rest = Math.max(1, Math.min(900, rest + 10 * s));
                 restD = Math.max(restD, rest);
                 handyPause = false;
+                tonStopp();
                 kroneSumme -= s * 0.5f;
                 uhr.activity.vibriere(10);
                 pauseAnHandy();

@@ -24,6 +24,8 @@ class TimerBildschirm extends Bildschirm {
     private int letzterPiep = -1;
     private final long anfang = SystemClock.elapsedRealtime();
     private int dauer = 0;
+    private final long start = System.currentTimeMillis();
+    private boolean gemeldet = false;
     /** Kennung des Timers auf dem Handy, null = läuft nur auf der Uhr */
     final String handyKey;
 
@@ -68,10 +70,29 @@ class TimerBildschirm extends Bildschirm {
         rest = st().d;
         wechselZeit = SystemClock.uptimeMillis();
         letzterPiep = -1;
-        if (st().ph.equals("done")) { uhr.activity.vibriere(400); dauer = (int) ((SystemClock.elapsedRealtime() - anfang) / 1000); endeSeit = SystemClock.uptimeMillis(); }
+        if (st().ph.equals("done")) { melden(true); uhr.activity.vibriere(400); dauer = (int) ((SystemClock.elapsedRealtime() - anfang) / 1000); endeSeit = SystemClock.uptimeMillis(); }
         else uhr.activity.vibriere(st().ph.equals("work") ? 180 : 90);
-        if (handyKey == null) uhr.activity.ton(st().ph.equals("work") || st().ph.equals("done") || st().ph.equals("prep") ? st().ph : "rest");   // läuft er auf dem Handy, tönt es dort selbst
+        if (handyKey == null) tonWechsel(tonArt(st().ph));   // läuft er auf dem Handy, tönt es dort selbst
     }
+
+    /** Wie logHistory auf dem Handy: durchlaufene Schritte; läuft der Timer auf dem Handy, trägt es selbst ein */
+    private void melden(boolean fertig) {
+        if (gemeldet || handyKey != null) return;
+        gemeldet = true;
+        int d = 0, arbeit = 0;
+        List<String> ex = new ArrayList<>();
+        for (int i = 0; i <= idx && i < w.schritte.size(); i++) {
+            Daten.Schritt s = w.schritte.get(i);
+            if (i < idx) d += s.d;
+            if (!s.ph.equals("work") || s.fig.isEmpty() || (i == idx && !fertig && s.d - rest < 5)) continue;
+            arbeit += i < idx ? s.d : Math.max(0, Math.round(s.d - rest));
+            if (!ex.contains(s.fig)) ex.add(s.fig);
+        }
+        if (!st().ph.equals("done")) d += Math.max(0, Math.round(st().d - rest));
+        uhr.activity.timerGemacht(w, start, fertig, d, arbeit, ex);
+    }
+
+    private static String tonArt(String ph) { return ph.equals("work") || ph.equals("done") || ph.equals("prep") ? ph : "rest"; }
 
     private static String label(String ph) {
         switch (ph) { case "work": return Texte.s("LOS!", "GO!"); case "rest": return Texte.s("PAUSE", "REST"); case "prep": return Texte.s("LOS GEHT'S", "GET READY"); default: return Texte.s("FERTIG", "DONE"); }
@@ -81,8 +102,9 @@ class TimerBildschirm extends Bildschirm {
         Daten.Schritt s = st();
         if (!pause && !s.ph.equals("done")) {
             rest -= (SystemClock.elapsedRealtime() - letzt) / 1000f;   // echte Zeit, auch wenn die Uhr zwischendurch schlief
+            boolean geplant = handyKey == null && idx + 1 < w.schritte.size() && tonPlanen(rest, tonArt(w.schritte.get(idx + 1).ph));
             int ganz = (int) Math.ceil(rest);
-            if (ganz <= 3 && ganz >= 1 && ganz != letzterPiep) { letzterPiep = ganz; uhr.activity.vibriere(25); if (handyKey == null) uhr.activity.ton("tick"); }
+            if (ganz <= 3 && ganz >= 1 && ganz != letzterPiep) { letzterPiep = ganz; uhr.activity.vibriere(25); if (handyKey == null && !geplant) uhr.activity.ton("tick"); }
             for (int n = 0; rest <= 0 && n < 400 && !st().ph.equals("done"); n++) { float zuviel = rest; weiter(); rest += zuviel; }   // Verpasstes nachholen
             s = st();
         }
@@ -161,13 +183,15 @@ class TimerBildschirm extends Bildschirm {
         if (st().ph.equals("done")) { if (k == 2) uhr.menue(); return; }
         if (k == 1) {
             if (!xZweimal()) return;
+            tonStopp();
+            melden(false);
             anHandy("ende");
             uhr.activity.vibriere(250);
             uhr.hinweis(Texte.s("Abgebrochen", "Cancelled"));
             uhr.menue();
         }
-        else if (k == 3) { weiter(); anHandy("skip"); uhr.hinweis(Texte.s("Übersprungen", "Skipped")); }
-        else if (k == 2) { pause = !pause; anHandy(pause ? "pause" : "weiter"); uhr.activity.vibriere(40); uhr.hinweis(pause ? Texte.s("Pausiert", "Paused") : Texte.s("Weiter geht’s", "Let’s go on")); }
+        else if (k == 3) { tonStopp(); weiter(); anHandy("skip"); uhr.hinweis(Texte.s("Übersprungen", "Skipped")); }
+        else if (k == 2) { pause = !pause; tonStopp(); anHandy(pause ? "pause" : "weiter"); uhr.activity.vibriere(40); uhr.hinweis(pause ? Texte.s("Pausiert", "Paused") : Texte.s("Weiter geht’s", "Let’s go on")); }
     }
 
     @Override void krone(float d) { if (!fertig()) kroneLaut(d); }

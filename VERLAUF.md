@@ -3,10 +3,15 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-29 · Uhr: Timer-Workouts in der Auswertung (Fassung 2026-11-29-21)
+
+- Timer und Intervalle, die nur auf der Uhr liefen, kommen als Verlaufseintrag aufs Handy (`uhrTimerEintragen`, Nachricht `art:"timer"`); Wochenzeile, Statistik, Körperkarte und Kalender zählen sie wie am Handy. Abgebrochen ab 60 s Übungszeit. Im Trainingsplan rückt der nächste Eintrag nach.
+
 ## 2026-11-29 · Uhr: Einstellungen und Töne (Fassung 2026-11-29-20)
 
 - **Einstellungen** im Uhr-Menü: Tonausgabe (Smartphone & Bluetooth, Uhr-Lautsprecher, stumm), Vibration (aus, normal, stark), Medienlautstärke des Handys bzw. der Box, Lautstärke der Uhr, Display an, GPS, Auto-Pause (`Einst.java`, bleibt auf der Uhr), je Zustand ein Symbol; Lauf- und Fahrtarten mit eigenen Symbolen.
 - **Töne übers Handy:** läuft ein Timer, eine Satzpause oder ein Lauf nur auf der Uhr, spielt das Handy die Signaltöne der App über Lautsprecher, Box oder Kopfhörer, auch wenn BLOC dort zu ist (`UhrTonService`, `/bloc/ton`). Krone in Timer und Lauf = Medienlautstärke.
+- **3-2-1 über Bluetooth:** die Uhr kündigt den Countdown 5 s vorher an (`plan|…`), das Handy hält die Box mit unhörbar leisem Rauschen wach (`Stille.java`), auch beim Timer der Handy-App im Hintergrund.
 - **Timer:** kein Wischen mehr (nur X, Pause, überspringen).
 
 ## 2026-11-29 · Uhr: Trainings-Paket (Fassung 2026-11-29-19)

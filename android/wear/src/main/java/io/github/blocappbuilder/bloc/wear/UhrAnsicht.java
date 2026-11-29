@@ -145,8 +145,9 @@ public class UhrAnsicht extends View {
 
     /** Was noch auf das Handy wartet (Menü) */
     String wartend = "";
-    void wartend(int laeufe, int saetze) {
+    void wartend(int laeufe, int saetze, int timer) {
         if (laeufe > 0) wartend = laeufe == 1 ? Texte.s("1 LAUF WARTET AUFS HANDY", "1 RUN WAITING FOR PHONE") : laeufe + Texte.s(" LÄUFE WARTEN AUFS HANDY", " RUNS WAITING FOR PHONE");
+        else if (timer > 0) wartend = timer == 1 ? Texte.s("1 TRAINING WARTET AUFS HANDY", "1 WORKOUT WAITING FOR PHONE") : timer + Texte.s(" TRAININGS WARTEN AUFS HANDY", " WORKOUTS WAITING FOR PHONE");
         else wartend = saetze > 0 ? (saetze == 1 ? Texte.s("1 SATZ WARTET AUFS HANDY", "1 SET WAITING FOR PHONE") : saetze + Texte.s(" SÄTZE WARTEN AUFS HANDY", " SETS WAITING FOR PHONE")) : "";
     }
 

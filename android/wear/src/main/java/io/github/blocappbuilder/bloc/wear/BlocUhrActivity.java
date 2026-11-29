@@ -171,19 +171,20 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
     /** Zählt, was noch nicht beim Handy angekommen ist: es löscht die Einträge, sobald es sie gesichert hat */
     private void wartendZaehlen() {
         new Thread(() -> {
-            int l = 0, s = 0;
+            int l = 0, s = 0, t = 0;
             try {
                 com.google.android.gms.wearable.DataItemBuffer p = com.google.android.gms.tasks.Tasks.await(Wearable.getDataClient(this).getDataItems());
                 for (DataItem it : p) {
                     String pf = String.valueOf(it.getUri().getPath());
                     if (pf.startsWith("/bloc/lauf-uhr/")) l++;
                     else if (pf.matches(PFAD_SATZ + "/[0-9]+")) s++;
+                    else if (pf.startsWith(PFAD_SATZ + "/timer-")) t++;
                 }
                 p.release();
             } catch (Exception ignored) { }
             java.io.File[] f = getFilesDir().listFiles((d, n) -> n.startsWith("lauf-fertig-"));
-            final int laeufe = l + (f != null ? f.length : 0), saetze = s;
-            runOnUiThread(() -> ansicht.wartend(laeufe, saetze));
+            final int laeufe = l + (f != null ? f.length : 0), saetze = s, timer = t;
+            runOnUiThread(() -> ansicht.wartend(laeufe, saetze, timer));
         }).start();
     }
 
@@ -263,9 +264,10 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
     android.media.AudioManager audio() { return (android.media.AudioManager) getSystemService(AUDIO_SERVICE); }
 
     /** Signalton eines Trainings, das nur auf der Uhr läuft (work, rest, prep, done, tick): je nach Einstellung Uhr oder Handy und Box */
+    boolean tonAmHandy() { return Einst.ton.equals("handy") && ansicht.daten.ton && ansicht.daten.vomHandy; }
     void ton(String art) {
         if (Einst.ton.equals("uhr")) Ton.spiele(art);
-        else if (Einst.ton.equals("handy") && ansicht.daten.ton && ansicht.daten.vomHandy) anHandy("/bloc/ton", art);
+        else if (tonAmHandy()) anHandy("/bloc/ton", art);
     }
 
     /** Krone im Training: Medienlautstärke des Handys (bzw. der Box), ohne Handy die der Uhr */
@@ -356,6 +358,17 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
             JSONObject o = new JSONObject();
             o.put("art", "verwerfen"); o.put("workout", w.id); o.put("sid", sid); o.put("at", System.currentTimeMillis());
             senden("verwerfen-" + sid, o);
+        } catch (Exception ignored) { }
+    }
+
+    /** Timer oder Intervall, das nur auf der Uhr lief: das Handy trägt es in die Auswertung ein */
+    void timerGemacht(Daten.Workout w, long start, boolean fertig, int dauer, int arbeit, java.util.List<String> uebungen) {
+        if (w.id.isEmpty()) return;
+        try {
+            JSONObject o = new JSONObject();
+            o.put("art", "timer"); o.put("workout", w.id); o.put("id", "t" + start); o.put("at", System.currentTimeMillis());
+            o.put("fertig", fertig ? 1 : 0); o.put("dauer", dauer); o.put("arbeit", arbeit); o.put("ex", new org.json.JSONArray(uebungen));
+            senden("timer-" + start, o);
         } catch (Exception ignored) { }
     }
 

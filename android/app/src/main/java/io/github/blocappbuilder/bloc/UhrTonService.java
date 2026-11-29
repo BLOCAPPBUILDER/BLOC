@@ -22,7 +22,7 @@ import java.util.Map;
 /**
  * Töne und Lautstärke für die BLOC-Uhr-App: läuft ein Timer nur auf der Uhr, spielt das Handy die Signaltöne – über den Lautsprecher, die Box oder den Kopfhörer,
  * die gerade verbunden sind. Funktioniert auch, wenn BLOC auf dem Handy nicht offen ist (Play-Dienste wecken den Dienst). Musik läuft weiter (kein Audio-Fokus).
- *  - /bloc/ton       Art: work, rest, blockrest, prep, done, tick (Klänge der App aus dem Cache, sonst ein einfacher Ton); „bereit“ lädt nur vor
+ *  - /bloc/ton       „plan|Uhrzeit der Uhr|tick@Zeit|…“ = Töne zu diesen Zeiten (Countdown), „stopp“ = Plan weg; sonst Art: work, rest, blockrest, prep, done, tick (Klänge der App aus dem Cache, sonst ein einfacher Ton); „bereit“ lädt nur vor
  *  - /bloc/ton/laut  „?“ = Stand melden, „+1“ / „-1“ = Medienlautstärke ändern; Antwort /bloc/ton/stand „Stufe|Höchstwert|Ausgabe“
  * Nimmt nur Nachrichten der eigenen App an (gleiche Kennung und Signatur); gespeichert wird nichts.
  */
@@ -32,12 +32,17 @@ public class UhrTonService extends WearableListenerService {
     private static final Map<String, Integer> klaenge = new HashMap<>();
     private static final Map<Integer, Boolean> fertig = new HashMap<>();
     private static int wartet = 0;
+    private static final Handler haupt = new Handler(Looper.getMainLooper());
+    private static final Object PLAN = new Object();
 
     @Override
     public void onMessageReceived(MessageEvent e) {
         String text = new String(e.getData(), StandardCharsets.UTF_8);
         if ("/bloc/ton".equals(e.getPath())) {
+            if (text.startsWith("plan|")) { planen(text); return; }
+            if (text.equals("stopp")) { haupt.removeCallbacksAndMessages(PLAN); return; }
             if (!text.matches("[a-z]{1,20}")) return;
+            Stille.fuer(4000);
             PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
             if (pm != null) pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bloc:uhrton").acquire(4000);   // bis der Ton ausgeklungen ist
             Context app = getApplicationContext();
@@ -51,6 +56,28 @@ public class UhrTonService extends WearableListenerService {
             } catch (Exception ignored) { }   // „Bitte nicht stören“ kann das verbieten
             String stand = am.getStreamVolume(AudioManager.STREAM_MUSIC) + "|" + am.getStreamMaxVolume(AudioManager.STREAM_MUSIC) + "|" + ausgabe(am);
             Wearable.getMessageClient(getApplicationContext()).sendMessage(e.getSourceNodeId(), "/bloc/ton/stand", stand.getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    /** Countdown: die Box wird geweckt, die Töne laufen hier nach der Uhr statt einzeln als Nachricht (pünktlicher, nichts geht verloren) */
+    private void planen(String text) {
+        String[] t = text.split("\\|");
+        long jetzt = System.currentTimeMillis(), versatz = 0;
+        try { versatz = jetzt - Long.parseLong(t[1]); } catch (Exception e) { return; }
+        if (Math.abs(versatz) < 2000) versatz = 0;   // Uhr und Handy gehen gleich; der Rest ist nur die Laufzeit der Nachricht
+        haupt.removeCallbacksAndMessages(PLAN);
+        Context app = getApplicationContext();
+        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+        if (pm != null) pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bloc:uhrton").acquire(9000);
+        Stille.fuer(9000);
+        haupt.post(() -> spiele(app, "bereit"));
+        for (int i = 2; i < t.length && i < 12; i++) {
+            String[] x = t[i].split("@");
+            if (x.length != 2 || !x[0].matches("[a-z]{1,20}")) continue;
+            long in;
+            try { in = Long.parseLong(x[1]) + versatz - jetzt; } catch (Exception e) { continue; }
+            if (in < -700 || in > 12000) continue;
+            haupt.postAtTime(() -> spiele(app, x[0]), PLAN, android.os.SystemClock.uptimeMillis() + Math.max(0, in));
         }
     }
 

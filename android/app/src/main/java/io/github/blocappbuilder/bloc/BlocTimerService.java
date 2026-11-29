@@ -298,6 +298,7 @@ public class BlocTimerService extends Service {
         long jetzt = System.currentTimeMillis();
         naechsterCue = 0;
         while (naechsterCue < cueAt.length && cueAt[naechsterCue] < jetzt - 150) naechsterCue++;
+        if (naechsterCue < cueAt.length) Stille.fuer(Math.min(120000, Math.max(0, cueAt[naechsterCue] - jetzt) + 4000));
         if (naechsterCue < cueAt.length) handler.postDelayed(tonTakt, Math.max(0, cueAt[naechsterCue] - jetzt));
     }
 
@@ -308,6 +309,7 @@ public class BlocTimerService extends Service {
             if (id != null && pool != null && cueAt[naechsterCue] > jetzt - 1500) pool.play(id, laut, laut, 1, 0, 1f);
             naechsterCue++;
         }
+        if (ton && !pause && naechsterCue < cueAt.length) Stille.fuer(Math.min(120000, Math.max(0, cueAt[naechsterCue] - jetzt) + 4000));   // die Box darf bis zum nächsten Ton nicht einschlafen
         if (ton && !pause && naechsterCue < cueAt.length) handler.postDelayed(tonTakt, Math.max(0, cueAt[naechsterCue] - System.currentTimeMillis()));
     }
 

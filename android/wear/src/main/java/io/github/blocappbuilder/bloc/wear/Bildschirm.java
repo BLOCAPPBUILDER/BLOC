@@ -24,6 +24,24 @@ abstract class Bildschirm {
     void ziehen(float dy, boolean fertig) { }
     /** Krone gedreht (positiv = nach unten / mehr) */
     void krone(float d) { }
+    // ---------- Countdown-Töne über das Handy ----------
+    private boolean tonGeplant = false;
+    /** 5 s vor dem Ende: dem Handy 3-2-1 und den Ton des Wechsels ankündigen. true = das Handy spielt sie selbst */
+    boolean tonPlanen(float rest, String endArt) {
+        if (tonGeplant) return true;
+        if (rest > 5.2f || rest <= 0.3f || !uhr.activity.tonAmHandy()) return false;
+        long j = System.currentTimeMillis();
+        StringBuilder s = new StringBuilder("plan|" + j);
+        for (int k = 3; k >= 1; k--) if (rest > k + 0.15f) s.append("|tick@").append(j + Math.round((rest - k) * 1000));
+        s.append("|").append(endArt).append("@").append(j + Math.round(rest * 1000));
+        uhr.activity.anHandy("/bloc/ton", s.toString());
+        return tonGeplant = true;
+    }
+    /** Pause, Überspringen, Abbruch: angekündigte Töne zurücknehmen */
+    void tonStopp() { if (tonGeplant) { tonGeplant = false; uhr.activity.anHandy("/bloc/ton", "stopp"); } }
+    /** Phase ist um: war der Ton angekündigt, spielt ihn das Handy; sonst jetzt */
+    void tonWechsel(String art) { if (tonGeplant) tonGeplant = false; else uhr.activity.ton(art); }
+
     private float lautSumme = 0;
     /** Krone = Medienlautstärke (Timer und Lauf) */
     void kroneLaut(float d) {
