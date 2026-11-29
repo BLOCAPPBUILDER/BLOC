@@ -20,6 +20,7 @@ class MenueBildschirm extends Bildschirm {
     private static final class Eintrag {
         String titel = "", unter = "", typ = "";
         Zeichner.Icon icon;
+        Zeichner.Icon[] neben = {};   // kleine Symbole vor der zweiten Zeile
         boolean haupt, info, zurueck;
         Runnable aktion;
         float h() { return info ? 48 : zurueck ? 32 : 52; }
@@ -58,13 +59,14 @@ class MenueBildschirm extends Bildschirm {
                 break;
             case "einst":
                 kopf = Texte.s("EINSTELLUNGEN", "SETTINGS");
-                add(Texte.s("Tonausgabe", "Audio output"), Einst.tonText(), TON, false, () -> { Einst.ton = Einst.ton.equals("aus") ? "handy" : Einst.ton.equals("handy") ? "uhr" : "aus"; einstellen(); if (Einst.ton.equals("uhr")) Ton.spiele("work"); else if (Einst.ton.equals("handy")) uhr.activity.anHandy("/bloc/ton", "work"); });
-                add("Vibration", Einst.vibText(), VIB, false, () -> { Einst.vib = (Einst.vib + 1) % 3; einstellen(); uhr.activity.vibriere(250); });
-                add(Texte.s("Medienlautstärke", "Media volume"), "Smartphone & Bluetooth", LAUT, false, () -> uhr.zeige(new LautBildschirm(uhr, true, this)));
-                add(Texte.s("Uhr-Lautstärke", "Watch volume"), Texte.s("Uhr-Lautsprecher", "Watch speaker"), LAUT, false, () -> uhr.zeige(new LautBildschirm(uhr, false, this)));
-                add(Texte.s("Display an", "Display on"), Einst.an(Einst.display) + (Einst.display ? Texte.s(" im Training", " while training") : Texte.s(", spart Akku", ", saves battery")), UHR, false, () -> { Einst.display = !Einst.display; einstellen(); uhr.activity.displayAnwenden(); });
-                add("GPS", Einst.gpsText(), RUN, false, () -> { Einst.gps = Einst.gps.equals("auto") ? "uhr" : "auto"; einstellen(); });
-                add("Auto-Pause", Einst.an(Einst.autoPause) + Texte.s(" · Uhr-GPS", " · watch GPS"), PLAY, false, () -> { Einst.autoPause = !Einst.autoPause; einstellen(); });
+                Eintrag ta = add(Texte.s("Tonausgabe", "Audio output"), Einst.tonText(), Einst.ton.equals("aus") ? STUMM : Einst.ton.equals("uhr") ? LAUT : TON, false, () -> { Einst.ton = Einst.ton.equals("aus") ? "handy" : Einst.ton.equals("handy") ? "uhr" : "aus"; einstellen(); if (Einst.ton.equals("uhr")) Ton.spiele("work"); else if (Einst.ton.equals("handy")) uhr.activity.anHandy("/bloc/ton", "work"); });
+                ta.neben = Einst.ton.equals("handy") ? new Zeichner.Icon[]{PHONE, BLUETOOTH} : new Zeichner.Icon[]{Einst.ton.equals("uhr") ? ARMBAND : VIB};
+                add("Vibration", Einst.vibText(), Einst.vib == 0 ? VIB_AUS : Einst.vib == 1 ? VIB : VIB_STARK, false, () -> { Einst.vib = (Einst.vib + 1) % 3; einstellen(); uhr.activity.vibriere(250); });
+                add(Texte.s("Medienlautstärke", "Media volume"), "Smartphone", LAUT, false, () -> uhr.zeige(new LautBildschirm(uhr, true, this))).neben = new Zeichner.Icon[]{PHONE, BLUETOOTH};
+                add(Texte.s("Uhr-Lautstärke", "Watch volume"), Texte.s("Lautsprecher", "Speaker"), LAUT, false, () -> uhr.zeige(new LautBildschirm(uhr, false, this))).neben = new Zeichner.Icon[]{ARMBAND};
+                add(Texte.s("Display an", "Display on"), Einst.an(Einst.display) + (Einst.display ? Texte.s(" im Training", " while training") : Texte.s(", spart Akku", ", saves battery")), Einst.display ? SONNE : MOND, false, () -> { Einst.display = !Einst.display; einstellen(); uhr.activity.displayAnwenden(); });
+                add("GPS", Einst.gpsText(), ORT, false, () -> { Einst.gps = Einst.gps.equals("auto") ? "uhr" : "auto"; einstellen(); }).neben = Einst.gps.equals("auto") ? new Zeichner.Icon[]{PHONE, ARMBAND} : new Zeichner.Icon[]{ARMBAND};
+                add("Auto-Pause", Einst.an(Einst.autoPause) + Texte.s(" · Uhr-GPS", " · watch GPS"), AUTOPAUSE, false, () -> { Einst.autoPause = !Einst.autoPause; einstellen(); }).neben = new Zeichner.Icon[]{ARMBAND};
                 break;
             case "run": kopf = "RUN"; laufarten(d.lauf, false); break;
             case "bike": kopf = "BIKE"; laufarten(d.rad, true); break;
@@ -73,7 +75,7 @@ class MenueBildschirm extends Bildschirm {
                 Eintrag i = add(d.programmName.isEmpty() ? Texte.s("Kein Programm", "No programme") : d.programmName, d.programmInfo, null, false, null);
                 i.info = true;
                 if (h != null) add(Texte.s("Starten", "Start"), h.name + " · " + h.info, PLAY, true, () -> starte(h));
-                if (!d.tage.isEmpty()) add(h != null ? Texte.s("Anderen Tag wählen", "Other day") : Texte.s("Tag wählen", "Choose a day"), d.tage.size() + (h != null ? Texte.s(" weitere", " more") : Texte.s(" Trainings", " workouts")), HANTEL, false, () -> oeffne("tage", true));
+                if (!d.tage.isEmpty()) add(h != null ? Texte.s("Anderer Tag", "Other day") : Texte.s("Tag wählen", "Choose a day"), d.tage.size() + (h != null ? Texte.s(" weitere", " more") : Texte.s(" Trainings", " workouts")), HANTEL, false, () -> oeffne("tage", true));
                 break;
             case "tage":
                 kopf = Texte.s("PROGRAMM", "PROGRAMME");
@@ -128,7 +130,7 @@ class MenueBildschirm extends Bildschirm {
     /** Oben: so starten wie auf dem Handy eingestellt; darunter alle Arten, antippen = einstellen */
     private void laufarten(List<Daten.Laufart> l, boolean rad) {
         for (Daten.Laufart a : l) if (a.akt) add(Texte.s("Starten", "Start"), a.felder.isEmpty() ? a.name : a.name + " · " + a.unter, PLAY, true, () -> uhr.zeige(new LaufBildschirm(uhr, rad, a, null)));
-        for (Daten.Laufart a : l) add(a.name, a.unter, rad ? RAD : RUN, false, () -> {
+        for (Daten.Laufart a : l) add(a.name, a.unter, artIcon(a.typ, rad), false, () -> {
             if (a.felder.isEmpty()) uhr.zeige(new LaufBildschirm(uhr, rad, a, null));
             else uhr.zeige(new EinstellBildschirm(uhr, rad, a, this));
         });
@@ -245,6 +247,7 @@ class MenueBildschirm extends Bildschirm {
         }
         float maxB = r.right - 12 - tx;
         z.text(c, kuerzen(e.titel, e.info ? 10 : 12.5f, z.fett, maxB), tx, cy - 0.5f, e.info ? 10 : 12.5f, z.fett, Zeichner.WEISS, 0, android.graphics.Paint.Align.LEFT);
+        for (Zeichner.Icon n : e.neben) { n.zeichne(z, c, tx + 4.5f, cy + 7.8f, 9.5f, 0xD9FFFFFF); tx += 11.5f; maxB -= 11.5f; }
         z.text(c, kuerzen(e.typ.isEmpty() ? e.unter : e.unter.isEmpty() ? e.typ : e.typ + " · " + e.unter, 8, z.normal, maxB), tx, cy + 10.5f, 8, z.normal, 0xB8FFFFFF, 0, android.graphics.Paint.Align.LEFT);
     }
 
@@ -332,6 +335,91 @@ class MenueBildschirm extends Bildschirm {
         for (int i = 0; i < 8; i++) { double a = Math.toRadians(i * 45); p.moveTo(12 + 7.2f * (float) Math.cos(a), 12 + 7.2f * (float) Math.sin(a)); p.lineTo(12 + 9.6f * (float) Math.cos(a), 12 + 9.6f * (float) Math.sin(a)); }
         f(z, c, p, x, y, g, col, true, 2.6f);
     };
+    // Einstellungen: Geräte und Zustände
+    static final Zeichner.Icon PHONE = (z, c, x, y, g, col) -> {
+        Path p = new Path(); p.addRoundRect(new RectF(6.5f, 2, 17.5f, 22), 2.6f, 2.6f, Path.Direction.CW); f(z, c, p, x, y, g, col, true, 2.1f);
+        Path k = new Path(); k.addCircle(12, 18.6f, 1.3f, Path.Direction.CW); f(z, c, k, x, y, g, col, false, 0);
+    };
+    static final Zeichner.Icon BLUETOOTH = (z, c, x, y, g, col) -> {
+        Path p = new Path(); p.moveTo(6, 7.5f); p.lineTo(17, 16.5f); p.lineTo(12, 21.5f); p.lineTo(12, 2.5f); p.lineTo(17, 7.5f); p.lineTo(6, 16.5f);
+        f(z, c, p, x, y, g, col, true, 2.1f);
+    };
+    static final Zeichner.Icon KOPFHOERER = (z, c, x, y, g, col) -> {
+        Path p = new Path(); p.addArc(new RectF(3.5f, 4, 20.5f, 21), 180, 180); f(z, c, p, x, y, g, col, true, 2.1f);
+        Path k = new Path(); k.addRoundRect(new RectF(2.5f, 13, 7, 20.5f), 1.8f, 1.8f, Path.Direction.CW); k.addRoundRect(new RectF(17, 13, 21.5f, 20.5f), 1.8f, 1.8f, Path.Direction.CW); f(z, c, k, x, y, g, col, false, 0);
+    };
+    static final Zeichner.Icon ARMBAND = (z, c, x, y, g, col) -> {
+        Path k = new Path(); k.addRoundRect(new RectF(8, 1.5f, 16, 6.5f), 1, 1, Path.Direction.CW); k.addRoundRect(new RectF(8, 17.5f, 16, 22.5f), 1, 1, Path.Direction.CW); f(z, c, k, x, y, g, col, false, 0);
+        Path p = new Path(); p.addCircle(12, 12, 6.6f, Path.Direction.CW); p.moveTo(12, 8.8f); p.lineTo(12, 12.2f); p.lineTo(14.2f, 13.4f); f(z, c, p, x, y, g, col, true, 2.1f);
+    };
+    private static Path lautsprecher() { Path k = new Path(); k.moveTo(2.5f, 9); k.lineTo(6.5f, 9); k.lineTo(12, 4.5f); k.lineTo(12, 19.5f); k.lineTo(6.5f, 15); k.lineTo(2.5f, 15); k.close(); return k; }
+    static final Zeichner.Icon STUMM = (z, c, x, y, g, col) -> {
+        f(z, c, lautsprecher(), x, y, g, col, false, 0);
+        Path p = new Path(); p.moveTo(15.5f, 9); p.lineTo(21.5f, 15); p.moveTo(21.5f, 9); p.lineTo(15.5f, 15); f(z, c, p, x, y, g, col, true, 2.2f);
+    };
+    static final Zeichner.Icon VIB_AUS = (z, c, x, y, g, col) -> {
+        Path p = new Path(); p.addRoundRect(new RectF(8, 4, 16, 20), 2, 2, Path.Direction.CW); p.moveTo(3, 3); p.lineTo(21, 21); f(z, c, p, x, y, g, col, true, 2.1f);
+    };
+    static final Zeichner.Icon VIB_STARK = (z, c, x, y, g, col) -> {
+        Path p = new Path(); p.addRoundRect(new RectF(9, 4, 15, 20), 2, 2, Path.Direction.CW);
+        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 3; i++) { float px = 12 + s * (6 + i * 2.6f), h = 5 - i * 1.3f; p.moveTo(px, 12 - h); p.lineTo(px, 12 + h); }
+        f(z, c, p, x, y, g, col, true, 1.8f);
+    };
+    static final Zeichner.Icon SONNE = (z, c, x, y, g, col) -> {
+        Path k = new Path(); k.addCircle(12, 12, 4.2f, Path.Direction.CW); f(z, c, k, x, y, g, col, false, 0);
+        Path p = new Path(); for (int i = 0; i < 8; i++) { double a = Math.toRadians(i * 45); p.moveTo(12 + 7 * (float) Math.cos(a), 12 + 7 * (float) Math.sin(a)); p.lineTo(12 + 9.8f * (float) Math.cos(a), 12 + 9.8f * (float) Math.sin(a)); }
+        f(z, c, p, x, y, g, col, true, 2.1f);
+    };
+    static final Zeichner.Icon MOND = (z, c, x, y, g, col) -> {
+        Path p = new Path(); p.addCircle(11.5f, 12, 8.5f, Path.Direction.CW);
+        Path q = new Path(); q.addCircle(16, 8.6f, 7.4f, Path.Direction.CW);
+        p.op(q, Path.Op.DIFFERENCE); f(z, c, p, x, y, g, col, false, 0);
+    };
+    static final Zeichner.Icon ORT = (z, c, x, y, g, col) -> {
+        Path p = new Path(); p.moveTo(12, 22); p.cubicTo(7, 16.5f, 4.8f, 13, 4.8f, 9.4f); p.cubicTo(4.8f, 5.2f, 8, 2.2f, 12, 2.2f); p.cubicTo(16, 2.2f, 19.2f, 5.2f, 19.2f, 9.4f); p.cubicTo(19.2f, 13, 17, 16.5f, 12, 22); p.close();
+        Path q = new Path(); q.addCircle(12, 9.4f, 2.9f, Path.Direction.CW); p.op(q, Path.Op.DIFFERENCE); f(z, c, p, x, y, g, col, false, 0);
+    };
+    static final Zeichner.Icon AUTOPAUSE = (z, c, x, y, g, col) -> {
+        Path p = new Path(); p.addArc(new RectF(2.5f, 2.5f, 21.5f, 21.5f), -60, 300); f(z, c, p, x, y, g, col, true, 2.1f);
+        Path k = new Path(); k.addRoundRect(new RectF(8, 8, 10.6f, 16), .8f, .8f, Path.Direction.CW); k.addRoundRect(new RectF(13.4f, 8, 16, 16), .8f, .8f, Path.Direction.CW); f(z, c, k, x, y, g, col, false, 0);
+    };
+    // Lauf- und Fahrtarten
+    static final Zeichner.Icon WELLE = (z, c, x, y, g, col) -> {
+        Path p = new Path(); for (int i = 0; i < 2; i++) { float o = 9 + i * 6.5f; p.moveTo(2.5f, o); p.cubicTo(6, o - 5, 8.5f, o - 5, 12, o); p.cubicTo(15.5f, o + 5, 18, o + 5, 21.5f, o); }
+        f(z, c, p, x, y, g, col, true, 2.3f);
+    };
+    static final Zeichner.Icon WEITWEG = (z, c, x, y, g, col) -> {
+        Path p = new Path(); p.moveTo(3, 21); p.lineTo(9.5f, 4); p.moveTo(21, 21); p.lineTo(14.5f, 4); p.moveTo(12, 20); p.lineTo(12, 16.5f); p.moveTo(12, 12.5f); p.lineTo(12, 10); p.moveTo(12, 6.6f); p.lineTo(12, 5.2f);
+        f(z, c, p, x, y, g, col, true, 2.2f);
+    };
+    static final Zeichner.Icon BLITZ = (z, c, x, y, g, col) -> {
+        Path p = new Path(); p.moveTo(13.5f, 1.5f); p.lineTo(4.5f, 13.5f); p.lineTo(11, 13.5f); p.lineTo(9.5f, 22.5f); p.lineTo(19.5f, 9.6f); p.lineTo(12.8f, 9.6f); p.close();
+        f(z, c, p, x, y, g, col, false, 0);
+    };
+    static final Zeichner.Icon STUFEN = (z, c, x, y, g, col) -> {
+        Path p = new Path(); float[] h = {7, 16, 7, 16, 7};
+        for (int i = 0; i < 5; i++) p.addRoundRect(new RectF(2.2f + i * 4.1f, 20.5f - h[i], 5.2f + i * 4.1f, 20.5f), .9f, .9f, Path.Direction.CW);
+        f(z, c, p, x, y, g, col, false, 0);
+    };
+    static final Zeichner.Icon SCHRITTE = (z, c, x, y, g, col) -> {
+        Path p = new Path(); p.addOval(new RectF(4.5f, 3, 9.5f, 12), Path.Direction.CW); p.addOval(new RectF(5.4f, 13.4f, 9.2f, 17), Path.Direction.CW);
+        p.addOval(new RectF(14.5f, 7, 19.5f, 16), Path.Direction.CW); p.addOval(new RectF(14.8f, 17.4f, 18.6f, 21), Path.Direction.CW);
+        f(z, c, p, x, y, g, col, false, 0);
+    };
+    static final Zeichner.Icon BERG = (z, c, x, y, g, col) -> {
+        Path p = new Path(); p.moveTo(1.5f, 20); p.lineTo(8.8f, 6.5f); p.lineTo(13, 13.6f); p.lineTo(15.6f, 9.8f); p.lineTo(22.5f, 20); p.close(); f(z, c, p, x, y, g, col, true, 2.2f);
+    };
+    private static Zeichner.Icon artIcon(String typ, boolean rad) {
+        switch (typ) {
+            case "locker": return WELLE;
+            case "lang": return WEITWEG;
+            case "tempo": return BLITZ;
+            case "intervall": return STUFEN;
+            case "gehen": return SCHRITTE;
+            case "huegel": return BERG;
+            default: return rad ? RAD : RUN;
+        }
+    }
     static final Zeichner.Icon KATALOG = (z, c, x, y, g, col) -> {
         Path p = new Path();
         p.addRoundRect(new RectF(3.5f, 3.5f, 10.5f, 10.5f), 1.5f, 1.5f, Path.Direction.CW);
