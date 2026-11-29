@@ -124,7 +124,7 @@ public class UhrAnsicht extends View {
         boolean an = training();
         if (an == dienst) return;
         dienst = an;
-        if (an) tipp();
+        if (an) { tipp(); if (Einst.ton.equals("handy")) activity.anHandy("/bloc/ton", "bereit"); }   // Handy lädt die Klänge vor
         activity.training(an, screen instanceof LaufBildschirm ? "Run / Bike" : "Training");
     }
 
@@ -148,6 +148,14 @@ public class UhrAnsicht extends View {
     void wartend(int laeufe, int saetze) {
         if (laeufe > 0) wartend = laeufe == 1 ? Texte.s("1 LAUF WARTET AUFS HANDY", "1 RUN WAITING FOR PHONE") : laeufe + Texte.s(" LÄUFE WARTEN AUFS HANDY", " RUNS WAITING FOR PHONE");
         else wartend = saetze > 0 ? (saetze == 1 ? Texte.s("1 SATZ WARTET AUFS HANDY", "1 SET WAITING FOR PHONE") : saetze + Texte.s(" SÄTZE WARTEN AUFS HANDY", " SETS WAITING FOR PHONE")) : "";
+    }
+
+    /** Medienlautstärke des Handys (Antwort von UhrTonService); aus: handy | box | kabel */
+    int lautStufe = 0, lautMax = 0;
+    String lautAus = "handy";
+    void lautStand(String[] t) {
+        try { lautStufe = Integer.parseInt(t[0]); lautMax = Integer.parseInt(t[1]); lautAus = t.length > 2 ? t[2] : "handy"; } catch (Exception e) { return; }
+        if (training()) hinweis((lautAus.equals("box") ? "Box " : lautAus.equals("kabel") ? Texte.s("Kopfhörer ", "Headphones ") : Texte.s("Handy ", "Phone ")) + lautStufe + "/" + lautMax);
     }
 
     private Canvas leer;

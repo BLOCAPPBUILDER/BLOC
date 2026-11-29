@@ -1,0 +1,109 @@
+package io.github.blocappbuilder.bloc;
+
+import android.content.Context;
+import android.media.AudioAttributes;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
+import android.media.SoundPool;
+import android.media.ToneGenerator;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+
+import com.google.android.gms.wearable.MessageEvent;
+import com.google.android.gms.wearable.Wearable;
+import com.google.android.gms.wearable.WearableListenerService;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Töne und Lautstärke für die BLOC-Uhr-App: läuft ein Timer nur auf der Uhr, spielt das Handy die Signaltöne – über den Lautsprecher, die Box oder den Kopfhörer,
+ * die gerade verbunden sind. Funktioniert auch, wenn BLOC auf dem Handy nicht offen ist (Play-Dienste wecken den Dienst). Musik läuft weiter (kein Audio-Fokus).
+ *  - /bloc/ton       Art: work, rest, blockrest, prep, done, tick (Klänge der App aus dem Cache, sonst ein einfacher Ton); „bereit“ lädt nur vor
+ *  - /bloc/ton/laut  „?“ = Stand melden, „+1“ / „-1“ = Medienlautstärke ändern; Antwort /bloc/ton/stand „Stufe|Höchstwert|Ausgabe“
+ * Nimmt nur Nachrichten der eigenen App an (gleiche Kennung und Signatur); gespeichert wird nichts.
+ */
+public class UhrTonService extends WearableListenerService {
+    private static SoundPool pool;
+    private static String geladen = "";
+    private static final Map<String, Integer> klaenge = new HashMap<>();
+    private static final Map<Integer, Boolean> fertig = new HashMap<>();
+    private static int wartet = 0;
+
+    @Override
+    public void onMessageReceived(MessageEvent e) {
+        String text = new String(e.getData(), StandardCharsets.UTF_8);
+        if ("/bloc/ton".equals(e.getPath())) {
+            if (!text.matches("[a-z]{1,20}")) return;
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            if (pm != null) pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bloc:uhrton").acquire(4000);   // bis der Ton ausgeklungen ist
+            Context app = getApplicationContext();
+            new Handler(Looper.getMainLooper()).post(() -> spiele(app, text));
+        } else if ("/bloc/ton/laut".equals(e.getPath())) {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am == null) return;
+            try {
+                if (text.equals("+1")) am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0);
+                else if (text.equals("-1")) am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0);
+            } catch (Exception ignored) { }   // „Bitte nicht stören“ kann das verbieten
+            String stand = am.getStreamVolume(AudioManager.STREAM_MUSIC) + "|" + am.getStreamMaxVolume(AudioManager.STREAM_MUSIC) + "|" + ausgabe(am);
+            Wearable.getMessageClient(getApplicationContext()).sendMessage(e.getSourceNodeId(), "/bloc/ton/stand", stand.getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    /** box = Bluetooth, kabel = Kopfhörer mit Kabel, handy = Lautsprecher */
+    private static String ausgabe(AudioManager am) {
+        String a = "handy";
+        for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+            int t = d.getType();
+            if (t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == AudioDeviceInfo.TYPE_BLE_HEADSET || t == AudioDeviceInfo.TYPE_BLE_SPEAKER) return "box";
+            if (t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_USB_HEADSET) a = "kabel";
+        }
+        return a;
+    }
+
+    private static void spiele(Context c, String art) {
+        try {
+            laden(c);
+            if (art.equals("bereit")) return;
+            Integer id = klaenge.get(art);
+            if (id == null) { einfach(art); return; }
+            if (Boolean.TRUE.equals(fertig.get(id))) pool.play(id, 1, 1, 1, 0, 1);
+            else wartet = id;   // noch beim Laden: gleich danach
+        } catch (Exception ignored) { }
+    }
+
+    private static void laden(Context c) {
+        File[] dateien = new File(c.getCacheDir(), "bloc-klang").listFiles();
+        if (dateien == null || dateien.length == 0) return;
+        StringBuilder kennung = new StringBuilder();
+        for (File f : dateien) kennung.append(f.getName()).append(f.lastModified());
+        if (pool != null && kennung.toString().equals(geladen)) return;
+        if (pool != null) pool.release();
+        klaenge.clear();
+        fertig.clear();
+        pool = new SoundPool.Builder().setMaxStreams(4).setAudioAttributes(new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
+        pool.setOnLoadCompleteListener((p, id, status) -> {
+            if (status != 0) return;
+            fertig.put(id, true);
+            if (wartet == id) { wartet = 0; p.play(id, 1, 1, 1, 0, 1); }
+        });
+        for (File f : dateien) {
+            String n = f.getName();
+            if (n.endsWith(".wav")) klaenge.put(n.substring(n.lastIndexOf('-') + 1, n.length() - 4), pool.load(f.getAbsolutePath(), 1));
+        }
+        geladen = kennung.toString();
+    }
+
+    /** Die App hat noch keine Klänge abgelegt: schlichter Signalton */
+    private static void einfach(String art) {
+        ToneGenerator t = new ToneGenerator(AudioManager.STREAM_MUSIC, 80);
+        int ms = art.equals("tick") ? 60 : art.equals("done") ? 700 : 300;
+        t.startTone(art.equals("work") ? ToneGenerator.TONE_DTMF_9 : ToneGenerator.TONE_DTMF_1, ms);
+        new Handler(Looper.getMainLooper()).postDelayed(t::release, ms + 200);
+    }
+}

@@ -154,7 +154,7 @@ final class GpsLauf implements LocationListener {
     boolean autoPause() { return auto; }
 
     private void autoPruefen(long j) {
-        if (pauseAb > 0 || letzte == null || j - lastMove < 10000 || j - letzterFix > 3000) return;   // ohne frische Messung heisst Stille nicht Stillstand
+        if (!Einst.autoPause || pauseAb > 0 || letzte == null || j - lastMove < 10000 || j - letzterFix > 3000) return;   // ohne frische Messung heisst Stille nicht Stillstand
         if (abI < plan.size() && plan.get(abI).pause) return;   // Trab- oder Gehpause: im Stand läuft sie weiter
         pauseAb = Math.max(start, lastMove); auto = true; regung = 0; pausePos = letzte;
         schreibe("a " + pauseAb);
@@ -333,7 +333,7 @@ final class GpsLauf implements LocationListener {
             if (!um) { long rest = a.m > 0 ? 99 : a.s - (z - abT0) / 1000; if (rest <= 3 && rest > 0 && tick != rest) { tick = (int) rest; melder.melde("", 5); } break; }
             if (a.m > 0) { abD0 += a.m; abT0 = z; } else { abT0 += a.s * 1000L; abD0 = dist; }
             abI++; tick = 0; lastMove = System.currentTimeMillis();   // nach einer Gehpause im Stand nicht sofort in die Auto-Pause
-            melder.melde(abI < plan.size() ? plan.get(abI).name : Texte.s("Intervalle fertig ✓", "Intervals done ✓"), 3);
+            melder.melde(abI < plan.size() ? plan.get(abI).name : Texte.s("Intervalle fertig ✓", "Intervals done ✓"), abI >= plan.size() || plan.get(abI).pause ? 7 : 3);
         }
         // Ziel
         boolean km = zielM > 0;

@@ -122,6 +122,8 @@ final class Daten {
     int hfMax = 190;
     /** Puls-Grenze des Coachs (0 = Coach aus oder Maximalpuls unbekannt) */
     int grenze = 0;
+    /** Signaltöne sind auf dem Handy eingeschaltet */
+    boolean ton = true;
     boolean vomHandy = false;
     /** Sprache der App auf dem Handy („de“ oder „en“), leer bei älterer Handy-App */
     String lang = "";
@@ -135,6 +137,7 @@ final class Daten {
             d.hfMax = o.optInt("hfmax", 190);
             d.lang = o.optString("lang");
             d.grenze = o.optInt("grenze", 0);
+            d.ton = o.optInt("ton", 1) == 1;
             JSONObject p = o.optJSONObject("programm");
             if (p != null) {
                 d.programmName = p.optString("name");

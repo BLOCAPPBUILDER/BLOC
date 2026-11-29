@@ -58,6 +58,16 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
+        <!-- Töne und Medienlautstärke für die BLOC-Uhr-App; exportiert, weil die Play-Dienste ihn wecken (nur Nachrichten der eigenen, gleich signierten App) -->
+        <service
+            android:name=".UhrTonService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/bloc/ton" />
+            </intent-filter>
+        </service>
+
         <!-- Health Connect: Erklärung, wofür BLOC die Herzfrequenz liest (bis Android 13 über die Rationale-Aktion, ab Android 14 über den Alias) -->
         <activity
             android:name=".PulsDatenschutzActivity"

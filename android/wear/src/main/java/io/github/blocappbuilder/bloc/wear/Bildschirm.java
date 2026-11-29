@@ -24,6 +24,12 @@ abstract class Bildschirm {
     void ziehen(float dy, boolean fertig) { }
     /** Krone gedreht (positiv = nach unten / mehr) */
     void krone(float d) { }
+    private float lautSumme = 0;
+    /** Krone = Medienlautstärke (Timer und Lauf) */
+    void kroneLaut(float d) {
+        lautSumme += d;
+        while (Math.abs(lautSumme) >= 0.8f) { uhr.activity.lauter(lautSumme > 0 ? 1 : -1); lautSumme -= Math.signum(lautSumme) * 0.8f; }
+    }
     /** Zurück (Wischen vom linken Rand oder Zurück-Taste). true = selbst erledigt */
     boolean zurueck() { return false; }
     /** Läuft hier gerade ein Training (Dienst, Symbol auf dem Zifferblatt)? */

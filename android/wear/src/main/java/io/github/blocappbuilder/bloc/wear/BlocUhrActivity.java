@@ -45,7 +45,8 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        Einst.laden(this);
+        displayAnwenden();
         Texte.laden(this);   // vor der Ansicht: sie baut gleich das Menü
         ansicht = new UhrAnsicht(this);
         setContentView(ansicht);
@@ -253,13 +254,36 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
 
     @Override public void onAccuracyChanged(Sensor s, int a) { }
 
+    /** Einstellung „Display an“: sonst schaltet die Uhr es wie gewohnt ab, das Training läuft weiter */
+    void displayAnwenden() {
+        if (Einst.display) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    android.media.AudioManager audio() { return (android.media.AudioManager) getSystemService(AUDIO_SERVICE); }
+
+    /** Signalton eines Trainings, das nur auf der Uhr läuft (work, rest, prep, done, tick): je nach Einstellung Uhr oder Handy und Box */
+    void ton(String art) {
+        if (Einst.ton.equals("uhr")) Ton.spiele(art);
+        else if (Einst.ton.equals("handy") && ansicht.daten.ton && ansicht.daten.vomHandy) anHandy("/bloc/ton", art);
+    }
+
+    /** Krone im Training: Medienlautstärke des Handys (bzw. der Box), ohne Handy die der Uhr */
+    void lauter(int r) {
+        if (Einst.ton.equals("uhr")) lauterUhr(r); else anHandy("/bloc/ton/laut", r > 0 ? "+1" : "-1", () -> lauterUhr(r));
+    }
+    private void lauterUhr(int r) {
+        audio().adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, r > 0 ? android.media.AudioManager.ADJUST_RAISE : android.media.AudioManager.ADJUST_LOWER, 0);
+        ansicht.hinweis(Texte.s("Uhr ", "Watch ") + audio().getStreamVolume(android.media.AudioManager.STREAM_MUSIC) + "/" + audio().getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC));
+    }
+
     void vibriere(long ms) {
-        if (vibrator == null || !vibrator.hasVibrator()) return;
-        vibrator.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
+        if (Einst.vib == 0 || vibrator == null || !vibrator.hasVibrator()) return;
+        vibrator.vibrate(VibrationEffect.createOneShot(Einst.vib == 2 ? Math.round(ms * 1.5) : ms, Einst.vib == 2 ? 255 : VibrationEffect.DEFAULT_AMPLITUDE));
     }
 
     void vibriereMuster(long... muster) {
-        if (vibrator == null || !vibrator.hasVibrator()) return;
+        if (Einst.vib == 0 || vibrator == null || !vibrator.hasVibrator()) return;
         vibrator.vibrate(VibrationEffect.createWaveform(muster, -1));
     }
 
@@ -344,6 +368,7 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
     /** Live-Stand des Laufs (/bloc/lauf), Timer oder Satz-Training (/bloc/handy) vom Handy */
     @Override
     public void onMessageReceived(com.google.android.gms.wearable.MessageEvent e) {
+        if ("/bloc/ton/stand".equals(e.getPath())) { String[] t = new String(e.getData(), StandardCharsets.UTF_8).split("\\|"); runOnUiThread(() -> ansicht.lautStand(t)); return; }
         boolean lauf = "/bloc/lauf".equals(e.getPath());
         if (!lauf && !"/bloc/handy".equals(e.getPath())) return;
         try {

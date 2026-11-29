@@ -10,7 +10,7 @@ import java.util.List;
  * Timer-Workout und Intervall mit Übungen (Entwurf im C2-Stil).
  * Aussen der weisse Bogen = Restzeit der Phase, in der Linse Phase und Countdown (mit Übungen: Strichfigur),
  * links die Runde, rechts der Puls, unten was als Nächstes kommt.
- * Knöpfe: X (zweimal tippen = abbrechen), Pause, überspringen. Nach rechts wischen = Phase neu, nach links = überspringen.
+ * Knöpfe: X (zweimal tippen = abbrechen), Pause, überspringen. Gewischt wird hier nichts; Krone = Lautstärke.
  * Läuft der Timer auf dem Handy (handyKey), zeigt die Uhr dasselbe und steuert ihn.
  */
 class TimerBildschirm extends Bildschirm {
@@ -70,6 +70,7 @@ class TimerBildschirm extends Bildschirm {
         letzterPiep = -1;
         if (st().ph.equals("done")) { uhr.activity.vibriere(400); dauer = (int) ((SystemClock.elapsedRealtime() - anfang) / 1000); endeSeit = SystemClock.uptimeMillis(); }
         else uhr.activity.vibriere(st().ph.equals("work") ? 180 : 90);
+        if (handyKey == null) uhr.activity.ton(st().ph.equals("work") || st().ph.equals("done") || st().ph.equals("prep") ? st().ph : "rest");   // läuft er auf dem Handy, tönt es dort selbst
     }
 
     private static String label(String ph) {
@@ -81,7 +82,7 @@ class TimerBildschirm extends Bildschirm {
         if (!pause && !s.ph.equals("done")) {
             rest -= (SystemClock.elapsedRealtime() - letzt) / 1000f;   // echte Zeit, auch wenn die Uhr zwischendurch schlief
             int ganz = (int) Math.ceil(rest);
-            if (ganz <= 3 && ganz >= 1 && ganz != letzterPiep) { letzterPiep = ganz; uhr.activity.vibriere(25); }
+            if (ganz <= 3 && ganz >= 1 && ganz != letzterPiep) { letzterPiep = ganz; uhr.activity.vibriere(25); if (handyKey == null) uhr.activity.ton("tick"); }
             for (int n = 0; rest <= 0 && n < 400 && !st().ph.equals("done"); n++) { float zuviel = rest; weiter(); rest += zuviel; }   // Verpasstes nachholen
             s = st();
         }
@@ -169,19 +170,12 @@ class TimerBildschirm extends Bildschirm {
         else if (k == 2) { pause = !pause; anHandy(pause ? "pause" : "weiter"); uhr.activity.vibriere(40); uhr.hinweis(pause ? Texte.s("Pausiert", "Paused") : Texte.s("Weiter geht’s", "Let’s go on")); }
     }
 
-    @Override void wischen(float dx) {
-        if (fertig()) return;
-        if (dx < 0) knopf(3);
-        else { rest = st().d; pause = false; wechselZeit = SystemClock.uptimeMillis(); anHandy("neu"); uhr.hinweis(Texte.s("Phase neu", "Phase restarted")); }
-    }
+    @Override void krone(float d) { if (!fertig()) kroneLaut(d); }
 
-    private long zurueckSeit = 0;
+    /** Wischen beendet den Timer nicht (nur X zweimal) */
     @Override boolean zurueck() {
-        if (st().ph.equals("done")) return false;
-        long j = SystemClock.uptimeMillis();
-        if (j - zurueckSeit < 2500) return false;
-        zurueckSeit = j;
-        uhr.hinweis(handyKey != null ? Texte.s("Läuft auf dem Handy weiter · nochmal", "Continues on phone · again") : Texte.s("Nochmal wischen = beenden", "Swipe again = finish"));
+        if (fertig()) return false;
+        uhr.hinweis(Texte.s("X zweimal = abbrechen", "X twice = cancel"));
         return true;
     }
 }

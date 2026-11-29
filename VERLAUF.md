@@ -3,6 +3,12 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-29 · Uhr: Einstellungen und Töne (Fassung 2026-11-29-20)
+
+- **Einstellungen** im Uhr-Menü: Ton (Handy und Box, Uhr, aus), Vibration (aus, normal, stark), Medienlautstärke des Handys bzw. der Box, Lautstärke der Uhr, Display an, GPS, Auto-Pause (`Einst.java`, bleibt auf der Uhr).
+- **Töne übers Handy:** läuft ein Timer, eine Satzpause oder ein Lauf nur auf der Uhr, spielt das Handy die Signaltöne der App über Lautsprecher, Box oder Kopfhörer, auch wenn BLOC dort zu ist (`UhrTonService`, `/bloc/ton`). Krone in Timer und Lauf = Medienlautstärke.
+- **Timer:** kein Wischen mehr (nur X, Pause, überspringen).
+
 ## 2026-11-29 · Uhr: Trainings-Paket (Fassung 2026-11-29-19)
 
 - **Touch-Sperre:** Linse 1 s halten sperrt, Krone drehen oder 3 s halten entsperrt.

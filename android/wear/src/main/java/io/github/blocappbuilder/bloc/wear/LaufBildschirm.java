@@ -56,6 +56,7 @@ class LaufBildschirm extends Bildschirm {
         laufWerte = werte != null ? werte : art != null ? Daten.werte(art.felder) : null;
         warte = true;
         warteSeit = gestartet = SystemClock.uptimeMillis();
+        if (Einst.gps.equals("uhr")) { uhr.post(this::allein); return; }   // Einstellung: immer mit dem GPS der Uhr
         String b = "start";
         try {
             JSONObject o = new JSONObject();
@@ -86,11 +87,12 @@ class LaufBildschirm extends Bildschirm {
     }
 
     private void melde(String text, int art) {
+        uhr.activity.ton(art == 3 ? "work" : art == 0 || art == 5 ? "tick" : art == 2 ? "tick" : "rest");
         if (art == 5) { uhr.activity.vibriere(30); return; }
         if (art == 6) { pause = gps != null && gps.pausiert(); uhr.activity.vibriere(120); uhr.hinweis(text); return; }
         if (art == 1) uhr.activity.vibriereMuster(0, 220, 120, 220, 120, 220);
         else if (art == 4) uhr.activity.vibriereMuster(0, 120, 100, 120);
-        else if (art == 3) uhr.activity.vibriereMuster(0, 300, 120, 150);
+        else if (art == 3 || art == 7) uhr.activity.vibriereMuster(0, 300, 120, 150);
         else uhr.activity.vibriere(art == 2 ? 60 : 250);
         uhr.hinweis(text, art == 1 ? 6000 : 3500);
     }
@@ -409,6 +411,8 @@ class LaufBildschirm extends Bildschirm {
             uhr.hinweis(pause ? Texte.s("Pausiert", "Paused") : Texte.s("Weiter geht’s", "Let’s go on"));
         }
     }
+
+    @Override void krone(float d) { if (!fertig) kroneLaut(d); }
 
     @Override boolean zurueck() {
         if (eigeneAufnahme()) { uhr.hinweis(gps.laeuft ? Texte.s("Stopp halten = speichern", "Hold stop = save") : Texte.s("X zweimal = abbrechen", "X twice = cancel")); return true; }   // nie aus Versehen verlieren

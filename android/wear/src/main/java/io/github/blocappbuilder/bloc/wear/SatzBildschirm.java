@@ -130,6 +130,8 @@ class SatzBildschirm extends Bildschirm {
         if (w.uebungen.isEmpty()) { z.mitte(c, Texte.s("Keine Übungen", "No exercises"), 96, 96, 9, z.fett, Zeichner.WEISS); return; }
         if (pauseLaeuft && !angehalten) {
             rest -= (SystemClock.elapsedRealtime() - letzt) / 1000f;
+            int ganz = (int) Math.ceil(rest);
+            if (ganz <= 3 && ganz >= 1 && ganz != piep) { piep = ganz; if (!ende && handyKey == null) uhr.activity.ton("tick"); } else if (ganz > 3) piep = 0;
             if (rest <= 0) pauseVorbei();
         }
         letzt = SystemClock.elapsedRealtime();
@@ -291,6 +293,8 @@ class SatzBildschirm extends Bildschirm {
 
     private void modWeiter() { mod = u().mitKg ? (mod + 1) % 3 : (mod == 0 ? 2 : 0); if (korr && mod == 0) mod = u().mitKg ? 1 : 2; }
 
+    private boolean selbst = false;   // Pause selbst beendet: kein Signalton
+    private int piep = 0;
     private void pauseVorbei() {
         if (ende) { pauseLaeuft = false; return; }   // Abschluss bleibt stehen
         if (korr) { pauseLaeuft = false; uhr.activity.vibriere(300); return; }   // gerade wird korrigiert: danach geht es weiter
@@ -302,6 +306,7 @@ class SatzBildschirm extends Bildschirm {
         if (fertig(ue) && naechsteOffene() != ue) zu(naechsteOffene(), 1);
         wechselZeit = SystemClock.uptimeMillis();
         uhr.activity.vibriere(300);
+        if (handyKey == null && !selbst) uhr.activity.ton("work");
         uhr.hinweis(Texte.s("Los, Satz ", "Go, set ") + satz + "!");
     }
 
@@ -406,7 +411,7 @@ class SatzBildschirm extends Bildschirm {
             if (sitzung.gesamt() > 0) { ende = true; mod = 0; uhr.activity.vibriere(20); }   // schon Sätze drin: speichern, weiter oder ohne Speichern raus
             else if (xZweimal()) { uhr.activity.vibriere(200); uhr.hinweis(Texte.s("Abgebrochen", "Cancelled")); uhr.menue(); }
         } else if (k == 3) {
-            if (pauseLaeuft) { uhr.hinweis(Texte.s("Pause beendet", "Rest ended")); handyPause = false; satzLos(); pauseAnHandy(); }
+            if (pauseLaeuft) { uhr.hinweis(Texte.s("Pause beendet", "Rest ended")); handyPause = false; selbst = true; satzLos(); selbst = false; pauseAnHandy(); }
             else { wechsle(1); uhr.hinweis(Texte.s("Nächste Übung", "Next exercise")); }
         }
     }
