@@ -57,7 +57,7 @@ function runAuswMh(){
   var r = mhTrend(), kw = mhKraftWochen();
   var html = !r ? '<div class="sk-unter" style="margin-top:0">'+esc(t("mhKeine"))+'</div>' :
     '<div class="mh-wert"><b>'+esc(mhZahl(r.wert))+'</b><span>'+esc(t("mhWert"))+'</span></div>'+
-    (r.art === "wenig" ? '<div class="sk-unter">'+esc(t("mhWenig", { n:Math.min(r.n, r.vorher, MH.min), m:MH.min }))+'</div>' : '<span class="mh-trend">'+esc(t(r.art === "hoch" ? "mhHoch" : r.art === "runter" ? "mhRunter" : "mhGleich"))+'</span>');
+    (r.art === "wenig" ? '<div class="sk-unter">'+esc(t("mhWenig", { n:r.n < MH.min ? r.n : r.vorher, m:MH.min }))+'</div>' : '<span class="mh-trend">'+esc(t(r.art === "hoch" ? "mhHoch" : r.art === "runter" ? "mhRunter" : "mhGleich"))+'</span>');
   html += '<details class="mh-mehr"><summary>'+esc(t("mhMehr"))+'</summary><p>'+esc(t("mhMehr1"))+'</p><p>'+esc(t("mhMehr2"))+'</p><p>'+esc(t("mhMehr3"))+mhQuellen()+'</p></details>';
   if(kw) html += '<details class="mh-mehr"><summary>'+esc(t("mhKraft"))+'</summary><div class="mh-zwei">'+[["mit", "mhKraftMit"], ["ohne", "mhKraftOhne"]].map(function(q){
       var k = kw[q[0]]; return '<div><b>'+esc(mhZahl(k.wert))+'</b><small>'+esc(t(q[1], { n:k.wochen }))+'<br>'+esc(t("mhLaeufe", { n:k.laeufe }))+'</small></div>'; }).join("")+'</div>'+
@@ -140,7 +140,7 @@ function laeuferSheet(){
   }
   function zeichnen(){
     var oben = root.querySelector(".confirm-sheet"), y = oben ? oben.scrollTop : 0;
-    root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet lk-sheet" role="dialog" aria-label="'+esc(t("lkTitel"))+'"><h3>'+esc(t("lkTitel"))+'</h3><p>'+esc(t("lkText"))+'</p>'+
+    root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet lk-sheet" role="dialog" aria-label="'+esc(t("lkTitel"))+'"><h3>'+esc(t("lkTitel"))+'</h3>'+infoKopf(t("lkZeile"), t("lkText"))+
       '<div class="pa-label">'+esc(t("lkRuecksicht"))+'</div><div class="pa-chips">'+Object.keys(LAEUFER_ERSATZ).map(function(e){ return chip('data-lke="'+e+'"', o.einschr.indexOf(e) > -1, t("lk_"+e)); }).join("")+'</div>'+
       '<div class="pa-chips" style="margin-top:8px">'+chip("data-lkein", !!o.einstieg, t("lkEinstieg"))+chip("data-lkkh", !!o.kh, t("lkKh"))+'</div>'+
       teilHTML("A")+teilHTML("B")+

@@ -2112,6 +2112,21 @@
       sechs: function (mehr) { var l = [], t = vor2.getTime(), i; for (i = 0; i < 3; i++) l.push(satz(A, i + 1, 115, 5, t + i * 180000, mehr)); for (i = 0; i < 3; i++) l.push(satz(B, i + 1, 75, 6, t + (i + 4) * 180000, mehr)); return l; } };
     return Promise.resolve().then(function () { return fn(ctx); }).then(function () { ende(); }, function (e) { ende(); throw e; });
   }
+  test("Fortschritt: Rubriken, Anheften und Fokus; die bisherige Auswahl bleibt Generell", function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, D = W.document, seite = W.app.innerHTML;
+    function kacheln() { return [].map.call(D.querySelectorAll(".fk"), function (e) { return e.getAttribute("data-fk"); }); }
+    try {
+      s.koerper = { kg: 75, cm: 180, alter: 40, sex: "m" }; s.fortschrittKacheln = ["lauf_best", "logbuch"]; delete s.fkRubrik; s.fokus = undefined;
+      s.runs = [0, 1].map(function (i) { return { id: "fr" + i, at: Date.now() - (i + 1) * 86400000, dist: 5000, dur: 1500000, splits: [300000, 600000, 900000, 1200000, 1500000], pts: [] }; });
+      W.renderFortschritt(); gleich(kacheln(), ["lauf_best", "logbuch"], "Generell = bisherige Auswahl"); gleich(D.querySelectorAll("[data-fkrub]").length, 3, "drei Rubriken"); wahr(D.querySelector(".fk-blick"), "Zahlen auf einen Blick");
+      D.querySelector('[data-fkrub="run"]').click(); gleich(s.fkRubrik, "run", "gemerkt"); var l = kacheln(); wahr(l.indexOf("lauf_best") > -1 && l.indexOf("lauf_pacing") > -1 && l.indexOf("logbuch") < 0 && !D.querySelector(".fk-blick") && !D.querySelector("[data-fkhinzu]"), "Run: " + l);
+      D.querySelector('[data-fkstern="lauf_pacing"]').click(); gleich(s.fortschrittKacheln, ["lauf_best", "logbuch", "lauf_pacing"], "angeheftet"); D.querySelector('[data-fkstern="lauf_best"]').click(); gleich(s.fortschrittKacheln, ["logbuch", "lauf_pacing"], "gelöst"); gleich(W.fkRubrik().id, "run", "bleibt in der Rubrik");
+      wahr(D.querySelector('.fk[data-fk="lauf_best"] .ik summary') && D.querySelector('.fk[data-fk="lauf_best"] .ik p').textContent === W.t("runBestHint"), "langer Text hinter dem ⓘ, gleicher Wortlaut");
+      s.fkRubrik = "quatsch"; gleich(W.fkRubrik().id, "generell", "unbekannt: Generell");
+      var f0 = W.fokusAus; try { W.fokusAus = function (k) { return k === "run"; }; s.fkRubrik = "run"; gleich([W.fkRubrik().id, W.fkRubriken().length], ["generell", 1], "Run nicht im Fokus"); W.fokusAus = function (k) { return k !== "run"; }; gleich([W.fkRubriken().length, W.fkRubrikenHTML()], [1, ""], "nur eine Rubrik: keine Reihe"); } finally { W.fokusAus = f0; }
+      W.FK_RUBRIKEN.forEach(function (r) { (r.module || []).forEach(function (id) { wahr(W.fkDef(id), id); }); wahr(W.I18N.de["fkR_" + r.id] && W.I18N.en["fkR_" + r.id], r.id); });
+    } finally { W.state.db = dbAlt; W.save(); W.app.innerHTML = seite; }
+  });
   /* ---------- Lauf verstehen, Phase 3 ---------- */
   function mhLauf(tageHer, faktor, o) {   // lockerer Lauf: 40 min, Ø-Puls 130, 1,15 m/Schlag × Faktor
     var dur = 2400000, x = { id: "mh" + tageHer + Math.random(), at: Date.now() - tageHer * 86400000, dur: dur, dist: Math.round(1.15 * (faktor || 1) * 130 * 40), hm: 20, pts: [], splits: [], hr: { avg: 130, max: 145, pts: [], h: { a: 130, s: [2400] } } };

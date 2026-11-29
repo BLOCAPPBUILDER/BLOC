@@ -3,6 +3,11 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-29 · Fortschritt mit Rubriken, lange Texte hinter ⓘ (Fassung 2026-11-29-3)
+
+- **Rubriken** Generell, Kraft und Run mit Foto (`FK_RUBRIKEN`): Generell ist die bisherige eigene Auswahl, die anderen zeigen von selbst alle Kacheln mit Daten. Stern heftet an Generell an. Fokus gilt, die letzte Rubrik wird gemerkt (`settings.fkRubrik`).
+- **ⓘ statt langer Texte** (`infoKopf`): Lauf-Kacheln, Kalorien-Hinweis, Kraft für Läufer. Wortlaut unverändert.
+
 ## 2026-11-29 · Weniger Glow bei Fortschritt, Bildnachweis (Fassung 2026-11-29-2)
 
 - **Fortschritt:** Schein um den Wochenziel-Ring stark zurückgenommen, Farbverlauf in Wochenziel- und Bereichskarten schwächer.

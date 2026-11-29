@@ -849,6 +849,7 @@ window.BLOC_TEXTE = {
     tabTraining:"Tools",
    
     toolsSubRun:"GPS · Pace", toolsSubWarm:"Vorher & nachher", toolsSubProtein:"Tagesziel", toolsSubTimer:"Freie Intervalle", toolsSubPlan:"BLOC für BLOC",
+    fkRubriken:"Rubriken", fkR_generell:"Generell", fkR_kraft:"Kraft", fkR_run:"Run", fkAnheften:"{n} an Generell anheften", fkLoesen:"{n} von Generell lösen", fkAngeheftet:"An Generell angeheftet", fkGeloest:"Von Generell gelöst", infoAuf:"Erklärung", runKcalInfo:"Kalorien: so wird geschätzt",
     fkKorb:"Hierher ziehen zum Entfernen", fkEntfernen:"Entfernen", fkLeer:"Hier ist noch nichts. Wähle aus, was du sehen möchtest.",
     fkHinzu:"Weitere Auswertungen hinzufügen", fkHinweis:"Kachel lange drücken und ziehen, um sie zu verschieben. Zum Entfernen auf die Fläche unten ziehen.", fkWaehlen:"Auswertungen wählen",
     fkWaehlenText:"Tippe an, was auf der Seite stehen soll.", fkFertig:"Fertig", fkNoData:"Noch keine Daten.",
@@ -2107,6 +2108,7 @@ window.BLOC_TEXTE = {
     tabTraining:"Tools",
    
     toolsSubRun:"GPS · pace", toolsSubWarm:"Before & after", toolsSubProtein:"Daily goal", toolsSubTimer:"Free intervals", toolsSubPlan:"BLOC by BLOC",
+    fkRubriken:"Sections", fkR_generell:"General", fkR_kraft:"Strength", fkR_run:"Run", fkAnheften:"Pin {n} to General", fkLoesen:"Unpin {n} from General", fkAngeheftet:"Pinned to General", fkGeloest:"Unpinned from General", infoAuf:"Explanation", runKcalInfo:"Calories: how they are estimated",
     fkKorb:"Drag here to remove", fkEntfernen:"Remove", fkLeer:"Nothing here yet. Choose what you want to see.",
     fkHinzu:"Add more insights", fkHinweis:"Press and hold a tile, then drag it to move it. Drag it onto the area below to remove it.", fkWaehlen:"Choose insights",
     fkWaehlenText:"Tap what should appear on the page.", fkFertig:"Done", fkNoData:"No data yet.",

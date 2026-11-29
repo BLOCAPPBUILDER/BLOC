@@ -1225,7 +1225,7 @@ function renderRunDetail(id){
     runHintergrundHTML() +
     topbar(runIstLauf(x) ? t("runDetail") : runArtText(x), { back:"#run" }) +
     '<div id="run-oben" data-neu="'+(neu ? 1 : 0)+'">'+runObenHTML(x, neu, hl)+'</div>'+laeuferAngebotHTML(x, neu)+
-    (koerperDaten() ? '<div class="sk-unter run-kcal-hinweis">'+esc(t("runKcalHint"))+'</div>' : '<button type="button" class="kh-mehr" data-koerper>'+esc(t("statKcalLink"))+' &#8250;</button>')+
+    (koerperDaten() ? '<div class="run-kcal-hinweis">'+infoKopf(t("runKcalInfo"), t("runKcalHint"))+'</div>' : '<button type="button" class="kh-mehr" data-koerper>'+esc(t("statKcalLink"))+' &#8250;</button>')+
     '<div class="meta-zeile">'+esc(d.toLocaleDateString(currentLang() === "en" ? "en-GB" : "de-DE", { weekday:"long", day:"numeric", month:"long", year:"numeric" }))+
       (x.iv ? SEP+esc(t("runIvMeta", { l:fmtUhr(x.iv.lauf*1000), g:fmtUhr(x.iv.geh*1000) })) : '')+(x.pause ? SEP+esc(t("runPausenMeta", { z:fmtUhr(x.pause) })) : '')+'</div>'+
     '<div class="card run-notiz"><input type="text" id="run-name" maxlength="40" value="'+esc(x.name || "")+'" placeholder="'+esc(t("runNamePh"))+'" aria-label="'+esc(t("runNamePh"))+'">'+
@@ -1272,8 +1272,12 @@ function woMenue(lw, neu, ws, entfernen){
 function runAuswLaeufe(){ return (state.db.settings.runs || []).filter(function(x){ return runIstLauf(x) && x.dist >= 1000 && x.dur > 0; }).sort(function(a, b){ return a.at - b.at; }); }
 function runAuswLang(){ return currentLang() === "en" ? "en-GB" : "de-DE"; }
 function runAuswDatum(ms){ return new Date(ms).toLocaleDateString(runAuswLang(), { day:"numeric", month:"short" }); }
+/* Überschrift mit ⓘ: der lange Text klappt darunter auf (2026-11-29, Kevin: lange Texte hinter ein i) */
+function infoKopf(titel, text){
+  return '<details class="ik"><summary><b>'+esc(titel)+'</b><span class="ik-i" aria-hidden="true">ⓘ</span><span class="ik-sr">'+esc(t("infoAuf"))+'</span></summary><p>'+esc(text)+'</p></details>';
+}
 function runAuswKarte(titel, inhalt, hinweis){
-  return '<div class="card stat-karte" style="--c:'+bereichDaten("run")[3]+'"><div class="sk-kopf"><b>'+esc(titel)+'</b></div>'+inhalt+(hinweis ? '<div class="sk-unter">'+esc(hinweis)+'</div>' : '')+'</div>';
+  return '<div class="card stat-karte" style="--c:'+bereichDaten("run")[3]+'">'+(hinweis ? infoKopf(titel, hinweis) : '<div class="sk-kopf"><b>'+esc(titel)+'</b></div>')+inhalt+'</div>';
 }
 function runAuswZeile(a, b, c){ return '<div><span>'+a+'</span><b>'+b+'</b><small>'+(c || "")+'</small></div>'; }
 function runMittel(l){ return l.reduce(function(s, v){ return s + v; }, 0)/l.length; }

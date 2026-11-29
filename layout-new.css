@@ -2088,3 +2088,17 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 .mh-x{ position:absolute; top:6px; right:6px; width:44px; height:44px; border:0; background:none; color:var(--text-dim); font-size:20px; cursor:pointer; }
 .run-laeufer{ display:flex; width:100%; align-items:center; justify-content:space-between; gap:12px; text-align:left; font:inherit; color:var(--text); cursor:pointer; margin:0 0 14px; } .run-laeufer b{ display:block; font-size:16px; } .run-laeufer small{ color:var(--text-dim); font-size:13px; } .run-laeufer i{ font-style:normal; font-size:22px; color:var(--text-dim); }
 .lk-teil{ margin-top:14px; } .lk-teil ul{ list-style:none; margin:6px 0 0; padding:0; } .lk-teil li{ display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-top:1px solid color-mix(in srgb, currentColor 14%, transparent); font-size:14.5px; } .lk-teil small{ opacity:.75; white-space:nowrap; font-size:13px; }
+/* Fortschritt: Rubriken mit Foto, Stern zum Anheften, Überschrift mit ⓘ */
+.fk-rubriken{ display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); gap:8px; margin:0 0 14px; }
+.fk-rubriken button{ position:relative; height:74px; min-width:0; padding:0; border:0; border-radius:20px; border-top-left-radius:8px; overflow:hidden; background:#222; color:#fff; font:inherit; cursor:pointer; }
+.fk-rubriken i{ position:absolute; inset:0; background-size:cover; filter:brightness(.66) saturate(.8); }
+.fk-rubriken button::after{ content:""; position:absolute; inset:40% 0 0; background:linear-gradient(transparent, rgba(0,0,0,.72)); }
+.fk-rubriken span{ position:absolute; z-index:1; left:2px; right:2px; bottom:9px; text-align:center; font-size:13px; font-weight:700; line-height:1.1; text-shadow:0 1px 5px rgba(0,0,0,.8); overflow:hidden; text-overflow:ellipsis; }
+.fk-rubriken .an{ outline:3px solid var(--accent); outline-offset:1px; } .fk-rubriken .an i{ filter:none; }
+:root[data-layout="new"] .fk{ position:relative; }
+.fk-stern{ position:absolute; top:4px; right:4px; z-index:2; width:44px; height:44px; padding:0; border:0; background:none; color:var(--text-dim); font-size:18px; line-height:1; cursor:pointer; } .fk-stern.an{ color:var(--accent-ink, var(--accent)); }
+.fk:has(> .fk-stern) > .card > .sk-kopf, .fk:has(> .fk-stern) > .card > .ik > summary, .fk:has(> .fk-stern) > details.card > summary, .fk:has(> .fk-stern) > section.card > :first-child{ padding-right:44px; }
+.ik > summary{ list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:44px; } .ik > summary::-webkit-details-marker{ display:none; }
+.ik-i{ flex:none; width:44px; text-align:center; font-size:17px; color:var(--text-dim); } .ik-sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.ik > p{ font-size:14px; line-height:1.45; color:var(--text-dim); margin:0 0 10px; }
+.run-kcal-hinweis .ik b{ font-size:14px; font-weight:600; color:var(--text-dim); }

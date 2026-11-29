@@ -26,6 +26,33 @@ function fkWahl(){
   (Array.isArray(roh) ? roh : FK_STANDARD).forEach(function(id){ if(typeof id === "string" && fkDef(id) && l.indexOf(id) < 0) l.push(id); });
   return l;
 }
+/* ---------- Rubriken (2026-11-29, Kevin) ----------
+   Generell ist die eigene Seite: genau die bisherige Auswahl (settings.fortschrittKacheln) samt Zahlen auf einen Blick. Kraft und Run zeigen von selbst alle
+   passenden Kacheln mit Daten; der Stern heftet eine Kachel an Generell an (oder nimmt sie dort weg). Sichtbar sind nur Rubriken im Fokus; bleibt neben Generell nur
+   eine, entfällt die Reihe. Die zuletzt geöffnete Rubrik steht in settings.fkRubrik (Standard Generell). */
+var FK_RUBRIKEN = [
+  { id:"generell", foto:"img/neu-kopf-meer.webp", pos:"50% 62%" },
+  { id:"kraft", foto:"img/neu-p-frau-kniebeuge.jpg", pos:"50% 40%", fokus:"katalog", module:["logbuch", "b-katalog", "einblicke", "dd_freq", "dd_woche", "dd_balance", "dd_anteil", "dd_idee"] },
+  { id:"run", foto:"img/bereich-run.jpg", pos:"66% 50%", fokus:"run", module:["b-run", "lauf_mh", "lauf_best", "lauf_pacing", "lauf_trend", "lauf_puls", "lauf_regel"] }
+];
+function fkRubriken(){
+  var l = FK_RUBRIKEN.filter(function(r){ return !r.fokus || !fokusAus(r.fokus); });
+  return l.length > 2 ? l : l.slice(0, 1);
+}
+function fkRubrik(){
+  var id = state.db.settings.fkRubrik;
+  return fkRubriken().filter(function(r){ return r.id === id; })[0] || FK_RUBRIKEN[0];
+}
+function fkRubrikenHTML(){
+  var l = fkRubriken(), akt = fkRubrik();
+  if(l.length < 2) return "";
+  return '<nav class="fk-rubriken" aria-label="'+esc(t("fkRubriken"))+'">'+l.map(function(r){
+    return '<button type="button" data-fkrub="'+r.id+'" class="'+(r === akt ? 'an' : '')+'" aria-pressed="'+(r === akt)+'"><i style="background-image:url('+r.foto+');background-position:'+r.pos+'" aria-hidden="true"></i><span>'+esc(t("fkR_"+r.id))+'</span></button>'; }).join("")+'</nav>';
+}
+function fkSternHTML(id){
+  var an = fkWahl().indexOf(id) > -1, n = t(an ? "fkLoesen" : "fkAnheften", { n:fkName(id) });
+  return '<button type="button" class="fk-stern'+(an ? ' an' : '')+'" data-fkstern="'+esc(id)+'" aria-pressed="'+an+'" aria-label="'+esc(n)+'" title="'+esc(n)+'">'+(an ? '★' : '☆')+'</button>';
+}
 function fkSpeichern(ids){ state.db.settings.fortschrittKacheln = ids; save(); }
 /* Zahlen auf einen Blick: feste Reihe oben (nicht verschiebbar); jede Zahl ist eine Fläche, Antippen zeigt ihren Verlauf */
 function fkZahlenHTML(Z){
@@ -69,27 +96,44 @@ function fkZahlSheet(id, st, Z){
 function fkKachelHTML(id, M){
   var d = fkDef(id), inhalt = M[id];
   if(!inhalt) inhalt = '<div class="card stat-karte fk-leerkarte"><div class="sk-kopf"><b>'+esc(fkName(id))+'</b></div><div class="sk-unter">'+esc(t("fkNoData"))+'</div></div>';
-  return '<div class="fk '+(d && d.gross ? 'fk-gross' : 'fk-klein')+'" data-fk="'+esc(id)+'">'+inhalt+'</div>';
+  return '<div class="fk '+(d && d.gross ? 'fk-gross' : 'fk-klein')+'" data-fk="'+esc(id)+'">'+inhalt+(fkRubriken().length > 1 ? fkSternHTML(id) : '')+'</div>';
 }
 function renderFortschritt(){
-  var st = statModule(), dd = ddModule(), M = {}, wahl = fkWahl();
+  var st = statModule(), dd = ddModule(), M = {}, rub = fkRubrik(), eigen = rub.id === "generell", wahl;
   Object.keys(st.M).forEach(function(k){ M[k] = st.M[k]; });
   Object.keys(dd.M).forEach(function(k){ M[k] = dd.M[k]; });
+  wahl = eigen ? fkWahl() : rub.module.filter(function(id){ return fkDef(id) && M[id]; });   // in einer Rubrik stehen nur Kacheln mit Daten
   function neu(){ var y = window.scrollY; renderFortschritt(); window.scrollTo(0, y); }
   app.innerHTML =
     topbar(t("tabFortschritt"), { back:"#home", right:kopfSymboleNeu() }).replace('class="topbar', 'class="topbar fk-topbar') +   // Kopfzeile ohne Streifen: scrollt mit, damit Inhalte nicht darunter durchlaufen
-    fkZahlenHTML(st.zahlen)+
+    fkRubrikenHTML()+
+    (eigen ? fkZahlenHTML(st.zahlen) : "")+
     (wahl.length ? '<div class="fk-raster">'+wahl.map(function(id){ return fkKachelHTML(id, M); }).join("")+'</div>'
-                 : '<div class="card fk-leerseite">'+svgIcon('<path d="M4 4v16h16"/><path d="M8 15l3.5-4.5 3 2.5L20 7"/>')+'<p>'+esc(t("fkLeer"))+'</p></div>')+
-    '<button type="button" class="btn btn-secondary fk-hinzu" data-fkhinzu>'+ICON_PLUS+' '+esc(t("fkHinzu"))+'</button>'+
+                 : '<div class="card fk-leerseite">'+svgIcon('<path d="M4 4v16h16"/><path d="M8 15l3.5-4.5 3 2.5L20 7"/>')+'<p>'+esc(t(eigen ? "fkLeer" : "fkNoData"))+'</p></div>')+
+    (eigen ? '<button type="button" class="btn btn-secondary fk-hinzu" data-fkhinzu>'+ICON_PLUS+' '+esc(t("fkHinzu"))+'</button>' : '')+
     '<div style="height:90px"></div>';
   var zurueck = app.querySelector(".topbar .back"); if(zurueck) zurueck.classList.add("zeigen");
   bindCommon();
   st.bind(neu); dd.bind(neu);
   app.querySelectorAll("[data-zahl]").forEach(function(b){ b.addEventListener("click", function(){ fkZahlTippen(b.getAttribute("data-zahl"), st, st.zahlen); }); });
-  app.querySelector("[data-fkhinzu]").addEventListener("click", function(){ fkWaehlenSheet(); });
+  var hinzu = app.querySelector("[data-fkhinzu]"); if(hinzu) hinzu.addEventListener("click", function(){ fkWaehlenSheet(); });
+  app.querySelectorAll("[data-fkrub]").forEach(function(b){ b.addEventListener("click", function(){
+    var id = b.getAttribute("data-fkrub");
+    if(id === fkRubrik().id) return;
+    state.db.settings.fkRubrik = id; save(); renderFortschritt(); window.scrollTo(0, 0);
+    var nb = app.querySelector('[data-fkrub="'+id+'"]'); if(nb) nb.focus({ preventScroll:true });
+  }); });
+  app.querySelectorAll("[data-fkstern]").forEach(function(b){
+    ["pointerdown", "touchstart", "mousedown"].forEach(function(ev){ b.addEventListener(ev, function(e){ e.stopPropagation(); }, { passive:true }); });   // nicht als Ziehen der Kachel werten
+    b.addEventListener("click", function(e){
+      e.stopPropagation();
+      var id = b.getAttribute("data-fkstern"), w = fkWahl(), i = w.indexOf(id);
+      if(i > -1) w.splice(i, 1); else w.push(id);
+      fkSpeichern(w); showToast(t(i > -1 ? "fkGeloest" : "fkAngeheftet")); neu();
+    });
+  });
   var raster = app.querySelector(".fk-raster");
-  if(raster) kachelZiehen(raster, {
+  if(raster && eigen) kachelZiehen(raster, {
     tile:".fk", id:"data-fk",
     speichern:fkSpeichern,
     loeschen:function(id){ fkSpeichern(fkWahl().filter(function(x){ return x !== id; })); neu(); },
