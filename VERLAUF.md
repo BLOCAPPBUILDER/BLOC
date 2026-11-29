@@ -7,6 +7,7 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 - **Run und Bike ohne Handy:** ist kein Handy da (oder BLOC dort nicht offen), misst die Uhr mit ihrem GPS (`GpsLauf.java`, dieselben Filter wie `runPunkt`/`runKalman`): Strecke, Pace, Route, Kilometer-Hinweise, Ziel, Zielpace, Intervalle, Geh-Lauf und Coach per Vibration. Jeder Punkt liegt sofort in einer Datei; ein abgebrochener Lauf wird beim nächsten Start gesichert.
 - **Übernahme:** rohe Messpunkte gehen über `/bloc/lauf-uhr` ans Handy, `uhrLaufRechnen` rechnet sie mit der normalen Auswertung nach (`r.uhrJetzt`, `r.nachtrag`), jeder Lauf kommt nur einmal. Keine Auto-Pause auf der Uhr.
+- Uhr 0.8: Trainings-Dienst endet mit dem Training (nicht erst beim Schließen der Fertig-Anzeige; Satz für Satz ruht nach 45 min ohne Satz), die Frage nach Benachrichtigungen kommt im Menü.
 - Ein Startbefehl der Uhr, der später als 8 s ankommt, startet auf dem Handy nichts mehr.
 
 ## 2026-11-29 · Coach bei Run und Bike (Fassung 2026-11-29-17)
