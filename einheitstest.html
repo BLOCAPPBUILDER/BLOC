@@ -2314,6 +2314,7 @@
     var alt = W.state.db.settings.lang;
     try { W.state.db.settings.lang = "en"; gleich(W.uhrDaten().lang, "en", "Englisch"); W.state.db.settings.lang = "de"; gleich(W.uhrDaten().lang, "de", "Deutsch"); }
     finally { if (alt === undefined) delete W.state.db.settings.lang; else W.state.db.settings.lang = alt; }
+    (function () { var e = W.findExercise("long-arm-crunch"); wahr(e && W.EX_INFO[e.id] && W.ILLU[e.id] && W.exAusr(e).length === 0 && W.katGruppeVon(e) === "bauch" && e.level === 2, "long-arm-crunch vollständig, Bauch, ohne Gerät"); })();
     ["towel-row", "prone-towel-pull"].forEach(function (id) { var e = W.findExercise(id); wahr(e && W.EX_INFO[id] && W.ILLU[id] && W.exAusr(e).length === 0 && W.paTopGruppe(e) === "ruecken", id + " vollständig, ohne Gerät"); });
     ["leicht", "mittel"].forEach(function (sw) {
       var sp = W.paErzeuge({ ziele: ["muskel"], niveau: "n12", schwer: sw, tage: [0, 2, 4], dauer: 45, train: ["body"], ausr: ["keine"], impact: "gerne", bereiche: ["workout"] }), n = 0, zug = {};
