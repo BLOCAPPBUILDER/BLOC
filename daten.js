@@ -410,7 +410,8 @@ var LZ_KETTEN = [
   ["step-up", "split-squats"],
   ["squat-hold", "split-squats"],
   ["plank-steps", "plank-shoulder-taps"],
-  ["bicycle-crunches", "leg-raises"]
+  ["bicycle-crunches", "leg-raises"],
+  ["crunch", "crunch-hands-overhead", "long-arm-crunch", "hollow-hold"]   // 2026-11-29: Hebel wird länger (Praxisfestlegung)
 ];
 var EX_EQUIP = {
   "leg-press":"gym","leg-press-45":"gym","leg-extension":"gym","leg-curl":"gym","adductor-machine":"gym","abductor-machine":"gym",
@@ -3248,6 +3249,14 @@ G("crunch-hands-overhead", "Crunch mit Armen über dem Kopf", "Crunch (Hands Ove
   "Rippen zur Hüfte, unterer Rücken am Boden.|Langsames Tempo.", "Die Arme nach vorn schwingen oder den Rücken ins Hohlkreuz ziehen.",
   "Ribs towards your hips, lower back on the floor.|Slow tempo.", "Swinging your arms forward or arching your back.",
   "bauch", null, "crunch arme über kopf");
+G("long-arm-crunch", "Long-Arm-Crunch (Beine gestreckt)", "Long-Arm Crunch (Straight Legs)", "core", 3, 40, 0,
+  "Arme und Beine bleiben gestreckt, nur der Bauch zieht die Schultern hoch", "Arms and legs stay straight, only your abs pull your shoulders up", 45, 2, 1, "none",
+  ["Gerader Bauch", "Hüftbeuger (Haltearbeit), Schultern (Arme halten)", "Abs", "Hip flexors (holding), shoulders (holding the arms)"],
+  "Rückenlage, Beine gestreckt am Boden, Arme gestreckt hinter den Ohren, Hände zusammen.|Nur mit dem Bauch die Schultern ein Stück hochziehen; Arme, Kopf und Schultern gehen als Einheit mit, der Rest bleibt ruhig liegen.|Kurz halten und langsam ablegen, Arme und Beine bleiben gestreckt.",
+  "Lie on your back, legs straight on the floor, arms straight behind your ears, hands together.|Use only your abs to pull your shoulders up a little; arms, head and shoulders move as one, the rest stays still.|Hold briefly and lower slowly, arms and legs stay straight.",
+  "Rippen Richtung Becken, Nacken lang, unterer Rücken am Boden.|Arme bleiben gestreckt hinter den Ohren, Beine gestreckt am Boden.", "Die Arme nach vorn schwingen, die Beine anheben oder mit Schwung hochkommen.",
+  "Ribs towards your pelvis, long neck, lower back on the floor.|Arms stay straight behind your ears, legs straight on the floor.", "Swinging your arms forward, lifting your legs or using momentum.",
+  "bauch", null, "long arm crunch langer hebel crunch beine gestreckt überkopf armheben rückenlage supine arm raises");
 G("cross-body-crunch", "Cross-Body-Crunch", "Cross-Body Crunch", "core", 3, 40, 0,
   "Ellbogen zum gegenüberliegenden Knie führen, im Wechsel", "Bring your elbow towards the opposite knee, alternating", 45, 1, 2, "none",
   ["Schräge Bauchmuskeln", "Gerader Bauch", "Obliques", "Rectus abdominis"],
@@ -6284,6 +6293,7 @@ Object.keys(PLAENE_INFO).forEach(function(id){ LIB_WORKOUT_INFO[id] = PLAENE_INF
   P["crunch"] = [CR_A, CR_B];
   P["crunch-arms-straight"] = [qWith(CR_A,{ a:[[27,72,28,60]] }), qWith(CR_B,{ a:[[29.5,68,30.5,56]] })];
   P["crunch-hands-overhead"] = [qWith(CR_A,{ a:[[16,79,4,76]] }), qWith(CR_B,{ a:[[20,73,10,69]] })   /* Arme in Linie mit den Ohren */];
+  P["long-arm-crunch"] = [qWith(P_LB,{ a:[[13,83,3,82]] }), Q([19.5,72],[25,79.5],[50,84],[[68,85,86,85,88,78]],[[14.5,77.5,4,75.5]], "", false, 1, [38,84.5])];   // Beine liegen, Kopf, Schultern und Arme heben gemeinsam ab
   P["cross-body-crunch"] = [Q([14,83],[24,84],[46,86],[[60,70,70,89,78,89],[62,72,72,89,80,89]],[[23,73,14,78]]),
                             Q([28.5,69.5],[27,75.5],[46,86],[[52,68,66,74,72,72],[60,70,70,89,78,89]],[[36,72,25,70]], "", false, 1, [35,84.5], [28.5,80])];
   var WHEEL_X = function(x, y){ return gHand(x, y, '<circle class="ip" cx="'+x+'" cy="'+(y+3)+'" r="5"/>'); };

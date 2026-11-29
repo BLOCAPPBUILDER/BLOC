@@ -3,6 +3,10 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-29 · Neue Übung Long-Arm-Crunch (Fassung 2026-11-29-8)
+
+- **Long-Arm-Crunch (Beine gestreckt)** nach Kevins Video (`long-arm-crunch`): Figur, Anleitung, Tipps; Stufen Crunch → Crunch mit Armen über dem Kopf → Long-Arm-Crunch → Hollow Hold. Ausführung nach Kevins Angaben (Körper ruhig, Arme gestreckt hinter den Ohren, Beine gestreckt, nur der Bauch zieht die Schultern hoch), Muskeln und Name aus der fachlichen Prüfung, Niveau und Stufen sind Praxisfestlegungen.
+
 ## 2026-11-29 · Wissensaustausch: Ausdauer und Muskeln (Fassung 2026-11-29-7)
 
 - Neuer Beitrag „Ausdauertraining: Was macht das mit den Muskeln? Wachsen sie dabei?“ (`ausdauer-muskeln`, Gruppe Ausdauer) mit den Quellen F60–F62, Texte aus der fachlichen Prüfung.
