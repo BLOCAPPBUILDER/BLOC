@@ -872,6 +872,7 @@ function renderRun(){
     '<div class="card run-hero run-mitte"><div class="rh-km">'+esc(runKm(km*1000))+'<small>km</small></div>'+runHeroRechtsHTML(artRuns, art === "rad")+'</div>'+
     (gaenge.length ? '<div class="card run-gaenge"><span>'+esc(t("runArtGehen"))+'</span><b>'+esc(runKm(gaenge.reduce(function(a, x){ return a + x.dist; }, 0)))+' km</b><small>'+esc(t(gaenge.length === 1 ? "runGaenge1" : "runGaenge", { n:gaenge.length })+" · "+fmtDuration(Math.max(60, Math.round(gaenge.reduce(function(a, x){ return a + x.dur; }, 0)/60000)*60)))+'</small></div>' : '')+
     runAnsageHTML()+runZuletztHTML(runs)+
+    (art === "rad" ? r6KarteHTML() : "")+
     (art === "lauf" ? '<button type="button" class="card run-laeufer" data-lkauf><span><b>'+esc(t("lkTitel"))+'</b><small>'+esc(t("lkZeile"))+'</small></span><i aria-hidden="true">&#8250;</i></button>' : "")+
     '<details class="run-klapp run-verlauf" data-k="verlauf"'+(runKlapp.verlauf ? ' open' : '')+'><summary class="section-title"><span>'+esc(t("runVerlauf"))+'</span><span class="tpl-chev" aria-hidden="true">&#9662;</span></summary>'+   // der Verlauf steht unten, einklappbar
     (runs.length ? runs.map(function(x){
@@ -888,7 +889,7 @@ function renderRun(){
       (art === "rad" ? radDockHTML(geplant) : runDockHTML(geplant))+
       '<button type="button" class="btn btn-primary run-startbtn" data-runstart>'+ICON_PLAY+' '+esc(t(art === "rad" ? "runStartRad" : (geplant && geplant.gehen) || ((!geplant || geplant.eigen) && runTyp() === "gehen" && !runIvEinst().an) ? "runStartGeh" : "runStart"))+'</button></div>';
   bindCommon();
-  laufartBinden();
+  laufartBinden(); r6Binden();
   bindTrash(function(){ renderRun(); });
   laeuferBinden();
   app.querySelectorAll("details.run-klapp").forEach(function(d){ d.addEventListener("toggle", function(){

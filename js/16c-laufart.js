@@ -111,7 +111,7 @@ function runZielAusTyp(){
 }
 /* Laufart des startenden Laufs; ein Kalendertermin ohne eigene Laufart ist Frei mit Ziel bzw. Gehen */
 function runTypStart(geplant, art){
-  if(art === "rad") return geplant && !geplant.eigen ? "frei" : radTyp();   // js/16d-rad.js
+  if(art === "rad") return geplant && !geplant.eigen ? (geplant.riv ? "intervall" : "frei") : radTyp();   // js/16d-rad.js
   if(geplant && !geplant.eigen) return RUN_TYPEN.indexOf(geplant.typ) > -1 ? geplant.typ : geplant.gehen ? "gehen" : "frei";
   return runTyp();
 }

@@ -63,10 +63,9 @@ function radPlan(v){
   if(v.aus > 0) l.push({ a:"aus", s:v.aus });
   return l;
 }
-function radAbNeu(typ, geplant){   // ein Kalendertermin gibt seine Fahrt selbst vor: dann keine eigenen Intervalle
-  if(!radIstIv(typ) || (geplant && !geplant.eigen)) return null;
-  var v = radVorgabe(typ);
-  return { plan:radPlan(v), n:v.n*v.bl, i:0, d0:0, t0:0, st:abGuete(), log:[], sperre:0, gef:radGefuehl(typ) };
+function radAbNeu(typ, geplant){   // ein Kalendertermin gibt seine Fahrt selbst vor (riv), sonst gilt die Vorgabe
+  var v = geplant && !geplant.eigen ? radRiv(geplant.riv) : radIstIv(typ) ? radVorgabe(typ) : null;
+  return v ? { plan:radPlan(v), n:v.n*v.bl, i:0, d0:0, t0:0, st:abGuete(), log:[], sperre:0, gef:v.gef || radGefuehl(typ) } : null;
 }
 function radAbAnsage(r, c){ return !c ? t("ivSagFertig") : c.a === "iv" ? t("ivSagIv", { n:c.n, m:r.ab.n }) : t(c.a === "pause" ? "radSagPause" : c.a === "ein" ? "radSagEin" : "radSagAus"); }
 /* Live: groß steht die Restzeit, darunter das Gefühl statt der Pace */
@@ -78,11 +77,80 @@ function radAbAnzeige(r, c, setze){
   setze("ab-unter", c.a === "iv" && b.gef ? t("radGefuehl", { g:b.gef }) : t("ivNoch"));
 }
 
+/* Intervalle eines Kalendertermins: geprüft oder null */
+function radRiv(o){
+  if(!o || typeof o !== "object" || !(+o.n > 0) || !(+o.wert > 0)) return null;
+  var v = radSauber("intervall", o);
+  if(/^[0-9]{1,2}(–[0-9]{1,2})?$/.test(o.gef || "")) v.gef = o.gef;
+  return v;
+}
+
+/* ---------- 6-Wochen-Einstieg (Praxisfestlegung aus der Fachprüfung, keine Studie) ----------
+   Je Woche [A, B, C] in Minuten, dazu zügige Stücke [Anzahl, Sekunden, Pause s, Gefühl]; bei zwei Fahrten A (mit den Stücken) und C. */
+var R6 = [
+  { m:[30, 30, 30] }, { m:[30, 35, 45] }, { m:[35, 40, 50], z:[4, 60, 120, "6"] }, { m:[30, 30, 40], leicht:1 }, { m:[40, 45, 60], z:[5, 120, 120, "6–7"] }, { m:[35, 45, 60], z:[4, 180, 180, "7"], bis:75 }
+];
+/* Fahrten der Woche w (0–5) bei n Fahrten: [{ min, riv }] */
+function r6Woche(w, n){
+  var q = R6[w];
+  return (n === 2 ? [0, 2] : [0, 1, 2]).map(function(k){
+    var min = q.m[k], o = { min:min, bis:k === 2 ? q.bis || 0 : 0, riv:null };
+    if(q.z && k === (n === 2 ? 0 : 1)){
+      var iv = q.z[0]*q.z[1] + (q.z[0] - 1)*q.z[2];
+      o.riv = { n:q.z[0], wert:q.z[1], pWert:q.z[2], bl:1, blP:300, ein:600, aus:Math.max(0, min*60 - iv - 600), gef:q.z[3] };
+    }
+    return o;
+  });
+}
+function r6Text(w, n){ return r6Woche(w, n).map(function(o){ return (o.bis ? o.min+"–"+o.bis : o.min)+(o.riv ? " "+t("r6Mit", { z:o.riv.n+" × "+ivStrecke("s", o.riv.wert) }) : ""); }).join(" · ")+" min"; }
+function r6Start(){ var mo = kalMontag(new Date()); return new Date().getDay() === 1 ? mo : kalPlus(mo, 7); }   // heute, wenn Montag ist, sonst der nächste Montag
+/* Termine anlegen; tage = Wochentage (0 = Mo); was an dem Tag schon gleich eingetragen ist, entsteht nicht doppelt */
+function r6Anlegen(tage, start){
+  var l = tage.slice().sort(function(a, b){ return a - b; }), neu = 0;
+  R6.forEach(function(q, w){
+    r6Woche(w, l.length).forEach(function(o, i){
+      var tag = kalTagKey(kalPlus(start, 7*w + l[i])), name = t("r6Name", { w:w + 1 });
+      if(kalAn(tag).some(function(e){ return e.art === "run" && e.rad && e.name === name; })) return;
+      kalHinzu(tag, { art:"run", rad:true, name:name, min:o.min, riv:o.riv }); neu++;
+    });
+  });
+  return neu;
+}
+function r6KarteHTML(){ return '<button type="button" class="card run-laeufer" data-r6><span><b>'+esc(t("r6Titel"))+'</b><small>'+esc(t("r6Zeile"))+'</small></span><i aria-hidden="true">&#8250;</i></button>'; }
+function r6Binden(){ var b = app.querySelector("[data-r6]"); if(b) b.addEventListener("click", r6Sheet); }
+function r6Sheet(){
+  var root = document.getElementById("overlayRoot"), n = 3, tage = [1, 3, 6], start = r6Start(), offen = false;
+  var namen = [0, 1, 2, 3, 4, 5, 6].map(function(i){ return kalPlus(start, i).toLocaleDateString(currentLang() === "en" ? "en-GB" : "de-DE", { weekday:"short" }).replace(".", ""); });
+  function zu(){ root.innerHTML = ""; }
+  function chip(attr, an, text){ return '<button type="button" class="pa-chip'+(an ? ' an' : '')+'" '+attr+' aria-pressed="'+an+'">'+esc(text)+'</button>'; }
+  function zeichnen(){
+    var sh = root.querySelector(".confirm-sheet"), y = sh ? sh.scrollTop : 0;
+    root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet lk-sheet" role="dialog" aria-label="'+esc(t("r6Titel"))+'"><h3>'+esc(t("r6Titel"))+'</h3>'+infoKopf(t("r6Kurz"), t("r6Info"))+
+      '<div class="pa-label">'+esc(t("r6Fahrten"))+'</div><div class="pa-chips">'+chip('data-r6n="2"', n === 2, "2")+chip('data-r6n="3"', n === 3, "3")+'</div>'+
+      '<div class="pa-label">'+esc(t("r6Tage"))+'</div><div class="pa-chips">'+namen.map(function(x, i){ return chip('data-r6t="'+i+'"', tage.indexOf(i) > -1, x); }).join("")+'</div>'+
+      '<div class="lk-teil"><b>'+esc(t("r6Start", { d:start.toLocaleDateString(currentLang() === "en" ? "en-GB" : "de-DE", { weekday:"short", day:"numeric", month:"short" }) }))+'</b><ul>'+R6.map(function(q, w){ return '<li><span>'+esc(t(q.leicht ? "r6WocheL" : "r6Woche", { w:w + 1 }))+'</span><small>'+esc(r6Text(w, n))+'</small></li>'; }).join("")+'</ul></div>'+
+      '<p class="la-h">'+esc(t("radVerkehr"))+'</p>'+
+      '<div class="btn-row"><button type="button" class="btn btn-secondary" data-cancel>'+esc(t("cancel"))+'</button><button type="button" class="btn btn-primary" data-ok'+(tage.length === n ? '' : ' disabled')+'>'+esc(tage.length === n ? t("r6Ok") : t("r6Noch", { n:n - tage.length }))+'</button></div></div></div>';
+    sh = root.querySelector(".confirm-sheet"); sh.scrollTop = y;
+    var d = root.querySelector(".ik"); d.open = offen; d.addEventListener("toggle", function(){ offen = d.open; });
+    root.querySelectorAll("[data-r6n]").forEach(function(b){ b.addEventListener("click", function(){ n = +b.getAttribute("data-r6n"); tage = n === 2 ? [1, 6] : [1, 3, 6]; zeichnen(); }); });
+    root.querySelectorAll("[data-r6t]").forEach(function(b){ b.addEventListener("click", function(){
+      var i = +b.getAttribute("data-r6t"), k = tage.indexOf(i);
+      if(k > -1) tage.splice(k, 1); else { if(tage.length >= n) tage.shift(); tage.push(i); }
+      zeichnen(); var x = root.querySelector('[data-r6t="'+i+'"]'); if(x) x.focus({ preventScroll:true });
+    }); });
+    root.querySelector("[data-cancel]").addEventListener("click", zu);
+    root.querySelector(".confirm-overlay").addEventListener("click", function(ev){ if(ev.target.classList.contains("confirm-overlay")) zu(); });
+    root.querySelector("[data-ok]").addEventListener("click", function(){ if(tage.length !== n) return; var z = r6Anlegen(tage, start); zu(); showToast(z ? t("r6Da", { n:z, d:start.toLocaleDateString(currentLang() === "en" ? "en-GB" : "de-DE", { weekday:"short", day:"numeric", month:"short" }) }) : t("r6Schon")); if(z) go("#kalender"); });
+  }
+  zeichnen();
+}
+
 /* ---------- Dock und Fenster ---------- */
 function radDockHTML(geplant){
   var typ = runTypStart(geplant, "rad"), e = runAnsageEinst(), hf = runHrQuelle();
   function k(attr, a, b, an){ return '<button type="button" class="run-kachel reihe'+(an ? ' an' : '')+'" '+attr+'><span><small>'+esc(a)+'</small><b>'+esc(b)+'</b></span><i aria-hidden="true">&#8250;</i></button>'; }
-  var vt = geplant && !geplant.eigen ? runZielZeile(geplant) : radVorgabeText(typ);
+  var vt = geplant && !geplant.eigen ? (geplant.riv ? radIvText(geplant.riv) : runZielZeile(geplant)) : radVorgabeText(typ);
   return '<div class="run-kacheln reihen">'+k("data-runtyp", t("radTitel"), t("rad_"+typ))+(vt ? k("data-runvorgabe", t("rtVorgabe"), vt) : "")+
     k('data-runkachel="ans" aria-expanded="'+!!runKlapp.ans+'"', t("rtPulsAns"), (hf ? t(runHrEigen() ? "rtZonenEigen" : "rtZonenGesch")+" · " : "")+(e.every ? t("runAlleKm", { n:e.every }) : t("runAus")), runKlapp.ans)+'</div>';
 }
