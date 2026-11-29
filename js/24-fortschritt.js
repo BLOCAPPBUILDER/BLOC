@@ -11,10 +11,11 @@ var FK_MODULE = [
   { id:"woche", g:"training", gross:1 }, { id:"who", g:"training", gross:1 }, { id:"verlauf", g:"training", gross:1 }, { id:"rueckblick", g:"training", gross:1 },
   { id:"kalender", g:"training", gross:1 }, { id:"blocs", g:"training", gross:1 }, { id:"trainings", g:"training", gross:1 }, { id:"einblicke", g:"training", gross:1 },
   { id:"lauf_best", g:"lauf", gross:1 }, { id:"lauf_pacing", g:"lauf", gross:1 }, { id:"lauf_regel", g:"lauf", gross:1 }, { id:"lauf_trend", g:"lauf", gross:1 }, { id:"lauf_puls", g:"lauf", gross:1 }, { id:"lauf_mh", g:"lauf", gross:1 },
+  { id:"rad_fahrten", g:"rad", gross:1 }, { id:"rad_best", g:"rad", gross:1 }, { id:"rad_puls", g:"rad", gross:1 },
   { id:"b-katalog", g:"bereiche", gross:1 }, { id:"b-warm", g:"bereiche", gross:1 }, { id:"b-intervall", g:"bereiche", gross:1 }, { id:"b-run", g:"bereiche", gross:1 },
   { id:"dd_freq", g:"muskeln", gross:1 }, { id:"dd_woche", g:"muskeln", gross:1 }, { id:"dd_balance", g:"muskeln", gross:1 }, { id:"dd_anteil", g:"muskeln", gross:1 }, { id:"dd_idee", g:"muskeln", gross:1 }
 ];
-var FK_GRUPPEN = ["gewichte", "training", "lauf", "bereiche", "muskeln"];
+var FK_GRUPPEN = ["gewichte", "training", "lauf", "rad", "bereiche", "muskeln"];
 function fkDef(id){ for(var i = 0; i < FK_MODULE.length; i++) if(FK_MODULE[i].id === id) return FK_MODULE[i]; return null; }
 function fkName(id){
   if(id.indexOf("b-") === 0){ var d = bereichDaten(id.slice(2)); return d ? d[1] : id; }
@@ -33,7 +34,7 @@ function fkWahl(){
 var FK_RUBRIKEN = [
   { id:"generell", foto:"img/neu-kopf-meer.webp", pos:"50% 62%" },
   { id:"kraft", foto:"img/neu-p-frau-kniebeuge.jpg", pos:"50% 40%", fokus:"katalog", module:["logbuch", "b-katalog", "einblicke", "dd_freq", "dd_woche", "dd_balance", "dd_anteil", "dd_idee"], mehr:["blocs", "trainings"] },
-  { id:"run", foto:"img/bereich-run.jpg", pos:"66% 50%", fokus:"run", module:["b-run", "lauf_mh", "lauf_best", "lauf_pacing", "lauf_trend", "lauf_puls", "lauf_regel"] }
+  { id:"run", foto:"img/bereich-run.jpg", pos:"66% 50%", fokus:"run", module:["b-run", "lauf_mh", "lauf_best", "lauf_pacing", "lauf_trend", "lauf_puls", "lauf_regel", "rad_fahrten", "rad_best", "rad_puls"] }
 ];
 function fkRubriken(){
   var l = FK_RUBRIKEN.filter(function(r){ return !r.fokus || !fokusAus(r.fokus); });
