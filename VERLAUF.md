@@ -3,6 +3,11 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-29 · Weniger Glow bei Fortschritt, Bildnachweis (Fassung 2026-11-29-2)
+
+- **Fortschritt:** Schein um den Wochenziel-Ring stark zurückgenommen, Farbverlauf in Wochenziel- und Bereichskarten schwächer.
+- **Quellen-Seite:** Übungsbilder selbst mit KI erstellt, ohne fremde Vorlagen (Angabe des Betreibers). [5] und [25] mit einheitlichem Vermerk zur frei lesbaren Alternative.
+
 ## 2026-11-29 · Lauf verstehen, Phase 3: Meter pro Herzschlag, Kraft für Läufer (Fassung 2026-11-29-1)
 
 - **Meter pro Herzschlag** (`js/16b-laeufer.js`, Kachel `lauf_mh` in Fortschritt, kleine Karte im Lauf-Detail): Strecke / (Ø-Puls × Minuten), nur lockere, flache Läufe ab 20 min mit Puls (Ø bis 76 % des geschätzten Maximalpulses). Trend erst ab 6 Läufen in beiden 4-Wochen-Zeiträumen und 5 %. „Kraft und Laufen“: Wochen mit und ohne Läufer-BLOC, ab 4 Wochen und 6 Läufen je Seite, als Beobachtung.

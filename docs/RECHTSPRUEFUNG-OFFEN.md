@@ -1,6 +1,6 @@
 # BLOC – offene Punkte der Rechtsprüfung
 
-Stand: 28.11.2026. Arbeitsliste aus zwei technischen Vorprüfungen, **keine Rechtsberatung**. Erinnerung ist für den **11.12.2026, 9 Uhr** eingestellt (geplante Aufgabe „BLOC: Impressum-Angaben und Rechtsprüfung“).
+Stand: 29.11.2026. Arbeitsliste aus zwei technischen Vorprüfungen, **keine Rechtsberatung**. Erinnerung ist für den **11.12.2026, 9 Uhr** eingestellt (geplante Aufgabe „BLOC: Impressum-Angaben und Rechtsprüfung“).
 
 Aktueller Fall: **privat, kein Kleingewerbe**. Pflicht ist schon jetzt ein Impressum nach § 18 Abs. 1 MStV (Name und Anschrift), weil die App öffentlich ist. § 5 DDG (vollständiges Impressum) kommt mit einem Gewerbe dazu, ebenso der Händlerstatus in den Stores.
 
@@ -22,14 +22,15 @@ Regeln: kein Postfach, keine Packstation; die Anschrift ist danach öffentlich. 
 - [x] Kein ODR-Hinweis nötig (EU-Plattform seit 20.07.2025 abgeschaltet), es gab auch keinen.
 - [x] Kalorien: Code, App-Texte, FAQ und Quellen-Seite stimmen überein (netto; Gehen, Laufen, Rad; Aufstieg; Plausibilitätsgrenzen).
 - [x] Faktencheck FAQ und Hinweise; Verzehrsstudie II am Original geprüft (Median 85 g / 64 g).
-- [x] Quellen-Seite: Zugang je Quelle gekennzeichnet; für jede nicht frei lesbare Quelle eine frei lesbare Alternative oder der Hinweis, dass es keine gleichwertige gibt (7 Fälle). Alle Alternativen mit Europe PMC geprüft.
+- [x] Quellen-Seite: Zugang je Quelle gekennzeichnet; für jede nicht frei lesbare Quelle eine frei lesbare Alternative oder der Hinweis, dass es keine gleichwertige gibt (7 Einträge, 6 Studien). Autor, Jahr, Zeitschrift und PMC-Eintrag der Alternativen mit Europe PMC abgeglichen; inhaltlich überwiegend anhand der Zusammenfassungen beurteilt.
 - [x] Übungsbilder auf der Quellen-Seite als „mit KI erstellt“ gekennzeichnet; Bildnachweis korrigiert.
 
 **Gut zu wissen:** Eine Studie hinter einer Bezahlschranke zu zitieren (Autor, Titel, DOI) ist rechtlich kein Problem. Die frei lesbaren Alternativen dienen der Nachprüfbarkeit, nicht dem Rechtsschutz.
 
 ## 3. Wichtig vor jedem Store-Start
 
-- [ ] **Übungsbilder (rund 600 in `img/ex/`):** Herkunft klären und festhalten: welches KI-Werkzeug, welches Konto und welcher Tarif, Nutzungsbedingungen (Nutzung in einer App, kommerziell), Zeitraum. Und vor allem: **Wurden Fotos, Zeichnungen oder Bögen von anderen als Vorlage hochgeladen** (die „Sammelbögen“ aus PDF und WhatsApp)? Wenn ja, wessen? Bilder mit unklarer Herkunft ersetzen.
+- [x] **Übungsbilder, Herkunft:** Der Betreiber hat am 29.11.2026 bestätigt: alle selbst mit KI erstellt, ohne fremde Vorlagen.
+- [ ] **Übungsbilder, Nutzungsrechte:** KI-Werkzeug, Tarif und Zeitraum festhalten, Nutzungsbedingungen prüfen (Nutzung in einer veröffentlichten App) und Belege aufheben.
 - [ ] **Name „BLOC“:** Im Apple App Store gibt es schon „Bloc – Adaptive hypertrophy training“ (Health & Fitness, Krafttraining, mit Abo). Selbst suchen in [DPMAregister](https://register.dpma.de), [EUIPO eSearch](https://euipo.europa.eu/eSearch/) und [TMview](https://www.tmdn.org/tmview/) nach BLOC, BLOCK, BLOK, BLOCS in den Klassen 9, 41, 42, 44. Bei Treffer: Namenszusatz oder neuer Name, Anwalt.
 - [ ] **Pexels-Nachweise** einzeln öffnen und mit Datei, Motiv und Fotograf abgleichen.
 - [ ] **Puls über Health Connect** (andere Sitzung, nur Android): Der Abschnitt dazu steht bisher nur in `privacy.html` auf dem Branch capacitor. Die öffentliche Datenschutz-URL (GitHub Pages, Branch main) braucht ihn auch, bevor die App mit dieser Funktion in den Store geht. Dazu in Google Play die Erklärung für Health-Connect-Berechtigungen ausfüllen.
