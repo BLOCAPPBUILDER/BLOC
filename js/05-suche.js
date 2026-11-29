@@ -393,11 +393,11 @@ function faqHTML(){
     '</ol></div></details></div></section>';
   return h;
 }
-/* Aussehen „New“: Seite „Tools“ - die oberste Kachel steht groß (Standard: Workout-Builder), die übrigen versetzt in zwei Spalten, die letzte bei ungerader Zahl über die ganze Breite.
+/* Aussehen „New“: Seite „Tools“ - die oberste Kachel steht groß (Standard: Workout-Builder), die übrigen versetzt in zwei Spalten (bei ungerader Zahl steht die letzte klein links).
    Reihenfolge in settings.toolsReihe; Kachel lange drücken (0,5 s) und ziehen verschiebt sie. */
 /* Farbstärke je Foto auf Tools: aus der Sättigung der kräftigsten Bildanteile (90. Perzentil) gemessen, damit alle Kacheln nach dem Angleichen gleich kräftig wirken (Ziel 0,36) */
-var FOTO_SAT = { "img/neu-h-hanteln-orange.jpg":.5, "img/neu-wissen.jpg":1, "img/neu-p-dehnung-silhouette.jpg":1, "img/neu-p-frau-kniebeuge.jpg":.68, "img/neu-protein.jpg":.82, "img/bereich-run.jpg":.68, "img/bereich-bike.jpg":.6, "img/neu-p-mobility-sitz.jpg":1 };
-var TOOLS_KEYS = ["katalog", "warm", "plan", "intervall", "run", "bike", "faq", "protein"];   // Standardreihenfolge (2026-11-29): links Mobility, Timer, Bike; rechts Trainingsplan, Run, Wissensaustausch; ganz unten Protein
+var FOTO_SAT = { "img/neu-h-hanteln-orange.jpg":.5, "img/neu-wissen.jpg":1, "img/neu-p-dehnung-silhouette.jpg":1, "img/neu-p-frau-kniebeuge.jpg":.68, "img/neu-protein-pfanne.jpg":.9, "img/bereich-run.jpg":.68, "img/bereich-bike.jpg":.6, "img/neu-p-mobility-sitz.jpg":1 };
+var TOOLS_KEYS = ["katalog", "warm", "plan", "intervall", "run", "bike", "faq", "protein"];   // Standardreihenfolge (2026-11-29): links Mobility, Timer, Bike; rechts Trainingsplan, Run, Wissensaustausch; ganz unten links Protein
 var TOOLS_ALT = "katalog,warm,plan,intervall,run,protein,faq";   // Standard bis 2026-11-29: wer ihn gespeichert hat, bekommt den neuen
 function toolsReihe(){
   var r = [];
@@ -432,11 +432,10 @@ function toolKachelHTML(k){
 }
 /* Größe und Spalte hängen an der Stelle: Stelle 1 = groß, danach abwechselnd links und rechts (rechts etwas nach unten versetzt), die letzte bei ungerader Restzahl über die ganze Breite */
 function toolsKlassen(raster){
-  var kids = raster.children, n = kids.length;
+  var kids = raster.children;
   Array.prototype.forEach.call(kids, function(el, i){
     el.classList.toggle("tk-gross", i === 0);
     el.classList.toggle("tk-r", i > 0 && (i-1)%2 === 1);
-    el.classList.toggle("tk-voll", i > 0 && i === n-1 && (n-1)%2 === 1);
   });
 }
 var kachelZieht = false;   // solange eine Kachel gezogen wird, darf die Seite nicht mitscrollen
@@ -570,9 +569,9 @@ function renderTraining(){
   app.querySelectorAll(".tools-raster .tk").forEach(function(el){
     var k = el.getAttribute("data-tool"), ft = el.querySelector(".tk-foto");
     if(!ft) return;
-    var pfad = k === "plan" ? "img/neu-h-hanteln-orange.jpg" : k === "katalog" ? "img/neu-p-frau-kniebeuge.jpg" : k === "faq" ? "img/neu-wissen.jpg" : k === "protein" ? "img/neu-protein.jpg" : fotos[k];
+    var pfad = k === "plan" ? "img/neu-h-hanteln-orange.jpg" : k === "katalog" ? "img/neu-p-frau-kniebeuge.jpg" : k === "faq" ? "img/neu-wissen.jpg" : k === "protein" ? "img/neu-protein-pfanne.jpg" : fotos[k];
     if(!pfad) return;
-    var pos = k === "plan" ? "50% 74%" : k === "katalog" ? (fotoFokus(pfad) || "50% 30%") : k === "faq" ? "50% 50%" : k === "protein" ? "50% 27%" : (fotoFokus(pfad) || "50% 50%");
+    var pos = k === "plan" ? "50% 74%" : k === "katalog" ? (fotoFokus(pfad) || "50% 30%") : k === "faq" ? "50% 50%" : k === "protein" ? "50% 50%" : (fotoFokus(pfad) || "50% 50%");
     ft.style.backgroundImage = "url(" + pfad + ")"; ft.style.backgroundPosition = pos;
     ft.style.setProperty("--sat", FOTO_SAT[pfad] !== undefined ? FOTO_SAT[pfad] : ".74");   // jedes Foto auf dieselbe Farbstärke
   });

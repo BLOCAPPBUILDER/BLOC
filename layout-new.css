@@ -1457,7 +1457,6 @@ body.prot-sheet-offen{ overflow:hidden; }
   -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent;
 }
 :root[data-layout="new"] .tk.tk-r{ translate:0 44px; }
-:root[data-layout="new"] .tk.tk-voll{ grid-column:1 / -1; min-height:92px; margin-top:44px; }
 :root[data-layout="new"] .tk:active{ filter:brightness(.94); }
 :root[data-layout="new"] .tk-foto{ position:absolute; inset:0; z-index:-2; background-size:cover; background-repeat:no-repeat; background-position:50% 50%; }
 :root[data-layout="new"] .tk::before{ content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg, rgba(8,9,11,0) 40%, rgba(8,9,11,.5) 100%); }
@@ -1474,7 +1473,6 @@ body.prot-sheet-offen{ overflow:hidden; }
 :root[data-layout="new"] .tk-text small{ font-size:12px; line-height:1.3; color:rgba(255,255,255,.88); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 :root[data-layout="new"] .tk-text em{ font-style:normal; }
 :root[data-layout="new"] .tk-text em + em::before{ content:" \00b7  "; }
-:root[data-layout="new"] .tk.tk-voll .tk-glas{ align-self:flex-end; }
 
 /* oberste Kachel: groß, Symbol oben links, Titel groß, Zahlen als Pillen, runder Pfeil unten rechts */
 :root[data-layout="new"] .tk.tk-gross{ grid-column:1 / -1; flex-direction:column; align-items:flex-start; justify-content:space-between; min-height:232px; padding:16px; }
@@ -1518,7 +1516,6 @@ body.prot-sheet-offen{ overflow:hidden; }
 :root[data-layout="new"] .tk:not(.tk-gross) .tk-glas{ display:contents; }
 :root[data-layout="new"] .tk:not(.tk-gross) .tk-text{ width:100%; flex:none; }
 :root[data-layout="new"] .tk:not(.tk-gross) .tk-ico{ width:34px; height:34px; }
-:root[data-layout="new"] .tk.tk-voll{ min-height:128px; }
 
 /* 2026-11-08: alle Symbolfelder auf Tools weiß mit dunklem Symbol */
 :root[data-layout="new"] .tk .tk-ico{
