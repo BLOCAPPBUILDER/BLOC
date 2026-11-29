@@ -3,6 +3,11 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-29 · Weniger Glow bei Fortschritt, Bildnachweis (Fassung 2026-11-29-2)
+
+- **Fortschritt:** Schein um den Wochenziel-Ring stark zurückgenommen, Farbverlauf in Wochenziel- und Bereichskarten schwächer.
+- **Quellen-Seite:** Übungsbilder selbst mit KI erstellt, ohne fremde Vorlagen (Angabe des Betreibers). [5] und [25] mit einheitlichem Vermerk zur frei lesbaren Alternative.
+
 ## 2026-11-28 · Kraftteil bei Ausdauer (Test 17, G) (Fassung 2026-11-28-9)
 
 - **Plan-Assistent:** Umsetzen, Reißen, Stoßen, Thruster und Schlagübungen stehen bei keinem Ziel mehr im Kraft-BLOC. Beim Hauptziel Ausdauer gelten eigene Werte je Rolle (`PA_AUSDAUER`): mit Run schwerer und mit längeren Pausen, ohne Run ein milder Mittelweg; ohne Gewicht mindestens 12 Wiederholungen.
