@@ -23,6 +23,10 @@ class LaufBildschirm extends Bildschirm {
     private int[] weg = {};
     /** Coach vom Handy: Puls-Grenze (0 = keine) und zuletzt gezeigter Hinweis */
     private int grenze = 0, coachNr = 0, sek = 0;
+    /** Puls dieser Aufzeichnung für die Zusammenfassung (nur im Speicher, wird nicht abgelegt) */
+    private long pulsSumme = 0;
+    private int pulsN = 0, pulsMax = 0;
+    private int pulsMittel() { return pulsN >= 10 ? Math.round(pulsSumme / (float) pulsN) : 0; }
 
     // Uhr allein
     private GpsLauf gps = null;
@@ -83,6 +87,7 @@ class LaufBildschirm extends Bildschirm {
 
     private void melde(String text, int art) {
         if (art == 5) { uhr.activity.vibriere(30); return; }
+        if (art == 6) { pause = gps != null && gps.pausiert(); uhr.activity.vibriere(120); uhr.hinweis(text); return; }
         if (art == 1) uhr.activity.vibriereMuster(0, 220, 120, 220, 120, 220);
         else if (art == 4) uhr.activity.vibriereMuster(0, 120, 100, 120);
         else if (art == 3) uhr.activity.vibriereMuster(0, 300, 120, 150);
@@ -114,6 +119,13 @@ class LaufBildschirm extends Bildschirm {
         }
         handyZeit = j;
         if (o.optInt("lauf", 0) == 0) {
+            JSONObject su = o.optJSONObject("sum");
+            if (handy && !fertig && su != null) {
+                fertig = true;
+                uhr.activity.vibriere(250);
+                uhr.zeige(new AbschlussBildschirm(uhr, su.optInt("rad") == 1, su.optString("km", "–"), su.optLong("ms"), su.optString("schnitt", "–"), pulsMittel(), pulsN >= 10 ? pulsMax : 0, false));
+                return;
+            }
             if ((handy || warte || vorBis > 0) && !fertig) {
                 fertig = true;
                 uhr.activity.vibriere(250);
@@ -170,7 +182,7 @@ class LaufBildschirm extends Bildschirm {
     private String label(String k) {
         switch (k) {
             case "pace": return einheit.equals("km/h") ? Texte.s("TEMPO", "SPEED") : "PACE";
-            case "hr": return uhr.puls > 0 ? Texte.s("PULS · Z", "HR · Z") + zone(uhr.puls) : Texte.s("PULS", "HR");
+            case "hr": return uhr.pulsText(this);
             case "km": return "KM";
             default: return Texte.s("ZEIT", "TIME");
         }
@@ -199,7 +211,8 @@ class LaufBildschirm extends Bildschirm {
             z.text(c, Texte.s("GPS DER UHR", "WATCH GPS"), 96, 64, 5.4f, z.fett, 0xA6FFFFFF, 0.2f, android.graphics.Paint.Align.CENTER);
             z.mitte(c, gps.signal() ? "±" + Math.round(gps.genau) + " m" : Texte.s("sucht …", "searching"), 96, 86, 15, z.fett, Zeichner.WEISS);
             z.mitte(c, Texte.s("startet von selbst", "starts by itself"), 96, 99, 6.4f, z.normal, 0xB3FFFFFF);
-            z.mitte(c, Texte.s("Play = sofort los", "Play = start now"), 96, 130, 7, z.halbfett, 0xD9FFFFFF);
+            int ak = uhr.activity.akku();
+            z.mitte(c, ak > 0 && ak <= 25 ? Texte.s("Akku nur ", "Battery only ") + ak + " %" : Texte.s("Play = sofort los", "Play = start now"), 96, 130, 7, z.halbfett, ak > 0 && ak <= 25 ? Zeichner.ORANGE : 0xD9FFFFFF);
             xKnopf(c, jetzt);
             z.knopfGross(c, druck(2), Zeichner.ORANGE, Zeichner.WEISS, Zeichner.PLAY);
             return;
@@ -336,13 +349,15 @@ class LaufBildschirm extends Bildschirm {
         uhr.activity.vibriere(250);
         if (gps != null) {
             JSONObject o = gps.paket();
-            String t = gps.km() + " km · " + hmmss(gps.zeit() / 1000);
+            String k = gps.km(), sch = GpsLauf.schnitt(rad, gps.dist, gps.zeit());
+            long ms = gps.zeit();
             gps.ende();
             fertig = true;
             if (o == null) { GpsLauf.verwerfen(uhr.activity); uhr.hinweis(Texte.s("Zu kurz · nicht gespeichert", "Too short · not saved"), 3000); }
-            else { uhr.activity.laufSenden(o); uhr.hinweis(t + Texte.s(" · gespeichert ✓", " · saved ✓"), 3000); }
+            else uhr.activity.laufSenden(o);
             gps = null;
-            uhr.menue();
+            if (o == null) uhr.menue();
+            else uhr.zeige(new AbschlussBildschirm(uhr, rad, k, ms, sch, pulsMittel(), pulsN >= 10 ? pulsMax : 0, true));
             return;
         }
         if (handy) {
@@ -359,6 +374,7 @@ class LaufBildschirm extends Bildschirm {
 
     /** Nur wenn der Coach läuft: alle 5 s der Puls ans Handy */
     @Override void sekunde() {
+        if (uhr.puls > 0 && !pause && (handy || (gps != null && gps.laeuft))) { pulsSumme += uhr.puls; pulsN++; pulsMax = Math.max(pulsMax, uhr.puls); }
         if (gps != null) { gps.sekunde(uhr.puls); if (++sek % 5 == 0) weg = gps.weg(); return; }
         if (grenze > 0 && handy && !pause && uhr.puls > 0 && ++sek % 5 == 0 && !getrennt(SystemClock.uptimeMillis())) uhr.activity.anHandy("/bloc/lauf/befehl", "p:" + uhr.puls);
     }

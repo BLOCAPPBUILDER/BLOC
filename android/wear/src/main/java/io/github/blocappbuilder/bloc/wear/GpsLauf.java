@@ -32,7 +32,7 @@ final class GpsLauf implements LocationListener {
     interface Melder { void melde(String text, int art); }   // art: 0 Hinweis, 1 Puls zu hoch, 2 Puls passt, 3 Phase, 4 zu langsam
 
     private static final class Abschnitt {
-        final String name; final int m, s;
+        final String name; final int m, s; boolean pause = false;
         Abschnitt(String name, int m, int s) { this.name = name; this.m = m; this.s = s; }
     }
 
@@ -48,6 +48,11 @@ final class GpsLauf implements LocationListener {
     private long genauZeit = 0;
     long start = 0;
     private long pauseAb = 0, pausenMs = 0;
+    /** Auto-Pause wie auf dem Handy (runAutoPruefen, runAutoWeiter): 10 s Stillstand, weiter bei Bewegung */
+    private boolean auto = false;
+    private long lastMove = 0, letzterFix = 0;
+    private int regung = 0;
+    private double[] pausePos, movePos;
     private final List<long[]> pausen = new ArrayList<>();
     /** roh: [ts, lat·1e7, lon·1e7, acc·10, speed·100 (−1 = keins), alt·10 (Long.MIN_VALUE = keine), altAcc·10] */
     private final List<long[]> fixe = new ArrayList<>();
@@ -99,7 +104,10 @@ final class GpsLauf implements LocationListener {
     /** „werte“ enthält zu jedem Wert die Einheit unter „…_f“ (m oder zeit) */
     private void ab(String name, String k) {
         int v = werte.optInt(k);
-        if (v > 0) plan.add(werte.optString(k + "_f").equals("m") ? new Abschnitt(name, v, 0) : new Abschnitt(name, 0, v));
+        if (v <= 0) return;
+        Abschnitt a = werte.optString(k + "_f").equals("m") ? new Abschnitt(name, v, 0) : new Abschnitt(name, 0, v);
+        a.pause = k.equals("pWert");
+        plan.add(a);
     }
 
     // ---------- Ablauf ----------
@@ -118,7 +126,7 @@ final class GpsLauf implements LocationListener {
     void los() {
         if (laeuft) return;
         laeuft = true;
-        start = System.currentTimeMillis();
+        start = lastMove = System.currentTimeMillis();
         try {
             datei = new FileWriter(new File(c.getFilesDir(), DATEI), false);
             datei.write(new JSONObject().put("start", start).put("art", art).put("typ", typ).put("werte", werte).toString() + "\n");
@@ -128,7 +136,8 @@ final class GpsLauf implements LocationListener {
     }
 
     void pause() {
-        if (pauseAb > 0) return;
+        if (pauseAb > 0) { auto = false; return; }
+        auto = false;
         pauseAb = System.currentTimeMillis();
         schreibe("a " + pauseAb);
     }
@@ -138,10 +147,26 @@ final class GpsLauf implements LocationListener {
         pausen.add(new long[]{pauseAb, j});
         schreibe("p " + pauseAb + " " + j);
         pausenMs += j - pauseAb;
-        pauseAb = 0;
+        pauseAb = 0; auto = false; regung = 0; lastMove = j; movePos = null;
         letzte = null; kal = null;
     }
     boolean pausiert() { return pauseAb > 0; }
+    boolean autoPause() { return auto; }
+
+    private void autoPruefen(long j) {
+        if (pauseAb > 0 || letzte == null || j - lastMove < 10000 || j - letzterFix > 3000) return;   // ohne frische Messung heisst Stille nicht Stillstand
+        if (abI < plan.size() && plan.get(abI).pause) return;   // Trab- oder Gehpause: im Stand läuft sie weiter
+        pauseAb = Math.max(start, lastMove); auto = true; regung = 0; pausePos = letzte;
+        schreibe("a " + pauseAb);
+        melder.melde("Auto-Pause", 6);
+    }
+    private void autoWeiter(double lat, double lon, double acc, double speed) {
+        regung = speed >= 0.6 ? regung + 1 : 0;
+        double weg = pausePos != null && acc <= GENAU ? meter(pausePos, new double[]{lat, lon}) : 0;
+        if (regung < 3 && speed < 1 && weg < Math.max(8, acc)) return;
+        weiter();
+        melder.melde(Texte.s("Weiter geht’s", "Let’s go on"), 6);
+    }
 
     long zeit() { return !laeuft ? 0 : (pauseAb > 0 ? pauseAb : System.currentTimeMillis()) - start - pausenMs; }
 
@@ -216,7 +241,11 @@ final class GpsLauf implements LocationListener {
         long ts = System.currentTimeMillis() - (SystemClock.elapsedRealtimeNanos() - l.getElapsedRealtimeNanos()) / 1000000L;
         genau = l.hasAccuracy() ? l.getAccuracy() : 99;
         genauZeit = SystemClock.elapsedRealtime();
-        if (!laeuft || pauseAb > 0 || ts < start) return;
+        if (!laeuft) return;
+        letzterFix = System.currentTimeMillis();
+        if (pauseAb > 0) { if (auto) autoWeiter(l.getLatitude(), l.getLongitude(), genau, l.hasSpeed() ? l.getSpeed() : -1); return; }
+        if (ts < start) return;
+        if (l.hasSpeed() && l.getSpeed() >= 0.6f && genau <= GENAU) lastMove = letzterFix;
         long[] x = {ts, Math.round(l.getLatitude() * 1e7), Math.round(l.getLongitude() * 1e7), Math.round(genau * 10), l.hasSpeed() ? Math.round(l.getSpeed() * 100) : -1,
                 l.hasAltitude() ? Math.round(l.getAltitude() * 10) : Long.MIN_VALUE, l.hasVerticalAccuracy() ? Math.round(l.getVerticalAccuracyMeters() * 10) : 0};
         if (!fixe.isEmpty() && ts <= fixe.get(fixe.size() - 1)[0]) return;
@@ -241,6 +270,9 @@ final class GpsLauf implements LocationListener {
         if (d < (speed >= 1.2 ? Math.max(2, acc * 0.3) : Math.max(3, acc * 0.5))) return;   // Rauschen im Stand
         if (d / dt > (rad ? MAX_RAD : MAX_LAUF)) return;                                     // Sprung
         double vor = dist, nun = ts - start - pausenMs;
+        // Zittern im Stand zählt nicht als Bewegung; kommt man aber wirklich voran, gilt das auch, wenn das Gerät kein Tempo meldet
+        if (speed < 0 || speed >= 0.5 || (movePos != null && meter(movePos, p) > Math.max(15, acc * 1.5))) { lastMove = System.currentTimeMillis(); movePos = p; }
+        if (movePos == null) movePos = p;
         dist += d; letzte = p; letzteTs = ts;
         while (Math.floor(dist / 1000) > splits.size()) {
             int n = splits.size() + 1;
@@ -291,6 +323,7 @@ final class GpsLauf implements LocationListener {
 
     // ---------- jede Sekunde ----------
     void sekunde(int puls) {
+        if (laeuft) autoPruefen(System.currentTimeMillis());
         if (!laeuft || pauseAb > 0) { ueber = 0; return; }
         long z = zeit(), j = SystemClock.elapsedRealtime();
         // Intervalle
@@ -299,7 +332,7 @@ final class GpsLauf implements LocationListener {
             boolean um = a.m > 0 ? dist - abD0 >= a.m : z - abT0 >= a.s * 1000L;
             if (!um) { long rest = a.m > 0 ? 99 : a.s - (z - abT0) / 1000; if (rest <= 3 && rest > 0 && tick != rest) { tick = (int) rest; melder.melde("", 5); } break; }
             if (a.m > 0) { abD0 += a.m; abT0 = z; } else { abT0 += a.s * 1000L; abD0 = dist; }
-            abI++; tick = 0;
+            abI++; tick = 0; lastMove = System.currentTimeMillis();   // nach einer Gehpause im Stand nicht sofort in die Auto-Pause
             melder.melde(abI < plan.size() ? plan.get(abI).name : Texte.s("Intervalle fertig ✓", "Intervals done ✓"), 3);
         }
         // Ziel
@@ -343,6 +376,13 @@ final class GpsLauf implements LocationListener {
         if (m < 20 || s <= 0) return "–";
         if (rad) { double v = m / 1000 / (s / 3600); return v > 99.9 ? "–" : komma(v); }
         int p = (int) Math.round(s / (m / 1000));
+        return p >= 3600 ? "–" : Bildschirm.mmss(p);
+    }
+    /** Ø-Pace bzw. Ø-Tempo der ganzen Aufzeichnung */
+    static String schnitt(boolean rad, double m, long ms) {
+        if (m < 20 || ms <= 0) return "–";
+        if (rad) return komma(m / 1000 / (ms / 3600000.0));
+        int p = (int) Math.round(ms / m);
         return p >= 3600 ? "–" : Bildschirm.mmss(p);
     }
     String abschnitt() {

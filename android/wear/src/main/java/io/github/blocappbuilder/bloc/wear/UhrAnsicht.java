@@ -22,6 +22,73 @@ public class UhrAnsicht extends View {
     Daten daten = Daten.beispiel();
     /** Aktueller Puls vom Sensor der Uhr (0 = noch keiner) */
     int puls = 0;
+    /** Wann zuletzt ein Wert kam und ob die Uhr „kein Hautkontakt“ meldet */
+    long pulsZeit = 0;
+    boolean keinKontakt = false;
+    private long trainingSeit = 0;
+    private boolean pulsGewarnt = false;
+    private int akkuStufe = 100;
+
+    /** Beschriftung unter dem Puls; ohne Wert nach 20 s der Grund */
+    String pulsText(Bildschirm b) {
+        if (puls > 0) return Texte.s("PULS · Z", "HR · Z") + b.zone(puls);
+        if (trainingSeit == 0 || SystemClock.uptimeMillis() - trainingSeit < 20000) return Texte.s("PULS", "HR");
+        return keinKontakt ? Texte.s("SITZT LOCKER", "TOO LOOSE") : Texte.s("KEIN PULS", "NO HR");
+    }
+
+    /** Jede Sekunde im Training: alter Puls verfällt, einmaliger Hinweis ohne Puls, Akku-Warnung bei 20, 10 und 5 % */
+    private void waechter(long jetzt) {
+        if (puls > 0 && jetzt - pulsZeit > 60000) puls = 0;
+        if (!training()) { trainingSeit = 0; return; }
+        if (trainingSeit == 0) { trainingSeit = jetzt; pulsGewarnt = false; akkuStufe = 100; }
+        if (puls == 0 && !pulsGewarnt && activity.pulsErlaubt() && jetzt - trainingSeit > 40000) {
+            pulsGewarnt = true;
+            hinweis(keinKontakt ? Texte.s("Kein Puls · Uhr fester tragen", "No heart rate · tighten the strap") : Texte.s("Kein Puls · Sensor meldet nichts", "No heart rate · sensor is silent"), 4000);
+        }
+        int a = activity.akku();
+        int stufe = a <= 5 ? 5 : a <= 10 ? 10 : a <= 20 ? 20 : 100;
+        if (a > 0 && stufe < akkuStufe) { akkuStufe = stufe; activity.vibriere(200); hinweis(Texte.s("Akku ", "Battery ") + a + " %", 4000); }
+        else if (stufe > akkuStufe) akkuStufe = stufe;
+    }
+
+    // ---------- Touch-Sperre ----------
+    /** Linse 1 s halten sperrt das Display (Regen, Schweiss, Ärmel); Krone drehen oder 3 s halten entsperrt */
+    private boolean gesperrt = false, sperreGerade = false, schlucken = false;
+    private long linseSeit = 0, halteSeit = 0;
+    private float kroneSperre = 0;
+
+    private void sperren() {
+        gesperrt = sperreGerade = true; linseSeit = 0; kroneSperre = 0;
+        screen.hoch();
+        activity.vibriere(120);
+        hinweis(Texte.s("Gesperrt · Krone drehen", "Locked · turn the crown"), 2500);
+    }
+    private void entsperren() {
+        schlucken = halteSeit > 0;   // der Finger liegt noch auf: sein Loslassen darf keinen Knopf auslösen
+        gesperrt = false; halteSeit = 0;
+        activity.vibriere(60);
+        hinweis(Texte.s("Entsperrt", "Unlocked"));
+    }
+    private boolean sperrTouch(MotionEvent e, float x, float y) {
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN: dx0 = x; dy0 = y; halteSeit = sperreGerade ? 0 : SystemClock.uptimeMillis(); if (halteSeit > 0) hinweis(Texte.s("Gesperrt · Krone drehen", "Locked · turn the crown")); break;
+            case MotionEvent.ACTION_MOVE: if (Math.hypot(x - dx0, y - dy0) > 12) halteSeit = 0; break;
+            case MotionEvent.ACTION_UP: case MotionEvent.ACTION_CANCEL: halteSeit = 0; sperreGerade = false; break;
+        }
+        return true;
+    }
+    private void zeichneSperre(Canvas c, long jetzt) {
+        z.alpha = 1f;
+        z.punkt(c, Zeichner.KL_X, Zeichner.KS_Y, 18.8f, 0xA6101820, false);
+        z.punkt(c, Zeichner.KR_X, Zeichner.KS_Y, 18.8f, 0xA6101820, false);
+        z.punkt(c, Zeichner.KM_X, Zeichner.KNOPF_Y, 19, 0xE6101820, false);
+        Zeichner.SCHLOSS.zeichne(z, c, Zeichner.KM_X, Zeichner.KNOPF_Y, 18, Zeichner.WEISS);
+        if (halteSeit > 0) {
+            float a = (jetzt - halteSeit) / 3000f;
+            z.ring(c, Zeichner.KM_X, Zeichner.KNOPF_Y, 20.5f, a);
+            if (a >= 1) entsperren();
+        }
+    }
     final BlocUhrActivity activity;
 
     private final Bitmap bild;
@@ -57,6 +124,7 @@ public class UhrAnsicht extends View {
         boolean an = training();
         if (an == dienst) return;
         dienst = an;
+        if (an) tipp();
         activity.training(an, screen instanceof LaufBildschirm ? "Run / Bike" : "Training");
     }
 
@@ -66,12 +134,28 @@ public class UhrAnsicht extends View {
         invalidate();
     }
 
+    /** Bei den ersten Trainings ein Hinweis auf die Touch-Sperre */
+    private void tipp() {
+        android.content.SharedPreferences sp = activity.getSharedPreferences("texte", Context.MODE_PRIVATE);
+        int n = sp.getInt("tippSperre", 0);
+        if (n >= 3) return;
+        sp.edit().putInt("tippSperre", n + 1).apply();
+        postDelayed(() -> { if (training()) hinweis(Texte.s("Tipp: Linse halten = Touch-Sperre", "Tip: hold the lens = touch lock"), 3500); }, 6000);
+    }
+
+    /** Was noch auf das Handy wartet (Menü) */
+    String wartend = "";
+    void wartend(int laeufe, int saetze) {
+        if (laeufe > 0) wartend = laeufe == 1 ? Texte.s("1 LAUF WARTET AUFS HANDY", "1 RUN WAITING FOR PHONE") : laeufe + Texte.s(" LÄUFE WARTEN AUFS HANDY", " RUNS WAITING FOR PHONE");
+        else wartend = saetze > 0 ? (saetze == 1 ? Texte.s("1 SATZ WARTET AUFS HANDY", "1 SET WAITING FOR PHONE") : saetze + Texte.s(" SÄTZE WARTEN AUFS HANDY", " SETS WAITING FOR PHONE")) : "";
+    }
+
     private Canvas leer;
     /** Display dunkel: ein Schritt ohne sichtbare Zeichnung (die Screens rechnen beim Zeichnen) */
     void weiterrechnen() {
         if (leer == null) leer = new Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ALPHA_8));
         long jetzt = SystemClock.uptimeMillis();
-        if (jetzt - letzteSekunde >= 1000) { letzteSekunde = jetzt; screen.sekunde(); dienstAbgleichen(); }
+        if (jetzt - letzteSekunde >= 1000) { letzteSekunde = jetzt; screen.sekunde(); dienstAbgleichen(); waechter(jetzt); }
         z.alpha = 1f;
         screen.zeichne(leer, jetzt);
     }
@@ -159,7 +243,9 @@ public class UhrAnsicht extends View {
     @Override
     protected void onDraw(Canvas c) {
         long jetzt = SystemClock.uptimeMillis();
-        if (jetzt - letzteSekunde >= 1000) { letzteSekunde = jetzt; screen.sekunde(); dienstAbgleichen(); }
+        if (jetzt - letzteSekunde >= 1000) { letzteSekunde = jetzt; screen.sekunde(); dienstAbgleichen(); waechter(jetzt); }
+        if (linseSeit > 0 && jetzt - linseSeit > 900) sperren();
+        if (gesperrt && !training()) gesperrt = sperreGerade = false;   // Training zu Ende
         int w = getWidth(), h = getHeight();
         s = Math.min(w, h) / 192f;
         ox = (w - 192 * s) / 2f;
@@ -177,6 +263,8 @@ public class UhrAnsicht extends View {
         c.scale(s, s);
         z.alpha = 1f;
         screen.zeichne(c, jetzt);
+        z.alpha = 1f;
+        if (gesperrt) zeichneSperre(c, jetzt);
         z.alpha = 1f;
         zeichneHinweis(c, jetzt);
         c.restore();
@@ -206,17 +294,21 @@ public class UhrAnsicht extends View {
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         float x = (e.getX() - ox) / s, y = (e.getY() - oy) / s;
+        if (schlucken) { int a = e.getActionMasked(); if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) schlucken = false; return true; }
+        if (gesperrt) return sperrTouch(e, x, y);
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
+                linseSeit = training() && Math.hypot(x - 96, y - 80) < 30 ? SystemClock.uptimeMillis() : 0;
                 dx0 = lx = x; dy0 = ly = y; zieht = false; vomRand = x < 18;
                 screen.runter(x, y);
                 return true;
             case MotionEvent.ACTION_MOVE:
-                if (!zieht && Math.hypot(x - dx0, y - dy0) > 6) { zieht = true; screen.hoch(); }
+                if (!zieht && Math.hypot(x - dx0, y - dy0) > 6) { zieht = true; linseSeit = 0; screen.hoch(); }
                 if (zieht && Math.abs(y - dy0) > Math.abs(x - dx0)) screen.ziehen(y - ly, false);
                 lx = x; ly = y;
                 return true;
             case MotionEvent.ACTION_UP:
+                linseSeit = 0;
                 screen.hoch();
                 float dx = x - dx0, dy = y - dy0;
                 if (!zieht) screen.tippen(x, y);
@@ -225,6 +317,7 @@ public class UhrAnsicht extends View {
                 } else screen.ziehen(0, true);
                 return true;
             case MotionEvent.ACTION_CANCEL:
+                linseSeit = 0;
                 screen.hoch();
                 screen.ziehen(0, true);
                 return true;
@@ -235,6 +328,7 @@ public class UhrAnsicht extends View {
     @Override
     public boolean onGenericMotionEvent(MotionEvent e) {
         if (e.getAction() == MotionEvent.ACTION_SCROLL && e.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER)) {
+            if (gesperrt) { kroneSperre += Math.abs(e.getAxisValue(MotionEvent.AXIS_SCROLL)); if (kroneSperre >= 1.5f) entsperren(); return true; }
             screen.krone(-e.getAxisValue(MotionEvent.AXIS_SCROLL));
             return true;
         }
@@ -243,6 +337,7 @@ public class UhrAnsicht extends View {
 
     /** true = erledigt; false = App darf sich schliessen */
     boolean zurueck() {
+        if (gesperrt) { hinweis(Texte.s("Gesperrt · Krone drehen", "Locked · turn the crown")); return true; }
         if (screen.zurueck()) return true;
         if (screen instanceof MenueBildschirm) return false;
         menue();

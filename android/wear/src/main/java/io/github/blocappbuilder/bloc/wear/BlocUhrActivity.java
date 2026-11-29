@@ -75,7 +75,7 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
         try {
             if (i.hasExtra("lauf")) ansicht.laufLive(new JSONObject(new String(android.util.Base64.decode(i.getStringExtra("lauf"), 0), StandardCharsets.UTF_8)));
             if (i.hasExtra("handy")) ansicht.handy(new JSONObject(new String(android.util.Base64.decode(i.getStringExtra("handy"), 0), StandardCharsets.UTF_8)));
-            if (i.hasExtra("puls")) ansicht.puls = i.getIntExtra("puls", 0);
+            if (i.hasExtra("puls")) { ansicht.puls = i.getIntExtra("puls", 0); ansicht.pulsZeit = android.os.SystemClock.uptimeMillis(); }
         } catch (Exception ignored) { }
     }
 
@@ -118,6 +118,7 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
         java.io.File sicher = new java.io.File(getFilesDir(), "lauf-fertig-" + o.optLong("start") + ".json");
         try (java.io.FileWriter w = new java.io.FileWriter(sicher)) { w.write(o.toString()); } catch (Exception e) { return; }   // die offene Datei bleibt dann liegen
         GpsLauf.verwerfen(this);
+        wartendZaehlen();
         new Thread(() -> {
             try {
                 java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
@@ -126,6 +127,7 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
                 r.getDataMap().putAsset("lauf", com.google.android.gms.wearable.Asset.createFromBytes(bytes.toByteArray()));
                 com.google.android.gms.tasks.Tasks.await(Wearable.getDataClient(this).putDataItem(r.asPutDataRequest().setUrgent()));
                 sicher.delete();
+                wartendZaehlen();
             } catch (Exception ignored) { }   // bleibt in der Datei, nächster Start versucht es wieder
         }).start();
     }
@@ -155,6 +157,35 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
         super.onDestroy();
     }
 
+    boolean pulsErlaubt() { return pulsSensor != null && checkSelfPermission(pulsRecht()) == PackageManager.PERMISSION_GRANTED; }
+
+    /** Akku in Prozent (0 = unbekannt oder lädt) */
+    int akku() {
+        android.content.Intent b = registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));   // letzter Stand, ohne Empfänger
+        if (b == null || b.getIntExtra("plugged", 0) != 0) return 0;
+        int s = b.getIntExtra("scale", 100);
+        return s > 0 ? Math.max(0, b.getIntExtra("level", 0) * 100 / s) : 0;
+    }
+
+    /** Zählt, was noch nicht beim Handy angekommen ist: es löscht die Einträge, sobald es sie gesichert hat */
+    private void wartendZaehlen() {
+        new Thread(() -> {
+            int l = 0, s = 0;
+            try {
+                com.google.android.gms.wearable.DataItemBuffer p = com.google.android.gms.tasks.Tasks.await(Wearable.getDataClient(this).getDataItems());
+                for (DataItem it : p) {
+                    String pf = String.valueOf(it.getUri().getPath());
+                    if (pf.startsWith("/bloc/lauf-uhr/")) l++;
+                    else if (pf.matches(PFAD_SATZ + "/[0-9]+")) s++;
+                }
+                p.release();
+            } catch (Exception ignored) { }
+            java.io.File[] f = getFilesDir().listFiles((d, n) -> n.startsWith("lauf-fertig-"));
+            final int laeufe = l + (f != null ? f.length : 0), saetze = s;
+            runOnUiThread(() -> ansicht.wartend(laeufe, saetze));
+        }).start();
+    }
+
     private String pulsRecht() {
         return Build.VERSION.SDK_INT >= 36 ? "android.permission.health.READ_HEART_RATE" : "android.permission.BODY_SENSORS";
     }
@@ -172,6 +203,7 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
         }
         Wearable.getDataClient(this).addListener(this);
         datenHolen();
+        wartendZaehlen();
         Wearable.getMessageClient(this).addListener(this);
         anHandy("/bloc/lauf/befehl", "stand");   // läuft auf dem Handy gerade etwas? Dann zeigt die Uhr es gleich
     }
@@ -212,7 +244,9 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
     @Override
     public void onSensorChanged(SensorEvent e) {
         if (e.sensor.getType() != Sensor.TYPE_HEART_RATE || e.values.length == 0) return;
-        if (e.accuracy == SensorManager.SENSOR_STATUS_NO_CONTACT) { ansicht.puls = 0; return; }
+        ansicht.keinKontakt = e.accuracy == SensorManager.SENSOR_STATUS_NO_CONTACT;
+        if (ansicht.keinKontakt) { ansicht.puls = 0; return; }
+        ansicht.pulsZeit = android.os.SystemClock.uptimeMillis();
         int bpm = Math.round(e.values[0]);
         ansicht.puls = bpm > 25 && bpm < 250 ? bpm : 0;
     }
@@ -263,6 +297,7 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
     @Override
     public void onDataChanged(DataEventBuffer ereignisse) {
         for (DataEvent e : ereignisse) if (e.getType() == DataEvent.TYPE_CHANGED) uebernehmen(e.getDataItem());
+        wartendZaehlen();
     }
 
     /**

@@ -482,7 +482,12 @@ if(IST_NATIV){
 /* ---------- Lauf: Uhr als Anzeige und Fernbedienung (Variante A) ----------
    Das Handy misst GPS, Strecke und Tempo; die Uhr zeigt Zeit, km und Pace live und steuert Start, Pause/Weiter, Stopp (speichern) und Abbrechen.
    Nachrichten gehen nur, solange ein Lauf vorbereitet wird oder läuft (und einmal am Ende). */
-var uhrLaufAktiv = false, uhrLaufLetzt = 0;
+var uhrLaufAktiv = false, uhrLaufLetzt = 0, uhrLaufId = "";
+/* Zusammenfassung für die Uhr, wenn die letzte Aufzeichnung gespeichert wurde */
+function uhrLaufSumme(){
+  var x = uhrLaufId ? runById(uhrLaufId) : null;
+  return x ? { rad:runIstRad(x) ? 1 : 0, km:runKm(x.dist), ms:x.dur, schnitt:runTempo(x, x.dur/1000, x.dist) } : null;
+}
 function uhrLaufStand(){
   if(typeof runVor !== "undefined" && runVor) return { lauf:1, vor:Math.max(1, Math.ceil((runVor.ende - Date.now())/1000)) };
   if(typeof run === "undefined" || !run) return null;
@@ -513,8 +518,11 @@ function uhrLaufSenden(ende){
   if(!IST_NATIV) return;
   var pl = nativPlugin("BlocUhr");
   if(!pl || typeof pl.laufLive !== "function") return;
-  var s = ende ? { lauf:0, gespeichert:ende === "gespeichert" } : uhrLaufStand();
-  if(!s){ if(uhrLaufAktiv){ uhrLaufAktiv = false; pl.laufLive({ json:JSON.stringify({ lauf:0 }) }).catch(function(){}); } return; }
+  var s = ende ? { lauf:0, gespeichert:ende === "gespeichert" } : uhrLaufStand(), sum;
+  if(!s && !uhrLaufAktiv) return;
+  if(!s) s = { lauf:0 };   // auf dem Handy beendet
+  if(s.lauf === 0 && ende !== "verworfen" && (sum = uhrLaufSumme())){ s.gespeichert = true; s.sum = sum; }
+  uhrLaufId = run ? run.id : "";   // Vorlauf oder Ende: die Werte gehören nur zu diesem einen Lauf
   uhrLaufAktiv = s.lauf === 1;
   uhrLaufLetzt = Date.now();
   pl.laufLive({ json:JSON.stringify(s) }).catch(function(){});
@@ -601,6 +609,17 @@ function uhrLaeufeUebernehmen(l){
   });
   return erg;
 }
+/* Übernommener Lauf: einmal „Ansehen“ anbieten, nur wenn gerade nichts anderes offen ist und nichts läuft */
+function uhrLaufZeigen(d){
+  var root = document.getElementById("overlayRoot"), seite = parseHash()[0] || "home";
+  if(!root || root.innerHTML || run || runVor || playerState || ["home", "kalender", "stats", "run", "bike", "training"].indexOf(seite) < 0 || !runById(d.id)) return false;
+  var titel = t(runIstRad(d) ? "uhrFahrtDa" : "uhrLaufDa", { km:runKm(d.dist) });
+  root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet" role="dialog" aria-label="'+esc(titel)+'"><h3>'+esc(titel)+'</h3><p>'+esc(fmtUhr(d.dur)+" · "+runTempo(d, d.dur/1000, d.dist)+" "+runTempoEinheit(d))+'</p>'+
+    '<div class="btn-row"><button class="btn btn-secondary" data-uhrspaeter>'+esc(t("uhrSpaeter"))+'</button><button class="btn btn-primary" data-uhransehen>'+esc(t("uhrAnsehen"))+'</button></div></div></div>';
+  root.querySelector("[data-uhrspaeter]").addEventListener("click", function(){ root.innerHTML = ""; });
+  root.querySelector("[data-uhransehen]").addEventListener("click", function(){ root.innerHTML = ""; runNeu = d.id; go("#rundetail/"+d.id); });
+  return true;
+}
 var uhrLaeufeGerade = false;
 function uhrLaeufeHolen(){
   var pl = IST_NATIV && nativPlugin("BlocUhr");
@@ -611,6 +630,7 @@ function uhrLaeufeHolen(){
     erg.fertig.forEach(function(u){ if(typeof pl.laufWeg === "function") pl.laufWeg({ uri:u }).catch(function(){}); });
     if(erg.neu.length){
       var d = erg.neu[erg.neu.length-1];
+      setTimeout(function(){ uhrLaufZeigen(d); }, 1200);
       showToast(t(runIstRad(d) ? "uhrFahrtDa" : "uhrLaufDa", { km:runKm(d.dist) }));
       var seite = parseHash()[0] || "home", ov = document.getElementById("overlayRoot");
       if(["home", "kalender", "stats", "run", "bike"].indexOf(seite) > -1 && !run && !runVor && !(ov && ov.innerHTML)){ var y = window.scrollY; render(); window.scrollTo(0, y); }

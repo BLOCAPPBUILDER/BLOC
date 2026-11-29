@@ -22,6 +22,8 @@ class TimerBildschirm extends Bildschirm {
     private final boolean mitUebungen;
     private final List<String> uebungen = new ArrayList<>();
     private int letzterPiep = -1;
+    private final long anfang = SystemClock.elapsedRealtime();
+    private int dauer = 0;
     /** Kennung des Timers auf dem Handy, null = läuft nur auf der Uhr */
     final String handyKey;
 
@@ -66,7 +68,7 @@ class TimerBildschirm extends Bildschirm {
         rest = st().d;
         wechselZeit = SystemClock.uptimeMillis();
         letzterPiep = -1;
-        if (st().ph.equals("done")) { uhr.activity.vibriere(400); endeSeit = SystemClock.uptimeMillis(); }
+        if (st().ph.equals("done")) { uhr.activity.vibriere(400); dauer = (int) ((SystemClock.elapsedRealtime() - anfang) / 1000); endeSeit = SystemClock.uptimeMillis(); }
         else uhr.activity.vibriere(st().ph.equals("work") ? 180 : 90);
     }
 
@@ -127,7 +129,7 @@ class TimerBildschirm extends Bildschirm {
         z.mitte(c, s.r + "/" + s.n, 35, 82, 12, z.fett, Zeichner.WEISS);
         z.text(c, Texte.s("RUNDE", "ROUND"), 35, 91, 5.4f, z.fett, 0xA6FFFFFF, 0.18f, android.graphics.Paint.Align.CENTER);
         z.mitte(c, uhr.puls > 0 ? String.valueOf(uhr.puls) : "–", 157, 82, 12, z.fett, Zeichner.WEISS);
-        z.text(c, uhr.puls > 0 ? Texte.s("PULS · Z", "HR · Z") + zone(uhr.puls) : Texte.s("PULS", "HR"), 157, 91, 5.4f, z.fett, 0xA6FFFFFF, 0.18f, android.graphics.Paint.Align.CENTER);
+        z.text(c, uhr.pulsText(this), 157, 91, 5.4f, z.fett, 0xA6FFFFFF, 0.18f, android.graphics.Paint.Align.CENTER);
 
         // Übungs-Kreise rechts unten entlang der Kontur
         if (mitUebungen && !done) { int an = uebungen.indexOf(s.name); uebungsPunkte(c, uebungen.size(), an, i -> i < an); }
@@ -136,7 +138,7 @@ class TimerBildschirm extends Bildschirm {
         float uy = 128;
         if (done) {
             z.text(c, "WORKOUT", 96, uy, 5.4f, z.fett, 0x99FFFFFF, 0.16f, android.graphics.Paint.Align.CENTER);
-            z.mitte(c, Texte.s("geschafft ✓", "complete ✓"), 96, uy + 8, 6.8f, z.fett, Zeichner.WEISS);
+            z.mitte(c, Texte.s("geschafft ✓ ", "complete ✓ ") + mmss(dauer), 96, uy + 9, 7.2f, z.fett, Zeichner.WEISS);
         } else if (idx + 1 < w.schritte.size()) {
             Daten.Schritt n = w.schritte.get(idx + 1);
             String was = n.ph.equals("done") ? Texte.s("Fertig", "Done") : n.ph.equals("rest") ? Texte.s("Pause", "Rest") : (mitUebungen && !n.name.isEmpty() ? n.name : Texte.s("Los!", "Go!"));

@@ -205,7 +205,7 @@ class SatzBildschirm extends Bildschirm {
         z.mitte(c, (korr ? lSatz : Math.min(sZeig, Math.max(soll, sitzung.saetze(u.id)))) + "/" + soll, 35, 82, 12, z.fett, Zeichner.WEISS);
         z.text(c, Texte.s("SATZ", "SET"), 35, 91, 5.4f, z.fett, 0xA6FFFFFF, 0.18f, android.graphics.Paint.Align.CENTER);
         z.mitte(c, uhr.puls > 0 ? String.valueOf(uhr.puls) : "–", 157, 82, 12, z.fett, Zeichner.WEISS);
-        z.text(c, uhr.puls > 0 ? Texte.s("PULS · Z", "HR · Z") + zone(uhr.puls) : Texte.s("PULS", "HR"), 157, 91, 5.4f, z.fett, 0xA6FFFFFF, 0.18f, android.graphics.Paint.Align.CENTER);
+        z.text(c, uhr.pulsText(this), 157, 91, 5.4f, z.fett, 0xA6FFFFFF, 0.18f, android.graphics.Paint.Align.CENTER);
 
         // Übungs-Kreise
         uebungsPunkte(c, w.uebungen.size(), zeigeI, this::fertig);
@@ -245,7 +245,8 @@ class SatzBildschirm extends Bildschirm {
         z.glasKreis(c, 96, 82, 40, gesendet ? 0x52FFFFFF : Zeichner.ORANGE);
         if (gesendet) {
             z.text(c, w.id.isEmpty() ? Texte.s("FERTIG", "DONE") : Texte.s("GESPEICHERT", "SAVED"), 96, 78, 5.4f, z.fett, 0xA6FFFFFF, 0.2f, android.graphics.Paint.Align.CENTER);
-            z.mitte(c, Texte.s("Stark!", "Great!"), 96, 96, 17, z.fett, Zeichner.WEISS);
+            z.mitte(c, ist + Texte.s(ist == 1 ? " Satz" : " Sätze", ist == 1 ? " set" : " sets"), 96, 95, 15, z.fett, Zeichner.WEISS);
+            z.mitte(c, dauer(), 96, 106, 8, z.halbfett, 0xD9FFFFFF);
             z.text(c, w.id.isEmpty() ? Texte.s("NUR BEISPIELDATEN", "SAMPLE DATA ONLY") : Texte.s("DAS HANDY ÜBERNIMMT ES", "YOUR PHONE TAKES OVER"), 96, 135, 5.4f, z.fett, 0x99FFFFFF, 0.14f, android.graphics.Paint.Align.CENTER);
         } else {
             z.text(c, alles ? Texte.s("TRAINING FERTIG?", "WORKOUT DONE?") : Texte.s("SCHON FERTIG?", "DONE ALREADY?"), 96, 68, 5.4f, z.fett, 0xA6FFFFFF, 0.16f, android.graphics.Paint.Align.CENTER);
@@ -257,6 +258,14 @@ class SatzBildschirm extends Bildschirm {
             z.knopfKlein(c, Zeichner.KR_X, druck(3), Zeichner.WEITER);
         }
         z.knopfGross(c, druck(2), gesendet ? 0xF5FFFFFF : Zeichner.ORANGE, gesendet ? Zeichner.TINTE : Zeichner.WEISS, Zeichner.HAKEN);
+    }
+
+    /** Dauer des Trainings: vom Öffnen bzw. ersten Satz bis zum letzten */
+    private String dauer() {
+        long ab = geoeffnet;
+        try { ab = Long.parseLong(sitzung.sid.substring(1)); } catch (Exception ignored) { }
+        long min = Math.round((Math.max(sitzung.letzte, ab) - ab) / 60000.0);
+        return Math.max(1, min) + " min";
     }
 
     private String kurz(String t, float g, float max) {

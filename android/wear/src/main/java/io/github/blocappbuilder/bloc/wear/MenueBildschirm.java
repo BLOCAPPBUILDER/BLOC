@@ -208,7 +208,8 @@ class MenueBildschirm extends Bildschirm {
         z.marke(c, 21);
         if (kopf.isEmpty()) z.mitte(c, uhrzeit.format(new Date()), 96, 30, 7.5f, z.halbfett, 0xCCFFFFFF);
         else z.text(c, kopf, 96, 30, 6.2f, z.fett, 0xE6FFFFFF, 0.14f, android.graphics.Paint.Align.CENTER);
-        if (!uhr.daten.vomHandy) z.text(c, Texte.s("BEISPIELDATEN", "SAMPLE DATA"), 96, 184, 4.6f, z.halbfett, 0x80FFFFFF, 0.1f, android.graphics.Paint.Align.CENTER);
+        if (!uhr.wartend.isEmpty()) z.text(c, uhr.wartend, 96, 183, 4.8f, z.fett, Zeichner.ORANGE, 0.06f, android.graphics.Paint.Align.CENTER);
+        else if (!uhr.daten.vomHandy) z.text(c, Texte.s("BEISPIELDATEN", "SAMPLE DATA"), 96, 184, 4.6f, z.halbfett, 0x80FFFFFF, 0.1f, android.graphics.Paint.Align.CENTER);
     }
 
     private void eintrag(Canvas c, Eintrag e, float cy) {

@@ -252,6 +252,27 @@ final class Zeichner {
         p.setStyle(Paint.Style.FILL);
     }
 
+    /** Oranger Ring um einen Punkt, Anteil 0..1 */
+    void ring(Canvas c, float cx, float cy, float rad, float anteil) {
+        r.set(cx - rad, cy - rad, cx + rad, cy + rad);
+        p.setShader(null);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(2f);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        farbe(ORANGE);
+        c.drawArc(r, -90, 360 * Math.max(0, Math.min(1, anteil)), false, p);
+        p.setStrokeCap(Paint.Cap.BUTT);
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    static final Icon SCHLOSS = (z, c, x, y, g, f) -> {
+        Path a = z.icon24(x, y, g);
+        a.addRoundRect(new RectF(4.5f, 10.5f, 19.5f, 21), 2.5f, 2.5f, Path.Direction.CW);
+        z.fuellePfad(c, a, x, y, g, f);
+        Path b = new Path();
+        b.moveTo(8, 11); b.lineTo(8, 7.5f); b.cubicTo(8, 2, 16, 2, 16, 7.5f); b.lineTo(16, 11);
+        z.strichPfad(c, b, x, y, g, f, 2.6f);
+    };
     static final Icon PAUSE = (z, c, x, y, g, f) -> {
         Path a = z.icon24(x, y, g);
         a.addRoundRect(new RectF(5, 3.5f, 9.6f, 20.5f), 1.6f, 1.6f, Path.Direction.CW);
