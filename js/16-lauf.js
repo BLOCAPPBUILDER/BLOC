@@ -82,7 +82,7 @@ function runKmh(sek, m){   // „24,5“ km/h
 /* Tempo-Wert und Einheit je nach Art: Lauf „5:32“ + „/km“, Rad „24,5“ + „km/h“ */
 function runTempo(x, sek, m){ return runIstRad(x) ? runKmh(sek, m) : runPace(sek, m); }
 function runTempoEinheit(x){ return runIstRad(x) ? "km/h" : "/km"; }
-function runZeit(r){ return (r.pauseAb || Date.now()) - r.start - r.pausenMs; }
+function runZeit(r){ return (r.pauseAb || r.uhrJetzt || Date.now()) - r.start - r.pausenMs; }
 function runWachen(an){
   if(nativWach("lauf", an)) return;   // App: Display-an-Dienst statt Wake Lock des Browsers
   if(!an){ if(runWake){ try{ runWake.release(); }catch(e){} runWake = null; } return; }

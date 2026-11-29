@@ -23,8 +23,8 @@ public class TrainingDienst extends Service {
     private static final String KANAL = "training";
     private PowerManager.WakeLock wach;
 
-    static void starten(Context c, String text) {
-        try { c.startForegroundService(new Intent(c, TrainingDienst.class).putExtra("text", text)); } catch (Exception ignored) { }
+    static void starten(Context c, String text, boolean gps) {
+        try { c.startForegroundService(new Intent(c, TrainingDienst.class).putExtra("text", text).putExtra("gps", gps)); } catch (Exception ignored) { }
     }
     static void beenden(Context c) { c.stopService(new Intent(c, TrainingDienst.class)); }
 
@@ -44,9 +44,9 @@ public class TrainingDienst extends Service {
                     .setStatus(new Status.Builder().addTemplate(text).build()).build().apply(this);
         } catch (Exception ignored) { }
         Notification n = b.build();
-        try {
-            startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH);   // braucht die Puls-Erlaubnis
-        } catch (Exception e) {   // ohne Erlaubnis: ohne Dienst weiter
+        boolean gps = i != null && i.getBooleanExtra("gps", false);   // Standort nur beim Lauf ohne Handy
+        if (!vorne(n, (gps ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0) | ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH)   // „health“ braucht die Puls-Erlaubnis
+                && !(gps && vorne(n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION))) {   // ohne Erlaubnis: ohne Dienst weiter
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -56,6 +56,10 @@ public class TrainingDienst extends Service {
             wach.acquire(4 * 3600_000L);
         }
         return START_NOT_STICKY;
+    }
+
+    private boolean vorne(Notification n, int art) {
+        try { startForeground(1, n, art); return true; } catch (Exception e) { return false; }
     }
 
     @Override public void onTaskRemoved(Intent i) { stopSelf(); }

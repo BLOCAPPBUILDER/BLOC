@@ -57,6 +57,20 @@ final class Daten {
         final List<String[]> optionen = new ArrayList<>();
         Feld kopie() { Feld x = new Feld(); x.k = k; x.name = name; x.f = f; x.wKey = wKey; x.wWert = wWert; x.v = v; x.lo = lo; x.hi = hi; x.st = st; x.wahl = wahl; x.optionen.addAll(optionen); return x; }
     }
+    /** Werte der sichtbaren Felder (die zur Wahl passen), dazu je Wert die Einheit unter „…_f“ */
+    static JSONObject werte(List<Feld> alle) {
+        JSONObject v = new JSONObject();
+        try {
+            for (Feld f : alle) {
+                boolean ok = f.wKey.isEmpty();
+                for (Feld g : alle) if (g.k.equals(f.wKey) && g.wahl.equals(f.wWert)) ok = true;
+                if (!ok) continue;
+                if (f.f.equals("wahl")) v.put(f.k, f.wahl); else { v.put(f.k, f.v); v.put(f.k + "_f", f.f); }
+            }
+        } catch (Exception ignored) { }
+        return v;
+    }
+
     /** Laufart bzw. Fahrtart wie auf dem Handy */
     static final class Laufart { String typ = "", name = "", unter = ""; boolean akt; final List<Feld> felder = new ArrayList<>(); }
 
@@ -106,6 +120,8 @@ final class Daten {
     final List<Workout> favoriten = new ArrayList<>(), workoutBlocs = new ArrayList<>(), workoutKatalog = new ArrayList<>(),
             mobBlocs = new ArrayList<>(), mobKatalog = new ArrayList<>(), timer = new ArrayList<>();
     int hfMax = 190;
+    /** Puls-Grenze des Coachs (0 = Coach aus oder Maximalpuls unbekannt) */
+    int grenze = 0;
     boolean vomHandy = false;
     /** Sprache der App auf dem Handy („de“ oder „en“), leer bei älterer Handy-App */
     String lang = "";
@@ -118,6 +134,7 @@ final class Daten {
             d.vomHandy = true;
             d.hfMax = o.optInt("hfmax", 190);
             d.lang = o.optString("lang");
+            d.grenze = o.optInt("grenze", 0);
             JSONObject p = o.optJSONObject("programm");
             if (p != null) {
                 d.programmName = p.optString("name");

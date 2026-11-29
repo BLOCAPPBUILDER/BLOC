@@ -74,9 +74,7 @@ class EinstellBildschirm extends Bildschirm {
     }
 
     private void start() {
-        JSONObject v = new JSONObject();
-        try { for (Daten.Feld f : sichtbar()) if (f.f.equals("wahl")) v.put(f.k, f.wahl); else v.put(f.k, f.v); } catch (Exception ignored) { }
-        uhr.zeige(new LaufBildschirm(uhr, rad, art, v));
+        uhr.zeige(new LaufBildschirm(uhr, rad, art, Daten.werte(alle)));
     }
 
     @Override void zeichne(Canvas c, long jetzt) {

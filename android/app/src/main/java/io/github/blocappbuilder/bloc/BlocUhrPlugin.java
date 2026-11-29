@@ -50,12 +50,14 @@ public class BlocUhrPlugin extends Plugin implements MessageClient.OnMessageRece
 
     @Override
     public void onDataChanged(DataEventBuffer ereignisse) {
-        boolean neu = false;
+        boolean neu = false, lauf = false;
         for (DataEvent e : ereignisse) {
             String pfad = e.getDataItem().getUri().getPath();
             if (e.getType() == DataEvent.TYPE_CHANGED && pfad != null && pfad.startsWith(PFAD_SATZ)) neu = true;
+            if (e.getType() == DataEvent.TYPE_CHANGED && pfad != null && pfad.startsWith(PFAD_LAUF)) lauf = true;
         }
         if (neu) notifyListeners("uhrSatz", new JSObject());
+        if (lauf) notifyListeners("uhrLauf", new JSObject());
     }
 
     @Override
@@ -112,6 +114,49 @@ public class BlocUhrPlugin extends Plugin implements MessageClient.OnMessageRece
         } catch (Exception e) {
             call.reject("keine Uhr-Verbindung");
         }
+    }
+
+    private static final String PFAD_LAUF = "/bloc/lauf-uhr";
+
+    /** Läufe und Fahrten, die die Uhr ohne Handy aufgezeichnet hat: { laeufe:[{ uri, json }] } (gezippter Anhang); sie bleiben liegen bis laufWeg */
+    @PluginMethod
+    public void laeufe(PluginCall call) {
+        new Thread(() -> {
+            JSArray l = new JSArray();
+            try {
+                DataClient dc = Wearable.getDataClient(getContext());
+                com.google.android.gms.wearable.DataItemBuffer puffer = com.google.android.gms.tasks.Tasks.await(
+                        dc.getDataItems(new Uri.Builder().scheme("wear").path(PFAD_LAUF).build(), DataClient.FILTER_PREFIX));
+                for (DataItem it : puffer) {
+                    com.google.android.gms.wearable.Asset a = DataMapItem.fromDataItem(it).getDataMap().getAsset("lauf");
+                    if (a == null) continue;
+                    try (java.io.InputStream in = new java.util.zip.GZIPInputStream(com.google.android.gms.tasks.Tasks.await(dc.getFdForAsset(a)).getInputStream())) {
+                        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                        byte[] b = new byte[16384];
+                        int n;
+                        while ((n = in.read(b)) > 0 && out.size() < 20000000) out.write(b, 0, n);
+                        JSObject o = new JSObject();
+                        o.put("uri", it.getUri().toString());
+                        o.put("json", out.toString("UTF-8"));
+                        l.put(o);
+                    } catch (Exception ignored) { }
+                }
+                puffer.release();
+            } catch (Exception ignored) { }
+            JSObject o = new JSObject();
+            o.put("laeufe", l);
+            call.resolve(o);
+        }).start();
+    }
+
+    /** Lauf ist gesichert: auf Uhr und Handy aus der Übertragung löschen */
+    @PluginMethod
+    public void laufWeg(PluginCall call) {
+        try {
+            Uri uri = Uri.parse(call.getString("uri", ""));
+            if (uri.getPath() != null && uri.getPath().startsWith(PFAD_LAUF)) Wearable.getDataClient(getContext()).deleteDataItems(uri);
+        } catch (Exception ignored) { }
+        call.resolve();
     }
 
     @PluginMethod

@@ -54,6 +54,13 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
         pulsSensor = sensoren != null ? sensoren.getDefaultSensor(Sensor.TYPE_HEART_RATE) : null;
         vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
         if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH)) ambient();
+        JSONObject offen = GpsLauf.unterbrochen(this);   // beim letzten Mal abgebrochen: sichern
+        if (offen != null) { laufSenden(offen); ansicht.hinweis(Texte.s("Unterbrochener Lauf gesichert", "Interrupted run saved"), 4000); }
+        else GpsLauf.verwerfen(this);
+        java.io.File[] fertige = getFilesDir().listFiles((d, n) -> n.startsWith("lauf-fertig-"));   // noch nicht übergebene Läufe
+        if (fertige != null) for (java.io.File f : fertige) {
+            try { laufSenden(new JSONObject(new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8))); } catch (Exception ignored) { }
+        }
     }
 
     @Override
@@ -88,11 +95,39 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
 
     /** Training begonnen oder zu Ende (UhrAnsicht.zeige) */
     void training(boolean an, String text) {
-        if (an) TrainingDienst.starten(this, text);
+        if (an) TrainingDienst.starten(this, text, false);
         else {
             TrainingDienst.beenden(this);
             if (!sichtbar) abmelden();
         }
+    }
+
+    // ---------- Lauf ohne Handy (GPS der Uhr) ----------
+    private Runnable standortDanach;
+    boolean standortErlaubt() { return checkSelfPermission("android.permission.ACCESS_FINE_LOCATION") == PackageManager.PERMISSION_GRANTED; }
+    /** Fragt bei Bedarf nach dem Standort; danach wird in jedem Fall weitergemacht (dann ohne GPS) */
+    void standort(Runnable danach) {
+        if (standortErlaubt()) { danach.run(); return; }
+        standortDanach = danach;
+        requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION"}, ANFRAGE_PULS + 2);
+    }
+    void trainingGps() { TrainingDienst.starten(this, "Run / Bike", true); }
+
+    /** Fertigen Lauf ans Handy schicken; ist es nicht da, liefert der Data Layer später nach. Erst dann verschwindet die Sicherung. */
+    void laufSenden(JSONObject o) {
+        java.io.File sicher = new java.io.File(getFilesDir(), "lauf-fertig-" + o.optLong("start") + ".json");
+        try (java.io.FileWriter w = new java.io.FileWriter(sicher)) { w.write(o.toString()); } catch (Exception e) { return; }   // die offene Datei bleibt dann liegen
+        GpsLauf.verwerfen(this);
+        new Thread(() -> {
+            try {
+                java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+                try (java.util.zip.GZIPOutputStream gz = new java.util.zip.GZIPOutputStream(bytes)) { gz.write(o.toString().getBytes(StandardCharsets.UTF_8)); }
+                PutDataMapRequest r = PutDataMapRequest.create("/bloc/lauf-uhr/" + o.getLong("start"));
+                r.getDataMap().putAsset("lauf", com.google.android.gms.wearable.Asset.createFromBytes(bytes.toByteArray()));
+                com.google.android.gms.tasks.Tasks.await(Wearable.getDataClient(this).putDataItem(r.asPutDataRequest().setUrgent()));
+                sicher.delete();
+            } catch (Exception ignored) { }   // bleibt in der Datei, nächster Start versucht es wieder
+        }).start();
     }
 
     private boolean sichtbar = false;
@@ -171,6 +206,7 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
     @Override
     public void onRequestPermissionsResult(int code, String[] rechte, int[] ergebnis) {
         super.onRequestPermissionsResult(code, rechte, ergebnis);
+        if (code == ANFRAGE_PULS + 2 && standortDanach != null) { Runnable r = standortDanach; standortDanach = null; r.run(); }
         if (code == ANFRAGE_PULS && ergebnis.length > 0 && ergebnis[0] == PackageManager.PERMISSION_GRANTED) pulsStarten();
     }
 
@@ -283,8 +319,11 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
     }
 
     /** Kurze Befehle ans Handy (Lauf: start, pause, weiter, stopp, abbrechen) */
-    void anHandy(String pfad, String text) {
-        Wearable.getNodeClient(this).getConnectedNodes().addOnSuccessListener(knoten -> {
+    void anHandy(String pfad, String text) { anHandy(pfad, text, null); }
+    /** keins: läuft, wenn gerade kein Handy verbunden ist */
+    void anHandy(String pfad, String text, Runnable keins) {
+        Wearable.getNodeClient(this).getConnectedNodes().addOnFailureListener(e -> { if (keins != null) runOnUiThread(keins); }).addOnSuccessListener(knoten -> {
+            if (knoten.isEmpty() && keins != null) runOnUiThread(keins);
             for (Node n : knoten) Wearable.getMessageClient(this).sendMessage(n.getId(), pfad, text.getBytes(StandardCharsets.UTF_8));
         });
     }

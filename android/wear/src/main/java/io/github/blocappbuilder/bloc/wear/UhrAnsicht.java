@@ -99,6 +99,7 @@ public class UhrAnsicht extends View {
 
     /** Timer oder Satz-Training vom Handy (/bloc/handy): öffnet sich von selbst und folgt dem Handy */
     void handy(org.json.JSONObject o) {
+        if (screen instanceof LaufBildschirm && ((LaufBildschirm) screen).eigeneAufnahme()) return;   // die Uhr zeichnet gerade selbst auf
         String m = o.optString("m"), key = o.optString("key");
         TimerBildschirm ti = screen instanceof TimerBildschirm ? (TimerBildschirm) screen : null;
         SatzBildschirm sa = screen instanceof SatzBildschirm ? (SatzBildschirm) screen : null;
