@@ -43,6 +43,10 @@ class SatzBildschirm extends Bildschirm {
         if (handyKey != null) uhr.activity.anHandy("/bloc/lauf/befehl", "s:pause:" + (pauseLaeuft ? Math.round(rest) : 0));
     }
 
+    /** Nach 45 Minuten ohne Satz ruht der Dienst (Akku); das Training bleibt gespeichert */
+    private final long geoeffnet = System.currentTimeMillis();
+    @Override boolean aktiv() { return !gesendet && System.currentTimeMillis() - Math.max(geoeffnet, sitzung.letzte) < 45 * 60_000L; }
+
     final Daten.Workout workout() { return w; }
 
     /** Stand vom Handy: Sätze je Übung, aktuelle Übung, Restpause in Sekunden */

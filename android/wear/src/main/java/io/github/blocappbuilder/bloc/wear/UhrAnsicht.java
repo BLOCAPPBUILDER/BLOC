@@ -50,13 +50,19 @@ public class UhrAnsicht extends View {
     /** Stromspar-Modus: schwarzer Grund, gedimmt, ein Bild je Sekunde, alles wandert minimal (Einbrennen) */
     private boolean ambient = false;
     void ambient(boolean an) { ambient = an; invalidate(); }
-    boolean training() { return !(screen instanceof MenueBildschirm) && !(screen instanceof EinstellBildschirm); }
+    boolean training() { return screen != null && screen.aktiv(); }
+    private boolean dienst = false;
+    /** Dienst und Zifferblatt-Symbol laufen genau so lange wie das Training (nicht mehr auf der Fertig-Anzeige) */
+    private void dienstAbgleichen() {
+        boolean an = training();
+        if (an == dienst) return;
+        dienst = an;
+        activity.training(an, screen instanceof LaufBildschirm ? "Run / Bike" : "Training");
+    }
 
     void zeige(Bildschirm b) {
-        boolean vorher = training();
         screen = b;
-        if (training()) { if (!vorher) { activity.training(true, b instanceof LaufBildschirm ? "Run / Bike" : "Training"); activity.hinweisRecht(); } }
-        else if (vorher) activity.training(false, "");
+        dienstAbgleichen();
         invalidate();
     }
 
@@ -65,7 +71,7 @@ public class UhrAnsicht extends View {
     void weiterrechnen() {
         if (leer == null) leer = new Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ALPHA_8));
         long jetzt = SystemClock.uptimeMillis();
-        if (jetzt - letzteSekunde >= 1000) { letzteSekunde = jetzt; screen.sekunde(); }
+        if (jetzt - letzteSekunde >= 1000) { letzteSekunde = jetzt; screen.sekunde(); dienstAbgleichen(); }
         z.alpha = 1f;
         screen.zeichne(leer, jetzt);
     }
@@ -153,7 +159,7 @@ public class UhrAnsicht extends View {
     @Override
     protected void onDraw(Canvas c) {
         long jetzt = SystemClock.uptimeMillis();
-        if (jetzt - letzteSekunde >= 1000) { letzteSekunde = jetzt; screen.sekunde(); }
+        if (jetzt - letzteSekunde >= 1000) { letzteSekunde = jetzt; screen.sekunde(); dienstAbgleichen(); }
         int w = getWidth(), h = getHeight();
         s = Math.min(w, h) / 192f;
         ox = (w - 192 * s) / 2f;

@@ -167,7 +167,7 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
         abmelden();   // nicht doppelt anmelden, wenn das Training im Dunkeln weiterlief
         ansicht.tagPruefen();
         if (pulsSensor != null) {
-            if (checkSelfPermission(pulsRecht()) == PackageManager.PERMISSION_GRANTED) pulsStarten();
+            if (checkSelfPermission(pulsRecht()) == PackageManager.PERMISSION_GRANTED) { pulsStarten(); hinweisRecht(); }
             else rechteFragen();
         }
         Wearable.getDataClient(this).addListener(this);
@@ -190,12 +190,11 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
         requestPermissions(Build.VERSION.SDK_INT >= 33 ? new String[]{pulsRecht(), "android.permission.POST_NOTIFICATIONS"} : new String[]{pulsRecht()}, ANFRAGE_PULS);
     }
 
-    /** Wer den Puls schon erlaubt hatte, wird beim ersten Training einmal nach der Benachrichtigung gefragt */
-    void hinweisRecht() {
-        if (Build.VERSION.SDK_INT < 33 || checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED) return;
-        android.content.SharedPreferences sp = getSharedPreferences("texte", MODE_PRIVATE);
-        if (sp.getBoolean("hinweisGefragt", false)) return;
-        sp.edit().putBoolean("hinweisGefragt", true).apply();
+    /** Einmal je App-Start, nur im Menü (nicht mitten im Training); nach zwei Absagen fragt Android nicht mehr */
+    private boolean hinweisGefragt = false;
+    private void hinweisRecht() {
+        if (hinweisGefragt || ansicht.training() || Build.VERSION.SDK_INT < 33 || checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED) return;
+        hinweisGefragt = true;
         requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, ANFRAGE_PULS + 1);
     }
 

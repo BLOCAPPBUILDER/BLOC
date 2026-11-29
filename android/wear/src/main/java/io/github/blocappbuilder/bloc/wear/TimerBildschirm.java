@@ -55,6 +55,7 @@ class TimerBildschirm extends Bildschirm {
         uhr.menue();
     }
 
+    @Override boolean aktiv() { return !fertig(); }
     boolean fertig() { return st().ph.equals("done"); }
     private void anHandy(String b) { if (handyKey != null) uhr.activity.anHandy("/bloc/lauf/befehl", "t:" + b); }
 

@@ -26,6 +26,8 @@ abstract class Bildschirm {
     void krone(float d) { }
     /** Zurück (Wischen vom linken Rand oder Zurück-Taste). true = selbst erledigt */
     boolean zurueck() { return false; }
+    /** Läuft hier gerade ein Training (Dienst, Symbol auf dem Zifferblatt)? */
+    boolean aktiv() { return false; }
     /** Einmal pro Sekunde */
     void sekunde() { }
 

@@ -31,6 +31,7 @@ class LaufBildschirm extends Bildschirm {
     private boolean gpsGefragt = false;
     private long gestartet = 0;
     /** Läuft gerade eine eigene Aufzeichnung der Uhr? Dann darf nichts vom Handy den Screen wechseln */
+    @Override boolean aktiv() { return !fertig; }
     boolean eigeneAufnahme() { return gps != null && !fertig; }
     private long laufMs = 0, letzt = SystemClock.elapsedRealtime();
     // Handy
