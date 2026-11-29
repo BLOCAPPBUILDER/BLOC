@@ -1579,9 +1579,9 @@ body.prot-sheet-offen{ overflow:hidden; }
 :root[data-layout="new"] .tk:not(.tk-gross)::before{ background:linear-gradient(180deg, rgba(8,9,11,0) 36%, rgba(8,9,11,.56) 100%); }
 :root[data-layout="new"] .tk.tk-gross::before{ background:linear-gradient(180deg, rgba(8,9,11,.06) 0%, rgba(8,9,11,.2) 50%, rgba(8,9,11,.66) 100%); }
 
-/* 2026-11-11: Timer ohne Foto-Effekt - das Bild steht im Originalton (kein Sättigungs-/Kontrast-Filter, kein Farbstich); nur der weiche Verlauf unten für die Schrift bleibt */
-:root[data-layout="new"] .tk[data-tool="intervall"] .tk-foto{ filter:none; }
-:root[data-layout="new"] .tk[data-tool="intervall"] .tk-foto::after{ content:none; }
+/* 2026-11-11: Timer (seit 2026-11-29 auch Protein) ohne Foto-Effekt - das Bild steht im Originalton (kein Sättigungs-/Kontrast-Filter, kein Farbstich); nur der weiche Verlauf unten für die Schrift bleibt */
+:root[data-layout="new"] .tk[data-tool="intervall"] .tk-foto, :root[data-layout="new"] .tk[data-tool="protein"] .tk-foto{ filter:none; }
+:root[data-layout="new"] .tk[data-tool="intervall"] .tk-foto::after, :root[data-layout="new"] .tk[data-tool="protein"] .tk-foto::after{ content:none; }
 
 /* Mülltonne oben beim Ziehen auf Fortschritt (zusätzlich zur Fläche unten) */
 .kachel-tonne{ position:fixed; z-index:9998; left:50%; top:calc(env(safe-area-inset-top, 0px) + 74px); width:62px; height:62px; margin-left:-31px; border-radius:50%;
