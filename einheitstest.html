@@ -2121,12 +2121,19 @@
       s.koerper = { kg: 75, cm: 180, alter: 40, sex: "m" }; s.fortschrittKacheln = ["lauf_best", "logbuch"]; delete s.fkRubrik; s.fokus = undefined;
       s.runs = [0, 1].map(function (i) { return { id: "fr" + i, at: Date.now() - (i + 1) * 86400000, dist: 5000, dur: 1500000, splits: [300000, 600000, 900000, 1200000, 1500000], pts: [] }; });
       W.renderFortschritt(); gleich(kacheln(), ["lauf_best", "logbuch"], "Generell = bisherige Auswahl"); gleich(D.querySelectorAll("[data-fkrub]").length, 3, "drei Rubriken"); wahr(D.querySelector(".fk-blick"), "Zahlen auf einen Blick");
-      D.querySelector('[data-fkrub="run"]').click(); gleich(s.fkRubrik, "run", "gemerkt"); var l = kacheln(); wahr(l.indexOf("lauf_best") > -1 && l.indexOf("lauf_pacing") > -1 && l.indexOf("logbuch") < 0 && !D.querySelector(".fk-blick") && !D.querySelector("[data-fkhinzu]"), "Run: " + l);
+      D.querySelector('[data-fkrub="run"]').click(); gleich(s.fkRubrik, "run", "gemerkt"); var l = kacheln(); wahr(l.indexOf("lauf_best") > -1 && l.indexOf("lauf_pacing") > -1 && l.indexOf("logbuch") < 0 && !D.querySelector(".fk-blick") && D.querySelector("[data-fkhinzu]"), "Run: " + l);
+      function zeile(id) { return D.querySelector('#overlayRoot [data-fkw="' + id + '"]'); }
+      delete s.fkBereich; var run = W.FK_RUBRIKEN[2], kraft = W.FK_RUBRIKEN[1]; D.querySelector("[data-fkhinzu]").click();
+      gleich([].map.call(D.querySelectorAll("#overlayRoot [data-fkw]"), function (e) { return e.getAttribute("data-fkw"); }).sort(), run.module.slice().sort(), "Fenster: nur Run-Auswertungen");
+      zeile("lauf_mh").click(); zeile("lauf_pacing").click(); D.querySelector("#overlayRoot [data-ok]").click(); l = kacheln();
+      wahr(l.indexOf("lauf_mh") > -1 && l.indexOf("lauf_pacing") < 0, "dazu ohne Daten, weg mit Daten: " + l); gleich(s.fkBereich.run, { dazu: ["lauf_mh"], weg: ["lauf_pacing"] }, "nur Abweichungen gespeichert"); gleich(s.fortschrittKacheln, ["lauf_best", "logbuch"], "Generell unberührt");
+      D.querySelector("[data-fkhinzu]").click(); zeile("lauf_mh").click(); zeile("lauf_pacing").click(); D.querySelector("#overlayRoot [data-ok]").click(); gleich(s.fkBereich.run, { dazu: [], weg: [] }, "wieder wie von selbst");
+      s.fkBereich = { kraft: { dazu: ["blocs", "lauf_best", "quatsch"], weg: "x" } }; gleich(W.fkBereich(kraft), { dazu: ["blocs"], weg: [] }, "fremde und kaputte Einträge zählen nicht"); gleich(W.fkRubrikWahl(kraft, {}), ["blocs"], "Kraft ohne Daten: nur das Gewünschte"); delete s.fkBereich;
       D.querySelector('[data-fkstern="lauf_pacing"]').click(); gleich(s.fortschrittKacheln, ["lauf_best", "logbuch", "lauf_pacing"], "angeheftet"); D.querySelector('[data-fkstern="lauf_best"]').click(); gleich(s.fortschrittKacheln, ["logbuch", "lauf_pacing"], "gelöst"); gleich(W.fkRubrik().id, "run", "bleibt in der Rubrik");
       wahr(D.querySelector('.fk[data-fk="lauf_best"] .ik summary') && D.querySelector('.fk[data-fk="lauf_best"] .ik p').textContent === W.t("runBestHint"), "langer Text hinter dem ⓘ, gleicher Wortlaut");
       s.fkRubrik = "quatsch"; gleich(W.fkRubrik().id, "generell", "unbekannt: Generell");
       var f0 = W.fokusAus; try { W.fokusAus = function (k) { return k === "run"; }; s.fkRubrik = "run"; gleich([W.fkRubrik().id, W.fkRubriken().length], ["generell", 1], "Run nicht im Fokus"); W.fokusAus = function (k) { return k !== "run"; }; gleich([W.fkRubriken().length, W.fkRubrikenHTML()], [1, ""], "nur eine Rubrik: keine Reihe"); } finally { W.fokusAus = f0; }
-      W.FK_RUBRIKEN.forEach(function (r) { (r.module || []).forEach(function (id) { wahr(W.fkDef(id), id); }); wahr(W.I18N.de["fkR_" + r.id] && W.I18N.en["fkR_" + r.id], r.id); });
+      W.FK_RUBRIKEN.forEach(function (r) { (r.module || []).concat(r.mehr || []).forEach(function (id) { wahr(W.fkDef(id), id); }); wahr(W.I18N.de["fkR_" + r.id] && W.I18N.en["fkR_" + r.id], r.id); });
     } finally { W.state.db = dbAlt; W.save(); W.app.innerHTML = seite; }
   });
   /* ---------- Run: Maximalpuls, Laufart, Intervalle ---------- */
