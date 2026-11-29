@@ -53,9 +53,9 @@ function kalHinzu(tag, o){
 function kalAktivitaet(tag){
   var h = (state.db.history || []).filter(function(x){ return x && kalTagKey(x.at) === tag; });
   var ein = typeof einheitenListe === "function" ? einheitenListe().filter(function(x){ return x && x.tag === tag && (x.ex || []).length; }) : [];
-  var laeufe = (state.db.settings.runs || []).filter(function(x){ return x && kalTagKey(x.at) === tag; }).length;
+  var tagL = (state.db.settings.runs || []).filter(function(x){ return x && kalTagKey(x.at) === tag; }), rad = tagL.filter(runIstRad).length;   // Fahrten stehen im Verlauf als Run und zählen nur für Bike-Termine
   return {
-    run:Math.max(h.filter(function(x){ return bereichVonEintrag(x) === "run"; }).length, laeufe),
+    run:Math.max(h.filter(function(x){ return bereichVonEintrag(x) === "run"; }).length - rad, tagL.length - rad), rad:rad,
     // Satz-Trainings (Verlaufseintrag mit studio) zählen erst als erledigt, wenn sie gespeichert sind (Test 5, R1, Entscheidung: beim Speichern)
     train:Math.max(besuche(h.filter(function(x){ return bereichVonEintrag(x) !== "run" && !x.studio; })).length, ein.length),
     ein:ein
@@ -64,7 +64,7 @@ function kalAktivitaet(tag){
 /* Abgleich eines Tages: Termine mit Plan bekommen zuerst „ihr“ gespeichertes Training (gleicher BLOC), die übrigen Trainings haken der Reihe nach ab.
    frei: gespeicherte Trainings, zu denen kein Termin passt (Training ohne Plan) - die zeigt der Kalender als eigene Zeile. */
 function kalAbgleich(tag){
-  var a = kalAktivitaet(tag), tr = a.train, rn = a.run, res = {}, offen = a.ein.slice(), liste = kalAn(tag);
+  var a = kalAktivitaet(tag), tr = a.train, rn = a.run, rd = a.rad, res = {}, offen = a.ein.slice(), liste = kalAn(tag);
   function planIds(e){
     if(e.art === "plan") return [e.ref];
     var pg = e.art === "programm" && typeof programmFinde === "function" ? programmFinde(e.ref) : null;
@@ -92,7 +92,7 @@ function kalAbgleich(tag){
   liste.forEach(function(e){
     var auto = false;
     if(e.art === "sport"){ res[e.id] = e.erledigt === true; return; }   // fester Termin: nur von Hand abgehakt
-    if(e.art === "run"){ if(rn > 0){ rn--; auto = true; } }
+    if(e.art === "run"){ if(e.rad){ if(rd > 0){ rd--; auto = true; } } else if(rn > 0){ rn--; auto = true; } }
     else if(passt[e.id]) auto = true;
     else if(tr > 0 && planIds(e).length === 0){ tr--; auto = true; var j = -1; offen.forEach(function(x, k){ if(j < 0 && !x.plan) j = k; }); if(j > -1) offen.splice(j, 1); }   // Test 6 P13: Termine mit Plan haken nur ihr eigenes Training ab, andere Einheiten erscheinen „Ohne Termin“
     res[e.id] = e.erledigt === true ? true : e.erledigt === false ? false : auto;
@@ -216,10 +216,11 @@ function kalStarten(e){
       var pr = programmFinde(progKontext.pid);
       if(pr && pr.items[progKontext.i] === "run" && +pr.gehen > 0) e = { art:"run", gehen:true, min:+pr.gehen, name:pt("gehen", { m:pr.gehen }) };
     }
+    if(!e.id && e.rad && progKontext){ var prR = programmFinde(progKontext.pid); if(prR && +prR.radMin > 0) e = { art:"run", rad:true, min:+prR.radMin, name:pt("rad") }; }
     var geh = kalIstGehen(e), gMin = kalGehMin(e) || +e.min || 0;
     state.db.settings.runArt = e.rad ? "rad" : "lauf"; save();
     runGeplant = { name:e.name || (geh ? kalAufloesen(e).name : t(e.rad ? "kalRadName" : "kalRunName")), km:e.km || 0, min:gMin, gehen:geh, rad:!!e.rad, riv:e.rad ? radRiv(e.riv) : null, t:Date.now() };
-    go("#run");
+    go(e.rad ? "#bike" : "#run");
   }
   else openSurprise();
 }
@@ -396,27 +397,16 @@ function kalPicker(titel, items, onPick){
   root.querySelector("[data-reclose]").addEventListener("click", zu);
   root.querySelector(".confirm-overlay").addEventListener("click", function(e){ if(e.target.classList.contains("confirm-overlay")) zu(); });
 }
-function kalRunSheet(tag){
+function kalRunSheet(tag, rad){
   var root = document.getElementById("overlayRoot");
-  root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet" role="dialog" aria-label="'+esc(t("kalRunTitel"))+'">'+
-    '<h3>'+esc(t("kalRunTitel"))+'</h3>'+
-    '<label>'+esc(t("runArt"))+'</label><div class="theme-pick wahl-pick seg-2" id="kr-art">'+
-      '<button type="button" data-krart="lauf" class="active">'+esc(t("runArtLauf"))+'</button><button type="button" data-krart="rad">'+esc(t("runArtRad"))+'</button></div>'+
-    '<label for="kr-n">'+esc(t("name"))+'</label><input type="text" id="kr-n" maxlength="40" value="'+esc(t("kalRunName"))+'">'+
-    '<label for="kr-km">'+esc(t("kalRunZiel"))+'</label><input type="number" id="kr-km" inputmode="decimal" min="0" max="300" step="0.5" value="5">'+
+  root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet" role="dialog" aria-label="'+esc(t(rad ? "kalRadTitel" : "kalRunTitel"))+'">'+
+    '<h3>'+esc(t(rad ? "kalRadTitel" : "kalRunTitel"))+'</h3>'+
+    '<label for="kr-n">'+esc(t("name"))+'</label><input type="text" id="kr-n" maxlength="40" value="'+esc(t(rad ? "kalRadName" : "kalRunName"))+'">'+
+    '<label for="kr-km">'+esc(t("kalRunZiel"))+'</label><input type="number" id="kr-km" inputmode="decimal" min="0" max="300" step="0.5" value="'+(rad ? 20 : 5)+'">'+
     '<div class="tm-hint">'+esc(t("kalRunHint"))+'</div>'+
     '<div class="btn-row"><button class="btn btn-secondary" data-cancel>'+esc(t("cancel"))+'</button><button class="btn btn-primary" data-ok>'+esc(t("kalAdd"))+'</button></div></div></div>';
   function zu(){ root.innerHTML = ""; }
-  var rad = false, nameFeld = root.querySelector("#kr-n");
-  root.querySelectorAll("[data-krart]").forEach(function(b){
-    b.addEventListener("click", function(){
-      var neuRad = b.getAttribute("data-krart") === "rad";
-      if(neuRad === rad) return;
-      if(nameFeld.value === t(rad ? "kalRadName" : "kalRunName")) nameFeld.value = t(neuRad ? "kalRadName" : "kalRunName");   // nur den Vorschlagsnamen mitnehmen
-      rad = neuRad;
-      root.querySelectorAll("[data-krart]").forEach(function(x){ x.classList.toggle("active", x === b); });
-    });
-  });
+  var nameFeld = root.querySelector("#kr-n");
   root.querySelector("[data-cancel]").addEventListener("click", zu);
   root.querySelector(".confirm-overlay").addEventListener("click", function(e){ if(e.target.classList.contains("confirm-overlay")) zu(); });
   root.querySelector("[data-ok]").addEventListener("click", function(){
@@ -458,7 +448,8 @@ function kalHinzuMenue(tag){
       var items = programmListe().filter(function(pg){ return pg.items.length; }).map(function(pg){ return { id:pg.id, name:pg.name, sub:pg.items.length === 1 ? t("progMeta1") : t("progMeta", { n:pg.items.length }) }; });
       kalPicker(t("kalPlan"), items, function(id){ fertig("programm", id); });
     } },
-    { ico:HOME_ICON.run, label:t("kalRun"), fn:function(){ kalRunSheet(tag); } }
+    { ico:HOME_ICON.run, label:t("kalRun"), fn:function(){ kalRunSheet(tag); } },
+    { ico:HOME_ICON.bike, label:t("bikeTitle"), fn:function(){ kalRunSheet(tag, true); } }
   ]);
 }
 

@@ -498,8 +498,9 @@ function statModule(){
   // Zahlen auf einen Blick (oben auf Fortschritt): Tage am Stück, Trainingstage, Trainingszeit, gehobenes Gewicht, Kilometer, Höhenmeter; Antippen zeigt den Verlauf (zahlGraph)
   var kgGesamt = einheitenListe().reduce(function(a, x){ return a + (+x.vol || 0); }, 0);
   var zeitGesamt = voll.reduce(function(a, w){ return a + w.s; }, 0);
-  var fahrten = runs.filter(function(x){ return !runIstGeh(x); });   // Kilometer und Höhenmeter ohne Gänge (Test 17, E)
-  var kmGesamt = fahrten.reduce(function(a, x){ return a + (x.dist || 0); }, 0), hmGesamt = fahrten.reduce(function(a, x){ return a + (+x.hm || 0); }, 0);
+  var fahrten = runs.filter(runIstLauf), radL = runs.filter(runIstRad), hmL = fahrten.concat(radL);   // Kilometer je Bereich (Run, Bike), Höhenmeter aus beiden, ohne Gänge (Test 17, E)
+  function sumK(l, k){ return l.reduce(function(a, x){ return a + (+x[k] || 0); }, 0); }
+  var kmGesamt = sumK(fahrten, "dist"), hmGesamt = sumK(hmL, "hm");
   var Z = [];
   Z.push({ id:"serie", ico:'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', titel:t("fk_serie"), wert:String(folgeTage), einheit:t(folgeTage === 1 ? "fkTag" : "fkTage"),
     sub:folgeTage ? (heuteDa ? t("fkHeuteDa") : t("fkHeuteNoch")) : t("fkSerieNeu"), sub2:t(Math.max(bestFolge, folgeTage) === 1 ? "fkRekordTag1" : "fkRekordTage", { n:Math.max(bestFolge, folgeTage) }) });
@@ -510,6 +511,7 @@ function statModule(){
     wert:kgGesamt >= 10000 ? (Math.round(kgGesamt/100)/10).toLocaleString(lang0) : Math.round(kgGesamt).toLocaleString(lang0), einheit:kgGesamt >= 10000 ? "t" : "kg",
     sub:kgGesamt > 0 ? (kgGesamt >= 10000 ? t("fkKgSubKg", { kg:Math.round(kgGesamt).toLocaleString(lang0) }) : t("fkKgSub", { t:(Math.round(kgGesamt/100)/10).toLocaleString(lang0) })) : t("fkKgLeer") });
   if(aktiv.indexOf("run") > -1 && fahrten.length) Z.push({ id:"km", ico:'<circle cx="14" cy="4.5" r="2"/><path d="M6 21l3-6 3 2v5M9 15l1-4 4-1 2 3 3 1M10 11L8 8"/>', titel:t("fk_km"), wert:runKm(kmGesamt), einheit:"km", sub:t("fkKmSub", { n:fahrten.length }) });
+  if(aktiv.indexOf("run") > -1 && radL.length) Z.push({ id:"radkm", ico:HOME_ICON.bike, titel:t("fk_radkm"), wert:runKm(sumK(radL, "dist")), einheit:"km", sub:t("fkRadkmSub", { n:radL.length }) });
   if(aktiv.indexOf("run") > -1 && hmGesamt > 0) Z.push({ id:"hm", ico:'<path d="M3 19l6-10 4 6 3-4 5 8z"/>', titel:t("fk_hm"), wert:Math.round(hmGesamt).toLocaleString(lang0), einheit:"m", sub:t("fkHmSub") });
   /* Verlauf zu einer Zahl: Balken je Woche, Monat oder Jahr (gran); nutzt die gleichen Zeiträume wie das Diagramm „Verlauf“ */
   function zahlGraph(id, gran){
@@ -522,8 +524,8 @@ function statModule(){
     else if(id === "tage"){ vals = b.map(function(x){ return x.n; }); }
     else if(id === "zeit"){ vals = b.map(function(x){ return x.s; }); kurz = statMin; }
     else if(id === "kg"){ vals = je(einheitenListe(), "vol"); kurz = function(v){ return Math.round(v).toLocaleString(lang0); }; }
-    else if(id === "km"){ vals = je(fahrten.map(function(x){ return { at:x.at, d:x.dist || 0 }; }), "d"); kurz = function(v){ return runKm(v).replace(/[,.]00$/, ""); }; }
-    else { vals = je(fahrten, "hm"); kurz = function(v){ return String(Math.round(v)); }; }
+    else if(id === "km" || id === "radkm"){ vals = je((id === "km" ? fahrten : radL).map(function(x){ return { at:x.at, d:x.dist || 0 }; }), "d"); kurz = function(v){ return runKm(v).replace(/[,.]00$/, ""); }; }
+    else { vals = je(hmL, "hm"); kurz = function(v){ return String(Math.round(v)); }; }
     return { html:statBalken(vals, b.map(function(x){ return x.label; }), kurz), hinweis:t("fkGraph_"+id, { u:u }), hatDaten:vals.some(function(v){ return v > 0; }) };
   }
   M.logbuch = statFortschrittHTML();   // Gewichte und Verläufe je Übung bzw. Maschine
@@ -613,22 +615,23 @@ function statModule(){
     var fix = function(k){ return k === "katalog" ? 0 : k === "warm" ? 1 : k === "run" ? 3 : 2; };
     return fix(a.k) - fix(b.k) || b.n - a.n || a.i - b.i;
   });
+  var radAt = {}, laufR = runs.filter(function(x){ return !runIstRad(x); }); radL.forEach(function(x){ radAt[x.at] = 1; });   // Fahrten stehen im Verlauf als Run, gehören aber zu Bike
   folge.forEach(function(r, ri){
-    var k = r.k, d = bereichDaten(k), l = bes(k, 28), letzte = l.length ? Math.max.apply(null, l.map(function(b){ return b.bis; })) : 0;
+    var k = r.k, d = bereichDaten(k), l = bes(k, 28).filter(function(b){ return k !== "run" || !radAt[b.von]; }), letzte = l.length ? Math.max.apply(null, l.map(function(b){ return b.bis; })) : 0;
     var vk = reihe.map(function(b){ return (b.a[k] || {}).s || 0; });
     var tageSeit = letzte ? Math.floor((new Date(jetzt).setHours(0, 0, 0, 0) - new Date(letzte).setHours(0, 0, 0, 0))/tag + 0.5) : 0;
     var fahrt = fahrten, gaenge = runs.filter(runIstGeh), kmS = function(q){ return runKm(q.reduce(function(a, x){ return a + x.dist; }, 0)); };   // Gänge getrennt (Test 17, E)
-    var sub = k === "run" && runs.length ? (fahrt.length ? t("statRunSub", { n:fahrt.length, km:kmS(fahrt) }) : t("statGehSub", { n:gaenge.length, km:kmS(gaenge) }))
+    var sub = k === "run" && laufR.length ? (fahrt.length ? t("statRunSub", { n:fahrt.length, km:kmS(fahrt) }) : t("statGehSub", { n:gaenge.length, km:kmS(gaenge) }))
       : l.length ? t("statBereichSub", { n:l.length, z:dauer(summe(l)) })+" · "+statTage(tageSeit) : t("statNichts");
-    var chipsK = k === "run" && runs.length ? [[String(fahrt.length), t("statLaeufe")], [kmS(fahrt), "km"], [letzte ? statTage(tageSeit) : "–", t("statZuletzt")]]
+    var chipsK = k === "run" && laufR.length ? [[String(fahrt.length), t("statLaeufe")], [kmS(fahrt), "km"], [letzte ? statTage(tageSeit) : "–", t("statZuletzt")]]
       : l.length ? [[String(l.length), t("statChipTrainings")], [dauer(summe(l)), t("statChipZeit")], [statTage(tageSeit), t("statZuletzt")]] : null;
     // Der meistgenutzte Bereich steht aufgeklappt, die übrigen sind zu (Zusammenfassung bleibt sichtbar); merkt sich, was du auf- oder zugeklappt hast
     var bOffen = statOffen["b-"+k] !== undefined ? statOffen["b-"+k] : ri === 0 && l.length > 0;
     var h = '<details class="card stat-karte stat-bereichkarte stat-kal stat-falt" data-statfalt="b-'+esc(k)+'" style="--c:'+d[3]+'"'+(bOffen ? ' open' : '')+'><summary><b class="sb-name"><i></i>'+esc(d[1])+'</b>'+
-      '<span class="sk-sub">'+esc(l.length || (k === "run" && runs.length) ? sub : t("statNichts"))+'</span><span class="sk-chev">'+ICON_CHEV+'</span></summary>'+
+      '<span class="sk-sub">'+esc(l.length || (k === "run" && laufR.length) ? sub : t("statNichts"))+'</span><span class="sk-chev">'+ICON_CHEV+'</span></summary>'+
       (chipsK ? '<div class="chips-stat">'+chipsK.map(function(c){ return '<span><b>'+esc(c[0])+'</b><small>'+esc(c[1])+'</small></span>'; }).join("")+'</div>' : '');
     if(k !== "run" && vk.some(function(v){ return v > 0; })) h += statBalken(vk, labels, statMin, d[3]);
-    if(k === "run" && runs.length){
+    if(k === "run" && laufR.length){
       var laeufe = runs.filter(runIstLauf);   // Pace und Rekorde nur aus den Läufen, nicht aus Radfahrten und Gängen
       var gut = laeufe.filter(function(x){ return x.dist >= 1000; }).sort(function(a, b){ return a.at - b.at; }), letzteL = gut.slice(-60);
       var wk = reihe.map(function(b){ return fahrt.filter(function(x){ return x.at >= b.ab && x.at < b.bis; }).reduce(function(a, x){ return a + x.dist; }, 0); });

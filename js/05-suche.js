@@ -29,7 +29,7 @@ function gesamtEintraege(){
   add(neu, t("myNew"), t("katalog"), "workout timer bauen baukasten erstellen anlegen neu create build timer workout", function(){ go("#mybuild/new"); });
   add(neu, t("exNew"), t("libExercises"), "uebung übung erstellen anlegen neu create exercise", function(){ go("#exedit/new"); });
   // Bereiche
-  [["#katalog", t("katalog")], ["#intervall", t("tabTimer")], ["#run", t("runTitle")], ["#warmstretch", t("warmTitle")], ["#settings", t("settings")]].forEach(function(p){
+  [["#katalog", t("katalog")], ["#intervall", t("tabTimer")], ["#run", t("runTitle")], ["#bike", t("bikeTitle")], ["#warmstretch", t("warmTitle")], ["#settings", t("settings")]].forEach(function(p){
     add(t("srAreas"), p[1], "", "", function(){ go(p[0]); });
   });
   // Workouts aus Air und eigene Workouts
@@ -396,12 +396,16 @@ function faqHTML(){
 /* Aussehen „New“: Seite „Tools“ - die oberste Kachel steht groß (Standard: Workout-Builder), die übrigen versetzt in zwei Spalten, die letzte bei ungerader Zahl über die ganze Breite.
    Reihenfolge in settings.toolsReihe; Kachel lange drücken (0,5 s) und ziehen verschiebt sie. */
 /* Farbstärke je Foto auf Tools: aus der Sättigung der kräftigsten Bildanteile (90. Perzentil) gemessen, damit alle Kacheln nach dem Angleichen gleich kräftig wirken (Ziel 0,36) */
-var FOTO_SAT = { "img/neu-h-hanteln-orange.jpg":.5, "img/neu-wissen.jpg":1, "img/neu-p-dehnung-silhouette.jpg":1, "img/neu-p-frau-kniebeuge.jpg":.68, "img/neu-protein.jpg":.82, "img/bereich-run.jpg":.68, "img/neu-p-mobility-sitz.jpg":1 };
-var TOOLS_KEYS = ["katalog", "warm", "plan", "intervall", "run", "protein", "faq"];   // Standardreihenfolge (2026-11-11): links Mobility, Timer, Protein; rechts Trainingsplan, Run, Wissensaustausch
+var FOTO_SAT = { "img/neu-h-hanteln-orange.jpg":.5, "img/neu-wissen.jpg":1, "img/neu-p-dehnung-silhouette.jpg":1, "img/neu-p-frau-kniebeuge.jpg":.68, "img/neu-protein.jpg":.82, "img/bereich-run.jpg":.68, "img/bereich-bike.jpg":.6, "img/neu-p-mobility-sitz.jpg":1 };
+var TOOLS_KEYS = ["katalog", "warm", "plan", "intervall", "run", "bike", "faq", "protein"];   // Standardreihenfolge (2026-11-29): links Mobility, Timer, Bike; rechts Trainingsplan, Run, Wissensaustausch; ganz unten Protein
+var TOOLS_ALT = "katalog,warm,plan,intervall,run,protein,faq";   // Standard bis 2026-11-29: wer ihn gespeichert hat, bekommt den neuen
 function toolsReihe(){
   var r = [];
-  selArr(state.db.settings.toolsReihe).forEach(function(k){ if(TOOLS_KEYS.indexOf(k) > -1 && r.indexOf(k) < 0) r.push(k); });
+  var alt = selArr(state.db.settings.toolsReihe);
+  if(alt.join() === TOOLS_ALT) alt = [];
+  alt.forEach(function(k){ if(TOOLS_KEYS.indexOf(k) > -1 && r.indexOf(k) < 0) r.push(k); });
   if(r.length && r.indexOf("plan") < 0){ var ri = r.indexOf("run"); r.splice(ri < 0 ? r.length : ri + 1, 0, "plan"); }   // gespeicherte Reihenfolge ohne Trainingsplan: er steht nach Run
+  if(r.length && r.indexOf("bike") < 0 && r.indexOf("run") > -1) r.splice(r.indexOf("run") + 1, 0, "bike");   // eigene Reihenfolge: Bike steht nach Run
   TOOLS_KEYS.forEach(function(k){ if(r.indexOf(k) < 0) r.push(k); });
   return r;
 }
@@ -410,7 +414,8 @@ function toolDaten(k){
   if(k === "protein") return ["#protein", protT("titel"), t("toolsSubProtein")];
   if(k === "faq") return ["#faq", t("faqTitel"), t("faqKachelSub", { n:(window.BLOC_FAQ ? window.BLOC_FAQ.fragen.length : 0) })];
   var d = bereichDaten(k).slice();   // auf den Kacheln stehen kurze Untertitel (die ausführlichen bleiben auf den Seiten selbst)
-  if(k === "run" && !run) d[2] = t("toolsSubRun");
+  if(k === "run" && !(run && !runIstRad(run))) d[2] = t("toolsSubRun");
+  else if(k === "bike" && !(run && runIstRad(run))) d[2] = t("toolsSubBike");
   else if(k === "warm"){   // wie beim Workout-Builder: Zahl der Workouts und Übungen (Aufwärmen und Dehnen zusammen, jede Übung einmal)
     var ids = {}; wsUebungen("warm").concat(wsUebungen("dehn")).forEach(function(ex){ ids[ex.id] = 1; });
     d[2] = t("htKatalog", { w:LIB_WORKOUTS.filter(libIstWarmDehn).length, e:Object.keys(ids).length });

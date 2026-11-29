@@ -24,7 +24,7 @@ var PAT = {
     q_dauer:"Wie viel Zeit hast du pro Einheit?", h_dauer:"Das Aufwärmen zählt mit.",
     q_train:"Welche Trainingsart passt zu dir?", h_train:"Wie im Katalog, mehrere möglich. Körpergewicht geht immer dazu.",
     q_ausr:"Welche Geräte hast du?", h_ausr:"Mehrere möglich. So kommen nur Übungen vor, die du auch ausführen kannst.", g_keine:"Keine Geräte", geraetFehlt:"Hinweis: {g} kommt im Plan nicht vor. Zur gewählten Trainingsart gibt es dafür keine passende Übung. Ergänze Fitnessstudio oder Calisthenic-Park als Trainingsart oder nimm das Gerät heraus.",
-    q_bereiche:"Welche BLOC-Bereiche sollen im Plan vorkommen?", h_bereiche:"Mehrere möglich. Workout ist die Basis, dazu Run und Mobility & Stretch als eigener Tag.",
+    q_bereiche:"Welche BLOC-Bereiche sollen im Plan vorkommen?", h_bereiche:"Mehrere möglich. Workout ist die Basis, dazu Run, Bike und Mobility & Stretch als eigener Tag.",
     q_einschr:"Gibt es etwas, worauf wir Rücksicht nehmen sollen?", h_einschr:"Betroffene Bewegungen werden durch Alternativen ersetzt. Das ersetzt keine ärztliche Beratung.",
     q_impact:"Wie sieht es mit Sprüngen aus?", h_impact:"Sprünge und harte Landungen belasten Gelenke.",
     q_sport:"Machst du schon einen anderen Sport?", h_sport:"Optional. Er kommt als fester Termin in den Kalender und zählt als Belastung: Rund um den Sport wird nicht an den Beinen trainiert.",
@@ -38,7 +38,7 @@ var PAT = {
     e_keine:"Keine", e_knie:"Knie", e_schulter:"Schulter", e_ruecken:"Rücken", e_handgelenk:"Handgelenk", e_sprung:"Sprunggelenk",
     i_gerne:"Gerne mit Sprüngen", i_gerne_s:"Auch explosiv und mit Cardio-Sprüngen", i_schonend:"Lieber gelenkschonend", i_schonend_s:"Ohne Sprünge und harte Landungen",
     sp_name:"Sportart, z. B. Fußball", sp_tag:"An welchem Tag?", sp_keiner:"Kein anderer Sport",
-    b_workout:"Workout", b_workout_s:"Kraft, Calisthenics, Körpergewicht", b_run:"Run", b_run_s:"Laufen mit Aufzeichnung", b_mobility:"Mobility & Stretch", b_mobility_s:"Zusätzlich ein eigener Mobility-Tag an einem freien Wochentag", b_timer:"Timer-Intervalle", b_timer_s:"Cardio-Zirkel mit Timer",
+    b_workout:"Workout", b_workout_s:"Kraft, Calisthenics, Körpergewicht", b_run:"Run", b_run_s:"Laufen mit Aufzeichnung", b_bike:"Bike", b_bike_s:"Radfahren mit Aufzeichnung", rad:"Bike", infoRad:"Bike-Tage sind locker: ganze Sätze gehen noch (Gefühl 3–4 von 10). Die Minuten sind deine gewählte Trainingszeit, ein Vorschlag von BLOC.", infoRadNein:"Bike hat bei deinen Tagen keinen eigenen Platz bekommen. Mit einem Tag mehr passt es hinein.", b_mobility:"Mobility & Stretch", b_mobility_s:"Zusätzlich ein eigener Mobility-Tag an einem freien Wochentag", b_timer:"Timer-Intervalle", b_timer_s:"Cardio-Zirkel mit Timer",
     l_ein:"Einsteiger (Geh-Lauf)", l_reg:"Ich laufe regelmäßig", m_nach:"Nach jeder Einheit", m_tag:"Eigener Tag", m_beide:"Beides",
     s_anfaenger:"Anfänger", s_anfaenger_s:"Ruhig und sicher starten", s_leicht:"Leicht", s_leicht_s:"Sanft und machbar", s_mittel:"Mittel", s_mittel_s:"Fordernd, aber fair", s_schwer:"Schwer", s_schwer_s:"Hart, für Geübte",
     schwerTitel:"Wie intensiv?", mehr:"Weitere Optionen", alter:"Altersbereich", a_u50:"unter 50", a_50:"50–64", a_65:"65+", wochenT:"Planlänge", wochenN:"{n} Wochen",
@@ -83,7 +83,7 @@ var PAT = {
     q_dauer:"How much time per session?", h_dauer:"The warm-up is included.",
     q_train:"Which type of training suits you?", h_train:"As in the catalogue, several possible. Bodyweight is always included.",
     q_ausr:"Which equipment do you have?", h_ausr:"Several possible. Only exercises you can actually do will appear.", g_keine:"No equipment", geraetFehlt:"Note: {g} does not appear in the plan. There is no matching exercise for the chosen training type. Add gym or calisthenics park as a training type, or remove the equipment.",
-    q_bereiche:"Which BLOC areas should the plan include?", h_bereiche:"Several possible. Workout is the base, plus Run and Mobility & Stretch as its own day.",
+    q_bereiche:"Which BLOC areas should the plan include?", h_bereiche:"Several possible. Workout is the base, plus Run, Bike and Mobility & Stretch as its own day.",
     q_einschr:"Is there anything we should take into account?", h_einschr:"Affected movements are swapped for alternatives. This does not replace medical advice.",
     q_impact:"How about jumps?", h_impact:"Jumps and hard landings load the joints.",
     q_sport:"Do you already do another sport?", h_sport:"Optional. It goes into the calendar as a fixed date and counts as load: no leg training around it.",
@@ -97,7 +97,7 @@ var PAT = {
     e_keine:"None", e_knie:"Knee", e_schulter:"Shoulder", e_ruecken:"Back", e_handgelenk:"Wrist", e_sprung:"Ankle",
     i_gerne:"Jumps are fine", i_gerne_s:"Explosive moves and jumping cardio too", i_schonend:"Easy on the joints", i_schonend_s:"No jumps or hard landings",
     sp_name:"Sport, e.g. football", sp_tag:"On which day?", sp_keiner:"No other sport",
-    b_workout:"Workout", b_workout_s:"Strength, calisthenics, bodyweight", b_run:"Run", b_run_s:"Running with tracking", b_mobility:"Mobility & Stretch", b_mobility_s:"Plus its own mobility day on a free weekday", b_timer:"Timer intervals", b_timer_s:"Cardio circuit with timer",
+    b_workout:"Workout", b_workout_s:"Strength, calisthenics, bodyweight", b_run:"Run", b_run_s:"Running with tracking", b_bike:"Bike", b_bike_s:"Cycling with tracking", rad:"Bike", infoRad:"Bike days are easy: full sentences still work (effort 3–4 out of 10). The minutes are your chosen training time, a suggestion by BLOC.", infoRadNein:"Bike did not get its own slot with your days. It fits with one more day.", b_mobility:"Mobility & Stretch", b_mobility_s:"Plus its own mobility day on a free weekday", b_timer:"Timer intervals", b_timer_s:"Cardio circuit with timer",
     l_ein:"Beginner (walk-run)", l_reg:"I run regularly", m_nach:"After every session", m_tag:"Its own day", m_beide:"Both",
     s_anfaenger:"Beginner", s_anfaenger_s:"Start calm and safe", s_leicht:"Easy", s_leicht_s:"Gentle and doable", s_mittel:"Medium", s_mittel_s:"Demanding but fair", s_schwer:"Hard", s_schwer_s:"Tough, for experienced",
     schwerTitel:"How intense?", mehr:"More options", alter:"Age range", a_u50:"under 50", a_50:"50–64", a_65:"65+", wochenT:"Plan length", wochenN:"{n} weeks",
@@ -271,10 +271,10 @@ var PA_TAGE = {
 var PA_REGION = { brust:["brust", "schulter"], ruecken:["ruecken"], schulter:["schulter", "nacken"], arme:["arme"], bauch:["rumpf", "ruecken"], rumpf:["rumpf", "ruecken"], beine:["beine", "huefte"], po:["huefte", "beine"] };
 /* Vorhandene Aufwärm- und Dehn-Workouts als Bausteine der TrainingsBLOCs */
 var PA_LIB_WARM = { kraft:"warmup-kraft", cardio:"warmup-hiit", ganz:"warmup-ganz" };
-var PA_LIB_DEHN = { gk:"stretch-full", ok:"stretch-post-upper", uk:"stretch-post-legs", cardio:"stretch-post-legs", run:"stretch-post-legs", kurz:"stretch-quick", mob:["stretch-back-hips", "stretch-hips"], erh:"stretch-evening" };
+var PA_LIB_DEHN = { gk:"stretch-full", ok:"stretch-post-upper", uk:"stretch-post-legs", cardio:"stretch-post-legs", run:"stretch-post-legs", rad:"stretch-post-legs", kurz:"stretch-quick", mob:["stretch-back-hips", "stretch-hips"], erh:"stretch-evening" };
 
 /* ---------- Antworten ---------- */
-var PA_ZIELE = ["muskel", "kraft", "abnehmen", "ausdauer", "allgemein", "beweglich"], PA_BEREICHE = ["workout", "run", "mobility"];
+var PA_ZIELE = ["muskel", "kraft", "abnehmen", "ausdauer", "allgemein", "beweglich"], PA_BEREICHE = ["workout", "run", "bike", "mobility"];
 /* Vorbelegung aus dem Profil (Körperdaten): Ziel fit → allgemein, Niveau → Intensität (Einsteiger anfaenger, Fortgeschritten mittel, Erfahren schwer; „schwer“ nur, wenn die Aktivität es erlaubt, siehe paSauber) */
 function paProfilVorgabe(){
   var s = state.db.settings, z = typeof profilZiel === "function" ? profilZiel() : "", n = s.niveau;
@@ -455,7 +455,7 @@ function paLibRef(id){ return findLibWorkout(id) ? "lib:" + id : null; }
 /* gibt { name, tage:[{ tag, typ, name, teile:[{ lib } | { bloc:{ name, ids, std, modus, cardio, ziele } } | { run }] }], sport, info, ... } zurück; legt noch nichts an */
 function paErzeuge(a0){
   var a = paSauber(a0), sw = paSchwerLevel(a), haupt = a.ziel || "allgemein", r = (PA_REGELN[haupt] || PA_REGELN.allgemein)[sw];
-  var hatW = a.bereiche.indexOf("workout") > -1, hatRun = a.bereiche.indexOf("run") > -1, hatMob = a.bereiche.indexOf("mobility") > -1;
+  var hatW = a.bereiche.indexOf("workout") > -1, hatLauf = a.bereiche.indexOf("run") > -1, hatBike = a.bereiche.indexOf("bike") > -1, hatRun = hatLauf || hatBike, hatMob = a.bereiche.indexOf("mobility") > -1;
   var saetze = r[0], wdh = r[1], pause = r[2];
   if(a.niveau === "gar"){ saetze = Math.min(saetze, 2); pause += 15; }
   if(a.alter === "65"){ wdh = Math.max(wdh + 2, 10); pause += 15; } else if(a.alter === "50"){ wdh = Math.max(wdh, 8); pause += 10; }
@@ -500,7 +500,7 @@ function paErzeuge(a0){
   }
   /* Test 13, F (Fachprüfung, Praxiswerte): zwei Läufe nur für regelmäßig Laufende mit Ziel Ausdauer: bei Ausdauer als erstem Ziel ab 4 Tagen, sonst ab 5 Tagen (mindestens 2 bzw. 3 Krafttage bleiben).
      Muskelaufbau als erstes Ziel bei 4 Tagen: 3 Kraft, 1 Lauf. Der zweite Lauf liegt möglichst nicht direkt neben dem ersten. */
-  var laufRegel = hatRun && a.laufen === "reg" && (a.niveau === "n12" || a.niveau === "n3") && a.ziele.indexOf("ausdauer") > -1;
+  var laufRegel = hatLauf && a.laufen === "reg" && (a.niveau === "n12" || a.niveau === "n3") && a.ziele.indexOf("ausdauer") > -1;
   if(laufRegel && hatW && (nTage >= 5 || (haupt === "ausdauer" && nTage >= 4)) && typen.filter(function(x){ return x === "run"; }).length === 1){
     var minKraft = nTage >= 5 ? 3 : 2, istKraft = function(x){ return x === "gk" || x === "ok" || x === "uk"; }, run1 = days[typen.indexOf("run")], best2 = -1, wert2 = -99;
     typen.forEach(function(x, i){
@@ -511,8 +511,19 @@ function paErzeuge(a0){
     });
     if(best2 >= 0) typen[best2] = "run";
   }
+  /* Bike (2026-11-29, Praxis): die Ausdauertage werden Fahrten; mit Run zusammen im Wechsel, bei nur einem Ausdauertag möglichst ein zweiter (Erholung, Zirkel, Mobility, sonst ein Krafttag, wenn drei bleiben) */
+  if(hatBike){
+    var slots = []; typen.forEach(function(x, i){ if(x === "run") slots.push(i); });
+    if(!hatLauf) slots.forEach(function(i){ typen[i] = "rad"; });
+    else if(slots.length > 1) slots.forEach(function(i, k){ if(k % 2 === 1) typen[i] = "rad"; });
+    else if(slots.length === 1){
+      var nahSport = function(i){ return a.sport && (days[i] === a.sport.tag || days[i] === (a.sport.tag + 1) % 7 || days[i] === (a.sport.tag + 6) % 7); }, krN = typen.filter(function(x){ return x === "gk" || x === "ok" || x === "uk"; }).length, bi = -1;
+      ["erh", "cardio", "mob"].concat(krN > 3 ? ["gk", "uk"] : []).forEach(function(t0){ for(var i = typen.length - 1; i >= 0; i--) if(bi < 0 && typen[i] === t0 && !nahSport(i)) bi = i; });
+      if(bi > -1) typen[bi] = "rad";
+    }
+  }
   var nLauf = typen.filter(function(x){ return x === "run"; }).length;
-  var laufKm = hatRun && a.laufen === "reg" ? (a.niveau === "n3" ? (haupt === "ausdauer" || nLauf < 2 ? 5 : 4) : a.niveau === "n12" ? (haupt === "ausdauer" || nLauf < 2 ? 4 : 3) : a.niveau === "unreg" ? 3 : 0) : 0;
+  var laufKm = hatLauf && a.laufen === "reg" ? (a.niveau === "n3" ? (haupt === "ausdauer" || nLauf < 2 ? 5 : 4) : a.niveau === "n12" ? (haupt === "ausdauer" || nLauf < 2 ? 4 : 3) : a.niveau === "unreg" ? 3 : 0) : 0;
   var warmN = a.dauer <= 20 ? 2 : 3, dehnN = a.dauer >= 45 ? 4 : 3;   // Dehnen hängt nicht an den Trainingstagen: wer will, ergänzt es im TrainingsBLOC von Hand
   var nMain = (a.dauer <= 20 ? 4 : a.dauer <= 30 ? 5 : a.dauer <= 45 ? 7 : 9) - (pause >= 120 ? 1 : 0) - ((sw === "leicht" || sw === "anfaenger") && a.dauer >= 60 ? 1 : 0);   // Übungen je Einheit (ohne Aufwärmen und Dehnen)
   var planBenutzt = {}, zaehl = { gk:0, ok:0, uk:0 }, tageSpecs = [], ziele = {}, eigen = paGefiltert(a), fokusGr = a.fokus.filter(function(f){ return f !== "ausgew"; });
@@ -536,7 +547,7 @@ function paErzeuge(a0){
   /* Sätze, Wiederholungen, Pause je Rolle (auch für Übungen, die der Wochenausgleich später austauscht) */
   function paZielFuer(r, ex){
     if(haupt === "ausdauer"){
-      var q = PA_AUSDAUER[hatRun ? "lauf" : "plain"][sw][r], s1 = q[0], w1 = q[1], p1 = q[2];
+      var q = PA_AUSDAUER[hatLauf ? "lauf" : "plain"][sw][r], s1 = q[0], w1 = q[1], p1 = q[2];
       if(r !== "iso" && a.ziele.indexOf("muskel") > -1) w1 = Math.max(w1, 8);
       if(ex && studioNurBlock(ex) && !ex.equip.some(function(e0){ return e0 === "bar" || e0 === "dip"; })) w1 = Math.max(w1, 12);   // ohne Gewicht lässt sich die Last nicht erhöhen
       if(r === "haupt" && a.dauer <= 30) p1 = Math.min(p1, 90);
@@ -707,6 +718,9 @@ function paErzeuge(a0){
     } else if(typ === "run"){
       tname = a.laufen === "ein" ? pt("lauf_ein") : pt("lauf"); trez = { k:a.laufen === "ein" ? "lauf_ein" : "lauf" };
       teile.push({ run:true });
+    } else if(typ === "rad"){
+      tname = pt("rad"); trez = { k:"rad" };
+      teile.push({ run:true, rad:true });
     } else if(typ === "cardio" && paSanft(a) && sanftCardio++ % 2 === 0){   // Test 16, I: zügiges Gehen als Standard, der Zirkel ergänzt jeden zweiten Ausdauertag
       typ = "geh"; trez = { k:"gehen", v:{ m:a.dauer } }; tname = pt("gehen", { m:a.dauer });
       teile.push({ run:true });
@@ -800,7 +814,7 @@ function paErzeuge(a0){
     });
   })();
   /* Test 17, G (Praxis): Ausdauer mit Run - je Woche mindestens eine Hüftstreckung und einmal Wadenheben im Kraftteil; sie ersetzen eine Isolation (keine Zugübung) */
-  if(haupt === "ausdauer" && hatRun) (function(){
+  if(haupt === "ausdauer" && hatLauf) (function(){
     var mains = []; tageSpecs.forEach(function(t0){ if(t0.typ === "gk" || t0.typ === "uk") t0.teile.forEach(function(tl){ if(tl.bloc && tl.bloc.main) mains.push(tl.bloc); }); });
     if(!mains.length) return;
     var istWade = function(ex){ return /calf/.test(ex.id); }, istHuefte = function(ex){ return paMuster(ex.id) === "huefte" && paMehrgelenk(ex) || /glute-bridge|hip-thrust/.test(ex.id); };
@@ -832,8 +846,9 @@ function paErzeuge(a0){
   tageSpecs.sort(function(x, y){ return x.tag - y.tag; });
   var info = [pt("info0"), pt("info1", { r:PA_RIR[sw] })];
   info.push(pt("info2", { n:paLeichtWochen(a.wochen).map(function(i){ return i + 1; }).join(a.wochen >= 8 ? " und " : "") }));
-  if(a.laufen === "ein" && hatRun) info.push(pt("info3")); else if(a.laufen === "reg" && hatRun) info.push(pt("info3b"));
-  if(haupt === "ausdauer" && hatRun && tageSpecs.some(function(t0){ return t0.typ === "gk" || t0.typ === "uk" || t0.typ === "ok"; })) info.push(pt("infoLaufKraft"));
+  if(a.laufen === "ein" && hatLauf) info.push(pt("info3")); else if(a.laufen === "reg" && hatLauf) info.push(pt("info3b"));
+  if(hatBike) info.push(pt(tageSpecs.some(function(t0){ return t0.typ === "rad"; }) ? "infoRad" : "infoRadNein"));
+  if(haupt === "ausdauer" && hatLauf && tageSpecs.some(function(t0){ return t0.typ === "gk" || t0.typ === "uk" || t0.typ === "ok"; })) info.push(pt("infoLaufKraft"));
   if(a.sport) info.push(pt("info6", { s:a.sport.name }));
   if(a.alter === "65") info.push(pt("info5"));
   if(tageSpecs.some(function(t0){ return t0.typ === "geh"; })) info.push(pt("infoGehen"));
@@ -878,12 +893,13 @@ function paBlocLoeschen(gid){ state.db.settings.stPlaene = stPlaene().filter(fun
 function paKalender(p){
   programmAusKalender(p);
   var start = new Date(); start.setHours(12, 0, 0, 0);
-  var wochen = p.wochen || 6, n = 0, nurLauf = p.items.length === 1 && p.items[0] === "run";
+  var wochen = p.wochen || 6, n = 0, nurLauf = p.items.length === 1 && p.items[0] === "run", nurRad = p.items.length === 1 && p.items[0] === "rad";
   for(var d = 0; d < wochen*7; d++){
     var tag = kalPlus(start, d), wd = (tag.getDay() + 6) % 7, wk = Math.floor((d + (start.getDay() + 6) % 7)/7);   // Kalenderwochen (Mo–So): die Leichtwoche liegt nicht über zwei Wochen
     if(p.tage.indexOf(wd) > -1){
       var e;
-      if(nurLauf){
+      if(nurRad) e = kalHinzu(kalTagKey(tag), { art:"run", rad:true, name:pt("rad"), min:p.radMin ? Math.round(p.radMin*(paLeichtWochen(wochen).indexOf(wk) > -1 ? .8 : 1)/5)*5 : 0 });
+      else if(nurLauf){
         var nm = pt("lauf"); if(p.laufStufe){ var st = PA_LAUF[Math.min(wk, PA_LAUF.length - 1)]; nm = pt("lauf_w", { a:st[0], b:st[1], n:st[2] }); }
         if(p.gehen) nm = pt("gehen", { m:p.gehen });
         e = kalHinzu(kalTagKey(tag), { art:"run", name:nm, km:paLaufKmWoche(p.laufKm, wk, wochen, paLaufMaxKm(p)), gehen:!!p.gehen, min:p.gehen || 0 });
@@ -919,7 +935,7 @@ function paAnlegen(a0, ersetzeGid){
     var items = [];
     t0.teile.forEach(function(tl){
       if(tl.lib){ items.push(tl.lib); return; }
-      if(tl.run){ items.push("run"); return; }
+      if(tl.run){ items.push(tl.rad ? "rad" : "run"); return; }
       var b = tl.bloc, bl = { id:uid(), name:b.name, nameRez:b.nameRez || null, ids:b.ids.slice(), blockRest:b.cardio ? 60 : 0, updatedAt:Date.now(), gen:gid };
       bl.standard = b.std; if(Object.keys(b.modus).length) bl.modus = b.modus;
       stPlaene().push(bl);
@@ -935,6 +951,7 @@ function paAnlegen(a0, ersetzeGid){
     });
     var p = { id:uid(), name:pt("tagName", { p:sp.name, n:k + 1, z:t0.name }), nameRez:sp.nameRez && t0.nameRez ? { k:"tagName", v:{ p:sp.nameRez, n:k + 1, z:t0.nameRez } } : null, items:items, tage:[t0.tag], wochen:a.wochen, am:"alle", pos:0, gruppe:gid, gen:true, updatedAt:Date.now() };
     if(t0.typ === "geh") p.gehen = a.dauer;
+    if(t0.typ === "rad") p.radMin = a.dauer;
     if(t0.typ === "run" && a.laufen === "ein") p.laufStufe = true;
     if(t0.typ === "run" && sp.laufKm > 0) p.laufKm = sp.laufKm;
     if(k === 0){ p.assi = a; p.info = sp.info; p.sport = sp.sport; p.gruppeName = sp.name; p.gruppeNameRez = sp.nameRez; }
@@ -1057,6 +1074,7 @@ function paSchritte(){
 }
 var PA_ICO = {
   dumbbell:'<path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/>', bolt:'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', flame:'<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.5 1 2.2 2 2.5C11 9 11 6 12 3z"/>',
+  bike:'<circle cx="5.6" cy="16" r="4.1" stroke-width="1.5"/><circle cx="18.4" cy="16" r="4.1" stroke-width="1.5"/><path stroke-width="1.5" d="M5.6 16L9.4 9h5.8l3.2 7M9.4 9l2.8 7 3-7M8 8.8h2.8M15.2 9l-.9-3h2.4"/>',
   run:'<circle cx="14" cy="4.5" r="2"/><path d="M6 21l3-6 3 2v5M9 15l1-4 4-1 2 3 3 1M10 11L8 8"/>', check:'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
   stretch:'<circle cx="12" cy="4.5" r="2"/><path d="M5 5.5l7 3 7-3M12 8.5v5M12 13.5l-5 6.5M12 13.5l5 6.5"/>', all:'<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>',
   zzz:'<path d="M5 6h6l-6 6h6M13 13h6l-6 6h6"/>', wave:'<path d="M3 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0"/>', one:'<path d="M12 5v14M9 8l3-3"/>', many:'<path d="M7 6v12M12 6v12M17 6v12"/>',
@@ -1122,7 +1140,7 @@ function paZeichnen(){
       '<p class="pa-summe">'+esc(a.tage.length ? pt("tagePro", { n:a.tage.length }) : "")+'</p>';
     weiterOk = a.tage.length > 0;
   } else if(s.art === "bereiche"){
-    h += '<p class="pa-mehrere">'+esc(pt("mehrere"))+'</p><div class="pa-opts" role="group">'+[["workout", "dumbbell"], ["run", "run"], ["mobility", "stretch"]].map(function(o){
+    h += '<p class="pa-mehrere">'+esc(pt("mehrere"))+'</p><div class="pa-opts" role="group">'+[["workout", "dumbbell"], ["run", "run"], ["bike", "bike"], ["mobility", "stretch"]].map(function(o){
       var an = a.bereiche.indexOf(o[0]) > -1, sub = "";
       if(an && o[0] === "run") sub = '<div class="pa-sub" role="radiogroup">'+[["ein", "l_ein"], ["reg", "l_reg"]].map(function(x){ return '<button type="button" class="pa-chip'+(a.laufen === x[0] ? ' an' : '')+'" data-pa-lauf="'+x[0]+'" aria-pressed="'+(a.laufen === x[0])+'">'+esc(pt(x[1]))+'</button>'; }).join("")+'</div>';
       return '<div class="pa-grp"><button type="button" class="pa-opt'+(an ? ' an' : '')+'" data-pa-bereich="'+o[0]+'" aria-pressed="'+an+'"><span class="pa-ico">'+svgIcon(PA_ICO[o[1]])+'</span><span class="pa-ot"><b>'+esc(pt("b_" + o[0]))+'</b><small>'+esc(pt("b_" + o[0] + "_s"))+'</small></span><i class="pa-haken" aria-hidden="true">'+svgIcon('<path d="M5 12.5l4.5 4.5L19 7"/>')+'</i></button>'+sub+'</div>';
