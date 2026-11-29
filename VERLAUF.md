@@ -3,6 +3,12 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-29 · Logbuch ruhiger, Rubrik größer (Fassung 2026-11-29-5)
+
+- **Fortschritt-Rubriken:** die gewählte Kachel ist 30 % größer (Breite und Höhe) und hat keinen Rand mehr.
+- **Logbuch und Auswertung je Übung:** Orange nur noch für Bestwerte (höchster Balken, Bestwert jetzt, Bestzahlen, Rekord-Stern); Auswahl, Balken, Kurve, Rahmen und Geräte neutral.
+- **Symbole** bei „Zahlen auf einen Blick“ und der Stern zum Anheften weiß (im hellen Design dunkel).
+
 ## 2026-11-29 · Run: Maximalpuls, Laufart, Intervalle (Fassung 2026-11-29-4)
 
 - **Eigener Maximalpuls** (Körperdaten, 120–220, auch ohne Gewicht und Alter); gilt überall über `runHrMax`. Vorschlag aus Läufen nur bei 30 s gehaltenem Wert (`hfVorschlag`), nie automatisch.

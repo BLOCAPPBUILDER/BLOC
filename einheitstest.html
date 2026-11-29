@@ -808,6 +808,8 @@
       var h = W.statFortschrittHTML(), d = document.createElement("div"); d.innerHTML = h;
       var zeilen = d.querySelectorAll("[data-sfuebung]");
       gleich(zeilen.length, 2, "Übungen mit mindestens zwei Einheiten");
+      gleich(d.querySelectorAll(".sf-best").length, 2, "Bestwerte markiert"); gleich(d.querySelectorAll(".bc.best").length, 1, "genau ein Balken ist Bestwert");
+      h = h.replace(/<[/]?b( [^>]*)?>/g, "");
       wahr(/80 → 101[,.]3 kg/.test(h) && /\+21[,.]3 kg \(\+27 %\)/.test(h), "Beinpresse (geschätztes 1RM): 80 → 101,3 kg, +21,3 kg (+27 %): " + d.textContent.slice(0, 200));
       wahr(/12 → 18 Wdh\./.test(h) && /\+6 Wdh\. \(\+50 %\)/.test(h), "Liegestütze: 12 → 18 Wdh.");
       wahr(h.indexOf("air-squats") < 0, "Übung mit einer Einheit darf nicht erscheinen");
@@ -1287,7 +1289,7 @@
       gleich(W.studioNachZeit("push-ups"), false, "Sätze mit Wdh.: keine Zeitübung");
       var tp = W.studioProg("push-ups"); wahr(tp && tp.art === "wdh" && tp.wdh === 12, "Liegestütz bekommt einen Tipp: " + JSON.stringify(tp));
       s.studio = { "plank": { log:[{ at:n - 9*tag, s:[[0, 30, "n", 0, 1]] }, { at:n - 2*tag, s:[[0, 45, "n", 0, 1]] }] } };
-      var h = W.statFortschrittHTML(); wahr(/30 → 45 s/.test(h) && !/45 Wdh/.test(h), "Plank in Sekunden: " + (h.match(/st-sub an">[^<]*/) || [""])[0]);
+      var h = W.statFortschrittHTML().replace(/<[/]?b( [^>]*)?>/g, ""); wahr(/30 → 45 s/.test(h) && !/45 Wdh/.test(h), "Plank in Sekunden: " + (h.match(/st-sub an">[^<]*/) || [""])[0]);
     } finally { s.studio = alt; }
   });
   test("Test 3 P6: ein TrainingsBLOC mit zwei BLOCs zählt als ein Training", function () {

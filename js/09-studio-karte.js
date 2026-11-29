@@ -639,7 +639,7 @@ function wochenDiagramm(pts, einheit, fmt, schritt){
     (pts.length > 1 ? '<text class="wd-txt" x="'+(B-r)+'" y="'+(H-5)+'" text-anchor="end">'+datum(pts[pts.length-1].w)+'</text>' : '')+
     '<text class="wd-txt" x="'+(B/2)+'" y="'+(H-5)+'" text-anchor="middle">'+esc(einheit)+'</text>'+
     (pts.length > 1 ? '<polyline class="wd-linie" points="'+pts.map(function(q){ return X(q).toFixed(1)+","+Y(q).toFixed(1); }).join(" ")+'"/>' : '')+
-    pts.map(function(q){ return '<circle class="wd-punkt" cx="'+X(q).toFixed(1)+'" cy="'+Y(q).toFixed(1)+'" r="3.5"/>'; }).join("")+'</svg>';
+    pts.map(function(q, i){ return '<circle class="wd-punkt'+(i === vs.lastIndexOf(Math.max.apply(null, vs)) ? ' best' : '')+'" cx="'+X(q).toFixed(1)+'" cy="'+Y(q).toFixed(1)+'" r="3.5"/>'; }).join("")+'</svg>';
 }
 /* Statistik-Fenster für Studio. o: { titel, farbe, zahlen:[[Wert, Beschriftung] …], wochen, fmt, schritt, einheit,
    suffix (hinter dem Verlauf, z. B. " kg"), seit, hatDaten, leerText, letzteTitel, letzte:[[links, rechts] …] }.
@@ -647,8 +647,8 @@ function wochenDiagramm(pts, einheit, fmt, schritt){
 function openStatistik(o){
   var root = document.getElementById("overlayRoot"), wo = o.wochen || [], fmt = o.fmt || studioKg;
   var hinweis = !o.hatDaten ? o.leerText : wo.length < 2 ? t("stOneWeek") : "";
-  var innen = '<div class="st-stats-zahlen">'+o.zahlen.map(function(z){
-      return '<div><b>'+esc(o.hatDaten ? z[0] : "–")+'</b><span>'+esc(z[1])+'</span></div>'; }).join("")+'</div>'+
+  var innen = '<div class="st-stats-zahlen">'+o.zahlen.map(function(z, i){
+      return '<div'+(o.hatDaten && i < (o.best || 0) ? ' class="best"' : '')+'><b>'+esc(o.hatDaten ? z[0] : "–")+'</b><span>'+esc(z[1])+'</span></div>'; }).join("")+'</div>'+
     // sichten: [[Schlüssel, Beschriftung] …] - Umschalter für die Kurve (Gewicht · 1RM · Volumen); o.neu(Schlüssel) zeichnet das Fenster neu
     (o.sichten ? '<div class="seg-row st-sicht" role="group">'+o.sichten.map(function(s){
       return '<button type="button" data-stsicht="'+s[0]+'" class="'+(o.sicht === s[0] ? 'active' : '')+'" aria-pressed="'+(o.sicht === s[0])+'">'+esc(s[1])+'</button>'; }).join("")+'</div>' : '')+
@@ -689,7 +689,7 @@ function openStudioStats(id, sicht){
     var wsumAll = log.reduce(function(a, l){ return a + studioWdhSumme(l); }, 0);
     return openStatistik({
       titel:tplText(ex.name), farbe:studioFarbe(ex), hatDaten:log.length > 0, leerText:t("stStatsEmpty"),
-      zahlen:[[String(b.wdh), t("stBestWdh")], [String(b.wsum), t("stBestWsum")], [String(wsumAll), t("stWdhGesamt")],
+      best:2, zahlen:[[String(b.wdh), t("stBestWdh")], [String(b.wsum), t("stBestWsum")], [String(wsumAll), t("stWdhGesamt")],
               [String(log.length), t("stSessions")], [String(saetze), t("stSetsAll")]],
       sichten:[["wdh", t("stSichtWdh")], ["wsum", t("stSichtWsum")]], sicht:sicht,
       neu:function(s){ openStudioStats(id, s); },
@@ -708,7 +708,7 @@ function openStudioStats(id, sicht){
   if(v3.length === 3 && v3[0] > v3[1] && v3[1] > v3[2] && v3[2] < b.vol*0.8) warnung = t("stVolFaellt", { p:Math.round((1 - v3[2]/b.vol)*100) });
   openStatistik({
     titel:tplText(ex.name), farbe:studioFarbe(ex), hatDaten:log.length > 0, leerText:t("stStatsEmpty"), warnung:warnung,
-    zahlen:[[studioKg(b.kg)+" kg", t("stBestKg")], [kgT(b.rm), t("stSchaetzung")], [kgT(b.vol), t("stBestVol")],
+    best:3, zahlen:[[studioKg(b.kg)+" kg", t("stBestKg")], [kgT(b.rm), t("stSchaetzung")], [kgT(b.vol), t("stBestVol")],
             [String(log.length), t("stSessions")], [String(saetze), t("stSetsAll")], [studioKg(Math.round(gesamt))+" kg", t("stVolGesamt")]],
     sichten:[["kg", t("stSichtKg")], ["rm", t("stSichtRm")], ["vol", t("stSichtVol")]], sicht:sicht,
     neu:function(s){ openStudioStats(id, s); },

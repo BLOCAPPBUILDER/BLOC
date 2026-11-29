@@ -2089,14 +2089,24 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 .run-laeufer{ display:flex; width:100%; align-items:center; justify-content:space-between; gap:12px; text-align:left; font:inherit; color:var(--text); cursor:pointer; margin:0 0 14px; } .run-laeufer b{ display:block; font-size:16px; } .run-laeufer small{ color:var(--text-dim); font-size:13px; } .run-laeufer i{ font-style:normal; font-size:22px; color:var(--text-dim); }
 .lk-teil{ margin-top:14px; } .lk-teil ul{ list-style:none; margin:6px 0 0; padding:0; } .lk-teil li{ display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-top:1px solid color-mix(in srgb, currentColor 14%, transparent); font-size:14.5px; } .lk-teil small{ opacity:.75; white-space:nowrap; font-size:13px; }
 /* Fortschritt: Rubriken mit Foto, Stern zum Anheften, Überschrift mit ⓘ */
-.fk-rubriken{ display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); gap:8px; margin:0 0 14px; }
-.fk-rubriken button{ position:relative; height:74px; min-width:0; padding:0; border:0; border-radius:20px; border-top-left-radius:8px; overflow:hidden; background:#222; color:#fff; font:inherit; cursor:pointer; }
+.fk-rubriken{ display:flex; align-items:center; gap:8px; min-height:96px; margin:0 0 14px; }
+.fk-rubriken button{ position:relative; flex:1 1 0; height:74px; min-width:0; padding:0; border:0; border-radius:20px; border-top-left-radius:8px; overflow:hidden; background:#222; color:#fff; font:inherit; cursor:pointer; }
 .fk-rubriken i{ position:absolute; inset:0; background-size:cover; filter:brightness(.66) saturate(.8); }
 .fk-rubriken button::after{ content:""; position:absolute; inset:40% 0 0; background:linear-gradient(transparent, rgba(0,0,0,.72)); }
 .fk-rubriken span{ position:absolute; z-index:1; left:2px; right:2px; bottom:9px; text-align:center; font-size:13px; font-weight:700; line-height:1.1; text-shadow:0 1px 5px rgba(0,0,0,.8); overflow:hidden; text-overflow:ellipsis; }
-.fk-rubriken .an{ outline:3px solid var(--accent); outline-offset:1px; } .fk-rubriken .an i{ filter:none; }
+.fk-rubriken .an{ flex-grow:1.3; height:96px; } .fk-rubriken .an i{ filter:none; } .fk-rubriken .an span{ font-size:16px; bottom:11px; }   /* gewählt: 30 % größer, ohne Rand (Kevin, 2026-11-29) */
 :root[data-layout="new"] .fk{ position:relative; }
-.fk-stern{ position:absolute; top:4px; right:4px; z-index:2; width:44px; height:44px; padding:0; border:0; background:none; color:var(--text-dim); font-size:18px; line-height:1; cursor:pointer; } .fk-stern.an{ color:var(--accent-ink, var(--accent)); }
+.fk-stern{ position:absolute; top:4px; right:4px; z-index:2; width:44px; height:44px; padding:0; border:0; background:none; color:var(--text-dim); font-size:18px; line-height:1; cursor:pointer; } .fk-stern.an{ color:var(--text); }
+/* Logbuch und Auswertung einer Übung: Orange nur für Bestwerte, sonst neutral; Symbole auf Fortschritt weiß (hell: Textfarbe) */
+.stat-fort, .st-stats{ --sel-bg:color-mix(in srgb, var(--text) 14%, transparent); --sel-border:color-mix(in srgb, var(--text) 38%, transparent); --sel-text:var(--text); }
+.stat-fort .bc .bs i, .stat-fort .bc.jetzt .bs i{ background:color-mix(in srgb, var(--text) 26%, transparent); }
+.stat-fort .bc.best .bs i{ background:var(--accent); } .stat-fort .bc.best .bw{ color:var(--text); }
+.stat-fort .sf-best, .st-stats-zahlen .best b{ color:var(--accent-ink, var(--accent)); font-weight:700; }
+:root[data-layout="new"] .stat-fort .fig-karte.wb-kachel[style]{ border:1px solid color-mix(in srgb, var(--text) 16%, transparent); }
+.stat-fort .fig-karte .fig-bild{ background:color-mix(in srgb, var(--text) 5%, transparent); }
+.stat-fort .fig-bild .illu{ --figur-geraet:color-mix(in srgb, var(--text) 60%, var(--surface)); }
+.st-stats .wo-diagramm{ color:color-mix(in srgb, var(--text) 78%, transparent); } .st-stats .wd-punkt.best{ fill:var(--accent); }
+:root[data-layout="new"] .fk-blick .fz-ico{ background:color-mix(in srgb, var(--text) 10%, transparent); color:var(--text); }
 .fk:has(> .fk-stern) > .card > .sk-kopf, .fk:has(> .fk-stern) > .card > .ik > summary, .fk:has(> .fk-stern) > details.card > summary, .fk:has(> .fk-stern) > section.card > :first-child{ padding-right:44px; }
 .ik > summary{ list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:44px; } .ik > summary::-webkit-details-marker{ display:none; }
 .ik-i{ flex:none; width:44px; text-align:center; font-size:17px; color:var(--text-dim); } .ik-sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }

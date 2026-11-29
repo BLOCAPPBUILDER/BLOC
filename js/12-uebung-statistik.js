@@ -225,7 +225,7 @@ function statFortVerlaufHTML(){
   return '<div class="sk-kopf sf-verlauf"><b>'+esc(t("statVerlauf"))+'</b><span class="stat-seg">'+
       knopf("sfmod", "gew", statFortModus, t("statFortMod_gew"))+knopf("sfmod", "wdh", statFortModus, t("wdhKurz"))+knopf("sfmod", "vol", statFortModus, t("statFortMod_vol"))+'</span></div>'+
     '<div class="sk-kopf stat-gran"><span class="stat-seg">'+knopf("sfgran", "woche", statFortGran, t("statGranWoche"))+knopf("sfgran", "monat", statFortGran, t("statGranMonat"))+knopf("sfgran", "jahr", statFortGran, t("statGranJahr"))+'</span></div>'+
-    statBalken(vals, reihe.map(function(b){ return b.label; }), kurz)+
+    statBalken(vals, reihe.map(function(b){ return b.label; }), kurz, null, true)+
     '<div class="sk-unter">'+esc(t("statFortHint_"+statFortModus, { u:einheit })+" – "+t("statWischen"))+'</div>';
 }
 function statFortschrittHTML(){
@@ -235,7 +235,7 @@ function statFortschrittHTML(){
     if(!ex || log.length < 2) return;
     /* Mit Gewicht zählt das geschätzte 1RM (nur Sätze ab 3 Wdh.): erste Runde gegen den Stand jetzt (beste der letzten zwei Runden).
        So gilt „schwerer, aber nur noch 1 Wiederholung“ nicht als gesteigert. */
-    var erst = studioBestwerte(log.slice(0, 1)), jetzt = studioBestwerte(log.slice(-2)), mitKg = studioBestwerte(log).kg > 0;
+    var erst = studioBestwerte(log.slice(0, 1)), jetzt = studioBestwerte(log.slice(-2)), best = studioBestwerte(log), mitKg = best.kg > 0;
     for(var j = log.length - 1; mitKg && j >= 0 && !(erst.rm3 > 0); j--) erst = studioBestwerte(log.slice(0, log.length - j));   // nie 0 als Messwert (Test 2, N2): erste Runde mit gültigem Wert
     for(var j2 = log.length - 3; mitKg && j2 >= 0 && !(jetzt.rm3 > 0); j2--) jetzt = studioBestwerte(log.slice(j2, j2 + 1));   // „jetzt“: letzte Runde mit gültigem Wert
     // Volumen der letzten Runde gegen die davor mit demselben Arbeitsgewicht: mehr Wdh. bei gleichem Gewicht soll sichtbar sein (das 1RM ist bei 12 gedeckelt)
@@ -249,7 +249,7 @@ function statFortschrittHTML(){
         anzVon:kdA ? Math.max(0, kdA.kg - u0) : u0, anzBis:kdA ? Math.max(0, kdA.kg - u1) : u1, effektiv:!!kdA, at:log[log.length-1].at });
       return;
     }   // Halteübung: Sekunden statt Wdh. (Test 3, P5)
-    l.push({ id:id, ex:ex, name:tplText(ex.name), gr:statFortRubrik(ex), n:log.length, mitKg:mitKg, volP:volP, zeit:zeit, von:mitKg ? Math.round(erst.rm3*10)/10 : erst.wdh, bis:mitKg ? Math.round(jetzt.rm3*10)/10 : jetzt.wdh, at:log[log.length-1].at });
+    l.push({ id:id, ex:ex, name:tplText(ex.name), gr:statFortRubrik(ex), n:log.length, mitKg:mitKg, volP:volP, zeit:zeit, von:mitKg ? Math.round(erst.rm3*10)/10 : erst.wdh, bis:mitKg ? Math.round(jetzt.rm3*10)/10 : jetzt.wdh, best:mitKg ? jetzt.rm3 > erst.rm3 && jetzt.rm3 >= best.rm3 : jetzt.wdh > erst.wdh && jetzt.wdh >= best.wdh, at:log[log.length-1].at });
   });
   var kopf = '<summary><b>'+esc(t("statFort"))+'</b><span class="sk-sub">'+esc(t("statFortSub"))+'</span><span class="sk-chev">'+ICON_CHEV+'</span></summary>';
   var tag = '<details class="card stat-karte stat-kal stat-falt stat-fort" data-statfalt="logbuch"'+(statOffen.logbuch ? ' open' : '')+'>';
@@ -268,7 +268,7 @@ function statFortschrittHTML(){
     if(volAuf) d = 0.0001;
     var delta = x.assist ? (d > 0 ? (x.effektiv ? "+" : "−")+studioKg(d)+" kg" : d < 0 ? (x.effektiv ? "−" : "+")+studioKg(-d)+" kg" : t("statFortGleich")) : fehlt ? "–" : volAuf ? t("statFortVol", { p:x.volP }) : d > 0 ? "+"+studioKg(d)+einheit+(p ? " (+"+p+" %)" : "") : d < 0 ? "−"+studioKg(-d)+einheit : t("statFortGleich");
     return uebKachel({ bild:x.id, name:x.name, attr:'data-sfuebung="'+esc(x.id)+'"', cat:studioFarbe(x.ex), ico:exSymbol(x.ex),
-      unter:'<span class="st-sub an">'+esc(x.assist ? t(x.effektiv ? "statFortEffektiv" : "statFortAssist")+" "+studioKg(x.anzVon)+" → "+studioKg(x.anzBis)+" kg" : (x.mitKg ? t("statFort1rm")+" " : "")+(x.von > 0 || !x.mitKg ? studioKg(x.von) : "–")+" → "+(x.bis > 0 || !x.mitKg ? studioKg(x.bis) : "–")+einheit)+'</span><span class="sf-delta'+(d > 0 ? ' auf' : d < 0 ? ' ab' : '')+'">'+esc(delta)+'</span>'+
+      unter:'<span class="st-sub an">'+esc(x.assist ? t(x.effektiv ? "statFortEffektiv" : "statFortAssist")+" "+studioKg(x.anzVon)+" → "+studioKg(x.anzBis)+" kg" : (x.mitKg ? t("statFort1rm")+" " : "")+(x.von > 0 || !x.mitKg ? studioKg(x.von) : "–")+" → ")+(x.assist ? '' : (x.best ? '<b class="sf-best">' : '')+esc((x.bis > 0 || !x.mitKg ? studioKg(x.bis) : "–")+einheit)+(x.best ? '</b>' : ''))+'</span><span class="sf-delta'+(d > 0 ? ' auf' : d < 0 ? ' ab' : '')+'">'+esc(delta)+'</span>'+
         '<span class="sf-einh">'+esc((statFortGr ? "" : statFortRubrikName(x.gr)+" · ")+t("statFortEinh", { n:x.n }))+'</span>' });
   }).join("");
   var rest = sicht.length - statFortAnz;
@@ -355,10 +355,10 @@ function statBuckets(weeks, gran, minN){
   return out;
 }
 /* Balkendiagramm: vals (Zahlen), labels (Text darunter), kurz (Text über dem Balken); der letzte Balken ist der laufende Zeitraum */
-function statBalken(vals, labels, kurz, farbe){
-  var mx = Math.max.apply(null, vals.concat([1]));
+function statBalken(vals, labels, kurz, farbe, best){   // best: der höchste Balken (zuletzt erreicht) ist als Bestwert markiert
+  var mx = Math.max.apply(null, vals.concat([1])), bi = best ? vals.lastIndexOf(Math.max.apply(null, vals.concat([0.0001]))) : -1;
   return '<div class="bscroll"><div class="bchart'+(farbe ? ' farbe' : '')+'"'+(farbe ? ' style="--c:'+farbe+'"' : '')+'>'+vals.map(function(v, i){
-    return '<div class="bc'+(i === vals.length-1 ? ' jetzt' : '')+(v ? '' : ' leer')+'" style="--i:'+Math.max(0, i - Math.max(0, vals.length - 12))+'"><span class="bw">'+(v ? esc(kurz(v)) : "")+'</span><span class="bs"><i style="height:'+(v ? Math.max(5, Math.round(100*v/mx)) : 0)+'%"></i></span><small>'+esc(labels[i])+'</small></div>';
+    return '<div class="bc'+(i === vals.length-1 ? ' jetzt' : '')+(i === bi ? ' best' : '')+(v ? '' : ' leer')+'" style="--i:'+Math.max(0, i - Math.max(0, vals.length - 12))+'"><span class="bw">'+(v ? esc(kurz(v)) : "")+'</span><span class="bs"><i style="height:'+(v ? Math.max(5, Math.round(100*v/mx)) : 0)+'%"></i></span><small>'+esc(labels[i])+'</small></div>';
   }).join("")+'</div></div>';
 }
 function statPz(sek){ var s = Math.round(sek); return Math.floor(s/60)+":"+("0"+s%60).slice(-2); }
