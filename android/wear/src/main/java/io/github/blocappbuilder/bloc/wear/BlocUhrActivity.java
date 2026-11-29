@@ -56,6 +56,22 @@ public class BlocUhrActivity extends Activity implements SensorEventListener, Da
         vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
     }
 
+    @Override
+    protected void onNewIntent(android.content.Intent i) {
+        super.onNewIntent(i);
+        testen(i);
+    }
+
+    /** Nur in der Testfassung: Nachrichten vom Handy nachstellen (Extras „lauf“ bzw. „handy“ als JSON, „puls“) */
+    private void testen(android.content.Intent i) {
+        if (i == null || (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0) return;
+        try {
+            if (i.hasExtra("lauf")) ansicht.laufLive(new JSONObject(new String(android.util.Base64.decode(i.getStringExtra("lauf"), 0), StandardCharsets.UTF_8)));
+            if (i.hasExtra("handy")) ansicht.handy(new JSONObject(new String(android.util.Base64.decode(i.getStringExtra("handy"), 0), StandardCharsets.UTF_8)));
+            if (i.hasExtra("puls")) ansicht.puls = i.getIntExtra("puls", 0);
+        } catch (Exception ignored) { }
+    }
+
     private String pulsRecht() {
         return Build.VERSION.SDK_INT >= 36 ? "android.permission.health.READ_HEART_RATE" : "android.permission.BODY_SENSORS";
     }
@@ -72,6 +88,7 @@ public class BlocUhrActivity extends Activity implements SensorEventListener, Da
         Wearable.getDataClient(this).addListener(this);
         datenHolen();
         Wearable.getMessageClient(this).addListener(this);
+        anHandy("/bloc/lauf/befehl", "stand");   // läuft auf dem Handy gerade etwas? Dann zeigt die Uhr es gleich
     }
 
     @Override
@@ -174,13 +191,14 @@ public class BlocUhrActivity extends Activity implements SensorEventListener, Da
         Wearable.getDataClient(this).putDataItem(r.asPutDataRequest().setUrgent());
     }
 
-    /** Live-Stand des Laufs vom Handy (/bloc/lauf) */
+    /** Live-Stand des Laufs (/bloc/lauf), Timer oder Satz-Training (/bloc/handy) vom Handy */
     @Override
     public void onMessageReceived(com.google.android.gms.wearable.MessageEvent e) {
-        if (!"/bloc/lauf".equals(e.getPath())) return;
+        boolean lauf = "/bloc/lauf".equals(e.getPath());
+        if (!lauf && !"/bloc/handy".equals(e.getPath())) return;
         try {
             JSONObject o = new JSONObject(new String(e.getData(), StandardCharsets.UTF_8));
-            runOnUiThread(() -> ansicht.laufLive(o));
+            runOnUiThread(() -> { if (lauf) ansicht.laufLive(o); else ansicht.handy(o); });
         } catch (Exception ignored) { }
     }
 

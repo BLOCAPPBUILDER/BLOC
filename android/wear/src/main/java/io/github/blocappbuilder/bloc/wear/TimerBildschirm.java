@@ -9,7 +9,9 @@ import java.util.List;
 /**
  * Timer-Workout und Intervall mit Übungen (Entwurf im C2-Stil).
  * Aussen der weisse Bogen = Restzeit der Phase, in der Linse Phase und Countdown (mit Übungen: Strichfigur),
- * links die Runde, rechts der Puls, unten was als Nächstes kommt. Knöpfe: überspringen, Pause, Phase neu.
+ * links die Runde, rechts der Puls, unten was als Nächstes kommt.
+ * Knöpfe: X (zweimal tippen = abbrechen), Pause, überspringen. Nach rechts wischen = Phase neu, nach links = überspringen.
+ * Läuft der Timer auf dem Handy (handyKey), zeigt die Uhr dasselbe und steuert ihn.
  */
 class TimerBildschirm extends Bildschirm {
     private final Daten.Workout w;
@@ -20,15 +22,41 @@ class TimerBildschirm extends Bildschirm {
     private final boolean mitUebungen;
     private final List<String> uebungen = new ArrayList<>();
     private int letzterPiep = -1;
+    /** Kennung des Timers auf dem Handy, null = läuft nur auf der Uhr */
+    final String handyKey;
 
-    TimerBildschirm(UhrAnsicht uhr, Daten.Workout w) {
+    TimerBildschirm(UhrAnsicht uhr, Daten.Workout w) { this(uhr, w, null); }
+
+    TimerBildschirm(UhrAnsicht uhr, Daten.Workout w, String handyKey) {
         super(uhr);
+        this.handyKey = handyKey;
         this.w = w;
         mitUebungen = w.mitUebungen();
         for (Daten.Schritt s : w.schritte) if (!s.name.isEmpty() && !uebungen.contains(s.name)) uebungen.add(s.name);
         rest = w.schritte.isEmpty() ? 0 : w.schritte.get(0).d;
         uhr.activity.vibriere(60);
     }
+
+    /** Stand vom Handy: Schritt, Rest (ms), Pause */
+    void abgleich(int i, long ms, boolean p) {
+        if (i < 0 || i >= w.schritte.size()) return;
+        if (i == idx - 1 && ms < 1500 && !p) return;   // die Uhr hat gerade selbst weitergeschaltet
+        if (i != idx) { idx = i - 1; weiter(); }
+        if (Math.abs(rest - ms / 1000f) > 0.4f) rest = ms / 1000f;
+        if (p != pause) { pause = p; uhr.hinweis(pause ? Texte.s("Pausiert", "Paused") : Texte.s("Weiter geht’s", "Let’s go on")); }
+        letzt = SystemClock.uptimeMillis();
+    }
+
+    /** Auf dem Handy zu Ende oder beendet */
+    void handyAus(boolean geschafft) {
+        if (fertig()) return;
+        if (geschafft) { idx = w.schritte.size() - 2; weiter(); return; }
+        uhr.hinweis(Texte.s("Auf dem Handy beendet", "Ended on the phone"));
+        uhr.menue();
+    }
+
+    boolean fertig() { return st().ph.equals("done"); }
+    private void anHandy(String b) { if (handyKey != null) uhr.activity.anHandy("/bloc/lauf/befehl", "t:" + b); }
 
     private Daten.Schritt st() { return w.schritte.get(Math.min(idx, w.schritte.size() - 1)); }
 
@@ -100,10 +128,10 @@ class TimerBildschirm extends Bildschirm {
         z.text(c, uhr.puls > 0 ? Texte.s("PULS · Z", "HR · Z") + zone(uhr.puls) : Texte.s("PULS", "HR"), 157, 91, 5.4f, z.fett, 0xA6FFFFFF, 0.18f, android.graphics.Paint.Align.CENTER);
 
         // Übungs-Kreise rechts unten entlang der Kontur
-        if (mitUebungen && !done) uebungsPunkte(c, uebungen.size(), uebungen.indexOf(s.name));
+        if (mitUebungen && !done) { int an = uebungen.indexOf(s.name); uebungsPunkte(c, uebungen.size(), an, i -> i < an); }
 
         // unten: als Nächstes
-        float uy = nameOben ? 131.5f : 130;
+        float uy = 128;
         if (done) {
             z.text(c, "WORKOUT", 96, uy, 5.4f, z.fett, 0x99FFFFFF, 0.16f, android.graphics.Paint.Align.CENTER);
             z.mitte(c, Texte.s("geschafft ✓", "complete ✓"), 96, uy + 8, 6.8f, z.fett, Zeichner.WEISS);
@@ -111,34 +139,36 @@ class TimerBildschirm extends Bildschirm {
             Daten.Schritt n = w.schritte.get(idx + 1);
             String was = n.ph.equals("done") ? Texte.s("Fertig", "Done") : n.ph.equals("rest") ? Texte.s("Pause", "Rest") : (mitUebungen && !n.name.isEmpty() ? n.name : Texte.s("Los!", "Go!"));
             z.text(c, Texte.s("ALS NÄCHSTES", "UP NEXT"), 96, uy, 5.4f, z.fett, 0x99FFFFFF, 0.16f, android.graphics.Paint.Align.CENTER);
-            z.mitte(c, n.d > 0 ? was + " · " + mmss(n.d) : was, 96, uy + 8, 6.8f, z.fett, Zeichner.WEISS);
+            z.mitte(c, n.d > 0 ? passt(was, 7.2f, z.fett, 40) + " · " + mmss(n.d) : passt(was, 7.2f, z.fett, 72), 96, uy + 9, 7.2f, z.fett, Zeichner.WEISS);
         }
 
         // Knöpfe
         if (done) {
             z.knopfGross(c, druck(2), 0xF5FFFFFF, Zeichner.TINTE, Zeichner.HAKEN);
         } else {
-            z.knopfKlein(c, Zeichner.KL_X, druck(1), Zeichner.WEITER);
+            xKnopf(c, jetzt);
             z.knopfGross(c, druck(2), pause ? Zeichner.ORANGE : 0xF5FFFFFF, pause ? Zeichner.WEISS : Zeichner.TINTE, pause ? Zeichner.PLAY : Zeichner.PAUSE);
-            z.knopfKlein(c, Zeichner.KR_X, druck(3), Zeichner.NEU);
-        }
-    }
-
-    /** Kreise am Rand: je Reihe bis 6, weitere Reihen nach innen (bis 18 Übungen) */
-    void uebungsPunkte(Canvas c, int n, int an) {
-        for (int i = 0; i < Math.min(n, 18); i++) {
-            int reihe = i / 6, k = i % 6;
-            float r = 80.5f - reihe * 6.5f, a = 102 + k * 6.4f;
-            int f = i == an ? Zeichner.ORANGE : i < an ? 0xD9FFFFFF : 0x47FFFFFF;
-            z.punkt(c, Zeichner.px(r, a), Zeichner.py(r, a), i == an ? 2.3f : 1.6f, f, false);
+            z.knopfKlein(c, Zeichner.KR_X, druck(3), Zeichner.WEITER);
         }
     }
 
     @Override void knopf(int k) {
         if (st().ph.equals("done")) { if (k == 2) uhr.menue(); return; }
-        if (k == 1) { weiter(); uhr.hinweis(Texte.s("Übersprungen", "Skipped")); }
-        else if (k == 2) { pause = !pause; uhr.activity.vibriere(40); uhr.hinweis(pause ? Texte.s("Pausiert", "Paused") : Texte.s("Weiter geht’s", "Let’s go on")); }
-        else if (k == 3) { rest = st().d; wechselZeit = SystemClock.uptimeMillis(); uhr.hinweis(Texte.s("Phase neu", "Phase restarted")); }
+        if (k == 1) {
+            if (!xZweimal()) return;
+            anHandy("ende");
+            uhr.activity.vibriere(250);
+            uhr.hinweis(Texte.s("Abgebrochen", "Cancelled"));
+            uhr.menue();
+        }
+        else if (k == 3) { weiter(); anHandy("skip"); uhr.hinweis(Texte.s("Übersprungen", "Skipped")); }
+        else if (k == 2) { pause = !pause; anHandy(pause ? "pause" : "weiter"); uhr.activity.vibriere(40); uhr.hinweis(pause ? Texte.s("Pausiert", "Paused") : Texte.s("Weiter geht’s", "Let’s go on")); }
+    }
+
+    @Override void wischen(float dx) {
+        if (fertig()) return;
+        if (dx < 0) knopf(3);
+        else { rest = st().d; pause = false; wechselZeit = SystemClock.uptimeMillis(); anHandy("neu"); uhr.hinweis(Texte.s("Phase neu", "Phase restarted")); }
     }
 
     private long zurueckSeit = 0;
@@ -147,7 +177,7 @@ class TimerBildschirm extends Bildschirm {
         long j = SystemClock.uptimeMillis();
         if (j - zurueckSeit < 2500) return false;
         zurueckSeit = j;
-        uhr.hinweis(Texte.s("Nochmal wischen = beenden", "Swipe again = finish"));
+        uhr.hinweis(handyKey != null ? Texte.s("Läuft auf dem Handy weiter · nochmal", "Continues on phone · again") : Texte.s("Nochmal wischen = beenden", "Swipe again = finish"));
         return true;
     }
 }

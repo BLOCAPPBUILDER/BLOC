@@ -8,14 +8,19 @@ import org.json.JSONObject;
 /**
  * Lauf (Entwurf C2, Variante A): Das Handy misst GPS, Strecke und Pace; die Uhr zeigt alles live und steuert.
  * Glas-Linse mit wählbarer Mitte (Pace, Puls, Distanz, Zeit), rechts Puls, unten Zeit, weisser Puls-Bogen aussen.
- * Knöpfe: X = abbrechen und Stopp = speichern (beide gedrückt halten), Pause/Weiter.
+ * Linse antippen wechselt die Mitte, nach dem vierten Wert kommt die Strecke gross (Variante D), nochmal tippen = Anfang.
+ * Knöpfe: X = abbrechen (zweimal tippen), Pause/Weiter, Stopp = speichern (gedrückt halten). Run und Bike.
  * Ist das Handy nicht erreichbar, misst die Uhr allein Zeit und Puls.
  */
 class LaufBildschirm extends Bildschirm {
     private static final String[] REIHE = {"pace", "hr", "km", "zeit"};
     private int mitte = 0;
     private boolean pause = false, fertig = false;
-    private long abbrechenSeit = 0, halteStart = 0, halteX = 0, wechselZeit = 0;
+    private long abbrechenSeit = 0, halteStart = 0, wechselZeit = 0;
+    private static final int STRECKE = 4;
+    private boolean rad;
+    private String typ = "", abschnitt = "";
+    private int[] weg = {};
 
     // Uhr allein
     private long laufMs = 0, letzt = SystemClock.uptimeMillis();
@@ -24,16 +29,27 @@ class LaufBildschirm extends Bildschirm {
     private long handyZeit = 0, handyMs = 0, handyMsZeit = 0, warteSeit = 0, vorBis = 0;
     private String pace = null, km = null, einheit = "/km";
 
-    /** vonHandy = der Lauf wurde auf dem Handy gestartet; sonst bittet die Uhr das Handy, ihn zu starten */
-    LaufBildschirm(UhrAnsicht uhr, boolean vonHandy) {
-        super(uhr);
-        uhr.activity.vibriere(60);
-        if (!vonHandy) {
-            warte = true;
-            warteSeit = SystemClock.uptimeMillis();
-            uhr.activity.anHandy("/bloc/lauf/befehl", "start");
-            uhr.hinweis(Texte.s("Starte Lauf auf dem Handy …", "Starting run on the phone …"));
-        }
+    /** Auf dem Handy gestartet: die Uhr zeigt mit an */
+    LaufBildschirm(UhrAnsicht uhr) { super(uhr); uhr.activity.vibriere(60); }
+
+    /** Von der Uhr: bittet das Handy, mit dieser Laufart (und geänderten Werten) zu starten; art null = wie auf dem Handy eingestellt */
+    LaufBildschirm(UhrAnsicht uhr, boolean rad, Daten.Laufart art, JSONObject werte) {
+        this(uhr);
+        this.rad = rad;
+        if (rad) einheit = "km/h";
+        if (art != null && !art.typ.equals("frei")) typ = art.name;
+        warte = true;
+        warteSeit = SystemClock.uptimeMillis();
+        String b = "start";
+        try {
+            JSONObject o = new JSONObject();
+            o.put("art", rad ? "rad" : "lauf");
+            if (art != null) o.put("typ", art.typ);
+            if (werte != null) o.put("v", werte);
+            b = "start:" + o;
+        } catch (Exception ignored) { }
+        uhr.activity.anHandy("/bloc/lauf/befehl", b);
+        uhr.hinweis(rad ? Texte.s("Starte Fahrt auf dem Handy …", "Starting ride on the phone …") : Texte.s("Starte Lauf auf dem Handy …", "Starting run on the phone …"));
     }
 
     /** Live-Stand vom Handy */
@@ -44,7 +60,7 @@ class LaufBildschirm extends Bildschirm {
             if ((handy || warte || vorBis > 0) && !fertig) {
                 fertig = true;
                 uhr.activity.vibriere(250);
-                uhr.hinweis(o.optBoolean("gespeichert") ? Texte.s("Lauf gespeichert ✓", "Run saved ✓") : Texte.s("Lauf beendet", "Run ended"));
+                uhr.hinweis(o.optBoolean("gespeichert") ? (rad ? Texte.s("Fahrt gespeichert ✓", "Ride saved ✓") : Texte.s("Lauf gespeichert ✓", "Run saved ✓")) : Texte.s("Beendet", "Ended"));
                 uhr.postDelayed(uhr::menue, 1800);
             }
             return;
@@ -61,6 +77,11 @@ class LaufBildschirm extends Bildschirm {
         km = o.optString("km", null);
         pace = o.optString("pace", null);
         einheit = o.optString("einheit", "/km");
+        rad = o.optInt("rad", rad ? 1 : 0) == 1;
+        typ = o.optString("typ", typ);
+        abschnitt = o.optString("ab", "");
+        org.json.JSONArray a = o.optJSONArray("weg");
+        if (a != null) { weg = new int[a.length() / 2 * 2]; for (int i = 0; i < weg.length; i++) weg[i] = a.optInt(i); }
     }
 
     private boolean getrennt(long j) { return handy && j - handyZeit > 8000; }
@@ -102,16 +123,20 @@ class LaufBildschirm extends Bildschirm {
 
         // Vorlauf auf dem Handy (GPS sucht): grosser Countdown
         if (vorBis > 0 || warte) {
+            if (!typ.isEmpty()) z.mitte(c, typ, 96, 35, 8, z.normal, 0xE6FFFFFF);
             z.glasKreis(c, 96, 78, 40, 0x52FFFFFF);
             z.text(c, warte ? Texte.s("VERBINDE", "CONNECTING") : "START IN", 96, 64, 5.4f, z.fett, 0xA6FFFFFF, 0.22f, android.graphics.Paint.Align.CENTER);
             String s = warte ? "…" : String.valueOf(Math.max(1, (int) Math.ceil((vorBis - jetzt) / 1000.0)));
             z.mitte(c, s, 96, 90, 30, z.fett, Zeichner.WEISS);
             z.mitte(c, warte ? Texte.s("mit dem Handy", "to the phone") : Texte.s("Handy sucht GPS", "Phone finds GPS"), 96, 100, 6.2f, z.normal, 0xB3FFFFFF);
-            z.knopfKlein(c, Zeichner.KL_X, druck(1), Zeichner.KREUZ);
-            xRing(c, jetzt);
+            xKnopf(c, jetzt);
             return;
         }
 
+        if (mitte == STRECKE) { strecke(c, jetzt); unten(c, jetzt); return; }
+        String oben = abschnitt.isEmpty() ? typ : abschnitt;
+        float ly = oben.isEmpty() ? 78 : 82;
+        if (!oben.isEmpty()) z.mitte(c, passt(oben, 8, z.normal, 104), 96, 37, 8, z.normal, 0xE6FFFFFF);
         String m = REIHE[mitte];
         String rechts = m.equals("hr") ? "pace" : "hr", unten = m.equals("zeit") ? "pace" : "zeit";
         String links = "km";
@@ -120,8 +145,9 @@ class LaufBildschirm extends Bildschirm {
         float blink = pause ? 0.35f + 0.65f * (float) (0.5 + 0.5 * Math.cos(jetzt / 1600.0 * 2 * Math.PI)) : 1f;
         float ein = Math.min(1, (jetzt - wechselZeit) / 300f);
 
-        z.glasKreis(c, 96, 78, 40, 0x52FFFFFF);
+        z.glasKreis(c, 96, ly, 40, 0x52FFFFFF);
         c.save();
+        c.translate(0, ly - 78);
         float sk = 0.8f + 0.2f * ein;
         c.scale(sk, sk, 96, 78);
         z.alpha = ein;
@@ -142,11 +168,57 @@ class LaufBildschirm extends Bildschirm {
         z.text(c, lu, x0, 132, 5.4f, z.fett, 0xB3FFFFFF, 0.15f, android.graphics.Paint.Align.LEFT);
         z.alpha = blink;
         z.text(c, wu, x0 + b1 + 3, 132, 9, z.fett, Zeichner.WEISS, 0, android.graphics.Paint.Align.LEFT);
+        unten(c, jetzt);
+    }
+
+    /** Variante D: Strecke gross, oben die Zeit, darunter eine Glas-Leiste mit Puls, Pace und km */
+    private void strecke(Canvas c, long jetzt) {
+        float blink = pause ? 0.35f + 0.65f * (float) (0.5 + 0.5 * Math.cos(jetzt / 1600.0 * 2 * Math.PI)) : 1f;
+        float ein = Math.min(1, (jetzt - wechselZeit) / 300f);
+        z.alpha = blink;
+        z.mitte(c, hmmss(zeitMs(jetzt) / 1000), 96, 36, 9, z.fett, Zeichner.WEISS);
+        z.alpha = ein;
+        if (weg.length >= 4) {
+            int maxX = 1, maxY = 1;
+            for (int i = 0; i < weg.length; i += 2) { maxX = Math.max(maxX, weg[i]); maxY = Math.max(maxY, weg[i + 1]); }
+            float s = Math.min(112f / maxX, 46f / maxY), x0 = 96 - maxX * s / 2, y0 = 69 - maxY * s / 2;
+            android.graphics.Path p = new android.graphics.Path();
+            float lx = 0, ly = 0, vx = 0, vy = 0;
+            for (int i = 0; i < weg.length; i += 2) {
+                float x = x0 + weg[i] * s, y = y0 + weg[i + 1] * s;
+                if (i == 0) p.moveTo(x, y); else p.quadTo(vx, vy, (vx + x) / 2, (vy + y) / 2);
+                vx = x; vy = y; lx = x; ly = y;
+            }
+            p.lineTo(lx, ly);
+            z.pfad(c, p, 5.5f, 0x2EFFFFFF);
+            z.pfad(c, p, 2.4f, Zeichner.WEISS);
+            z.punkt(c, x0 + weg[0] * s, y0 + weg[1] * s, 2, 0xB3FFFFFF, false);
+            z.punkt(c, lx, ly, 3, Zeichner.ORANGE, true);
+        } else {
+            z.mitte(c, Texte.s("Deine Strecke", "Your route"), 96, 67, 9, z.fett, Zeichner.WEISS);
+            z.mitte(c, Texte.s("erscheint beim Laufen", "appears as you move"), 96, 78, 7, z.normal, 0xB3FFFFFF);
+        }
+        z.alpha = 1f;
+        android.graphics.RectF r = new android.graphics.RectF(30, 99, 162, 125);
+        z.glasPille(c, r, 13, false);
+        z.linie(c, 74, 103, 74, 121, 0.5f, 0x40FFFFFF);
+        z.linie(c, 118, 103, 118, 121, 0.5f, 0x40FFFFFF);
+        String[] k = {"hr", "pace", "km"};
+        for (int i = 0; i < 3; i++) {
+            float x = 52 + i * 44;
+            z.text(c, label(k[i]), x, 108, 5.4f, z.fett, 0xA6FFFFFF, 0.14f, android.graphics.Paint.Align.CENTER);
+            z.alpha = blink;
+            z.mitte(c, wert(k[i], jetzt), x, 120, 11.5f, z.fett, Zeichner.WEISS);
+            z.alpha = 1f;
+        }
+    }
+
+    private void unten(Canvas c, long jetzt) {
         z.alpha = 1f;
         if (!handy) z.text(c, Texte.s("NUR UHR · OHNE GPS", "WATCH ONLY · NO GPS"), 96, 183, 4.6f, z.halbfett, 0x80FFFFFF, 0.1f, android.graphics.Paint.Align.CENTER);
         else if (getrennt(jetzt)) z.text(c, Texte.s("HANDY GETRENNT", "PHONE DISCONNECTED"), 96, 183, 4.6f, z.fett, Zeichner.ORANGE, 0.1f, android.graphics.Paint.Align.CENTER);
 
-        z.knopfKlein(c, Zeichner.KL_X, druck(1), Zeichner.KREUZ);
+        xKnopf(c, jetzt);
         z.knopfGross(c, druck(2), pause ? Zeichner.ORANGE : 0xF5FFFFFF, pause ? Zeichner.WEISS : Zeichner.TINTE, pause ? Zeichner.PLAY : Zeichner.PAUSE);
         z.knopfKlein(c, Zeichner.KR_X, druck(3), Zeichner.STOPP);
         if (halteStart > 0) {
@@ -154,22 +226,13 @@ class LaufBildschirm extends Bildschirm {
             z.halteRing(c, a);
             if (a >= 1 && !fertig) beenden();
         }
-        xRing(c, jetzt);
     }
 
-    /** X gedrückt halten = Lauf abbrechen (nicht speichern) */
-    private void xRing(Canvas c, long jetzt) {
-        if (halteX == 0) return;
-        float a = (jetzt - halteX) / 2000f;   // 2 s halten: Verwerfen soll nicht aus Versehen passieren
-        z.halteRing(c, a, Zeichner.KL_X);
-        if (a >= 1 && !fertig) abbrechen();
-    }
-
+    /** X zweimal getippt: abbrechen, nicht speichern */
     private void abbrechen() {
-        halteX = 0;
         if (handy || vorBis > 0 || warte) uhr.activity.anHandy("/bloc/lauf/befehl", "abbrechen");
         uhr.activity.vibriere(250);
-        uhr.hinweis(Texte.s("Lauf abgebrochen · nicht gespeichert", "Run cancelled · not saved"));
+        uhr.hinweis(Texte.s("Abgebrochen · nicht gespeichert", "Cancelled · not saved"));
         fertig = true;
         uhr.postDelayed(uhr::menue, 1400);
     }
@@ -191,7 +254,7 @@ class LaufBildschirm extends Bildschirm {
             uhr.postDelayed(() -> { if (!fertig) { fertig = true; uhr.menue(); } }, 5000);
         } else {
             fertig = true;
-            uhr.hinweis(Texte.s("Lauf beendet ", "Run ended ") + hmmss(laufMs / 1000));
+            uhr.hinweis(Texte.s("Beendet ", "Ended ") + hmmss(laufMs / 1000));
             uhr.postDelayed(uhr::menue, 1800);
         }
     }
@@ -199,7 +262,6 @@ class LaufBildschirm extends Bildschirm {
     @Override void runter(float x, float y) {
         super.runter(x, y);
         if (gedrueckt == 3 && !fertig && vorBis == 0 && !warte) { halteStart = SystemClock.uptimeMillis(); uhr.activity.vibriere(20); }
-        if (gedrueckt == 1 && !fertig) { halteX = SystemClock.uptimeMillis(); uhr.activity.vibriere(20); }
     }
 
     @Override void hoch() {
@@ -207,20 +269,17 @@ class LaufBildschirm extends Bildschirm {
             if (SystemClock.uptimeMillis() - halteStart < 400) uhr.hinweis(Texte.s("Zum Beenden gedrückt halten", "Hold to finish"));
             halteStart = 0;
         }
-        if (halteX > 0 && !fertig) {
-            if (SystemClock.uptimeMillis() - halteX < 400) uhr.hinweis(Texte.s("Zum Abbrechen gedrückt halten", "Hold to cancel"));
-            halteX = 0;
-        }
         super.hoch();
     }
 
     @Override void tippen(float x, float y) {
-        if (vorBis == 0 && !warte && Math.hypot(x - 96, y - 78) < 40) { mitte = (mitte + 1) % 4; wechselZeit = SystemClock.uptimeMillis(); return; }
+        if (vorBis == 0 && !warte && (mitte == STRECKE ? y > 40 && y < 98 && Math.abs(x - 96) < 66 : Math.hypot(x - 96, y - 80) < 42)) { mitte = (mitte + 1) % 5; wechselZeit = SystemClock.uptimeMillis(); return; }
         super.tippen(x, y);
     }
 
     @Override void knopf(int k) {
         if (fertig) return;
+        if (k == 1) { if (xZweimal()) abbrechen(); return; }
         if (k == 2 && vorBis == 0 && !warte) {
             pause = !pause;
             if (handy) uhr.activity.anHandy("/bloc/lauf/befehl", pause ? "pause" : "weiter");
@@ -236,7 +295,7 @@ class LaufBildschirm extends Bildschirm {
             return false;
         }
         abbrechenSeit = j;
-        uhr.hinweis(handy ? Texte.s("Lauf läuft auf dem Handy weiter · nochmal wischen", "Run continues on phone · swipe again") : Texte.s("Nochmal wischen = abbrechen", "Swipe again = cancel"));
+        uhr.hinweis(handy ? Texte.s("Läuft auf dem Handy weiter · nochmal", "Continues on phone · again") : Texte.s("Nochmal wischen = abbrechen", "Swipe again = cancel"));
         return true;
     }
 }

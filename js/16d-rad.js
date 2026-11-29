@@ -156,7 +156,7 @@ function radDockHTML(geplant){
 }
 function radTypSheet(){
   var akt = radTyp();
-  laufSheet(t("radTitel"), '<h3>'+esc(t("radTitel"))+'</h3>'+RAD_TYPEN.map(function(k){ return '<button type="button" class="la-o'+(k === akt ? ' an' : '')+'" data-typ="'+k+'" aria-pressed="'+(k === akt)+'"><b>'+esc(t("rad_"+k))+'</b><small>'+esc(t("rads_"+k))+'</small></button>'; }).join(""), function(root, zu){
+  laufSheet(t("radTitel"), infoKopf(t("radTitel"), t("radTypInfo"))+RAD_TYPEN.map(function(k){ return '<button type="button" class="la-o'+(k === akt ? ' an' : '')+'" data-typ="'+k+'" aria-pressed="'+(k === akt)+'"><b>'+esc(t("rad_"+k))+'</b><small>'+esc(t("rads_"+k))+'</small></button>'; }).join(""), function(root, zu){
     root.querySelectorAll("[data-typ]").forEach(function(b){ b.addEventListener("click", function(){ var k = b.getAttribute("data-typ"); runGeplant = null; radTypSetzen(k); zu(true); if(radIstIv(k) && !(state.db.settings.radVorgabe || {})[k]) radVorgabeSheet(); }); });
   });
 }

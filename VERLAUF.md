@@ -3,6 +3,14 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-29 · Uhr: erster Test auf der Pixel Watch (Fassung 2026-11-29-15)
+
+- **Bedienung:** drei gleich große Knöpfe entlang der Kontur; X zweimal tippen = abbrechen (Run, Bike, Timer, Satz für Satz); Menü größer und direkt antippbar, Wischen vom Rand schließt die App. Timer: rechts überspringen, nach rechts wischen = Phase neu.
+- **Linse:** nach Pace, Puls, km und Zeit kommt die Strecke groß (Variante D), nochmal tippen = Anfang. Laufart bzw. Intervall mit Rest steht über der Linse.
+- **Run und Bike** im Menü mit allen Lauf- und Fahrtarten; Werte auf der Uhr ändern (`EinstellBildschirm`, Grenzen vom Handy: `uhrLaufArten`, zurück `start:{…}` → `uhrVorgabe`).
+- **Handy öffnet die Uhr:** Lauf, Timer oder Satz-Training starten auf dem Handy öffnet BLOC auf der Uhr (`uhrOeffnen`, `uhrModusTick`, Nachrichten `/bloc/handy`) und lässt sich dort steuern.
+- **Handy:** ⓘ bei Laufart und Fahrtart erklärt die Unterschiede.
+
 ## 2026-11-29 · Bike als eigener Bereich (Fassung 2026-11-29-11)
 
 - **Tools:** eigene Kachel Bike (`#bike`, Foto `bereich-bike.jpg`, Pexels, Ali Levlog), Protein-Tracker steht im Standard ganz unten links, klein wie die anderen, mit neuem Foto `neu-protein-pfanne.jpg` (Pexels, Klaus Nielsen; Fassung 2026-11-29-12) und ohne Farbschleier wie der Timer (-13). Run und Bike haben je ihre eigene Seite; der Umschalter im Dock entfällt. Hintergrund beider Seiten ist das Meer-Foto (-14).

@@ -8,7 +8,7 @@ android {
         applicationId "io.github.blocappbuilder.bloc"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 7
+        versionCode 8
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -47,6 +47,8 @@ dependencies {
     implementation project(':capacitor-android')
     implementation "androidx.health.connect:connect-client:1.1.0"   // Puls aus Health Connect (BlocPulsPlugin), nur lesen
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0"
+    implementation "androidx.wear:wear-remote-interactions:1.1.0"   // öffnet BLOC auf der Uhr, wenn auf dem Handy ein Training beginnt
+    compileOnly "com.google.guava:guava:31.1-android"   // nur zum Bauen: Rückgabetyp von wear-remote-interactions
     implementation "com.google.android.gms:play-services-wearable:19.0.0"   // BLOC-Uhr-App: Handy <-> Uhr direkt (BlocUhrPlugin), ohne Konto
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"

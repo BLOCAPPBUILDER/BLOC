@@ -71,15 +71,27 @@ public class BlocUhrPlugin extends Plugin implements MessageClient.OnMessageRece
     public void laufLive(PluginCall call) {
         String json = call.getString("json");
         if (json == null) { call.reject("kein json"); return; }
+        String pfad = "/bloc/handy".equals(call.getString("pfad")) ? "/bloc/handy" : "/bloc/lauf";   // /bloc/handy: Timer oder Satz-Training vom Handy
         try {
             byte[] daten = json.getBytes(StandardCharsets.UTF_8);
             Wearable.getNodeClient(getContext()).getConnectedNodes().addOnSuccessListener(knoten -> {
-                for (Node n : knoten) Wearable.getMessageClient(getContext()).sendMessage(n.getId(), "/bloc/lauf", daten);
+                for (Node n : knoten) Wearable.getMessageClient(getContext()).sendMessage(n.getId(), pfad, daten);
                 call.resolve();
             }).addOnFailureListener(x -> call.resolve());
         } catch (Exception e) {
             call.resolve();
         }
+    }
+
+    /** Auf dem Handy beginnt ein Training: BLOC auf der gekoppelten Uhr öffnen (nichts passiert ohne Uhr oder ohne Uhr-App) */
+    @PluginMethod
+    public void uhrOeffnen(PluginCall call) {
+        try {
+            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse("bloc-uhr://training"))
+                    .addCategory(android.content.Intent.CATEGORY_BROWSABLE);
+            new androidx.wear.remote.interactions.RemoteActivityHelper(getContext(), Runnable::run).startRemoteActivity(i, null);
+        } catch (Exception ignored) { }
+        call.resolve();
     }
 
     @PluginMethod

@@ -2108,6 +2108,7 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 .fk:has(> .fk-stern) > .card > .sk-kopf, .fk:has(> .fk-stern) > .card > .ik > summary, .fk:has(> .fk-stern) > details.card > summary, .fk:has(> .fk-stern) > section.card > :first-child{ padding-right:44px; }
 .ik > summary{ list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:44px; } .ik > summary::-webkit-details-marker{ display:none; }
 .ik-i{ flex:none; width:44px; text-align:center; font-size:17px; color:var(--text-dim); } .ik-sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.la-sheet > .ik > summary b{ font-size:19px; } .la-sheet > .ik > p{ white-space:pre-line; }
 .ik > p{ font-size:14px; line-height:1.45; color:var(--text-dim); margin:0 0 10px; }
 .run-kcal-hinweis .ik b{ font-size:14px; font-weight:600; color:var(--text-dim); }
 /* Run: Laufart, Vorgabe, Intervalle */

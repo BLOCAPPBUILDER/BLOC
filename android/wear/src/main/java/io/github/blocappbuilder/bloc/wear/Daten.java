@@ -49,6 +49,43 @@ final class Daten {
         boolean mitUebungen() { for (Schritt s : schritte) if (!s.name.isEmpty()) return true; return false; }
     }
 
+    /** Ein Wert einer Laufart (Zeit, Strecke, Anzahl …), auf der Uhr änderbar */
+    static final class Feld {
+        String k = "", name = "", f = "anz", wKey = "", wWert = "";
+        int v, lo, hi, st = 1;
+        String wahl = "";
+        final List<String[]> optionen = new ArrayList<>();
+        Feld kopie() { Feld x = new Feld(); x.k = k; x.name = name; x.f = f; x.wKey = wKey; x.wWert = wWert; x.v = v; x.lo = lo; x.hi = hi; x.st = st; x.wahl = wahl; x.optionen.addAll(optionen); return x; }
+    }
+    /** Laufart bzw. Fahrtart wie auf dem Handy */
+    static final class Laufart { String typ = "", name = "", unter = ""; boolean akt; final List<Feld> felder = new ArrayList<>(); }
+
+    final List<Laufart> lauf = new ArrayList<>(), rad = new ArrayList<>();
+
+    private static void laufarten(JSONArray a, List<Laufart> ziel) throws Exception {
+        if (a == null) return;
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.getJSONObject(i);
+            Laufart l = new Laufart();
+            l.typ = o.optString("typ"); l.name = o.optString("n"); l.unter = o.optString("u"); l.akt = o.optInt("akt") == 1;
+            JSONArray f = o.optJSONArray("f");
+            if (f != null) for (int k = 0; k < f.length(); k++) {
+                JSONObject x = f.getJSONObject(k);
+                Feld e = new Feld();
+                e.k = x.optString("k"); e.name = x.optString("l"); e.f = x.optString("f");
+                JSONArray w = x.optJSONArray("w");
+                if (w != null && w.length() > 1) { e.wKey = w.optString(0); e.wWert = w.optString(1); }
+                if (e.f.equals("wahl")) {
+                    e.wahl = x.optString("v");
+                    JSONArray op = x.optJSONArray("o");
+                    if (op != null) for (int q = 0; q < op.length(); q++) e.optionen.add(new String[]{op.getJSONArray(q).optString(0), op.getJSONArray(q).optString(1)});
+                } else { e.v = x.optInt("v"); e.lo = x.optInt("lo"); e.hi = x.optInt("hi", 100); e.st = Math.max(1, x.optInt("st", 1)); }
+                l.felder.add(e);
+            }
+            ziel.add(l);
+        }
+    }
+
     static final class Tag { String name = "", info = ""; Workout w; }
 
     String programmName = "", programmInfo = "";
@@ -105,6 +142,8 @@ final class Daten {
             JSONObject m = o.optJSONObject("mobility");
             if (m != null) { liste(m.optJSONArray("blocs"), d.mobBlocs); liste(m.optJSONArray("katalog"), d.mobKatalog); }
             liste(o.optJSONArray("timer"), d.timer);
+            laufarten(o.optJSONArray("lauf"), d.lauf);
+            laufarten(o.optJSONArray("rad"), d.rad);
             JSONObject f = o.optJSONObject("figuren");
             if (f != null) {
                 JSONArray namen = f.names();
@@ -125,7 +164,7 @@ final class Daten {
         for (int i = 0; i < a.length(); i++) ziel.add(workout(a.getJSONObject(i)));
     }
 
-    private static Workout workout(JSONObject o) throws Exception {
+    static Workout workout(JSONObject o) throws Exception {
         Workout w = new Workout();
         w.id = o.optString("id"); w.name = o.optString("name"); w.info = o.optString("info");
         w.art = o.optString("art", "timer");
@@ -211,6 +250,14 @@ final class Daten {
         d.mobBlocs.add(mob);
         d.mobKatalog.add(timerWorkout(Texte.s("Dehnen nach dem Lauf", "Stretching after the run"), "8 min", 45, 15, 8, Texte.s("Dehnen", "Stretching"), new String[][]{{Texte.s("Kniebeuge", "Squat"), "air-squats"}}));
         d.timer.add(t3015); d.timer.add(tabata); d.timer.add(emom);
+        try {
+            laufarten(new JSONArray("[{typ:'frei',n:'" + Texte.s("Frei", "Free") + "',u:'" + Texte.s("Einfach loslaufen", "Just start running") + "',akt:1,f:[]},"
+                    + "{typ:'locker',n:'" + Texte.s("Locker", "Easy") + "',u:'30 min',f:[{k:'art',l:'" + Texte.s("Vorgabe", "Target") + "',f:'wahl',v:'min',o:[['min','" + Texte.s("Zeit", "Time") + "'],['km','" + Texte.s("Strecke", "Distance") + "']]},{k:'min',l:'" + Texte.s("Zeit", "Time") + "',f:'min',v:30,lo:5,hi:300,st:5,w:['art','min']},{k:'km',l:'" + Texte.s("Strecke", "Distance") + "',f:'km',v:5,lo:1,hi:42,st:1,w:['art','km']}]},"
+                    + "{typ:'tempo',n:'Tempo',u:'5 km · 5:30 /km',f:[{k:'km',l:'" + Texte.s("Strecke", "Distance") + "',f:'km',v:5,lo:1,hi:42,st:1},{k:'pace',l:'" + Texte.s("Zielpace", "Target pace") + "',f:'pace',v:330,lo:180,hi:600,st:5}]},"
+                    + "{typ:'intervall',n:'" + Texte.s("Intervalle", "Intervals") + "',u:'6 × 400 m',f:[{k:'n',l:'" + Texte.s("Anzahl", "Number") + "',f:'anz',v:6,lo:1,hi:30,st:1},{k:'wert',l:'" + Texte.s("je", "each") + "',f:'m',v:400,lo:50,hi:10000,st:50},{k:'pWert',l:'Pause',f:'zeit',v:90,lo:15,hi:3600,st:15}]}]"), d.lauf);
+            laufarten(new JSONArray("[{typ:'frei',n:'" + Texte.s("Frei", "Free") + "',u:'" + Texte.s("Einfach losfahren", "Just start riding") + "',akt:1,f:[]},"
+                    + "{typ:'lang',n:'" + Texte.s("Lange Fahrt", "Long ride") + "',u:'60 min',f:[{k:'min',l:'" + Texte.s("Zeit", "Time") + "',f:'min',v:60,lo:5,hi:480,st:5}]}]"), d.rad);
+        } catch (Exception ignored) { }
         return d;
     }
 }

@@ -48,7 +48,11 @@ public class UhrAnsicht extends View {
     }
 
     void zeige(Bildschirm b) { screen = b; invalidate(); }
-    void menue() { zeige(new MenueBildschirm(this)); }
+    void menue() {
+        if (screen instanceof TimerBildschirm && ((TimerBildschirm) screen).handyKey != null) verlassen = ((TimerBildschirm) screen).handyKey;
+        if (screen instanceof SatzBildschirm && ((SatzBildschirm) screen).handyKey != null) verlassen = ((SatzBildschirm) screen).handyKey;
+        zeige(new MenueBildschirm(this));
+    }
 
     void hinweis(String t) { hinweis = t; hinweisBis = SystemClock.uptimeMillis() + 1700; }
 
@@ -60,12 +64,52 @@ public class UhrAnsicht extends View {
         boolean aktiv = o.optInt("lauf", 0) == 1;
         if (!aktiv) laufVerlassen = false;
         if (screen instanceof LaufBildschirm) { ((LaufBildschirm) screen).live(o); return; }
-        if (aktiv && !laufVerlassen && screen instanceof MenueBildschirm) {
-            LaufBildschirm l = new LaufBildschirm(this, true);
+        if (aktiv && !laufVerlassen) {
+            LaufBildschirm l = new LaufBildschirm(this);
             zeige(l);
             l.live(o);
         }
     }
+
+    /** Training vom Handy, das auf der Uhr verlassen wurde: nicht gleich wieder öffnen */
+    private String verlassen = "";
+
+    /** Timer oder Satz-Training vom Handy (/bloc/handy): öffnet sich von selbst und folgt dem Handy */
+    void handy(org.json.JSONObject o) {
+        String m = o.optString("m"), key = o.optString("key");
+        TimerBildschirm ti = screen instanceof TimerBildschirm ? (TimerBildschirm) screen : null;
+        SatzBildschirm sa = screen instanceof SatzBildschirm ? (SatzBildschirm) screen : null;
+        if (m.equals("aus")) {
+            if (key.equals(verlassen)) verlassen = "";
+            if (ti != null && key.equals(ti.handyKey)) ti.handyAus(o.optInt("fertig") == 1);
+            else if (sa != null && key.equals(sa.handyKey)) sa.handyAus(o.optInt("offen") == 1);
+            return;
+        }
+        if (key.isEmpty() || (key.equals(verlassen) && !frei(o))) return;
+        boolean darf = o.optInt("neu") == 1 || screen instanceof MenueBildschirm || (ti != null && ti.handyKey != null) || (sa != null && sa.handyKey != null);
+        try {
+            if (m.equals("timer")) {
+                if (ti == null || !key.equals(ti.handyKey)) {
+                    if (!darf) return;
+                    if (!o.has("s")) { activity.anHandy("/bloc/lauf/befehl", "stand"); return; }
+                    Daten.Workout w = Daten.workout(new org.json.JSONObject().put("name", o.optString("name")).put("art", "timer").put("schritte", o.getJSONArray("s")));
+                    ti = new TimerBildschirm(this, w, key);
+                    zeige(ti);
+                }
+                ti.abgleich(o.optInt("i"), o.optLong("rest"), o.optInt("pause") == 1);
+            } else if (m.equals("saetze")) {
+                org.json.JSONObject wo = o.optJSONObject("w");
+                if (sa == null || (wo != null && !sa.workout().id.equals(wo.optString("id")))) {
+                    if (!darf || wo == null) return;
+                    sa = new SatzBildschirm(this, Daten.workout(wo));
+                    zeige(sa);
+                }
+                sa.abgleich(o, key);
+            }
+        } catch (Exception ignored) { }
+    }
+    /** Satz-Training neu gestartet (der Schlüssel bleibt je BLOC gleich) */
+    private static boolean frei(org.json.JSONObject o) { return o.optInt("neu") == 1 && o.optString("m").equals("saetze"); }
 
     private String tag = Daten.heuteTag();
     /** App wieder sichtbar: an einem neuen Tag zeigt das Menü den BLOC von heute */
@@ -91,7 +135,12 @@ public class UhrAnsicht extends View {
         ox = (w - 192 * s) / 2f;
         oy = (h - 192 * s) / 2f;
         c.drawColor(Color.BLACK);
-        if (bild != null) { ziel.set(0, 0, w, h); c.drawBitmap(bild, null, ziel, z.p); }
+        if (bild != null) {
+            ziel.set(0, 0, w, h);
+            z.p.setShader(null);
+            z.p.setColor(screen instanceof MenueBildschirm ? 0x96000000 : Color.BLACK);   // feste Deckkraft (nicht die der letzten Zeichnung); im Menü dunkler, damit die Schrift gut lesbar ist
+            c.drawBitmap(bild, null, ziel, z.p);
+        }
         c.save();
         c.translate(ox, oy);
         c.scale(s, s);
@@ -107,7 +156,8 @@ public class UhrAnsicht extends View {
         if (jetzt > hinweisBis || hinweis.isEmpty()) return;
         float rest = (hinweisBis - jetzt) / 250f, ein = Math.min(1, (1700 - (hinweisBis - jetzt)) / 200f);
         z.alpha = Math.min(1, Math.min(rest, ein));
-        float b = z.breite(hinweis, 8, z.fett, 0) + 18;
+        float g = 8, b = z.breite(hinweis, g, z.fett, 0) + 18;
+        if (b > 138) { g = 8 * 120 / (b - 18); b = 138; }
         RectF r = new RectF(96 - b / 2, 24, 96 + b / 2, 40);
         z.p.setStyle(Paint.Style.FILL);
         z.p.setColor(Zeichner.mitAlpha(0xC8141A22, z.alpha));
@@ -117,7 +167,7 @@ public class UhrAnsicht extends View {
         z.p.setColor(Zeichner.mitAlpha(0x4DFFFFFF, z.alpha));
         c.drawRoundRect(r, 8, 8, z.p);
         z.p.setStyle(Paint.Style.FILL);
-        z.mitte(c, hinweis, 96, 35, 8, z.fett, Zeichner.WEISS);
+        z.mitte(c, hinweis, 96, 35, g, z.fett, Zeichner.WEISS);
         z.alpha = 1f;
     }
 
@@ -139,7 +189,7 @@ public class UhrAnsicht extends View {
                 float dx = x - dx0, dy = y - dy0;
                 if (!zieht) screen.tippen(x, y);
                 else if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy) * 1.3f) {
-                    if (vomRand && dx > 0) zurueck(); else screen.wischen(dx);
+                    if (vomRand && dx > 0) { if (!zurueck()) activity.finish(); } else screen.wischen(dx);   // im Menü: App schliessen
                 } else screen.ziehen(0, true);
                 return true;
             case MotionEvent.ACTION_CANCEL:

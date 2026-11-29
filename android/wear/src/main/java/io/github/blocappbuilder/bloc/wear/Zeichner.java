@@ -146,6 +146,18 @@ final class Zeichner {
         p.setStyle(Paint.Style.FILL);
     }
 
+    void pfad(Canvas c, Path pa, float dicke, int f) {
+        p.setShader(null);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(dicke);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeJoin(Paint.Join.ROUND);
+        farbe(f);
+        c.drawPath(pa, p);
+        p.setStrokeCap(Paint.Cap.BUTT);
+        p.setStyle(Paint.Style.FILL);
+    }
+
     /** Weisser Bogen aussen, -120° bis +120° (unten frei für die Knöpfe); Anteil 0..1 */
     void aussenBogen(Canvas c, float anteil, boolean zonenStriche, float deckkraft) {
         bogen(c, 88, -120, 120, 2.2f, 0x2EFFFFFF);
@@ -159,20 +171,21 @@ final class Zeichner {
     }
 
     // ---------- Knöpfe ----------
-    static final float KNOPF_Y = 160, KL_X = 61, KR_X = 131, KM_X = 96;
+    /** Drei gleich grosse Knöpfe: Mitte unten, links und rechts weiter aussen und etwas höher, entlang der Kontur */
+    static final float KNOPF_Y = 160, KS_Y = 147, KL_X = 45, KR_X = 147, KM_X = 96, KNOPF_R = 18;
 
     void knopfKlein(Canvas c, float cx, float gedrueckt, Icon icon) {
         c.save();
-        c.scale(gedrueckt, gedrueckt, cx, KNOPF_Y);
+        c.scale(gedrueckt, gedrueckt, cx, KS_Y);
         p.setShader(null);
         p.setStyle(Paint.Style.FILL);
         farbe(0x2BFFFFFF);
-        c.drawCircle(cx, KNOPF_Y, 12, p);
+        c.drawCircle(cx, KS_Y, KNOPF_R, p);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(0.6f);
         farbe(0x52FFFFFF);
-        c.drawCircle(cx, KNOPF_Y, 12, p);
-        icon.zeichne(this, c, cx, KNOPF_Y, 10, WEISS);
+        c.drawCircle(cx, KS_Y, KNOPF_R, p);
+        icon.zeichne(this, c, cx, KS_Y, 14, WEISS);
         c.restore();
     }
 
@@ -195,7 +208,7 @@ final class Zeichner {
     /** Halte-Ring um einen kleinen Knopf an Position cx */
     void halteRing(Canvas c, float anteil, float cx) {
         if (anteil <= 0) return;
-        r.set(cx - 14.5f, KNOPF_Y - 14.5f, cx + 14.5f, KNOPF_Y + 14.5f);
+        r.set(cx - 20, KS_Y - 20, cx + 20, KS_Y + 20);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(2f);
         p.setStrokeCap(Paint.Cap.ROUND);
@@ -284,5 +297,5 @@ final class Zeichner {
         a.moveTo(4, 20); a.lineTo(5, 15.5f); a.lineTo(15.5f, 5); a.lineTo(19, 8.5f); a.lineTo(8.5f, 19); a.close();
         z.fuellePfad(c, a, x, y, g, f);
     };
-    static final Icon PLUS30 = (z, c, x, y, g, f) -> z.mitte(c, "+30", x, y + 2.6f, 7, z.fett, f);
+    static final Icon PLUS30 = (z, c, x, y, g, f) -> z.mitte(c, "+30", x, y + 3.4f, 9.5f, z.fett, f);
 }

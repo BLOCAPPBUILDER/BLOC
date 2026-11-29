@@ -2524,6 +2524,44 @@
     var mk = plan({ ziele: ["muskel"], ausr: ["lh", "kh", "maschine"] }); wahr(kraft(mk).some(function (id) { return mk.ziele[id].w === 8; }), "Muskelaufbau unverändert");
   });
 
+  test("Uhr: Laufarten mit Werten, Start von der Uhr, Strecke", function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, gAlt = W.runGeplant, stAlt = W.runStart, n = 0;
+    try {
+      s.runTyp = "locker"; s.runVorgabe = { locker: { art: "min", min: 40, km: 5 } }; s.runArt = "lauf"; s.radTyp = "frei"; s.radVorgabe = {};
+      var l = W.uhrLaufArten(false), r = W.uhrLaufArten(true);
+      gleich(l.map(function (x) { return x.typ; }), W.RUN_TYPEN, "alle Laufarten"); gleich(r.map(function (x) { return x.typ; }), W.RAD_TYPEN, "alle Fahrtarten");
+      gleich([l[1].akt, l[0].akt, l[1].u, l[1].f.length, l[0].f.length], [1, 0, "40 min", 3, 0], "Locker gewählt, mit Werten");
+      l.concat(r).forEach(function (x) { wahr(x.n && x.n.indexOf("_") < 0 && x.u, x.typ + ": Name und Vorgabe"); x.f.forEach(function (f) { wahr(f.l && (f.f === "wahl" ? f.o.length === 2 : f.hi > f.lo && f.st > 0 && (f.f === "pace" || f.v >= f.lo && f.v <= f.hi)), x.typ + "/" + f.k); }); });
+      W.uhrVorgabe(false, "locker", { art: "km", km: 21 }); nah(W.runVorgabe("locker").km, 21.0975, 0.001, "Halbmarathon wie am Regler"); gleich(W.runVorgabe("locker").art, "km", "Strecke");
+      W.uhrVorgabe(false, "tempo", { km: 10, pace: 320 }); gleich([W.runTyp(), W.runVorgabe("tempo").km, W.runVorgabe("tempo").pace], ["tempo", 10, 320], "Tempo");
+      W.uhrVorgabe(false, "gehen", { art: "gehlauf", lauf: 120, geh: 60 }); gleich([W.runIvEinst().an, W.runIvEinst().lauf, W.runIvEinst().geh], [true, 120, 60], "Geh-Lauf");
+      W.uhrVorgabe(false, "intervall", { n: 99, wert: 800, quatsch: 1 }); wahr(W.runVorgabe("intervall").n <= 30 && W.runVorgabe("intervall").quatsch === undefined, "Grenzen");
+      W.uhrVorgabe(true, "intervall", { n: 7, wert: 90 }); gleich([W.radTyp(), W.radVorgabe("intervall").n, W.radVorgabe("intervall").wert], ["intervall", 7, 90], "Bike");
+      gleich(W.uhrVorgabe(false, "gibtsnicht", {}), false, "unbekannt");
+      gleich(W.uhrLaufWeg([]), [], "leer"); var p = []; for (var i = 0; i < 1000; i++) p.push([52 + i * 1e-5, 8 + i * 1e-5, i, null]); var w = W.uhrLaufWeg(p); wahr(w.length <= 184 && w.length > 100 && Math.max.apply(null, w) === 1000 && Math.min.apply(null, w) === 0, "Strecke " + w.length); wahr(w[1] > w[w.length - 1], "Norden oben");
+    } finally { W.runGeplant = gAlt; W.runStart = stAlt; W.state.db = dbAlt; W.save(); }
+  });
+  test("Uhr: Timer und Satz-Training vom Handy, Befehle zurück", function () {
+    return uhrWelt(async function (c) {
+      var m = [], auf = 0, pl = W.nativPlugins.BlocUhr;
+      pl.laufLive = function (o) { if (o.pfad === "/bloc/handy") m.push(JSON.parse(o.json)); return Promise.resolve(); }; pl.uhrOeffnen = function () { auf++; return Promise.resolve(); };
+      function letzte() { return m[m.length - 1]; }
+      W.uhrModusKey = ""; W.uhrStartAm = 0;
+      var tw = W.state.db.workouts.filter(function (x) { return x.items && x.items.length; })[0]; wahr(tw, "Timer vorhanden"); W.launchFromSource({ type: "workout", id: tw.id }); wahr(W.playerState, "Timer läuft");
+      if (W.playerState) {
+        W.uhrModusTick(); gleich([auf, letzte().m, letzte().neu, letzte().s.length], [1, "timer", 1, W.playerState.steps.length], "Timer öffnet die Uhr mit allen Schritten");
+        W.uhrBefehl("t:pause"); wahr(W.playerState.paused && letzte().pause === 1, "Pause von der Uhr"); W.uhrBefehl("t:weiter"); wahr(!W.playerState.paused && letzte().pause === 0, "weiter");
+        var i = W.playerState.idx; W.uhrBefehl("t:skip"); gleich([W.playerState.idx, letzte().i], [i + 1, i + 1], "überspringen"); W.uhrBefehl("stand"); wahr(letzte().s, "Stand mit Schritten");
+        W.uhrBefehl("t:ende"); gleich([W.playerState, letzte().m, letzte().fertig], [null, "aus", 0], "abgebrochen");
+      }
+      W.renderSatzTraining("ps", 0); W.uhrModusTick(); var o = letzte(); gleich([o.m, o.key, o.w.id, o.w.art, o.ue, o.n[c.A]], ["saetze", "saetze:ps", "plan:ps", "saetze", c.A, 0], "Satz-Training");
+      c.setze([c.satz(c.A, 1, 115, 5, Date.now(), { sid: "ux" })]); await W.uhrSaetzeAbholen(); W.uhrModusTick();
+      gleich(letzte().n[c.A], 1, "Satz der Uhr kommt zurück"); wahr(letzte().rest > 100, "gleiche Pause"); wahr(W.document.getElementById("satzRoot"), "Seite bleibt");
+      W.studioPauseStop(); W.go("#home"); await new Promise(function (f) { setTimeout(f, 200); }); W.uhrModusTick(); gleich([letzte().m, letzte().offen], ["aus", 1], "verlassen, noch offen");
+      W.uhrModusKey = "";
+    });
+  });
+
   function eintrag(name) { var li = document.createElement("li"); li.textContent = name + " …"; liste.appendChild(li); return li; }
   document.getElementById("los").addEventListener("click", async function () {
     var knopf = this;

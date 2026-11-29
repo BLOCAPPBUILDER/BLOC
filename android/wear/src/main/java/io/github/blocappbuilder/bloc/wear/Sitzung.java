@@ -46,6 +46,9 @@ final class Sitzung {
         return new Sitzung(workout, "u" + System.currentTimeMillis());
     }
 
+    /** Stand vom Handy übernehmen (dort eingetragene oder gelöschte Sätze) */
+    void setze(String uebung, int n) { saetze.put(uebung, n); }
+
     void satz(Context c, String uebung, long at) {
         saetze.put(uebung, saetze(uebung) + 1);
         letzte = at;

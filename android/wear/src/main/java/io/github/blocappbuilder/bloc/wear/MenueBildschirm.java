@@ -22,7 +22,7 @@ class MenueBildschirm extends Bildschirm {
         Zeichner.Icon icon;
         boolean haupt, info, zurueck;
         Runnable aktion;
-        float h() { return info ? 44 : zurueck ? 24 : 38; }
+        float h() { return info ? 48 : zurueck ? 32 : 52; }
     }
 
     private final List<String> stapel = new ArrayList<>();
@@ -52,8 +52,11 @@ class MenueBildschirm extends Bildschirm {
                 add("Workout", Texte.s("BLOCs & Katalog", "BLOCs & catalogue"), HANTEL, false, () -> oeffne("workout", true));
                 add("Mobility & Stretch", Texte.s("BLOCs & Katalog", "BLOCs & catalogue"), MOBIL, false, () -> oeffne("mob", true));
                 add("Timer", Texte.s("Gespeicherte Timer", "Saved timers"), UHR, false, () -> oeffne("timer", true));
-                add("Run", Texte.s("GPS übers Handy", "GPS via phone"), RUN, false, () -> uhr.zeige(new LaufBildschirm(uhr, false)));
+                add("Run", lauf(d.lauf), RUN, false, () -> lauf("run", false));
+                add("Bike", lauf(d.rad), RAD, false, () -> lauf("bike", true));
                 break;
+            case "run": kopf = "RUN"; laufarten(d.lauf, false); break;
+            case "bike": kopf = "BIKE"; laufarten(d.rad, true); break;
             case "play":
                 kopf = "PLAY";
                 Eintrag i = add(d.programmName.isEmpty() ? Texte.s("Kein Programm", "No programme") : d.programmName, d.programmInfo, null, false, null);
@@ -95,12 +98,29 @@ class MenueBildschirm extends Bildschirm {
         pos = ziel = mitten.isEmpty() ? 0 : mitten.get(erst);
     }
 
+    /** Gerade gewählte Laufart (wie auf dem Handy) */
+    private static String lauf(List<Daten.Laufart> l) { for (Daten.Laufart a : l) if (a.akt) return a.name; return Texte.s("GPS übers Handy", "GPS via phone"); }
+
+    private void lauf(String id, boolean rad) {
+        if ((rad ? uhr.daten.rad : uhr.daten.lauf).isEmpty()) uhr.zeige(new LaufBildschirm(uhr, rad, null, null));   // ältere Handy-App
+        else oeffne(id, true);
+    }
+
+    /** Oben: so starten wie auf dem Handy eingestellt; darunter alle Arten, antippen = einstellen */
+    private void laufarten(List<Daten.Laufart> l, boolean rad) {
+        for (Daten.Laufart a : l) if (a.akt) add(Texte.s("Starten", "Start"), a.felder.isEmpty() ? a.name : a.name + " · " + a.unter, PLAY, true, () -> uhr.zeige(new LaufBildschirm(uhr, rad, a, null)));
+        for (Daten.Laufart a : l) add(a.name, a.unter, rad ? RAD : RUN, false, () -> {
+            if (a.felder.isEmpty()) uhr.zeige(new LaufBildschirm(uhr, rad, a, null));
+            else uhr.zeige(new EinstellBildschirm(uhr, rad, a, this));
+        });
+    }
+
     private void workouts(List<Daten.Workout> l, Zeichner.Icon icon) {
         if (l.isEmpty()) { Eintrag e = add(Texte.s("Noch nichts da", "Nothing here yet"), Texte.s("In der BLOC-App anlegen", "Create it in the BLOC app"), null, false, null); e.info = true; }
         for (Daten.Workout w : l) { Eintrag e = add(w.name, w.info, icon, false, () -> starte(w)); e.typ = typ(w); }
     }
 
-    private static String typ(Daten.Workout w) { return w == null ? "" : w.art.equals("saetze") ? Texte.s("SÄTZE", "SETS") : "TIMER"; }
+    private static String typ(Daten.Workout w) { return w == null ? "" : w.art.equals("saetze") ? Texte.s("Sätze", "Sets") : "Timer"; }
 
     private void starte(Daten.Workout w) {
         if (w == null) return;
@@ -142,7 +162,7 @@ class MenueBildschirm extends Bildschirm {
     }
 
     @Override void krone(float d) {
-        pos = grenze(pos + d * 22);
+        pos = grenze(pos + d * 28);
         ziel = pos;
         kroneZeit = SystemClock.uptimeMillis();
     }
@@ -151,9 +171,9 @@ class MenueBildschirm extends Bildschirm {
         for (int i = 0; i < liste.size(); i++) {
             Eintrag e = liste.get(i);
             float cy = 96 + mitten.get(i) - pos;
-            float b = e.zurueck ? 70 : 136;
-            if (Math.abs(y - cy) < e.h() / 2 && Math.abs(x - 96) < b / 2) {
-                if (Math.abs(cy - 96) > 30) { ziel = mitten.get(i); return; }   // erst zur Mitte holen
+            float b = e.zurueck ? 96 : 164;
+            if (Math.abs(y - cy) < e.h() / 2 + 2 && Math.abs(x - 96) < b / 2) {
+                if (Math.abs(cy - 96) > 66) { ziel = mitten.get(i); return; }   // ganz am Rand: erst zur Mitte holen
                 if (e.aktion != null) e.aktion.run();
                 return;
             }
@@ -165,15 +185,17 @@ class MenueBildschirm extends Bildschirm {
         if (!zieht && kroneZeit > 0 && jetzt - kroneZeit > 250) { einrasten(); kroneZeit = 0; }
         if (!zieht && kroneZeit == 0) pos += (ziel - pos) * 0.25f;
 
+        c.save();
+        c.clipRect(-200, 34, 400, 400);   // nichts unter der Kopfzeile
         for (int i = 0; i < liste.size(); i++) {
             Eintrag e = liste.get(i);
             float cy = 96 + mitten.get(i) - pos;
             if (cy < -30 || cy > 222) continue;
             float d = Math.abs(cy - 96) / 192f;
             float sk = Math.max(0.72f, 1 - d * 0.55f);
-            float al = Math.max(0f, Math.min(1f, 1 - d * 1.5f));
-            if (cy < 46) al *= Math.max(0, (cy - 22) / 24f);      // oben unter dem Kopf ausblenden
-            if (cy > 150) al *= Math.max(0, (182 - cy) / 32f);
+            float al = Math.max(0f, Math.min(1f, 1 - d * 0.9f));
+            if (cy < 60) al *= Math.max(0, (cy - 14) / 46f);      // oben unter dem Kopf ausblenden
+            if (cy > 162) al *= Math.max(0, (192 - cy) / 30f);
             if (al <= 0.02f) continue;
             c.save();
             c.scale(sk, sk, 96, cy);
@@ -181,29 +203,29 @@ class MenueBildschirm extends Bildschirm {
             eintrag(c, e, cy);
             c.restore();
         }
+        c.restore();
         z.alpha = 1f;
         z.marke(c, 21);
         if (kopf.isEmpty()) z.mitte(c, uhrzeit.format(new Date()), 96, 30, 7.5f, z.halbfett, 0xCCFFFFFF);
         else z.text(c, kopf, 96, 30, 6.2f, z.fett, 0xE6FFFFFF, 0.14f, android.graphics.Paint.Align.CENTER);
-        if (!uhr.daten.vomHandy) z.text(c, Texte.s("BEISPIELDATEN · HANDY NICHT VERBUNDEN", "SAMPLE DATA · PHONE NOT CONNECTED"), 96, 180, 4.6f, z.halbfett, 0x80FFFFFF, 0.1f, android.graphics.Paint.Align.CENTER);
+        if (!uhr.daten.vomHandy) z.text(c, Texte.s("BEISPIELDATEN", "SAMPLE DATA"), 96, 184, 4.6f, z.halbfett, 0x80FFFFFF, 0.1f, android.graphics.Paint.Align.CENTER);
     }
 
     private void eintrag(Canvas c, Eintrag e, float cy) {
-        float b = e.zurueck ? 70 : 136, h = e.h();
+        float b = e.zurueck ? 96 : 164, h = e.h();
         RectF r = new RectF(96 - b / 2, cy - h / 2, 96 + b / 2, cy + h / 2);
         z.glasPille(c, r, h / 2, e.info);
-        if (e.zurueck) { z.mitte(c, e.titel, 96, cy + 2.6f, 7.5f, z.halbfett, Zeichner.WEISS); return; }
-        float tx = r.left + 10;
+        if (e.zurueck) { z.mitte(c, e.titel, 96, cy + 3.4f, 9.5f, z.halbfett, Zeichner.WEISS); return; }
+        float tx = r.left + 14;
         if (e.icon != null) {
-            float ix = r.left + 6 + 13;
-            z.punkt(c, ix, cy, 13, e.haupt ? Zeichner.ORANGE : 0x2EFFFFFF, false);
-            e.icon.zeichne(z, c, ix, cy, 13, Zeichner.WEISS);
-            tx = ix + 13 + 7;
+            float ix = r.left + 7 + 19;
+            z.punkt(c, ix, cy, 19, e.haupt ? Zeichner.ORANGE : 0x2EFFFFFF, false);
+            e.icon.zeichne(z, c, ix, cy, 19, Zeichner.WEISS);
+            tx = ix + 19 + 8;
         }
-        float maxB = r.right - 10 - tx - (e.typ.isEmpty() ? 0 : 22);
-        z.text(c, kuerzen(e.titel, 10, z.fett, maxB), tx, cy - 0.5f, e.info ? 9 : 10, z.fett, Zeichner.WEISS, 0, android.graphics.Paint.Align.LEFT);
-        z.text(c, kuerzen(e.unter, 6.2f, z.normal, maxB), tx, cy + 8, 6.2f, z.normal, 0xB8FFFFFF, 0, android.graphics.Paint.Align.LEFT);
-        if (!e.typ.isEmpty()) z.text(c, e.typ, r.right - 10, cy + 2, 5.4f, z.fett, 0x99FFFFFF, 0.12f, android.graphics.Paint.Align.RIGHT);
+        float maxB = r.right - 12 - tx;
+        z.text(c, kuerzen(e.titel, e.info ? 10 : 12.5f, z.fett, maxB), tx, cy - 0.5f, e.info ? 10 : 12.5f, z.fett, Zeichner.WEISS, 0, android.graphics.Paint.Align.LEFT);
+        z.text(c, kuerzen(e.typ.isEmpty() ? e.unter : e.unter.isEmpty() ? e.typ : e.typ + " · " + e.unter, 8, z.normal, maxB), tx, cy + 10.5f, 8, z.normal, 0xB8FFFFFF, 0, android.graphics.Paint.Align.LEFT);
     }
 
     private String kuerzen(String t, float g, android.graphics.Typeface f, float max) {
@@ -263,6 +285,13 @@ class MenueBildschirm extends Bildschirm {
         Path p = new Path(); p.moveTo(5, 19); p.cubicTo(8, 19, 8, 14, 12, 14); p.cubicTo(16, 14, 15, 8, 19, 8);
         f(z, c, p, x, y, g, col, true, 2.6f);
         Path k = new Path(); k.addCircle(5, 19, 2.4f, Path.Direction.CW); k.addCircle(19, 8, 2.4f, Path.Direction.CW); f(z, c, k, x, y, g, col, false, 0);
+    };
+    static final Zeichner.Icon RAD = (z, c, x, y, g, col) -> {
+        Path p = new Path();
+        p.addCircle(5.8f, 16, 4.2f, Path.Direction.CW); p.addCircle(18.2f, 16, 4.2f, Path.Direction.CW);
+        p.moveTo(5.8f, 16); p.lineTo(9.6f, 8.6f); p.lineTo(16, 8.6f); p.lineTo(11.6f, 16); p.close();
+        p.moveTo(18.2f, 16); p.lineTo(15.2f, 5.6f); p.lineTo(18, 5.6f); p.moveTo(8, 6); p.lineTo(11, 6);
+        f(z, c, p, x, y, g, col, true, 1.9f);
     };
     static final Zeichner.Icon KATALOG = (z, c, x, y, g, col) -> {
         Path p = new Path();
