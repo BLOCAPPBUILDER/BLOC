@@ -5,7 +5,7 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 ## 2026-11-29 · Bike als eigener Bereich (Fassung 2026-11-29-11)
 
-- **Tools:** eigene Kachel Bike (`#bike`, Foto `bereich-bike.jpg`, Pexels, Ali Levlog), Protein-Tracker steht im Standard ganz unten links, klein wie die anderen, mit neuem Foto `neu-protein-pfanne.jpg` (Pexels, Klaus Nielsen; Fassung 2026-11-29-12) und ohne Farbschleier wie der Timer (-13). Run und Bike haben je ihre eigene Seite; der Umschalter im Dock entfällt.
+- **Tools:** eigene Kachel Bike (`#bike`, Foto `bereich-bike.jpg`, Pexels, Ali Levlog), Protein-Tracker steht im Standard ganz unten links, klein wie die anderen, mit neuem Foto `neu-protein-pfanne.jpg` (Pexels, Klaus Nielsen; Fassung 2026-11-29-12) und ohne Farbschleier wie der Timer (-13). Run und Bike haben je ihre eigene Seite; der Umschalter im Dock entfällt. Hintergrund beider Seiten ist das Meer-Foto (-14).
 - **Fortschritt:** eigene Rubrik Bike, Kilometer getrennt (Run, Bike); Pulszonen und Run-Karte ohne Fahrten. Regelmäßigkeit zählt weiter beides.
 - **Kalender:** eigener Eintrag Bike; eine Fahrt hakt nur Bike-Termine ab. **Trainingsplan:** Rubrik Bike (`rad`), Teilen, Plan-Assistent mit Bereich Bike (Ausdauertage als lockere Fahrt, mit Run im Wechsel, Praxisfestlegung).
 
