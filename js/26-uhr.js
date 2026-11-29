@@ -111,6 +111,7 @@ function uhrDaten(){
   function katalog(l){ var r = []; l.katalog.forEach(function(g){ r = r.concat(g.refs); }); return r.slice(0, 40); }
   var d = {
     v:1,
+    ton:state.db.settings.sound === false ? 0 : 1,   // Signaltöne sind auf dem Handy aus: auch die Uhr lässt das Handy nicht tönen
     lang:currentLang() === "en" ? "en" : "de",   // Test 18, C: die Uhr zeigt ihre Texte in der Sprache der App
     grenze:coachModus() !== "aus" && runHrMax() ? Math.round(COACH_ANTEIL*runHrMax()) : 0,   // Coach, wenn die Uhr allein läuft
     hfmax:(typeof runHrMax === "function" && runHrMax()) ? Math.round(runHrMax()) : 190,
@@ -477,6 +478,7 @@ if(IST_NATIV){
   speichereDB = save;
   document.addEventListener("visibilitychange", function(){ if(!document.hidden){ uhrSaetzeAbholen(); uhrLaeufeHolen(); uhrSync(true); } });
   setTimeout(function(){ uhrSaetzeAbholen(); uhrLaeufeHolen(); uhrSync(true); }, 2500);
+  setTimeout(function(){ if(state.db.settings.sound !== false && typeof nativTimerKlaenge === "function") nativTimerKlaenge(); }, 8000);   // Klänge bereitlegen, damit ein Timer der Uhr über Handy oder Box klingt (UhrTonService)
 }
 
 /* ---------- Lauf: Uhr als Anzeige und Fernbedienung (Variante A) ----------
