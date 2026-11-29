@@ -2606,6 +2606,27 @@
     } finally { W.runSag = sagAlt; W.run = runAlt; W.state.db = dbAlt; W.save(); }
   });
 
+  test("Uhr: Lauf ohne Handy wird nachgerechnet wie live", function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, toastAlt = W.showToast, vibAlt = W.vibrate, vib = 0, runAlt = W.run;
+    function paket(o, n, tempo) {   // geradeaus nach Norden, 1 Punkt je Sekunde
+      var f = [], t0 = Date.now() - 7200000, ts = t0, la = 0, lo = 0, i, d = Object.assign({ v: 1, id: "uhr" + t0, start: t0, art: "lauf", typ: "frei", werte: {}, p: [] }, o);
+      for (i = 0; i <= n; i++) { var T = t0 + i * 1000, inP = d.p.some(function (q) { return T > t0 + q[0] && T < t0 + q[1]; }); if (inP) continue; var g = d.p.reduce(function (a, q) { return a + (T >= t0 + q[1] ? (q[1] - q[0]) / 1000 : 0); }, 0), A = Math.round((52 + (i - g) * tempo / 111195) * 1e7), O = 8e7; f.push([T - ts, A - la, O - lo, 50, Math.round(tempo * 100), 1000, 30]); ts = T; la = A; lo = O; }
+      d.p = d.p.map(function (q) { return [t0 + q[0], t0 + q[1]]; }); d.f = f; d.ende = t0 + n * 1000; return d;
+    }
+    try {
+      W.showToast = function () {}; W.vibrate = function () { vib++; }; s.runs = []; W.state.db.history = []; delete s.uhrLaeufe; s.pulsHC = false;
+      var d = W.uhrLaufRechnen(paket({}, 1200, 3)); nah(d.dist, 3600, 25, "Strecke"); gleich(d.splits.length, 3, "Kilometerzeiten"); nah(d.splits[0], 333000, 4000, "5:33 je km"); gleich(d.dur, 1200000, "Dauer"); gleich(W.run, runAlt, "laufende Aufzeichnung unberührt");
+      var p = W.uhrLaufRechnen(paket({ p: [[300000, 420000]] }, 1200, 3)); gleich([p.dur, p.pause], [1080000, 120000], "Pause herausgerechnet"); nah(p.dist, 3240, 30, "ohne Strecke in der Pause");
+      var iv = W.uhrLaufRechnen(paket({ typ: "intervall", werte: { n: 2, wert: 400, wert_f: "m", pWert: 60, pWert_f: "zeit", ein: 120, ein_f: "zeit", aus: 60, aus_f: "zeit" } }, 900, 3));
+      gleich(iv.ab.slice(0, 5).map(function (a) { return a.a; }), ["ein", "iv", "pause", "iv", "aus"], "Abschnitte"); nah(iv.ab[1].d, 400, 3, "400 m"); nah(iv.ab[2].t, 60, 1, "60 s"); gleich(vib, 0, "ohne Vibration");
+      var rad = W.uhrLaufRechnen(paket({ art: "rad", typ: "lang", werte: { art: "km", km: 20 } }, 1800, 7)); gleich([rad.art, rad.typ], ["rad", "lang"], "Fahrt"); nah(rad.dist, 12600, 80, "Fahrt Strecke");
+      var geh = W.uhrLaufRechnen(paket({ typ: "gehen", werte: { art: "gehlauf", lauf: 90, geh: 60 } }, 600, 2)); gleich([geh.iv.lauf, geh.iv.geh, geh.art], [90, 60, "lauf"], "Geh-Lauf");
+      var pk = paket({ typ: "locker" }, 1200, 3), l = [{ uri: "u1", json: JSON.stringify(pk) }], e = W.uhrLaeufeUebernehmen(l); gleich([e.neu.length, e.fertig.length, s.runs.length, s.runs[0].typ, W.state.db.history.length], [1, 1, 1, "locker", 1], "übernommen");
+      e = W.uhrLaeufeUebernehmen(l); gleich([e.neu.length, e.fertig.length, s.runs.length], [0, 1, 1], "nur einmal"); s.runs = []; e = W.uhrLaeufeUebernehmen(l); gleich(s.runs.length, 0, "gelöscht bleibt gelöscht");
+      e = W.uhrLaeufeUebernehmen([{ uri: "a", json: "{kaputt" }, { uri: "b", json: JSON.stringify(paket({}, 10, 1)) }]); gleich([e.neu.length, e.fertig.length], [0, 2], "unbrauchbar und zu kurz");
+    } finally { W.showToast = toastAlt; W.vibrate = vibAlt; W.run = runAlt; W.state.db = dbAlt; W.save(); }
+  });
+
   function eintrag(name) { var li = document.createElement("li"); li.textContent = name + " …"; liste.appendChild(li); return li; }
   document.getElementById("los").addEventListener("click", async function () {
     var knopf = this;

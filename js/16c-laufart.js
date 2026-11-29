@@ -248,7 +248,9 @@ function abPruefen(r, d0, t0, d1, t1){
     abMelden(r);
   }
 }
-function abMelden(r){   // Ton, Vibration und Ansage beim Wechsel; stumm schaltet Ton und Ansage aus
+function abMelden(r){
+  if(r.nachtrag) return;   // Lauf der Uhr wird nachgerechnet: keine Töne
+    // Ton, Vibration und Ansage beim Wechsel; stumm schaltet Ton und Ansage aus
   var c = abAkt(r);
   r.lastMove = Date.now();   // nach einer Gehpause im Stand nicht sofort in die Auto-Pause
   vibrate(c && c.a === "iv" ? [150, 80, 150] : 250);

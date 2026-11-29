@@ -112,6 +112,7 @@ function uhrDaten(){
   var d = {
     v:1,
     lang:currentLang() === "en" ? "en" : "de",   // Test 18, C: die Uhr zeigt ihre Texte in der Sprache der App
+    grenze:coachModus() !== "aus" && runHrMax() ? Math.round(COACH_ANTEIL*runHrMax()) : 0,   // Coach, wenn die Uhr allein läuft
     hfmax:(typeof runHrMax === "function" && runHrMax()) ? Math.round(runHrMax()) : 190,
     favoriten:liste(favRefs),
     workout:{ blocs:liste(lw.blocs), katalog:liste(katalog(lw)) },
@@ -474,8 +475,8 @@ if(IST_NATIV){
   var uhrSaveOrig = save;
   save = function(){ var r = uhrSaveOrig.apply(this, arguments); if(!uhrBautGerade) uhrSync(false); return r; };
   speichereDB = save;
-  document.addEventListener("visibilitychange", function(){ if(!document.hidden){ uhrSaetzeAbholen(); uhrSync(true); } });
-  setTimeout(function(){ uhrSaetzeAbholen(); uhrSync(true); }, 2500);
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden){ uhrSaetzeAbholen(); uhrLaeufeHolen(); uhrSync(true); } });
+  setTimeout(function(){ uhrSaetzeAbholen(); uhrLaeufeHolen(); uhrSync(true); }, 2500);
 }
 
 /* ---------- Lauf: Uhr als Anzeige und Fernbedienung (Variante A) ----------
@@ -528,6 +529,7 @@ function uhrBefehl(b){
     if(b === "start" || b.indexOf("start:") === 0){
       if((typeof run !== "undefined" && run) || (typeof runVor !== "undefined" && runVor)){ uhrLaufSenden(); return; }
       var o = {}; try{ o = JSON.parse(b.slice(6)) || {}; }catch(e){ o = {}; }
+      if(o.at && Date.now() - o.at > 8000) return;   // kam zu spät: die Uhr zeichnet längst selbst auf
       var rad = o.art === "rad" || (!o.art && runArt() === "rad");
       uhrStartAm = Date.now();
       runBereich(rad);
@@ -548,6 +550,73 @@ function uhrBefehl(b){
     }
     uhrLaufSenden();
   }catch(e){}
+}
+
+/* ---------- Läufe und Fahrten der Uhr ohne Handy ----------
+   Die Uhr schickt rohe Messpunkte: { id, start, ende, art, typ, werte, p:[[von, bis] Pausen], f:[[dt, dLat·1e7, dLon·1e7, acc·10, speed·100|-1, alt·10?, altAcc·10?] …] }.
+   Hier läuft derselbe Weg wie live (runPunkt mit Filter, Kilometerzeiten, Höhenmetern und Intervallen), nur mit den Zeiten der Uhr und ohne Töne. */
+function uhrLaufRechnen(o){
+  if(!o || !(+o.start > 0) || !(+o.ende > +o.start) || !Array.isArray(o.f)) return null;
+  var rad = o.art === "rad", typ = (rad ? RAD_TYPEN : RUN_TYPEN).indexOf(o.typ) > -1 ? o.typ : "frei", w = o.werte && typeof o.werte === "object" ? o.werte : {}, ab = null, iv = null;
+  if(rad && radIstIv(typ) && +w.n > 0){ var v = radSauber(typ, Object.assign({}, w, { bl:1 })); ab = { plan:radPlan(v), n:v.n, i:0, d0:0, t0:0, st:abGuete(), log:[], sperre:0, gef:radGefuehl(typ) }; }
+  else if(!rad && typ === "intervall" && +w.n > 0){
+    function ein(k, st){ return w[k+"_f"] === "m" ? "m" : w[k+"_f"] ? "s" : st; }
+    ab = abNeu(ivSauber(Object.assign({}, runVorgabe("intervall"), { n:w.n, wert:w.wert, art:ein("wert", "s"), pace:w.pace || 0, pWert:w.pWert, pArt:ein("pWert", "s"), ein:w.ein || 0, eArt:ein("ein", "s"), aus:w.aus || 0, aArt:ein("aus", "s") })));
+  }
+  else if(typ === "gehen" && w.art === "gehlauf") iv = { lauf:clamp(Math.round(+w.lauf) || 60, 10, 900), geh:clamp(Math.round(+w.geh) || 60, 10, 900) };
+  var alt = run, r = { id:String(o.id || "uhr"+o.start), start:+o.start, pauseAb:0, pausenMs:0, dist:0, pts:[], letzte:null, splits:[], tZ:0, verlauf:[], gps:null, fehler:0, stumm:true, nachtrag:true, gesagt:[], n:0, sumAcc:0, hm:0, alt:null, hRef:null, hasAlt:false,
+    lastMove:0, auto:false, art:rad ? "rad" : o.art === "gehen" ? "gehen" : "lauf", iv:null, ziel:null, typ:typ, ab:ab };
+  var p = (Array.isArray(o.p) ? o.p : []).map(function(q){ return [+q[0], +q[1]]; }).filter(function(q){ return q[1] > q[0] && q[0] >= r.start && q[1] <= +o.ende; }).sort(function(a, b){ return a[0] - b[0]; }), pi = 0, ts = r.start, la = 0, lo = 0;
+  function pausenBis(x){ while(pi < p.length && p[pi][1] <= x){ r.pausenMs += p[pi][1] - p[pi][0]; r.letzte = null; r.kal = null; pi++; } }
+  run = r;
+  try{
+    o.f.forEach(function(q){
+      ts += +q[0]; la += +q[1]; lo += +q[2];
+      if(!isFinite(ts + la + lo) || ts > +o.ende + 1000) return;
+      pausenBis(ts);
+      if(pi < p.length && ts >= p[pi][0]) return;   // mitten in einer Pause
+      r.uhrJetzt = ts;
+      runPunkt(la/1e7, lo/1e7, q[3]/10, ts, q[4] >= 0 ? q[4]/100 : null, q.length > 5 ? q[5]/10 : null, q.length > 6 && q[6] > 0 ? q[6]/10 : null);
+    });
+    pausenBis(+o.ende);
+    r.uhrJetzt = +o.ende;
+    var dauer = runZeit(r);
+    if(r.ab) abPruefen(r, r.dist, r.tZ, r.dist, dauer);
+    return { id:r.id, start:r.start, dur:dauer, dist:r.dist, pts:r.pts, splits:r.splits, hm:r.hasAlt ? r.hm : null, pause:r.pausenMs, iv:iv, art:r.art, ende:+o.ende, pausenL:p, typ:r.typ, ab:abEnde(r) };
+  } finally { run = alt; }
+}
+/* { neu:[Läufe], fertig:[uri] } – fertig heißt gesichert (oder schon da bzw. unbrauchbar), dann darf die Übertragung weg */
+function uhrLaeufeUebernehmen(l){
+  var s = state.db.settings, erg = { neu:[], fertig:[] };
+  (l || []).forEach(function(x){
+    var o; try{ o = JSON.parse(x.json); }catch(e){ erg.fertig.push(x.uri); return; }
+    var id = String(o.id || "uhr"+o.start);
+    if((s.runs || []).some(function(q){ return q && q.id === id; }) || (s.uhrLaeufe || []).indexOf(id) > -1){ erg.fertig.push(x.uri); return; }
+    var d = null; try{ d = uhrLaufRechnen(o); }catch(e){ console.error("BLOC: Lauf der Uhr", e); return; }   // bei einem Fehler bleibt er liegen
+    if(!d || d.dist < 50){ erg.fertig.push(x.uri); return; }
+    if(!runSpeichern(d)) return;   // Speicher voll: auf der Uhr liegen lassen
+    var ul = s.uhrLaeufe || (s.uhrLaeufe = []); ul.push(id); if(ul.length > 60) ul.splice(0, ul.length - 60);   // gelöschte kommen nicht wieder
+    save();
+    erg.neu.push(d); erg.fertig.push(x.uri);
+  });
+  return erg;
+}
+var uhrLaeufeGerade = false;
+function uhrLaeufeHolen(){
+  var pl = IST_NATIV && nativPlugin("BlocUhr");
+  if(!pl || typeof pl.laeufe !== "function" || uhrLaeufeGerade) return Promise.resolve(null);
+  uhrLaeufeGerade = true;
+  return pl.laeufe().then(function(r){
+    var erg = uhrLaeufeUebernehmen(r && r.laeufe);
+    erg.fertig.forEach(function(u){ if(typeof pl.laufWeg === "function") pl.laufWeg({ uri:u }).catch(function(){}); });
+    if(erg.neu.length){
+      var d = erg.neu[erg.neu.length-1];
+      showToast(t(runIstRad(d) ? "uhrFahrtDa" : "uhrLaufDa", { km:runKm(d.dist) }));
+      var seite = parseHash()[0] || "home", ov = document.getElementById("overlayRoot");
+      if(["home", "kalender", "stats", "run", "bike"].indexOf(seite) > -1 && !run && !runVor && !(ov && ov.innerHTML)){ var y = window.scrollY; render(); window.scrollTo(0, y); }
+    }
+    return erg;
+  }).catch(function(e){ console.error("BLOC: Läufe von der Uhr", e); return null; }).then(function(x){ uhrLaeufeGerade = false; return x; });
 }
 
 /* ---------- Training vom Handy auf der Uhr ----------
@@ -644,6 +713,7 @@ if(IST_NATIV){
     var pl = nativPlugin("BlocUhr");
     if(!pl || typeof pl.addListener !== "function") return;
     pl.addListener("uhrBefehl", function(d){ uhrBefehl(d && d.befehl); });
+    pl.addListener("uhrLauf", function(){ uhrLaeufeHolen(); });
     pl.addListener("uhrSatz", function(){ uhrSaetzeAbholen(); });   // neue Sätze, während die App offen ist
   })();
 }
