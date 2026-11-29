@@ -2640,6 +2640,19 @@
     } finally { root.innerHTML = ""; W.IST_NATIV = natAlt; if (plAlt) W.nativPlugins.BlocUhr = plAlt; else delete W.nativPlugins.BlocUhr; W.uhrLaufId = idAlt; W.uhrLaufAktiv = akAlt; W.state.db = dbAlt; W.save(); }
   });
 
+  test("Uhr: Timer-Workout kommt in die Auswertung", function () {
+    return uhrWelt(async function (c) {
+      var lib = W.uhrDaten().workout.katalog.filter(function (x) { return x.id.indexOf("lib:") === 0; })[0].id, t = Date.now();
+      function msg(o) { return JSON.stringify(Object.assign({ art: "timer", workout: lib, id: "t1", at: t - 60000, fertig: 1, dauer: 900, arbeit: 600, ex: [c.A, "gibtsnicht", c.B] }, o)); }
+      c.setze([msg({})]); var r = await W.uhrSaetzeAbholen(); gleich([r.timer, W.state.db.history.length], [1, 1], "eingetragen");
+      var h = W.state.db.history[0]; gleich([h.ex, h.dur, h.at], [[c.A, c.B], 900, t - 60000], "Werte"); wahr(h.b, "Bereich"); wahr(W.wocheDaten().n >= 1, "Wochenzeile");
+      r = await W.uhrSaetzeAbholen(); gleich([r.timer, W.state.db.history.length], [0, 1], "nur einmal");
+      c.setze([msg({ id: "t2", fertig: 0, arbeit: 40 })]); r = await W.uhrSaetzeAbholen(); gleich([r.timer, W.state.db.history.length], [0, 1], "kurz reingeschnuppert zählt nicht");
+      c.setze([msg({ id: "t3", fertig: 0, arbeit: 90, dauer: 200 })]); r = await W.uhrSaetzeAbholen(); gleich(r.timer, 1, "abgebrochen nach 90 s zählt");
+      c.setze([msg({ id: "t4", workout: "tw:gibtsnicht", ex: [] })]); r = await W.uhrSaetzeAbholen(); gleich(r.timer, 1, "reiner Timer");
+    });
+  });
+
   function eintrag(name) { var li = document.createElement("li"); li.textContent = name + " …"; liste.appendChild(li); return li; }
   document.getElementById("los").addEventListener("click", async function () {
     var knopf = this;

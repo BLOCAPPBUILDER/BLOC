@@ -397,14 +397,37 @@ function uhrVerwerfen(sid){
   });
   return entfernt;
 }
+/* Timer oder Intervall nur auf der Uhr: ein Eintrag im Verlauf wie logHistory (Wochenzeile, Statistik, Körperkarte). Jeder nur einmal (settings.uhrTimer).
+   Abgebrochen zählt erst ab 60 Sekunden Übungszeit. Übungen, die es hier nicht gibt, fallen weg. */
+function uhrTimerEintragen(o){
+  var s = state.db.settings, l = Array.isArray(s.uhrTimer) ? s.uhrTimer : (s.uhrTimer = []), id = String(o.id || ""), at = Math.round(+o.at), jetzt = Date.now();
+  if(!id || l.indexOf(id) > -1) return false;
+  l.push(id); if(l.length > 80) l.splice(0, l.length - 80);
+  if(!(at > 0 && at <= jetzt + 300000)) at = jetzt;
+  var ex = (Array.isArray(o.ex) ? o.ex : []).map(String).filter(function(x, i, a){ return findExercise(x) && a.indexOf(x) === i; }), dur = clamp(Math.round(+o.dauer) || 0, 0, 6*3600);
+  if(!dur || (!o.fertig && !(+o.arbeit >= 60))) return false;
+  var ref = String(o.workout || ""), k = ref.slice(0, ref.indexOf(":")), rest = ref.slice(ref.indexOf(":") + 1), quelle = null;
+  if(k === "lib") quelle = { type:"libworkout", id:rest };
+  else if(k === "my") quelle = { type:"mine", id:rest };
+  else if(k === "tw") quelle = { type:"workout", id:rest };
+  else if(k === "plan"){ var mw = (state.db.myWorkouts || []).filter(function(x){ return x.fromPlan === rest; })[0]; if(mw) quelle = { type:"mine", id:mw.id }; }
+  var b; try{ b = bereichVonQuelle(quelle); }catch(e){ b = "timer"; }
+  pruneHistory(state.db);
+  state.db.history.push({ at:at, ex:ex, dur:dur, b:b || "timer" });
+  state.db.history.sort(function(x, y){ return (x.at || 0) - (y.at || 0); });
+  if(o.fertig && k !== "tw"){ try{ if(uhrImPlan(ref)) programmWeiter(ref); }catch(e){} }   // im Trainingsplan geht es beim nächsten Eintrag weiter
+  return true;
+}
+function uhrImPlan(ref){ return progSortiert().some(function(p){ return (p.items || []).indexOf(ref) > -1; }); }
 /* Nachrichten der Uhr (JSON-Texte) übernehmen: { n:Sätze, korrigiert, trainings:[neu gespeicherte], rest:Sätze ohne passende Übung } */
 function uhrUebernehmen(texte){
-  var s = state.db.settings, ein = Array.isArray(s.uhrEin) ? s.uhrEin : (s.uhrEin = []), saetze = [], fertig = {}, beruehrt = {}, rest = [], erg = { n:0, korrigiert:0, trainings:[], rest:0, verworfen:0 }, weg = {};
+  var s = state.db.settings, ein = Array.isArray(s.uhrEin) ? s.uhrEin : (s.uhrEin = []), saetze = [], fertig = {}, beruehrt = {}, rest = [], erg = { n:0, korrigiert:0, trainings:[], rest:0, verworfen:0, timer:0 }, weg = {};
   (Array.isArray(s.uhrWeg) ? s.uhrWeg : []).forEach(function(sid){ weg[sid] = 1; });
   var altRest = Array.isArray(s.uhrRest) ? s.uhrRest : [], verworfen = [];
   altRest.concat(texte || []).forEach(function(txt){
     var o; try{ o = typeof txt === "string" ? JSON.parse(txt) : txt; }catch(e){ return; }
     if(!o || typeof o !== "object") return;
+    if(o.art === "timer"){ if(uhrTimerEintragen(o)) erg.timer++; return; }
     if(o.art === "verwerfen"){ if(o.sid){ verworfen.push(String(o.sid)); weg[o.sid] = 1; } return; }
     if(o.art === "fertig"){ var f = uhrSatzSauber(o); fertig[f.sid] = f.at; return; }
     if(!o.uebung) return;
@@ -460,9 +483,10 @@ function uhrSaetzeAbholen(){
     if(l.length && typeof pl.bestaetigen === "function") pl.bestaetigen({ eintraege:l.map(function(j, i){ return { uri:uris[i] || "", json:j }; }) }).catch(function(){});
     if(erg.trainings.length){ var x = erg.trainings[erg.trainings.length-1]; showToast(t("uhrTraining", { n:x.name || t("trFrei"), d:kalTagText(x.tag) })); }
     else if(erg.n) showToast(erg.n === 1 ? t("uhrSaetze1") : t("uhrSaetze", { n:erg.n }));
+    else if(erg.timer) showToast(t("uhrTimerDa"));
     else if(erg.verworfen) showToast(t("uhrVerworfen"));
     else if(erg.rest) showToast(t("uhrUnbekannt", { n:erg.rest }));
-    if(erg.n || erg.korrigiert || erg.verworfen || erg.trainings.length){   // Startseite und Kalender zeigen es gleich
+    if(erg.n || erg.korrigiert || erg.verworfen || erg.timer || erg.trainings.length){   // Startseite und Kalender zeigen es gleich
       var seite = parseHash()[0] || "home", ov = document.getElementById("overlayRoot");
       if(["home", "kalender", "stats"].indexOf(seite) > -1 && !(ov && ov.innerHTML)){ var y = window.scrollY; render(); window.scrollTo(0, y); }
     }
