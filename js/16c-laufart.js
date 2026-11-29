@@ -133,7 +133,7 @@ function laufSheet(titel, html, bind){
 }
 function laufartSheet(){
   var akt = runTyp();
-  laufSheet(t("rtTitel"), '<h3>'+esc(t("rtTitel"))+'</h3>'+RUN_TYPEN.map(function(k){ return '<button type="button" class="la-o'+(k === akt ? ' an' : '')+'" data-typ="'+k+'" aria-pressed="'+(k === akt)+'"><b>'+esc(t("rt_"+k))+'</b><small>'+esc(t("rts_"+k))+'</small></button>'; }).join(""), function(root, zu){
+  laufSheet(t("rtTitel"), infoKopf(t("rtTitel"), t("rtInfo"))+RUN_TYPEN.map(function(k){ return '<button type="button" class="la-o'+(k === akt ? ' an' : '')+'" data-typ="'+k+'" aria-pressed="'+(k === akt)+'"><b>'+esc(t("rt_"+k))+'</b><small>'+esc(t("rts_"+k))+'</small></button>'; }).join(""), function(root, zu){
     root.querySelectorAll("[data-typ]").forEach(function(b){ b.addEventListener("click", function(){ var k = b.getAttribute("data-typ"); runGeplant = null; runTypSetzen(k); zu(true); if(k === "intervall" && !(state.db.settings.runVorgabe || {}).intervall) vorgabeSheet(); }); });
   });
 }
