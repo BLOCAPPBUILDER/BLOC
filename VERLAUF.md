@@ -3,6 +3,10 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-29 · Rad: 6-Wochen-Einstieg (Fassung 2026-11-29-10)
+
+- Karte auf der Rad-Seite: 2 oder 3 Fahrten, Tage wählbar, Start am nächsten Montag; legt Kalendertermine an (`R6`, `r6Anlegen`). Termine mit zügigen Stücken tragen `riv` und starten die Intervalle von selbst. Praxisfestlegung.
+
 ## 2026-11-29 · Rad: Fahrtart, Intervalle, Auswertung (Fassung 2026-11-29-9)
 
 - **Fahrtart** (`js/16d-rad.js`) wie die Laufart: Frei, Grundlage, Lange Fahrt, Intervalle, Hügel, Tempoblock. Dock und Fenster wie beim Laufen; der Regler „Eigene Fahrt“ ist durch die Lange Fahrt ersetzt (gemerkte Strecken bleiben dort).

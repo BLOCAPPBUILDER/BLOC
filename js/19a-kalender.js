@@ -42,6 +42,7 @@ function kalHinzu(tag, o){
   if(o.rad) e.rad = true;   // Run-Eintrag mit dem Rad statt zu Fuß
   if(o.gehen) e.gehen = true;   // Run-Eintrag „Zügiges Gehen“ (Test 17, E)
   if(+o.min > 0) e.min = +o.min;   // Zeitziel in Minuten
+  if(o.rad && radRiv(o.riv)) e.riv = radRiv(o.riv);   // Rad mit Intervallen (js/16d-rad.js)
   kalListe().push(e); save();
   return e;
 }
@@ -173,7 +174,7 @@ function kalAufloesen(e){
     o.name = e.name || t(e.rad ? "kalRadName" : "kalRunName");
     var gm = kalGehMin(e) || e.min || 0;
     if(!e.name && kalIstGehen(e)) o.name = typeof pt === "function" && gm ? pt("gehen", { m:gm }) : t("runArtGehen");
-    o.sub = (e.km > 0 ? runKm(e.km*1000)+" km" : gm > 0 ? gm+" min" : t("kalRunFrei"))+(e.rad ? " · "+t("runArtRad") : kalIstGehen(e) ? " · "+t("runArtGehen") : "");
+    o.sub = (e.km > 0 ? runKm(e.km*1000)+" km" : gm > 0 ? gm+" min" : t("kalRunFrei"))+(e.rad ? " · "+t("runArtRad")+(radRiv(e.riv) ? " · "+radIvName(radRiv(e.riv)) : "") : kalIstGehen(e) ? " · "+t("runArtGehen") : "");
   } else {   // zufall
     o.name = t("kalZufall"); o.sub = t("kalZufallSub");
   }
@@ -217,7 +218,7 @@ function kalStarten(e){
     }
     var geh = kalIstGehen(e), gMin = kalGehMin(e) || +e.min || 0;
     state.db.settings.runArt = e.rad ? "rad" : "lauf"; save();
-    runGeplant = { name:e.name || (geh ? kalAufloesen(e).name : t(e.rad ? "kalRadName" : "kalRunName")), km:e.km || 0, min:gMin, gehen:geh, rad:!!e.rad, t:Date.now() };
+    runGeplant = { name:e.name || (geh ? kalAufloesen(e).name : t(e.rad ? "kalRadName" : "kalRunName")), km:e.km || 0, min:gMin, gehen:geh, rad:!!e.rad, riv:e.rad ? radRiv(e.riv) : null, t:Date.now() };
     go("#run");
   }
   else openSurprise();
@@ -476,6 +477,7 @@ function kalWocheKopieren(tage, n){
         if(e.rad) k.rad = true;
         if(e.gehen) k.gehen = true;
         if(e.min > 0) k.min = e.min;
+        if(e.rad && radRiv(e.riv)) k.riv = radRiv(e.riv);
         if(e.prog) k.prog = { id:e.prog.id, i:e.prog.i };   // Termin eines TrainingsBLOCs: startet das Training, nicht die Bearbeiten-Ansicht (Test 3, P1)
         if(e.leicht) k.leicht = true;
         liste.push(k); neu++;
