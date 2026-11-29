@@ -185,6 +185,16 @@ public class BlocUhrActivity extends Activity implements SensorEventListener, Da
         } catch (Exception ignored) { }
     }
 
+    /** Ohne Speichern verlassen: das Handy nimmt die auf der Uhr eingetragenen Sätze dieses Trainings wieder heraus */
+    void trainingVerwerfen(Daten.Workout w, String sid) {
+        if (w.id.isEmpty()) return;
+        try {
+            JSONObject o = new JSONObject();
+            o.put("art", "verwerfen"); o.put("workout", w.id); o.put("sid", sid); o.put("at", System.currentTimeMillis());
+            senden("verwerfen-" + sid, o);
+        } catch (Exception ignored) { }
+    }
+
     private void senden(String name, JSONObject o) {
         PutDataMapRequest r = PutDataMapRequest.create(PFAD_SATZ + "/" + name);
         r.getDataMap().putString("json", o.toString());

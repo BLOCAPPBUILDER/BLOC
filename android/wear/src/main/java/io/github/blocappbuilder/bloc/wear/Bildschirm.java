@@ -40,12 +40,13 @@ abstract class Bildschirm {
     private static final long X_MS = 2000;
     private long xSeit = 0;
     /** true beim zweiten Tippen innerhalb von 2 s; das erste zeigt nur den Hinweis */
-    boolean xZweimal() {
+    boolean xZweimal() { return xZweimal(Texte.s("Nochmal tippen = abbrechen", "Tap again = cancel")); }
+    boolean xZweimal(String hinweis) {
         long j = android.os.SystemClock.uptimeMillis();
         if (xSeit > 0 && j - xSeit < X_MS) { xSeit = 0; return true; }
         xSeit = j;
         uhr.activity.vibriere(30);
-        uhr.hinweis(Texte.s("Nochmal tippen = abbrechen", "Tap again = cancel"));
+        uhr.hinweis(hinweis);
         return false;
     }
     /** X-Knopf; nach dem ersten Tippen läuft ein oranger Ring ab */

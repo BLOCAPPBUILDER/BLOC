@@ -3,6 +3,12 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-29 · Uhr: Satz für Satz aufgeräumt (Fassung 2026-11-29-16)
+
+- Links immer X, rechts immer der Pfeil (nächste Übung, Pause überspringen, im Abschluss weiter trainieren); Stift und +30 entfallen (ändern: Linse, Pause: Krone ± 10 s), „Als Nächstes“ in der Pause entfällt.
+- ⓘ Laufart und Fahrtart: erst der Pulsbereich (64–76 % bzw. 77–95 % wie im Wissensaustausch, mit Maximalpuls auch in Schlägen, `laufInfo`), dann der Sprechtest.
+- Abschluss: X zweimal tippen = raus ohne Speichern; das Handy entfernt die Sätze der Uhr wieder (`uhrVerwerfen`, `settings.uhrWeg`), Sätze vom Handy bleiben.
+
 ## 2026-11-29 · Uhr: erster Test auf der Pixel Watch (Fassung 2026-11-29-15)
 
 - **Bedienung:** drei gleich große Knöpfe entlang der Kontur; X zweimal tippen = abbrechen (Run, Bike, Timer, Satz für Satz); Menü größer und direkt antippbar, Wischen vom Rand schließt die App. Timer: rechts überspringen, nach rechts wischen = Phase neu.
