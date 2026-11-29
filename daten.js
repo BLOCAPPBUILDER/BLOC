@@ -314,7 +314,7 @@ var LIB_WORKOUT_ROWS = [
   ["glutes-bw","Po-Fokus (ohne Geräte)","Glute Focus (no equipment)","legs","glute-bridge reverse-lunges single-leg-glute-bridge side-lunges squat-hold lateral-lunge-pulses",40],
   ["db-full-30","Kurzhantel Ganzkörper","Dumbbell Full Body","weight","goblet-squat bent-over-row floor-press romanian-deadlift db-thruster renegade-row shoulder-press",60],
   ["core-stable","Rumpfstabilität (rückenschonend)","Core Stability (back-friendly)","core","dead-bug bird-dog plank side-plank copenhagen-plank glute-bridge hollow-hold",30],
-  ["runner-strength","Kraft für Läufer","Strength for Runners","legs","split-squats single-leg-calf-raise single-leg-rdl nordic-curl lateral-lunge-pulses side-plank copenhagen-plank",40],
+  ["runner-strength","Kraft für Läufer (Zirkel)","Strength for Runners (Circuit)","legs","split-squats single-leg-calf-raise single-leg-rdl nordic-curl lateral-lunge-pulses side-plank copenhagen-plank",40],
   ["stretch-hips","Hüfte mobil","Hip Mobility","stretch","worlds-greatest hip-flexor-stretch pigeon-stretch butterfly-stretch figure-four",10],
   ["stretch-evening","Entspannt dehnen am Abend","Relaxing Evening Stretch","stretch","forward-fold childs-pose sphinx-stretch spinal-twist butterfly-stretch figure-four",10],
   ["advanced-60","Advanced 60","Advanced 60","mix","burpee-squat-jumps pistol-squats archer-push-ups tuck-jumps dragon-flags clap-push-ups bulgarian-split-squats pike-push-ups frogs hollow-hold cossack-squats jackknives",120],
@@ -400,6 +400,8 @@ var LZ_KETTEN = [
   ["reverse-clamshell", "glute-bridge"],
   ["supine-snow-angels", "reverse-snow-angels"],
   ["swimmers", "backpack-row"],
+  ["towel-row", "backpack-row"],
+  ["prone-towel-pull", "backpack-row"],
   ["bird-dog", "plank"],
   ["hip-hinge-drill", "good-mornings"],
   ["sumo-squat", "split-squats"],
@@ -1127,6 +1129,14 @@ var STUDIO_ZIEL = { "bench-press":[3,8,2.5], "barbell-squat":[3,8,5], "barbell-d
   "leg-press":[3,12,5], "leg-press-45":[3,12,5], "calf-machine":[3,15,5], "back-extension":[3,15,2.5], "ab-crunch-machine":[3,15,2.5], "cable-crunch":[3,15,2.5], "smith-bench-press":[3,8,2.5] };
 /* Sprossen-Klimmzug: je eine Hand an zwei Sprossen der Hangelleiter, der Kopf kommt zwischen den Sprossen hoch */
 var SP_LEITER = '<path class="ip" d="M18 2H82"/><circle class="ip" cx="40" cy="5" r="3.4"/><circle class="ip" cx="60" cy="5" r="3.4"/>';
+ILLU_POSES["towel-row"] = [   // Test 18, E: Handtuch um die Füße, Hände bleiben (isometrisch), der Rücken richtet sich auf
+  Q(null,[41,54],[34,84],[[54,72,76,86,79,79]],[[50,72,60,74]], '<path class="ip" d="M60 74L77 83"/>'),
+  Q(null,[35,52],[34,84],[[54,72,76,86,79,79]],[[33,72,56,74]], '<path class="ip" d="M56 74L77 83"/>')
+];
+ILLU_POSES["prone-towel-pull"] = [
+  qWith(P_LF,{ a:[[14,79,4,77]], x:gHand(4,77,'<circle class="ipf" cx="4" cy="77" r="2.2"/>') }),
+  qWith(P_LF,{ a:[[33,74,19,73]], x:gHand(19,73,'<circle class="ipf" cx="19" cy="73" r="2.2"/>') })
+];
 ILLU_POSES["rung-pull-ups"] = [
   Q(null,[50,31],[50,59],[[48,73,48,85],[52,73,52,85]],[[43,20,40,9],[57,20,60,9]], SP_LEITER, true),
   Q(null,[50,16],[50,44],[[48,58,48,70],[52,58,52,70]],[[37,19,40,9],[63,19,60,9]], SP_LEITER, true)
@@ -1141,6 +1151,7 @@ var ILLU_VIEW2 = {
   "archer-push-ups":  { typ:"top",   p:[V_ARCH, Q(null,[60,33],[55,64],[[52,79,50,94],[57,79,56,94]],[[70,46,78,38],[41,37,22,38]],"",true)] },
   "shoulder-press":   { typ:"front", p:[Q(null,[50,28],[50,58],[[46,74,45,89,39,89],[54,74,55,89,61,89]],[[37,36,37,24],[63,36,63,24]], gDB(37,23)+gDB(63,23), true),
                                         Q(null,[50,28],[50,58],[[46,74,45,89,39,89],[54,74,55,89,61,89]],[[40,17,42,5],[60,17,58,5]], gDB(42,5)+gDB(58,5), true)] },
+  "prone-towel-pull":  { typ:"top", p:[qWith(V_SNOW,{ a:[[39,14,35,3],[61,14,65,3]], x:'<path class="ip" d="M35 3H65"/>' }), qWith(V_SNOW,{ a:[[30,38,35,22],[70,38,65,22]], x:'<path class="ip" d="M35 22H65"/>' })] },
   "reverse-snow-angels": { typ:"top", p:[V_SNOW, qWith(V_SNOW,{ a:[[38,14,44,4],[62,14,56,4]] })] },
   /* Liegestütz-Varianten von oben: der Unterschied liegt in Handstellung und Ellbogen */
   "push-ups":         { typ:"top", p:[qWith(V_ARCH,{ a:[[57,38.5,64,40],[43,38.5,36,40]] }), qWith(V_ARCH,{ a:[[62,46,64,40],[38,46,36,40]] })] },
@@ -4892,6 +4903,22 @@ G("prone-w-raise", "W-Heben in Bauchlage", "Prone W-Raise", "bw back", 3, 30, 0,
   "Nacken lang lassen, kein Hohlkreuz.", "Hektisch ausführen oder die Körperspannung verlieren.",
   "Keep your neck long, no hollow back.", "Rushing the movement or losing body tension.",
   "ruecken", null, "prone w-raise prone w raise");
+G("towel-row", "Handtuch-Rudern im Sitzen", "Seated Towel Row", "bw back", 3, 30, 0,
+  "Kräftig ziehen, 3 bis 5 Sekunden halten, ruhig weiteratmen", "Pull hard, hold for 3 to 5 seconds, keep breathing", 45, 1, 2, "none",
+  ["Breiter Rückenmuskel, oberer Rücken", "Bizeps, hintere Schulter", "Lats, upper back", "Biceps, rear delts"],
+  "Mit leicht gebeugten Knien auf den Boden setzen, ein festes Handtuch um beide Fußsohlen legen und die Enden greifen.|Den Rücken gerade machen, die Ellbogen nah am Körper nach hinten ziehen und die Füße dagegen halten.|Die Spannung in etwa einer Sekunde aufbauen, 3 bis 5 Sekunden halten und langsam lösen. Das ist eine Wiederholung.",
+  "Sit on the floor with your knees slightly bent, loop a sturdy towel around the soles of both feet and grip the ends.|Straighten your back, pull your elbows back close to your body and hold against it with your feet.|Build tension over about one second, hold for 3 to 5 seconds and release slowly. That is one repetition.",
+  "Brust raus, Schulterblätter zusammen, Schultern tief.|Das Handtuch liegt mittig unter dem Fußgewölbe und ist trocken und unbeschädigt.", "Den Rücken rund machen, die Luft anhalten oder ruckartig ziehen.",
+  "Chest up, shoulder blades together, shoulders low.|The towel sits centred under your arches and is dry and undamaged.", "Rounding your back, holding your breath or jerking the towel.",
+  "ruecken", null, "towel row handtuch rudern zug ohne geräte isometrisch");
+G("prone-towel-pull", "Handtuch-Zug in Bauchlage", "Prone Towel Pull", "bw back", 3, 30, 0,
+  "Handtuch auf Spannung, Ellbogen zum Körper ziehen", "Keep the towel taut, pull your elbows to your sides", 45, 1, 2, "none",
+  ["Oberer Rücken, hintere Schulter", "Breiter Rückenmuskel, unterer Trapez", "Upper back, rear delts", "Lats, lower traps"],
+  "Auf den Bauch legen, Stirn knapp über dem Boden, die Arme über dem Kopf gestreckt, ein Handtuch etwas weiter als schulterbreit greifen.|Das Handtuch auseinanderziehen, die Arme leicht anheben und die Ellbogen seitlich zum Körper ziehen, bis das Handtuch über dem Kopf in Schulternähe ist.|Kurz halten, langsam wieder nach vorn strecken, die Spannung bleibt.",
+  "Lie face down, forehead just off the floor, arms straight overhead, grip a towel slightly wider than your shoulders.|Pull the towel apart, lift your arms slightly and draw your elbows down to your sides until the towel is above your head near your shoulders.|Hold briefly, then reach forward slowly while keeping the tension.",
+  "Nacken lang, Blick zum Boden, Bauch leicht angespannt.|Schulterblätter nach hinten unten ziehen.", "Den Kopf hochreißen, ins Hohlkreuz gehen oder die Schultern zu den Ohren ziehen.",
+  "Long neck, look at the floor, abs lightly braced.|Draw your shoulder blades back and down.", "Jerking your head up, arching your lower back or shrugging your shoulders.",
+  "ruecken", null, "prone lat pulldown latzug bauchlage handtuch zug ohne geräte");
 G("bodyweight-curl", "Körpergewichts-Curl an der Stange", "Bodyweight Curl", "calis arms", 3, 30, 0,
   "Körper steif halten", "Keep your body stiff", 60, 2, 2, "bar",
   ["Bizeps", "Unterarme", "Biceps", "Forearms"],

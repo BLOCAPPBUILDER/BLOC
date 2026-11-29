@@ -7,7 +7,7 @@
      pz:[[t, s]…] (Pausen, nur wenn es welche gab) }]. In pts ist t die Laufzeit ohne Pausen in Sekunden und alt die Höhe in m oder null;
      Läufe vor 2026-11-28 haben nur [lat, lon] und bleiben so gültig (ohne Kurve, GPX ohne Zeit und Höhe).
    Ein laufender Lauf wird alle 10 s als settings.runLive gesichert (falls die Seite beendet wird).
-   Vorbereitet für die spätere Uhr-Anbindung (noch nichts schreibt es): hr:{ avg, max, z:[Sekunden in Zone 1 bis 5] } je Lauf; die Kachel „Pulszonen“ in Fortschritt (runAuswPuls, unten) liest es schon. */
+   Puls von der Uhr über Health Connect: hr je Lauf (Aufbau bei runPulsHolen unten); die Kachel „Pulszonen“ in Fortschritt (runAuswPuls) liest es. */
 var RUN_GENAU = 35;   // Fixes mit schlechterer Genauigkeit (m) werden ignoriert
 var RUN_MAX_MS = 12;  // schneller als 12 m/s (43 km/h) gilt als GPS-Sprung
 var RUN_MAX_RAD = 25; // auf dem Rad erst ab 25 m/s (90 km/h)
@@ -109,7 +109,7 @@ function runPunkt(lat, lon, acc, ts, speed, alt, altAcc){
     if(r.auto){ r.gps = acc; r.fehler = 0; runAutoWeiter(lat, lon, acc, speed); }
     return;
   }
-  r.gps = acc; r.fehler = 0; r.n++; r.sumAcc += acc;
+  r.gps = acc; r.fehler = 0; r.n++; r.sumAcc += acc; abFix(r, acc, ts);
   if(acc > RUN_GENAU) return;
   if(speed != null && speed >= 0.6) r.lastMove = Date.now();   // das Gerät meldet selbst Bewegung (auch langsames Gehen, bevor die Strecke die Schwelle erreicht)
   var kf = runKalman(r, lat, lon, acc, ts); lat = kf[0]; lon = kf[1];   // geglätteter Ort
@@ -132,7 +132,8 @@ function runPunkt(lat, lon, acc, ts, speed, alt, altAcc){
     r.splits.push(Math.round(r.tZ + anteil*(nun - r.tZ)));
     runAnsage(k);
   }
-  runTeilHinweis(r, vor, nun);   // zwischen den Kilometern: alle 100 m prüfen, ob man zu langsam ist
+  if(r.ab){ abPruefen(r, vor, r.tZ, r.dist, nun); abTeilHinweis(r, vor, nun); }   // Intervalle: Wechsel nach Strecke und Zeit
+  else runTeilHinweis(r, vor, nun);   // zwischen den Kilometern: alle 100 m prüfen, ob man zu langsam ist
   r.tZ = nun;
   p[2] = Math.round(nun/1000); p[3] = runAltOk(alt, altAcc) && r.alt != null ? Math.round(r.alt) : null;
   if(!r.pts.length || runMeter(r.pts[r.pts.length-1], p) >= 3) r.pts.push(p);   // alle 3 m ein Routenpunkt (vorher 5 m), damit Kurven nicht abgeschnitten werden
@@ -145,6 +146,7 @@ function runPunkt(lat, lon, acc, ts, speed, alt, altAcc){
 function runAutoPruefen(){
   var r = run, sek = runAutoSek();
   if(!r || !sek || r.pauseAb || !r.letzte || r.fehler) return;
+  var ak = abAkt(r); if(ak && ak.a === "pause") return;   // Trab- oder Gehpause: im Stand läuft die Pause weiter
   if(Date.now() - r.lastMove < sek*1000) return;
   if(Date.now() - (r.fixAm || 0) > 3000) return;   // kaum Standorte (Bildschirm dunkel, Sparmodus, schwaches Signal) heißt nicht „steht still“: dann nicht pausieren
   r.pauseAb = r.lastMove; r.auto = true; r.pausePos = r.letzte.p;
@@ -306,9 +308,9 @@ function runVorLos(){
   runLosgehts();
 }
 function runLosgehts(){
-  var geplant = runGeplant && Date.now() - runGeplant.t < 6*3600000 ? runGeplant : null, art = geplant && geplant.gehen && runArt() !== "rad" ? "gehen" : runArt();
+  var geplant = runGeplant && Date.now() - runGeplant.t < 6*3600000 ? runGeplant : null, art = geplant && geplant.gehen && runArt() !== "rad" ? "gehen" : runArt(), typ = runTypStart(geplant, runArt());
   run = { id:uid(), start:Date.now(), pauseAb:0, pausenMs:0, dist:0, pts:[], letzte:null, splits:[], tZ:0, verlauf:[], gps:null, fehler:0, stumm:false, gesagt:[], n:0, sumAcc:0, hm:0, alt:null, hRef:null, hasAlt:false,
-    lastMove:Date.now(), auto:false, art:art, iv:art === "lauf" && runIvEinst().an ? runIvEinst() : null, ivPhase:null, ziel:geplant };
+    lastMove:Date.now(), auto:false, art:art, iv:art === "lauf" && runIvEinst().an ? runIvEinst() : null, ivPhase:null, ziel:geplant, typ:typ, ab:art === "lauf" && typ === "intervall" ? abNeu(runVorgabe("intervall")) : null };
   runGeplant = null;
   runLauschen();
   runWachen(true);
@@ -336,12 +338,27 @@ function runMedien(sofort){
   if(typeof nativTimerAnzeige !== "function" || typeof IST_NATIV === "undefined" || !IST_NATIV) return;
   var r = run;
   if(!r){ nativTimerAnzeige(null); runMedienAm = 0; return; }
-  if(!sofort && Date.now() - runMedienAm < 10000) return;
+  if(!sofort && Date.now() - runMedienAm < 5000) return;   // alle 5 s: das Cover für Uhren wächst mit
   runMedienAm = Date.now();
   var sek = runZeit(r)/1000, text = runKm(r.dist)+" km · "+runTempo(r, sek, r.dist)+" "+runTempoEinheit(r);
   if(r.pauseAb) text = t(r.auto ? "runAutoPausiert" : "runPaused")+" · "+fmtUhr(runZeit(r))+" · "+runKm(r.dist)+" km";
   nativTimerAnzeige({ modus:"lauf", titel:"BLOC · "+runArtText(r), pause:!!r.pauseAb, laufStart:Date.now() - runZeit(r),
-    schritte:[{ name:text, ende:0 }], txtPause:t("pause"), txtWeiter:t("timerWeiter") });
+    schritte:[{ name:text, ende:0, cover:runCover(r, sek) }], txtPause:t("pause"), txtWeiter:t("timerWeiter") });
+}
+/* Cover für die Medien-Anzeige (Uhren mit Musiksteuerung), aufgebaut wie der Lauf-Screen der BLOC-Uhr-App (UhrCover.java):
+   Linse = aktuelle Pace (in der Pause gedimmt), links km, rechts Ø-Pace (statt Puls), unten Zeit.
+   Der Ring zeigt die aktuelle Pace: links 8:30, oben 5:00, rechts 1:30 min/km, Häkchen je volle Minute, nur 4 und 6 beschriftet (Rad: kein Ring). */
+function runCover(r, sek){
+  var rad = runIstRad(r), pace = r.verlauf && r.verlauf.length > 1 ? runTempoJetzt(r) : runTempo(r, sek, r.dist);
+  var c = { l:r.pauseAb ? t("pause") : (rad ? "Tempo" : "Pace"), w:pace, e:runTempoEinheit(r), dim:!!r.pauseAb,
+            li:{ w:runKm(r.dist), l:"km" }, re:{ w:runTempo(r, sek, r.dist), l:"Ø "+(rad ? "km/h" : "Pace") }, ul:currentLang() === "en" ? "Time" : "Zeit", uw:fmtUhr(runZeit(r)) };
+  if(!rad){
+    var v = r.verlauf || [], spk = 0;   // Sekunden je km, wie die angezeigte Pace
+    if(v.length > 1 && v[v.length-1].d - v[0].d > 5) spk = (v[v.length-1].t - v[0].t)/1000/((v[v.length-1].d - v[0].d)/1000);
+    else if(r.dist > 20) spk = sek/(r.dist/1000);
+    if(spk > 0 && isFinite(spk)) c.r = "p:"+Math.max(0, Math.min(1, (510 - spk)/420)).toFixed(3);   // 8:30 = 0, 5:00 = Mitte, 1:30 = 1 (mit Häkchen je Minute)
+  }
+  return c;
 }
 function runPause(){
   if(!run) return;
@@ -359,6 +376,8 @@ function runSichern(){   // alle 10 s eine Kopie, damit ein beendeter Browser de
   if(r.hasAlt) state.db.settings.runLive.hm = Math.round(r.hm || 0);
   if(r.art === "rad" || r.art === "gehen") state.db.settings.runLive.art = r.art;
   if(r.ziel && r.ziel.name) state.db.settings.runLive.name = r.ziel.name;
+  if(r.typ) state.db.settings.runLive.typ = r.typ;
+  if(r.ab) state.db.settings.runLive.ab = r.ab.log;   // schon gelaufene Abschnitte gehen auch nach einem Abbruch nicht verloren
   save();
 }
 /* Routenpunkte ausdünnen (Douglas-Peucker, ohne Rekursion): Anfang, Ende und alle Punkte, die die Linie um mehr als tol Meter verändern, bleiben.
@@ -404,8 +423,11 @@ function runSpeichern(d){   // d: { id, start, dur, dist, pts, splits } -> in de
   var pz = runPausenListe(d.start, d.pausenL);
   if(pz.length) x.pz = pz;   // Pausen [[t, Sekunden] …], t wie bei den Routenpunkten: damit GPX die echte Uhrzeit schreiben kann
   if(d.iv) x.iv = { lauf:d.iv.lauf, geh:d.iv.geh };
+  if(d.typ && d.typ !== "frei" && RUN_TYPEN.indexOf(d.typ) > -1) x.typ = d.typ;
+  var ab = abSauber(d.ab); if(ab) x.ab = ab;
   if(d.name) x.name = d.name;
   if(d.art === "rad" || d.art === "gehen") x.art = d.art;
+  if(IST_NATIV && s.pulsHC && d.ende) x.hrOffen = { bis:d.ende, p:d.pausenL || [] };   // Puls holt runPulsHolen aus Health Connect, sobald die Uhr übertragen hat
   (s.runs || (s.runs = [])).push(x);
   pruneHistory(state.db);
   var eintrag = { at:d.start, dur:Math.round(d.dur/1000), ex:[], b:"run" };
@@ -423,19 +445,21 @@ function runSpeichern(d){   // d: { id, start, dur, dist, pts, splits } -> in de
     return false;
   }
   showToast(t("runSaved"));
+  if(x.hrOffen) setTimeout(function(){ runPulsHolen(x, false); }, 1500);
   return true;
 }function runBeenden(speichern){
   var r = run;
   if(!r) return;
   var dauer = runZeit(r), pausen = r.pausenMs + (r.pauseAb ? Date.now() - r.pauseAb : 0), iv = r.iv;
-  runPauseZu(r);
+  var abLog = abEnde(r);
+  runPauseZu(r);   // endet in einer Pause: auch diese Zeit gehört nicht zum Puls
   runStopWatch(); runWachen(false);
   try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
   var dunkel = document.getElementById("run-dunkel"); if(dunkel) dunkel.remove();
   run = null;
   runMedien(true);   // Medien-Anzeige weg
   delete state.db.settings.runLive;
-  var ok = speichern ? runSpeichern({ id:r.id, start:r.start, dur:dauer, dist:r.dist, pts:r.pts, splits:r.splits, hm:r.hasAlt ? r.hm : null, pause:pausen, iv:iv, name:r.ziel && r.ziel.name, art:r.art, pausenL:r.pausenL || [] }) : (save(), false);
+  var ok = speichern ? runSpeichern({ id:r.id, start:r.start, dur:dauer, dist:r.dist, pts:r.pts, splits:r.splits, hm:r.hasAlt ? r.hm : null, pause:pausen, iv:iv, name:r.ziel && r.ziel.name, art:r.art, ende:Date.now(), pausenL:r.pausenL || [], typ:r.typ, ab:abLog }) : (save(), false);
   if(ok){ runNeu = r.id; go("#rundetail/"+r.id); } else renderRun();   // runNeu: Abschlusskarte oben im Detail
 }
 var runNeu = null;
@@ -456,15 +480,17 @@ function runHighlights(x){
   if(!others.length) out.push(t("runErster"));
   else {
     if(x.dist > Math.max.apply(null, others.map(function(o){ return o.dist; }))) out.push(t("runLaengster"));
-    var bk = runBesterKm(x), ok = others.map(runBesterKm).filter(function(v){ return v !== null; });
+    if(x.ab) return out.concat(runMeilensteine(x, others));   // Intervalle: keine Bestzeiten und Durchschnitte
+    var ohneAb = others.filter(function(o){ return !o.ab; });
+    var bk = runBesterKm(x), ok = ohneAb.map(runBesterKm).filter(function(v){ return v !== null; });
     if(bk !== null && (!ok.length || bk < Math.min.apply(null, ok))) out.push(t("runSchnellsterKm", { z:fmtUhrRund(bk) }));
-    var lang = others.filter(function(o){ return o.dist >= 1000; });
+    var lang = ohneAb.filter(function(o){ return o.dist >= 1000; });
     if(x.dist >= 1000 && lang.length && x.dur/x.dist < Math.min.apply(null, lang.map(function(o){ return o.dur/o.dist; }))) out.push(t("runSchnellstePace"));
   }
-  [[5000, "runM5"], [10000, "runM10"], [21097, "runMHalb"]].forEach(function(m){
-    if(x.dist >= m[0] && !others.some(function(o){ return o.dist >= m[0]; })) out.push(t(m[1]));
-  });
-  return out;
+  return out.concat(runMeilensteine(x, others));
+}
+function runMeilensteine(x, others){
+  return [[5000, "runM5"], [10000, "runM10"], [21097, "runMHalb"]].filter(function(m){ return x.dist >= m[0] && !others.some(function(o){ return o.dist >= m[0]; }); }).map(function(m){ return t(m[1]); });
 }
 /* Eigener Lauf (Modern): Ziel-Distanz und optional eine Pace-Vorgabe; „Start“ übernimmt beides wie ein Lauf aus dem Kalender (runGeplant) */
 var RUN_ZIELE = [0, 3, 5, 10, 15, 21];
@@ -610,8 +636,6 @@ function runPausenListe(start, l){
   });
   return out;
 }
-/* Ende einer Pause merken: r.pausenL = [[von, bis] in ms …] */
-function runPauseZu(r){ if(r && r.pauseAb) (r.pausenL || (r.pausenL = [])).push([r.pauseAb, Date.now()]); }
 /* Uhrzeit eines Routenpunkts (ms): Start + t + alle Pausen, die vorher begonnen haben */
 function runPunktZeit(r, tSek){
   var ms = r.at + tSek*1000;
@@ -734,7 +758,7 @@ function runAnzeige(){
   setze("run-dg", r.pauseAb ? t(r.auto ? "runAutoPausiert" : "runPaused") : "");   // abgedunkelt sieht man sonst nicht, dass die Zeit steht
   var pb = app.querySelector("[data-runpause]");
   if(pb){ var pt = t(r.pauseAb ? "runResume" : "runPause"); if(pb.textContent !== pt) pb.textContent = pt; }
-  runIvTick();
+  runIvTick(); abTick(r); abAnzeige(r);
   var gz = document.getElementById("run-gps");
   if(gz) gz.className = "run-gps " + (r.pauseAb ? "pause" : r.fehler ? "aus" : r.gps == null ? "suche" : r.gps <= 15 ? "gut" : "mittel");
   var karte = document.getElementById("run-karte");
@@ -856,7 +880,7 @@ function renderRun(){
   var runs = (s.runs || []).slice().sort(function(a, b){ return b.at - a.at; });
   var live = s.runLive, art = runArt();
   var artRuns = runs.filter(function(x){ return art === "rad" ? runIstRad(x) : runIstLauf(x); });   // Kachel oben: nur die gewählte Art (Laufen oder Rad); Gänge haben ihre eigene Zeile
-  var gaenge = art === "rad" ? [] : runs.filter(runIstGeh), geplant = runGeplant && Date.now() - runGeplant.t < 6*3600000 ? runGeplant : null, zielZ = runZielZeile(geplant);
+  var gaenge = art === "rad" ? [] : runs.filter(runIstGeh), geplant = runGeplant && !runGeplant.eigen && Date.now() - runGeplant.t < 6*3600000 ? runGeplant : null, zielZ = runZielZeile(geplant);
   var km = artRuns.reduce(function(a, x){ return a + x.dist; }, 0)/1000;
   app.innerHTML =
     runSeitenHintergrundHTML() + bereichKopfNeuHTML("run", t("runTitle"), t("runKicker"), "", { klar:true }) +
@@ -869,7 +893,8 @@ function renderRun(){
       '<button type="button" class="ghost" data-rungeplantweg>'+esc(t("runGeplantWeg"))+'</button></div>' : '')+
     '<div class="card run-hero run-mitte"><div class="rh-km">'+esc(runKm(km*1000))+'<small>km</small></div>'+runHeroRechtsHTML(artRuns, art === "rad")+'</div>'+
     (gaenge.length ? '<div class="card run-gaenge"><span>'+esc(t("runArtGehen"))+'</span><b>'+esc(runKm(gaenge.reduce(function(a, x){ return a + x.dist; }, 0)))+' km</b><small>'+esc(t(gaenge.length === 1 ? "runGaenge1" : "runGaenge", { n:gaenge.length })+" · "+fmtDuration(Math.max(60, Math.round(gaenge.reduce(function(a, x){ return a + x.dur; }, 0)/60000)*60)))+'</small></div>' : '')+
-    runEigenerLaufHTML()+runOptionenHTML()+runAnsageHTML()+runZuletztHTML(runs)+
+    (art === "rad" ? runEigenerLaufHTML() : '')+runAnsageHTML()+runZuletztHTML(runs)+
+    (art === "lauf" ? '<button type="button" class="card run-laeufer" data-lkauf><span><b>'+esc(t("lkTitel"))+'</b><small>'+esc(t("lkZeile"))+'</small></span><i aria-hidden="true">&#8250;</i></button>' : "")+
     '<details class="run-klapp run-verlauf" data-k="verlauf"'+(runKlapp.verlauf ? ' open' : '')+'><summary class="section-title"><span>'+esc(t("runVerlauf"))+'</span><span class="tpl-chev" aria-hidden="true">&#9662;</span></summary>'+   // der Verlauf steht unten, einklappbar
     (runs.length ? runs.map(function(x){
       var d = new Date(x.at);
@@ -878,14 +903,16 @@ function renderRun(){
         '<div class="card-aside"><div class="card-acts">'+trashBtn("run", x.id, runKm(x.dist)+" km")+'</div></div></div>';
     }).join("") : '<div class="empty" style="padding:24px 20px;">'+esc(t("runNone"))+'</div>')+'</details>'+
     '<div class="page-hint">'+esc(t("runBetaHint"))+'</div>'+
-    '<div class="run-dock-platz"></div>'+
+    '<div class="run-dock-platz'+(art === "rad" ? '' : ' hoch')+'"></div>'+
     '<div class="run-dock"><div class="theme-pick wahl-pick seg-2 run-art" role="group" aria-label="'+esc(t("runArt"))+'">'+
         '<button type="button" data-runart="lauf" class="'+(art === "lauf" ? "active" : "")+'">'+esc(t("runArtLauf"))+'</button>'+
         '<button type="button" data-runart="rad" class="'+(art === "rad" ? "active" : "")+'">'+esc(t("runArtRad"))+'</button></div>'+
-      runKachelnHTML()+
-      '<button type="button" class="btn btn-primary run-startbtn" data-runstart>'+ICON_PLAY+' '+esc(t(art === "rad" ? "runStartRad" : geplant && geplant.gehen ? "runStartGeh" : "runStart"))+'</button></div>';
+      (art === "rad" ? runKachelnHTML() : runDockHTML(geplant))+
+      '<button type="button" class="btn btn-primary run-startbtn" data-runstart>'+ICON_PLAY+' '+esc(t(art === "rad" ? "runStartRad" : (geplant && geplant.gehen) || ((!geplant || geplant.eigen) && runTyp() === "gehen" && !runIvEinst().an) ? "runStartGeh" : "runStart"))+'</button></div>';
   bindCommon();
+  laufartBinden();
   bindTrash(function(){ renderRun(); });
+  laeuferBinden();
   app.querySelectorAll("details.run-klapp").forEach(function(d){ d.addEventListener("toggle", function(){
     var k = d.getAttribute("data-k"), b = app.querySelector('[data-runkachel="'+k+'"]');
     runKlapp[k] = d.open;
@@ -911,6 +938,7 @@ function renderRun(){
   });
   app.querySelectorAll("[data-runstart]").forEach(function(b){ b.addEventListener("click", function(){
     var z = runZielEinst();
+    if(runArt() !== "rad"){ if(!runGeplant || runGeplant.eigen) runGeplant = runZielAusTyp(); runStart(); return; }
     if(z.km > 0 && !runGeplant) runGeplant = { name:"", km:z.km, pace:z.pace || 0, rad:runArt() === "rad", t:Date.now() };   // eigener Lauf mit Ziel
     runStart();
   }); });
@@ -967,7 +995,7 @@ function renderRun(){
   var lv = app.querySelector("[data-runlivesave]");
   if(lv) lv.addEventListener("click", function(){
     var l = s.runLive; delete s.runLive;
-    if(runSpeichern({ id:l.id, start:l.start, dur:l.dur, dist:l.dist, pts:l.pts, splits:l.splits, hm:l.hm, art:l.art, name:l.name })) go("#rundetail/"+l.id); else renderRun();
+    if(runSpeichern({ id:l.id, start:l.start, dur:l.dur, dist:l.dist, pts:l.pts, splits:l.splits, hm:l.hm, art:l.art, name:l.name, typ:l.typ, ab:l.ab })) go("#rundetail/"+l.id); else renderRun();
   });
   var ld = app.querySelector("[data-runlivedel]");
   if(ld) ld.addEventListener("click", function(){ delete s.runLive; save(); renderRun(); });
@@ -978,6 +1006,7 @@ function renderRunLive(){
     runHintergrundHTML() + '<div class="bloc-quer" aria-hidden="true">BLOC</div>' +
     topbar(t(runIstGeh(r) ? "runArtGehen" : "runTitle"), { back:"#home", right:(runAnsageEinst().every ? '<button type="button" class="iconbtn run-laut' + (r.stumm ? ' aus' : '') + '" data-runlaut aria-pressed="' + !!r.stumm + '" aria-label="' + esc(t(r.stumm ? "runStummAus" : "runStummAn")) + '">' + ICON_VOLUME + '</button>' : '') }) +
     '<div class="run-weiss">' +
+    (r.ab ? abLiveHTML() : '')+
     '<div class="run-gross"><div class="rg-label">'+esc(t("runTime"))+'</div><div id="run-zeit" class="rg-zeit">0:00</div><div class="run-gps" id="run-gps"></div>'+(r.iv ? '<div class="run-iv" id="run-iv"></div>' : '')+(runZielZeile(r.ziel) ? '<div class="run-ziel">'+esc(runZielZeile(r.ziel))+'</div>' : '')+'</div>'+
     '<div class="run-raster">'+
       '<div><b id="run-km">0,00</b><small>'+esc(t("runDist"))+' (km)</small></div>'+
@@ -1009,6 +1038,7 @@ function renderRunLive(){
     runAnzeige();
   });
   runHalten(app.querySelector("[data-rundark]"), runDunkel);
+  var aw = app.querySelector("[data-abweiter]"); if(aw) runHalten(aw, function(){ abWeiter(r); }, RUN_HALTEN_ENDE);   // 1 s halten, wie Beenden: in der Tasche soll nichts überspringen
   var laut = app.querySelector("[data-runlaut]");
   if(laut) laut.addEventListener("click", function(){
     r.stumm = !r.stumm;
@@ -1024,6 +1054,180 @@ function renderRunLive(){
   runHalten(app.querySelector("[data-runend]"), function(){ runBeenden(true); }, RUN_HALTEN_ENDE);   // 1 s halten genügt als Bestätigung: der Lauf wird gleich gespeichert, keine zweite Frage
   runAnzeige();
 }
+/* ============ Lauf verstehen (Phase 2): ein Satz, eine Kurve, drei Werte ============
+   Alles rechnet aus den gespeicherten Punkten [lat, lon, t, alt] und der Pulsreihe hr.serie, beide auf der Laufzeit ohne Pausen. Ältere Läufe haben das nicht:
+   dann fehlt die Kurve, der Satz kommt (wenn möglich) aus den Kilometerzeiten. Quellen: quellen.html#lauf.
+   Grenzwerte sind BLOC-Festlegungen (Faustregeln), nur RUN_LV.beginn folgt einer Studie (LV1). */
+var RUN_LV = { raster:10, einlauf:600, minDauer:1800, ent:0.04, tempo:0.03, puls:0.02, beginn:1.025, pulsAnteil:0.8, hmKm:10, hmNetto:10, schneller:0.99, langsamer:1.05, cv:0.05 };
+function runLvMw(a, i, j){ var s = 0, n = 0; for(var k = i; k < j; k++) if(a[k] != null){ s += a[k]; n++; } return n ? s/n : null; }
+/* Verlauf im 10-s-Raster: T (s), D (m, auf die gespeicherte Strecke skaliert), V (m/s, über 30 s geglättet), A (m oder null), H (bpm oder null); null ohne Zeiten */
+function runVerlauf(x){
+  var p = x && x.pts || [], S = RUN_LV.raster, i;
+  if(p.length < 10 || !(x.dist > 0) || !p.every(function(q){ return typeof q[2] === "number"; })) return null;
+  var d = [0], tE = p[p.length-1][2];
+  for(i = 1; i < p.length; i++) d.push(d[i-1] + runMeter(p[i-1], p[i]));
+  if(tE - p[0][2] < 300 || !(d[d.length-1] > 0)) return null;
+  var f = x.dist/d[d.length-1], k = 0, n = Math.floor(tE/S) + 1, T = [], A = [], H = [], Dr = [];
+  function ort(s){   // Strecke zur Laufzeit s (geradlinig zwischen den Punkten)
+    if(s <= p[0][2]) return 0;
+    if(s >= tE) return x.dist;
+    while(k > 0 && p[k][2] > s) k--;
+    while(k < p.length - 2 && p[k+1][2] <= s) k++;
+    var w = p[k+1][2] - p[k][2];
+    return f*(d[k] + (w > 0 ? (d[k+1] - d[k])*(s - p[k][2])/w : 0));
+  }
+  var serie = {}; ((x.hr && x.hr.serie) || []).forEach(function(q){ serie[Math.round(q[0]/S)] = q[1]; });
+  var V = [], grenze = runIstRad(x) ? RUN_MAX_RAD : RUN_MAX_MS;
+  for(i = 0; i < n; i++){
+    var s = i*S, a = Math.max(0, s - 15), b = Math.min(tE, s + 15), m = ort(s);
+    T.push(s); Dr.push(m); V.push(b > a ? Math.min(grenze, (ort(b) - ort(a))/(b - a)) : null);
+    ort(s); A.push(p[k][3] == null || p[k+1][3] == null ? (p[k][3] == null ? null : p[k][3]) : p[k][3] + (p[k+1][3] - p[k][3])*Math.max(0, Math.min(1, (s - p[k][2])/Math.max(1, p[k+1][2] - p[k][2]))));
+    H.push(serie[i] != null ? serie[i] : null);
+  }
+  return { T:T, D:Dr, V:V, A:A, H:H };
+}
+/* Puls-Tempo-Entkopplung: { ab: Index im Verlauf, km } oder null. Nur Läufe ab 30 min mit Puls, ohne Intervalle und ohne große Höhenunterschiede; die ersten
+   10 min zählen nicht (der Puls steigt beim Loslaufen immer). Verglichen wird Tempo/Puls der ersten gegen die zweite Hälfte; das Tempo muss dabei gleich geblieben
+   und der Puls wirklich gestiegen sein. Beginn: ab hier liegt der 3-min-Wert bis zum Ende mindestens 2,5 % schlechter als im ersten Viertel. */
+function runEntkopplung(x, vl){
+  var L = RUN_LV;
+  if(!runIstLauf(x) || runHatIv(x) || !x.hr || !x.hr.serie || x.dur < L.minDauer*1000 || x.hm == null || x.hm/(x.dist/1000) > L.hmKm) return null;
+  var v = vl || runVerlauf(x);
+  if(!v) return null;
+  var n = v.T.length, a = Math.ceil(L.einlauf/L.raster), m = Math.round((a + n)/2), i, da = 0;
+  if(n - a < 60) return null;
+  for(i = a; i < n; i++) if(v.H[i] != null) da++;
+  if(da < L.pulsAnteil*(n - a)) return null;
+  function hoehe(j){ return runLvMw(v.A, Math.max(0, j - 3), Math.min(n, j + 4)); }
+  var h0 = hoehe(a), h1 = hoehe(m), h2 = hoehe(n - 1);
+  if(h0 == null || h1 == null || h2 == null || Math.abs(h1 - h0) > L.hmNetto || Math.abs(h2 - h1) > L.hmNetto) return null;
+  var v1 = runLvMw(v.V, a, m), v2 = runLvMw(v.V, m, n), p1 = runLvMw(v.H, a, m), p2 = runLvMw(v.H, m, n);
+  if(!v1 || !v2 || !p1 || !p2) return null;
+  if((v1/p1)/(v2/p2) - 1 < L.ent || Math.abs(v2/v1 - 1) > L.tempo || p2/p1 - 1 < L.puls) return null;
+  var q = v.V.map(function(w, j){ return w != null && v.H[j] ? w/v.H[j] : null; }), ref = runLvMw(q, a, a + Math.round((n - a)/4)), ab = -1;
+  for(i = n - 1; i > a; i--){
+    var w = runLvMw(q, Math.max(a, i - 9), Math.min(n, i + 10));
+    if(w == null) continue;
+    if(ref/w < L.beginn) break;
+    ab = i;
+  }
+  if(ab < 0 || n - ab < 18) return null;   // mindestens 3 min bis zum Ende, sonst ist es kein Verlauf
+  return { ab:ab, km:Math.max(1, Math.round(v.D[ab]/1000)) };
+}
+/* Der eine Satz über dem Lauf (feste Regeln, keine KI): { satz, text, quelle } oder null. Hälften wie in der Pacing-Kachel (ab 4 ganzen Kilometern) */
+function runSatz(x, vl){
+  if(runIstLauf(x) && x.ab) return abSatz(x);   // Intervalle: eigener Satz an derselben Stelle
+  if(!runIstLauf(x) || x.iv) return null;
+  var e = runEntkopplung(x, vl);
+  if(e) return { art:"puls", ab:e.ab, satz:t("lvPuls", { n:e.km }), text:[t("lvPulsT1"), t("lvPulsT2")], quelle:true };
+  var r = runPacingVon(x);
+  if(!r) return null;
+  var diff = Math.round(Math.abs(r.a - r.b)/1000);
+  if(r.ratio < RUN_LV.schneller) return { art:"schneller", satz:t("lvSchneller"), text:[t("lvSchnellerT", { n:diff })] };
+  if(r.ratio > RUN_LV.langsamer) return { art:"langsamer", satz:t("lvLangsamer"), text:[t("lvLangsamerT", { n:diff })] };
+  if(r.cv <= RUN_LV.cv) return { art:"gleich", satz:t("lvGleich"), text:[t("lvGleichT")] };
+  return null;   // wechselhaft: lieber nichts sagen
+}
+/* Eigene Pace gegen den Schnitt der 4 Wochen davor (Sekunden je km, positiv = schneller); null bei weniger als zwei Läufen */
+function runPaceVergleich(x){
+  var l = runAuswLaeufe().filter(function(o){ return o.id !== x.id && !runHatIv(o) && o.at < x.at && o.at >= x.at - 28*86400000; });
+  if(l.length < 2 || !runIstLauf(x) || runHatIv(x)) return null;   // Geh-Läufe und Intervalle sind kein Maßstab für die Durchschnittspace
+  var dur = 0, dist = 0; l.forEach(function(o){ dur += o.dur; dist += o.dist; });
+  return Math.round(dur/dist - x.dur/x.dist);
+}
+/* Die drei großen Werte: [Zahl, Beschriftung, Satz mit der eigenen Zahl, Erklärung, Ziel von „Warum?“ bzw. „Quelle“] */
+function runWerte(x){
+  var rad = runIstRad(x), p = runTempo(x, x.dur/1000, x.dist), e = runTempoEinheit(x), km = runKm(x.dist), out = [], v = rad ? null : runPaceVergleich(x);
+  out.push([p, t(rad ? "runSpeedAvg" : "runPaceAvg")+" "+e,
+    v == null ? t("lvTempoIch", { p:p+" "+e, km:km }) : Math.abs(v) < 3 ? t("lvPaceGleich", { p:p }) : t(v > 0 ? "lvPaceUnter" : "lvPaceUeber", { p:p, n:Math.abs(v) }),
+    t(rad ? "lvTempoT" : "lvPaceT"), rad ? "" : "quelle"]);
+  if(x.hr) out.push([String(x.hr.avg), t("runHrAvg")+" (bpm)", t("lvPulsIch", { a:x.hr.avg, m:x.hr.max }), t("lvPulsWertT"), "faq"]);
+  if(x.hm != null) out.push([String(x.hm), t("runElev")+" (m)", t("lvHmIch", { n:x.hm, km:km }), t("lvHmT"), ""]);
+  return out;
+}
+var RUN_QUELLE_LINK = "quellen.html#lauf";
+/* Kurve: Tempo als Linie (oben = schneller), Höhe als leise Fläche, der Abschnitt ab der Entkopplung im Akzent. Ohne Zeiten leer */
+function runKurveHTML(x, v, ab){
+  if(!v) return "";
+  var W = 320, HH = 120, n = v.T.length, dE = v.D[n-1], rad = runIstRad(x);
+  function px(k){ return v.D[k]/dE*W; }
+  var y = v.V.map(function(w){ return w > 0.3 ? (rad ? -w*3.6 : 1000/w) : null; });   // Rad: km/h, sonst s/km; kleiner = schneller
+  var ok = y.filter(function(w){ return w != null; }).sort(function(a, b){ return a - b; });
+  if(ok.length < 20) return "";
+  var mi = ok[Math.floor(ok.length*.03)], ma = ok[Math.ceil(ok.length*.97) - 1], mid = (mi + ma)/2, sp = Math.max(rad ? 10 : 90, (ma - mi)*1.4);
+  function py(k){ return 12 + Math.max(0, Math.min(1, ((y[k] == null ? ma : y[k]) - mid)/sp + .5))*60; }
+  function pfad(a, b, f){ for(var s = "", k = a; k <= b; k++) s += (k > a ? "L" : "M")+px(k).toFixed(1)+" "+f(k).toFixed(1); return s; }
+  var hoch = v.A.filter(function(w){ return w != null; }), flaeche = "";
+  if(hoch.length > n*.8){
+    var lo = Math.min.apply(null, hoch), hi = Math.max.apply(null, hoch), letzte = hoch[0], AA = v.A.map(function(w){ if(w != null) letzte = w; return letzte; });
+    flaeche = '<path class="lv-hoehe" d="'+pfad(0, n - 1, function(k){ return HH - 8 - (AA[k] - lo)/Math.max(25, hi - lo)*42; })+'L'+W+' '+HH+'L0 '+HH+'Z"/>';
+  }
+  var o = ab > 0 ? ab : n - 1;
+  return '<div class="card lv-kurve"><div class="lv-lese" aria-live="off">'+esc(t("lvZiehen"))+'</div><svg viewBox="0 0 '+W+' '+HH+'" tabindex="0" role="slider" aria-label="'+esc(t("lvKurve"))+'" aria-valuemin="0" aria-valuemax="'+(n - 1)+'" aria-valuenow="0" aria-valuetext="'+esc(t("lvZiehen"))+'">'+flaeche+
+    '<path class="lv-linie" d="'+pfad(0, o, py)+'"/>'+(ab > 0 ? '<path class="lv-linie ab" d="'+pfad(o, n - 1, py)+'"/>' : '')+
+    '<g class="lv-zeiger" style="display:none"><line y1="4" y2="'+HH+'"/><circle r="5"/></g></svg>'+
+    '<div class="lv-fuss"><span>0 km</span><span>'+esc(runKm(x.dist))+' km</span></div></div>';
+}
+function runKurveBinden(x, v){
+  var sv = app.querySelector(".lv-kurve svg");
+  if(!sv || !v) return;
+  var n = v.T.length, dE = v.D[n-1], cur = 0, les = app.querySelector(".lv-lese"), z = sv.querySelector(".lv-zeiger"), linie = [].slice.call(sv.querySelectorAll(".lv-linie"));
+  var ys = []; linie.forEach(function(l, i){ l.getAttribute("d").slice(1).split("L").forEach(function(s, k){ if(i && !k) return; ys.push(+s.split(" ")[1]); }); });
+  function zeig(k){
+    cur = Math.max(0, Math.min(n - 1, k));
+    var px = v.D[cur]/dE*320, w = v.V[cur];
+    z.style.display = "";
+    z.firstChild.setAttribute("x1", px); z.firstChild.setAttribute("x2", px); z.lastChild.setAttribute("cx", px); z.lastChild.setAttribute("cy", ys[cur]);
+    var teile = ["<b>km "+esc(runKm(v.D[cur]))+"</b>", esc(fmtUhr(v.T[cur]*1000))];
+    if(w > 0.3) teile.push("<b>"+esc(runTempo(x, 1000/w, 1000))+"</b> "+runTempoEinheit(x));
+    if(v.H[cur] != null) teile.push(v.H[cur]+" bpm");
+    if(v.A[cur] != null) teile.push(Math.round(v.A[cur])+" m");
+    les.innerHTML = teile.join(" · ");
+    sv.setAttribute("aria-valuenow", cur); sv.setAttribute("aria-valuetext", les.textContent);
+  }
+  function zieh(e){ var b = sv.getBoundingClientRect(), q = (e.clientX - b.left)/b.width*dE, k = 0; while(k < n - 1 && v.D[k] < q) k++; zeig(k); }
+  sv.addEventListener("pointerdown", function(e){ try{ sv.setPointerCapture(e.pointerId); }catch(err){} zieh(e); });
+  sv.addEventListener("pointermove", function(e){ if(e.buttons) zieh(e); });
+  sv.addEventListener("keydown", function(e){ var s = e.key === "ArrowRight" ? 3 : e.key === "ArrowLeft" ? -3 : 0; if(s){ e.preventDefault(); zeig(cur + s); } });
+}
+/* Oberer Teil des Lauf-Details: Karte mit Satz, Kurve, drei Werte. Wird neu gezeichnet, sobald der Puls nachkommt (runHrNeu) */
+function runObenHTML(x, neu, hl){
+  var v = runVerlauf(x), s = runSatz(x, v), kcal = runKcal(x.dist, x.dur/1000, runIstRad(x), x.hm) ? runKcalText(x.dist, x.dur/1000, runIstRad(x), x.hm) : "", w = runWerte(x);
+  return '<div class="card run-fertig">'+(neu ? '<div class="rf-titel">'+esc(t("runGeschafft"))+'</div>' : '')+'<div class="rf-km">'+esc(runKm(x.dist))+' <small>km</small></div>'+
+    '<div class="rf-zeile">'+esc(fmtUhr(x.dur))+SEP+esc(runTempo(x, x.dur/1000, x.dist))+' '+runTempoEinheit(x)+(kcal ? SEP+esc(kcal)+' '+esc(t("runKcalZus")) : '')+'</div>'+
+    (s ? '<div class="lv-satz">'+esc(s.satz)+'</div><details class="lv-mehr"><summary>'+esc(t("lvWas"))+'</summary>'+s.text.map(function(p, i){
+      return '<p>'+esc(p)+(s.quelle && i === s.text.length - 1 ? ' <a href="'+RUN_QUELLE_LINK+'" target="_blank" rel="noopener">'+esc(t("lvQuellen"))+'</a>' : '')+'</p>'; }).join("")+'</details>' : '')+
+    (hl && hl.length ? '<ul class="rf-liste">'+hl.map(function(h){ return '<li>'+svgIcon(ICON_STAR)+'<span>'+esc(h)+'</span></li>'; }).join("")+'</ul>' : '')+
+    (neu ? '<div class="rf-gespeichert">'+esc(t("runGespeichert"))+'</div>' : '')+'</div>'+
+    runKurveHTML(x, v, s && s.art === "puls" ? s.ab : -1)+
+    '<div class="run-raster lv-werte">'+w.map(function(z, i){ return '<div><button type="button" class="lv-i" data-lvwert="'+i+'" aria-expanded="false" aria-controls="lv-text"><b>'+esc(z[0])+'</b><small>'+esc(z[1])+'</small></button></div>'; }).join("")+'</div><div id="lv-text"></div>'+mhKarte(x)+abKarte(x)+hfKarte(x);
+}
+function runObenBinden(x){
+  hfBinden(x);
+  var w = runWerte(x), box = app.querySelector("#lv-text"), kn = app.querySelectorAll("[data-lvwert]");
+  runKurveBinden(x, runVerlauf(x));
+  kn.forEach(function(b){ b.addEventListener("click", function(){
+    var auf = b.getAttribute("aria-expanded") !== "true", z = w[+b.getAttribute("data-lvwert")];
+    kn.forEach(function(c){ c.setAttribute("aria-expanded", "false"); });
+    box.innerHTML = "";
+    if(!auf) return;
+    b.setAttribute("aria-expanded", "true");
+    box.innerHTML = '<div class="card lv-text"><p>'+esc(z[2])+'</p><p>'+esc(z[3])+'</p>'+
+      (z[4] === "faq" ? '<button type="button" class="lv-link" data-lvfaq>'+esc(t("lvWarum"))+'</button>' : z[4] === "quelle" ? '<a class="lv-link" href="'+RUN_QUELLE_LINK+'" target="_blank" rel="noopener">'+esc(t("lvQuelle"))+'</a>' : '')+'</div>';
+    var f = box.querySelector("[data-lvfaq]"); if(f) f.addEventListener("click", runFaqPuls);
+  }); });
+}
+/* „Warum?“ beim Puls: Wissensaustausch öffnen und dort den Beitrag „Schwitzen und Puls“ aufklappen */
+function runFaqPuls(){
+  var f = ((window.BLOC_FAQ || {}).fragen || []).filter(function(q){ return q.id === "puls-schwitzen"; })[0], titel = f && (f[currentLang()] || f.de).t;
+  go("#faq");
+  setTimeout(function(){
+    var s = [].slice.call(app.querySelectorAll("summary")).filter(function(e){ return titel && e.textContent.indexOf(titel) > -1; })[0];
+    if(!s) return;
+    for(var d = s.parentNode; d && d !== app; d = d.parentNode) if(d.tagName === "DETAILS") d.open = true;
+    s.scrollIntoView({ block:"start" });
+  }, 150);
+}
 function renderRunDetail(id){
   runDunkelWeg();
   var x = runById(id);
@@ -1035,23 +1239,21 @@ function renderRunDetail(id){
   app.innerHTML =
     runHintergrundHTML() +
     topbar(runIstLauf(x) ? t("runDetail") : runArtText(x), { back:"#run" }) +
-    // Abschlusskarte direkt nach dem Lauf: was geschafft wurde (der Lauf ist schon gespeichert)
-    (neu ? '<div class="card run-fertig"><div class="rf-titel">'+esc(t("runGeschafft"))+'</div><div class="rf-km">'+esc(runKm(x.dist))+' <small>km</small></div>'+
-      '<div class="rf-zeile">'+esc(fmtUhr(x.dur))+SEP+esc(runTempo(x, x.dur/1000, x.dist))+' '+runTempoEinheit(x)+(runKcal(x.dist, x.dur/1000, runIstRad(x), x.hm) ? SEP+esc(runKcalText(x.dist, x.dur/1000, runIstRad(x), x.hm))+' '+t("runKcalZus") : '')+(x.hm != null ? SEP+'↑ '+esc(String(x.hm))+' m' : '')+'</div>'+
-      (hl.length ? '<ul class="rf-liste">'+hl.map(function(h){ return '<li>'+svgIcon(ICON_STAR)+'<span>'+esc(h)+'</span></li>'; }).join("")+'</ul>' : '')+
-      '<div class="rf-gespeichert">'+esc(t("runGespeichert"))+'</div></div>' : '')+
+    '<div id="run-oben" data-neu="'+(neu ? 1 : 0)+'">'+runObenHTML(x, neu, hl)+'</div>'+laeuferAngebotHTML(x, neu)+
+    (koerperDaten() ? '<div class="run-kcal-hinweis">'+infoKopf(t("runKcalInfo"), t("runKcalHint"))+'</div>' : '<button type="button" class="kh-mehr" data-koerper>'+esc(t("statKcalLink"))+' &#8250;</button>')+
     '<div class="meta-zeile">'+esc(d.toLocaleDateString(currentLang() === "en" ? "en-GB" : "de-DE", { weekday:"long", day:"numeric", month:"long", year:"numeric" }))+
       (x.iv ? SEP+esc(t("runIvMeta", { l:fmtUhr(x.iv.lauf*1000), g:fmtUhr(x.iv.geh*1000) })) : '')+(x.pause ? SEP+esc(t("runPausenMeta", { z:fmtUhr(x.pause) })) : '')+'</div>'+
     '<div class="card run-notiz"><input type="text" id="run-name" maxlength="40" value="'+esc(x.name || "")+'" placeholder="'+esc(t("runNamePh"))+'" aria-label="'+esc(t("runNamePh"))+'">'+
       '<textarea id="run-note" rows="2" maxlength="400" placeholder="'+esc(t("runNotePh"))+'" aria-label="'+esc(t("runNotePh"))+'">'+esc(x.note || "")+'</textarea></div>'+
-    '<div class="run-raster"><div><b>'+esc(runKm(x.dist))+'</b><small>'+esc(t("runDist"))+' (km)</small></div><div><b>'+esc(fmtUhr(x.dur))+'</b><small>'+esc(t("runTime"))+'</small></div>'+
-      '<div><b>'+esc(runTempo(x, x.dur/1000, x.dist))+'</b><small>'+esc(t(runIstRad(x) ? "runSpeedAvg" : "runPaceAvg"))+' '+runTempoEinheit(x)+'</small></div>'+(koerperDaten() ? '<div><b>'+esc(runKcalText(x.dist, x.dur/1000, runIstRad(x), x.hm))+'</b><small>'+esc(t("runKcalZus"))+'</small></div>' : '')+(x.hm != null ? '<div><b>'+esc(String(x.hm))+'</b><small>'+esc(t("runElev"))+' (m)</small></div>' : '')+'</div>'+
-    (koerperDaten() ? '<div class="sk-unter run-kcal-hinweis">'+esc(t("runKcalHint"))+'</div>' : '<button type="button" class="kh-mehr" data-koerper>'+esc(t("statKcalLink"))+' &#8250;</button>')+
+    '<i id="run-hr-platz" hidden></i>'+runHrKarte(x)+
     '<div class="section-title">'+esc(t("runRoute"))+'</div>'+runStreckeNeu(x)+
     (sp.length ? '<div class="section-title">'+esc(t("runSplits"))+'</div><div class="card run-kms">'+runKmZeilen(x)+'</div>' : '')+
     '<button type="button" class="btn btn-secondary" data-rungpx style="margin-top:14px;">'+esc(t("runGpx"))+'</button>'+
     '<div style="height:40px"></div>';
   bindCommon();
+  runObenBinden(x);
+  laeuferBinden();
+  runHrBinden(x);
   var nm = app.querySelector("#run-name"), nt = app.querySelector("#run-note");
   var kb = app.querySelector("[data-koerper]"); if(kb) kb.addEventListener("click", function(){ openKoerperSheet(function(){ renderRunDetail(id); }); });
   nm.addEventListener("input", function(){ x.name = nm.value.trim(); if(!x.name) delete x.name; save(); });
@@ -1082,11 +1284,15 @@ function woMenue(lw, neu, ws, entfernen){
 /* ============ Läufer-Auswertungen für Fortschritt ============
    Vier Kacheln (lauf_best, lauf_pacing, lauf_regel, lauf_trend), eingebunden in statModule (js/12-uebung-statistik.js). Alles aus den gespeicherten Läufen:
    dur, dist, at und splits (kumulative Zeit in ms je ganzem Kilometer). Pace nur aus Läufen ab 1 km (Radfahrten und Gänge zählen nicht, außer bei der Regelmäßigkeit). */
-function runAuswLaeufe(){ return (state.db.settings.runs || []).filter(function(x){ return runIstLauf(x) && x.dist >= 1000 && x.dur > 0; }).sort(function(a, b){ return a.at - b.at; }); }
+function runAuswLaeufe(){ return (state.db.settings.runs || []).filter(function(x){ return runIstLauf(x) && !x.ab && x.dist >= 1000 && x.dur > 0; }).sort(function(a, b){ return a.at - b.at; }); }
 function runAuswLang(){ return currentLang() === "en" ? "en-GB" : "de-DE"; }
 function runAuswDatum(ms){ return new Date(ms).toLocaleDateString(runAuswLang(), { day:"numeric", month:"short" }); }
+/* Überschrift mit ⓘ: der lange Text klappt darunter auf (2026-11-29, Kevin: lange Texte hinter ein i) */
+function infoKopf(titel, text){
+  return '<details class="ik"><summary><b>'+esc(titel)+'</b><span class="ik-i" aria-hidden="true">ⓘ</span><span class="ik-sr">'+esc(t("infoAuf"))+'</span></summary><p>'+esc(text)+'</p></details>';
+}
 function runAuswKarte(titel, inhalt, hinweis){
-  return '<div class="card stat-karte" style="--c:'+bereichDaten("run")[3]+'"><div class="sk-kopf"><b>'+esc(titel)+'</b></div>'+inhalt+(hinweis ? '<div class="sk-unter">'+esc(hinweis)+'</div>' : '')+'</div>';
+  return '<div class="card stat-karte" style="--c:'+bereichDaten("run")[3]+'">'+(hinweis ? infoKopf(titel, hinweis) : '<div class="sk-kopf"><b>'+esc(titel)+'</b></div>')+inhalt+'</div>';
 }
 function runAuswZeile(a, b, c){ return '<div><span>'+a+'</span><b>'+b+'</b><small>'+(c || "")+'</small></div>'; }
 function runMittel(l){ return l.reduce(function(s, v){ return s + v; }, 0)/l.length; }
@@ -1181,23 +1387,159 @@ function runAuswTrend(){
   [[5000, t("runTrP5")], [10000, t("runTrP10")], [21097.5, t("runHalbmarathon")]].forEach(function(z){
     var b = null;
     // Geh-Lauf-Einheiten (x.iv) zählen nicht: ihr Durchschnittstempo ist kein Renntempo
-    basis.forEach(function(x){ if(x.dist < z[0]/4 || x.iv) return; var T = x.dur/1000*Math.pow(z[0]/x.dist, 1.06); if(b === null || T < b) b = T; });
+    basis.forEach(function(x){ if(x.dist < z[0]/4 || runHatIv(x)) return; var T = x.dur/1000*Math.pow(z[0]/x.dist, 1.06); if(b === null || T < b) b = T; });
     if(b !== null) prog.push(runAuswZeile(esc(z[1]), esc(fmtUhr(b*1000)), ""));
   });
   if(prog.length) html += '<div class="sk-unter titel">'+esc(t("runTrProg"))+'</div><div class="rekorde">'+prog.join("")+'</div><div class="sk-unter">'+esc(t("runTrProgHint"))+'</div>';
   return runAuswKarte(t("runTrTitel"), html, t("runTrHint"));
 }
 
+/* ============ Puls aus Health Connect (Uhr) ============
+   Die Uhr (Pixel Watch, Galaxy Watch, Garmin …) zeichnet über ihre eigene App auf und schreibt den Puls in Health Connect.
+   BLOC liest dort nach dem Lauf nur die Herzfrequenz für genau diese Zeit (BlocPulsPlugin, nur in der Android-App) und speichert je Lauf:
+   hr:{ avg, max, pts:[Ø bpm je Kilometer, zuletzt der angefangene Rest], h:{ a:niedrigster bpm, s:[Sekunden je bpm ab a] },
+        serie:[[t (s ohne Pausen), bpm] …] alle 10 s (seit 2026-11-28; ältere Läufe haben keine serie) }.
+   Aus h werden die Zonen immer mit dem aktuellen Alter berechnet (runHrZonen), so passt es auch, wenn das Alter später eingetragen wird.
+   Solange die Uhr noch nicht übertragen hat, trägt der Lauf hrOffen:{ bis (ms), p:[[Pause von, bis] …] }; BLOC versucht es bis 2 Tage nach dem Lauf erneut.
+   Einstellung settings.pulsHC = 1, sobald die Erlaubnis da ist. Alles bleibt auf dem Gerät. */
+var runHrLaeuft = {}, runHrVersuch = {};
+function runPauseZu(r){ if(r && r.pauseAb) (r.pausenL || (r.pausenL = [])).push([r.pauseAb, Date.now()]); }
+function runHrMax(){ return runHrEigen() || runHrFormel(); }   // eigener Wert zuerst (js/16c-laufart.js), sonst die Altersformel
+function runHrRechnen(x, werte){
+  var o = x.hrOffen || {}, p = o.p || [], start = x.at, ende = o.bis || (x.at + x.dur + (x.pause || 0));
+  function inPause(ms){ for(var i = 0; i < p.length; i++) if(ms >= p[i][0] && ms < p[i][1]) return true; return false; }
+  function aktiv(ms){ var a = ms - start; p.forEach(function(q){ if(q[1] <= ms) a -= q[1] - q[0]; }); return a; }
+  var l = (werte || []).filter(function(w){ return w && w[0] >= start && w[0] <= ende && w[1] >= 25 && w[1] <= 250 && !inPause(w[0]); });
+  if(l.length < 5) return null;
+  var sum = 0, gew = 0, max = 0, min = 999, sek = {}, sp = x.splits || [], km = [];
+  l.forEach(function(w, i){
+    var g = Math.min((i + 1 < l.length ? l[i+1][0] : w[0] + 5000) - w[0], 30000)/1000;   // jeder Wert gilt bis zum nächsten, höchstens 30 s (Lücken zählen nicht)
+    var b = Math.round(w[1]);
+    max = Math.max(max, b); min = Math.min(min, b);
+    if(g <= 0) return;
+    sum += b*g; gew += g; sek[b] = (sek[b] || 0) + g;
+    var a = aktiv(w[0]), k = 0; while(k < sp.length && sp[k] < a) k++;
+    if(!km[k]) km[k] = [0, 0]; km[k][0] += b*g; km[k][1] += g;
+  });
+  if(gew < 30) return null;
+  var hr = { avg:Math.round(sum/gew), max:max, pts:[], h:{ a:min, s:[] }, serie:runHrSerie(l, aktiv) };
+  for(var k = 0; k < km.length; k++) hr.pts.push(km[k] && km[k][1] ? Math.round(km[k][0]/km[k][1]) : null);
+  for(var b = min; b <= max; b++) hr.h.s.push(Math.round(sek[b] || 0));
+  return hr;
+}
+/* Puls als Zeitreihe, auf 10 s verdichtet: [[t, bpm] …], t = Beginn des 10-s-Abschnitts in Sekunden Laufzeit ohne Pausen (wie bei den Routenpunkten).
+   Jeder Wert zählt in seinem Abschnitt gleich (Uhren melden unterschiedlich oft); Abschnitte ohne Wert fehlen einfach. */
+var RUN_HR_RASTER = 10;
+function runHrSerie(l, aktiv){
+  var fach = {}, reihe = [];
+  l.forEach(function(w){
+    var a = aktiv(w[0]);
+    if(a < 0) return;
+    var k = Math.floor(a/1000/RUN_HR_RASTER);
+    if(!fach[k]){ fach[k] = [0, 0]; reihe.push(k); }
+    fach[k][0] += w[1]; fach[k][1]++;
+  });
+  return reihe.sort(function(a, b){ return a - b; }).map(function(k){ return [k*RUN_HR_RASTER, Math.round(fach[k][0]/fach[k][1])]; });
+}
+/* Sekunden in Zone 1 bis 5 (oder null ohne Alter); Einträge mit fertigem z werden übernommen */
+function runHrZonen(hr){
+  if(!hr) return null;
+  var hfmax = runHrMax();
+  if(hr.h && hfmax){
+    var z = [0, 0, 0, 0, 0];
+    hr.h.s.forEach(function(s, i){ var pz = 100*(hr.h.a + i)/hfmax; z[pz < 60 ? 0 : pz < 70 ? 1 : pz < 80 ? 2 : pz < 90 ? 3 : 4] += s; });
+    return z;
+  }
+  return Array.isArray(hr.z) ? hr.z : null;
+}
+function runPulsHolen(x, laut){
+  var bp = nativPlugin("BlocPuls");
+  if(!bp || !x || !x.hrOffen || runHrLaeuft[x.id]) return;
+  runHrLaeuft[x.id] = 1; runHrVersuch[x.id] = Date.now();
+  bp.lesen({ von:x.at, bis:x.hrOffen.bis }).then(function(r){
+    var hr = runHrRechnen(x, r && r.werte);
+    if(hr){ x.hr = hr; delete x.hrOffen; save(); if(laut) showToast(t("runHrDa")); }
+    else if(Date.now() - x.hrOffen.bis > 2*86400000){ delete x.hrOffen; x.hrLeer = 1; save(); }
+    else if(laut) showToast(t("runHrNochNicht"));
+  }).catch(function(e){
+    if(String(e && (e.message || e)).indexOf("keineErlaubnis") > -1){ delete state.db.settings.pulsHC; delete x.hrOffen; save(); if(laut) showToast(t("runHrNichtErlaubt")); }
+    else if(laut) showToast(t("runHrFehler"));
+  }).then(function(){ delete runHrLaeuft[x.id]; runHrNeu(x); });
+}
+/* Offene Läufe nachholen (App geöffnet oder wieder sichtbar), höchstens einmal je Minute je Lauf */
+function runHrNachholen(){
+  if(!IST_NATIV || !state.db.settings.pulsHC) return;
+  (state.db.settings.runs || []).forEach(function(x){ if(x && x.hrOffen && Date.now() - (runHrVersuch[x.id] || 0) > 60000) runPulsHolen(x, false); });
+}
+document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible") runHrNachholen(); });
+setTimeout(runHrNachholen, 3000);
+function runHrVerbinden(x){
+  var bp = nativPlugin("BlocPuls");
+  if(!bp) return;
+  bp.status().then(function(st){
+    if(st.status === "installieren"){ showToast(t("runHrInstall")); return bp.installieren(); }
+    if(st.status !== "ok"){ showToast(t("runHrNichtGeraet")); return; }
+    return (st.erlaubt ? Promise.resolve({ erlaubt:true }) : bp.erlauben()).then(function(e){
+      if(!e || !e.erlaubt){ showToast(t("runHrNichtErlaubt")); return; }
+      state.db.settings.pulsHC = 1;
+      if(x && !x.hr) x.hrOffen = x.hrOffen || { bis:x.at + x.dur + (x.pause || 0), p:[] };   // schon gespeicherter Lauf: seine Pausen kennt BLOC hier nicht
+      if(x) delete x.hrLeer;
+      save(); runHrNeu(x);
+      if(x) runPulsHolen(x, true);
+    });
+  }).catch(function(){ showToast(t("runHrFehler")); });
+}
+/* Karte „Puls“ im Lauf-Detail */
+function runHrKarte(x){
+  var s = state.db.settings, inhalt = "";
+  if(x.hr){
+    var hr = x.hr, zs = runHrZonen(hr), summe = zs ? zs.reduce(function(a, b){ return a + b; }, 0) : 0, hfmax = runHrMax();
+    inhalt = '<div class="run-raster"><div><b>'+hr.avg+'</b><small>'+esc(t("runHrAvg"))+' (bpm)</small></div><div><b>'+hr.max+'</b><small>'+esc(t("runHrMaxL"))+' (bpm)</small></div></div>';
+    if(summe > 0) inhalt += '<div class="sk-unter titel">'+esc(t("runHrZonen"))+'</div>'+RUN_ZONEN.map(function(z, i){
+      var pr = Math.round(100*zs[i]/summe);
+      return '<div class="who-zeile"><span>'+esc("Z"+(i + 1)+" "+t(z[2])+" · "+Math.round(hfmax*z[0]/100)+"–"+Math.round(hfmax*z[1]/100))+'</span><b>'+esc(fmtUhr(zs[i]*1000))+'</b><i class="who-bar"><u style="width:'+pr+'%"></u></i></div>';
+    }).join("")+'<div class="sk-unter">'+esc(runHrQuelle())+'</div>';
+    else inhalt += '<div class="sk-unter">'+esc(t("runHrOhneAlter"))+'</div>';
+    var pts = (hr.pts || []).filter(function(v){ return v; });
+    if(pts.length > 1) inhalt += '<div class="sk-unter titel">'+esc(t("runHrKm"))+'</div><div class="rekorde">'+hr.pts.map(function(v, i){
+      return v ? runAuswZeile(esc(i < (x.splits || []).length ? "km "+(i + 1) : t("runHrRest")), esc(v+" bpm"), "") : "";
+    }).join("")+'</div>';
+  } else if(!IST_NATIV) return "";
+  else if(x.hrOffen) inhalt = '<div class="sk-unter" style="margin-top:0">'+esc(t("runHrWarte"))+'</div><button type="button" class="btn btn-secondary" data-hrjetzt>'+esc(t(runHrLaeuft[x.id] ? "runHrHole" : "runHrJetzt"))+'</button>';
+  else if(x.hrLeer) inhalt = '<div class="sk-unter" style="margin-top:0">'+esc(t("runHrKeine"))+'</div>';
+  else if(!s.pulsHC && Date.now() - x.at < 30*86400000) inhalt = '<div class="sk-unter" style="margin-top:0">'+esc(t("runHrVerbHint"))+'</div><button type="button" class="btn btn-secondary" data-hrverb>'+esc(t("runHrVerbinden"))+'</button>';
+  else return "";
+  return '<div id="run-hr"><div class="section-title">'+esc(t("runHrTitel"))+'</div><div class="card run-hr">'+inhalt+'</div></div>';
+}
+function runHrKnoepfe(x){
+  var j = app.querySelector("[data-hrjetzt]"); if(j) j.addEventListener("click", function(){ runPulsHolen(x, true); runHrNeu(x); });
+  var v = app.querySelector("[data-hrverb]"); if(v) v.addEventListener("click", function(){ runHrVerbinden(x); });
+}
+function runHrBinden(x){
+  runHrKnoepfe(x);
+  if(x.hrOffen && Date.now() - (runHrVersuch[x.id] || 0) > 60000) runPulsHolen(x, false);
+}
+/* Puls-Karte und den oberen Teil (Satz, Kurve, Werte) neu zeichnen; Name und Notiz bleiben stehen */
+function runHrNeu(x){
+  if(!x || location.hash !== "#rundetail/"+x.id) return;
+  var alt = app.querySelector("#run-hr"), box = document.createElement("div");
+  box.innerHTML = runHrKarte(x);
+  if(alt){ if(box.firstChild) alt.replaceWith(box.firstChild); else alt.remove(); }
+  else if(box.firstChild){ var platz = app.querySelector("#run-hr-platz"); if(platz) platz.after(box.firstChild); }
+  runHrKnoepfe(x);
+  var ob = app.querySelector("#run-oben");
+  if(ob && x.hr && !ob.getAttribute("data-puls")){ ob.setAttribute("data-puls", "1"); var nn = ob.getAttribute("data-neu") === "1"; ob.innerHTML = runObenHTML(x, nn, nn ? runHighlights(x) : []); runObenBinden(x); }
+}
+
 /* 5) Pulszonen (Vorbereitung für Uhr oder Pulsgurt): Zonen aus dem geschätzten Maximalpuls (208 − 0,7 × Alter, Tanaka 2001), Orientierung mit etwa ±10 Schlägen Streuung.
    Sobald Läufe ein Feld hr tragen – { avg, max, z:[Sekunden in Zone 1 bis 5] } –, zeigt die Kachel die Zeit je Zone der letzten 4 Wochen; bis dahin die Zonen mit Schlägen pro Minute.
-   Bisher schreibt nichts hr (BLOC hat noch keine Uhr-Anbindung); beim Einbauen der Uhr dieses Feld je Lauf füllen. */
+   hr schreibt runPulsHolen (Health Connect, oben); die Zonen kommen aus runHrZonen. */
 var RUN_ZONEN = [[50, 60, "runPuZ1"], [60, 70, "runPuZ2"], [70, 80, "runPuZ3"], [80, 90, "runPuZ4"], [90, 100, "runPuZ5"]];
 function runAuswPuls(){
-  var kd = koerperDaten(), alter = kd ? kd.alter : 0;
-  if(!(alter >= 14 && alter <= 100)) return runAuswKarte(t("runPuTitel"), '<div class="sk-unter" style="margin-top:0">'+esc(t("runPuLeer"))+'</div><button type="button" class="kh-mehr" data-koerper>'+esc(t("runPuAlter"))+' &#8250;</button>', t("runPuHint"));
-  var hfmax = Math.round(208 - 0.7*alter), von = Date.now() - 28*86400000, sek = [0, 0, 0, 0, 0];
-  (state.db.settings.runs || []).forEach(function(x){ if(x && x.hr && Array.isArray(x.hr.z) && x.at >= von) x.hr.z.forEach(function(s, i){ if(i < 5) sek[i] += +s || 0; }); });
-  var summe = sek.reduce(function(a, b){ return a + b; }, 0), html = '<div class="sk-unter" style="margin-top:0">'+esc(t("runPuMax", { n:hfmax }))+'</div>';
+  if(!runHrMax()) return runAuswKarte(t("runPuTitel"), '<div class="sk-unter" style="margin-top:0">'+esc(t("runPuLeer"))+'</div><button type="button" class="kh-mehr" data-koerper>'+esc(t("runPuAlter"))+' &#8250;</button>', t("runPuHint"));
+  var hfmax = Math.round(runHrMax()), von = Date.now() - 28*86400000, sek = [0, 0, 0, 0, 0];
+  (state.db.settings.runs || []).forEach(function(x){ var z = x && x.at >= von ? runHrZonen(x.hr) : null; if(z) z.forEach(function(s, i){ if(i < 5) sek[i] += +s || 0; }); });
+  var summe = sek.reduce(function(a, b){ return a + b; }, 0), html = '<div class="sk-unter" style="margin-top:0">'+esc(runHrEigen() ? runHrQuelle() : t("runPuMax", { n:hfmax }))+'</div>';
   function bpm(z){ return Math.round(hfmax*z[0]/100)+"–"+Math.round(hfmax*z[1]/100); }
   if(summe > 0){
     html += '<div class="sk-unter titel">'+esc(t("runPuDaten"))+'</div>'+RUN_ZONEN.map(function(z, i){

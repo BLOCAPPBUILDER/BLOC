@@ -1101,10 +1101,11 @@
       var cbs = [], cb = function (p) { cbs.forEach(function (f) { f(p); }); };
       Object.defineProperty(W.navigator, "geolocation", { configurable: true, value: { watchPosition: function (f) { cbs.push(f); return cbs.length; }, clearWatch: function () {} } });
       W.go("#run");
-      await bis(function () { return $("#run-iv-an"); }, 3000, "Run-Einstellungen");
+      await bis(function () { return $("[data-runtyp]"); }, 3000, "Run-Einstellungen");
       pruefe(!$("#run-auto") && W.runAutoSek() === 10, "Auto-Pause ist fest auf 10 s und keine Einstellung mehr");
-      klick($("#run-iv-an"));
-      await bis(function () { return $("#run-iv-lauf"); }, 2000, "Intervall-Felder");
+      klick($("[data-runtyp]")); klick(await bis(function () { return $('[data-typ="gehen"]'); }, 2000, "Laufart-Fenster"));
+      klick(await bis(function () { return $("[data-runvorgabe]"); }, 2000, "Vorgabe")); klick(await bis(function () { return $('[data-wahl="art:gehlauf"]'); }, 2000, "Geh-Lauf")); klick($("#overlayRoot [data-ok]"));
+      await bis(function () { return !$("#overlayRoot .la-sheet"); }, 2000, "Fenster zu");
       pruefe(daten().settings.runIv && daten().settings.runIv.an === true, "Intervall nicht eingeschaltet");
       klick($("[data-runstart]"));
       klick(await bis(function () { return $("[data-runjetzt]"); }, 3000, "Jetzt starten"));
@@ -1162,9 +1163,9 @@
       pruefe($$("#tabbar .tab").map(function (e) { return e.textContent.trim(); }).join() === "Heute,Tools,Fortschritt,Kalender", "Leiste: Heute, Tools, Fortschritt, Kalender: " + $$("#tabbar .tab").map(function (e) { return e.textContent.trim(); }).join());
       alleAuswertungen(); W.renderFortschritt();
       pruefe($(".stat-hero") && $$(".stat-bereichkarte").length === 4 && !$(".woche") && /Workout/.test($$(".stat-bereichkarte .sb-name").map(function (e) { return e.textContent; }).join("|")) && !/Air|Studio/.test($$(".stat-bereichkarte .sb-name").map(function (e) { return e.textContent; }).join("|")), "Statistik ohne fünf Bereiche (Air und Studio als Workout), oder mit Wochenzeile");
-      // Läufer-Auswertungen (Bestzeiten, Pacing, Regelmäßigkeit, Pace nach Länge, Pulszonen): ohne Läufe leer, mit zwei 5-km-Läufen (5:00 /km) mit Zahlen
+      // Läufer-Auswertungen (Bestzeiten, Pacing, Regelmäßigkeit, Pace nach Länge, Pulszonen, Meter pro Herzschlag): ohne Läufe leer, mit zwei 5-km-Läufen (5:00 /km) mit Zahlen
       var laufKacheln = function () { return $$(".fk").filter(function (e) { return /^lauf_/.test(e.getAttribute("data-fk")); }); };
-      pruefe(laufKacheln().length === 5, "Fünf Läufer-Kacheln: " + laufKacheln().length);
+      pruefe(laufKacheln().length === 6, "Sechs Läufer-Kacheln: " + laufKacheln().length);
       var altRuns = W.state.db.settings.runs;
       W.state.db.settings.runs = [0, 1].map(function (i) { return { id: "t" + i, at: Date.now() - (i + 1) * 86400000, dist: 5000, dur: 1500000, splits: [300000, 600000, 900000, 1200000, 1500000] }; });
       W.save(); W.renderFortschritt();

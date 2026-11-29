@@ -3,10 +3,42 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-29 · Run: Maximalpuls, Laufart, Intervalle (Fassung 2026-11-29-4)
+
+- **Eigener Maximalpuls** (Körperdaten, 120–220, auch ohne Gewicht und Alter); gilt überall über `runHrMax`. Vorschlag aus Läufen nur bei 30 s gehaltenem Wert (`hfVorschlag`), nie automatisch.
+- **Laufart** (`js/16c-laufart.js`): Frei, Locker, Langer Lauf, Tempo, Intervalle, Gehen/Geh-Lauf mit Vorgabe; Dock mit drei Zeilen. Der Lauf merkt `x.typ`.
+- **Intervalle** nach Strecke oder Zeit (`x.ab`), Wechsel anteilig zwischen zwei Messungen, keine Auto-Pause in der Trab-/Gehpause, „Nächster Abschnitt“. Auswertung mit Zielbereich ±3 % plus GPS-Unsicherheit, sonst keine Aussage. Intervalle zählen nicht für Bestzeiten, Pacing, Trend, Rennzeit, Entkopplung und Meter pro Herzschlag.
+- **Leiste unten** neutral statt orange; `--accent-ink` wieder #d93a14 (die dunklere Fassung aus Test 18 F ist zurückgenommen).
+
+## 2026-11-29 · Fortschritt mit Rubriken, lange Texte hinter ⓘ (Fassung 2026-11-29-3)
+
+- **Rubriken** Generell, Kraft und Run mit Foto (`FK_RUBRIKEN`): Generell ist die bisherige eigene Auswahl, die anderen zeigen von selbst alle Kacheln mit Daten. Stern heftet an Generell an. Fokus gilt, die letzte Rubrik wird gemerkt (`settings.fkRubrik`).
+- **ⓘ statt langer Texte** (`infoKopf`): Lauf-Kacheln, Kalorien-Hinweis, Kraft für Läufer. Wortlaut unverändert.
+
 ## 2026-11-29 · Weniger Glow bei Fortschritt, Bildnachweis (Fassung 2026-11-29-2)
 
 - **Fortschritt:** Schein um den Wochenziel-Ring stark zurückgenommen, Farbverlauf in Wochenziel- und Bereichskarten schwächer.
 - **Quellen-Seite:** Übungsbilder selbst mit KI erstellt, ohne fremde Vorlagen (Angabe des Betreibers). [5] und [25] mit einheitlichem Vermerk zur frei lesbaren Alternative.
+
+## 2026-11-29 · Lauf verstehen, Phase 3: Meter pro Herzschlag, Kraft für Läufer (Fassung 2026-11-29-1)
+
+- **Meter pro Herzschlag** (`js/16b-laeufer.js`, Kachel `lauf_mh` in Fortschritt, kleine Karte im Lauf-Detail): Strecke / (Ø-Puls × Minuten), nur lockere, flache Läufe ab 20 min mit Puls (Ø bis 76 % des geschätzten Maximalpulses). Trend erst ab 6 Läufen in beiden 4-Wochen-Zeiträumen und 5 %. „Kraft und Laufen“: Wochen mit und ohne Läufer-BLOC, ab 4 Wochen und 6 Läufen je Seite, als Beobachtung.
+- **Kraft für Läufer A/B** mit Einstieg, Kurzhantel-Wahl und Ausschlüssen (Knie, Rücken, Handgelenk, Sprunggelenk); Zeile unter Run, einmaliges Angebot nach dem dritten Lauf einer Woche. Das alte Katalog-Workout heißt jetzt „Kraft für Läufer (Zirkel)“.
+- **Quellen** LV7–LV10; keine Aussage zu Verletzungsschutz.
+
+## 2026-11-28 · Test 18 A bis F (Fassung 2026-11-28-11)
+
+- **Pause ohne Gewicht (A):** nach mehr als 14 Tagen schlägt BLOC auch bei Übungen ohne Gewicht leichter vor (bis 8 Wochen −2, bis 16 Wochen −3, bis 6 Monate −4 Wdh., darüber die leichtere Variante; Praxiswerte). Nach „Übernehmen“ steht genau das neue Ziel da.
+- **Uhr-Training unvollständig (B):** ohne „fertig“ und unter der Hälfte der Sätze bleibt der Termin offen (`terminOffen`), BLOC fragt einmal nach. Das Training ist trotzdem gespeichert.
+- **Uhr auf Englisch (C):** Texte in `Texte.java`, Sprache kommt mit den Daten vom Handy. **Play (D):** „Starten“ steht gleich in der Mitte.
+- **Ziehen zu Hause (E):** neu `towel-row` (Handtuch-Rudern im Sitzen) und `prone-towel-pull` (Handtuch-Zug in Bauchlage). Rudern unter dem Tisch bewusst nicht (Kippgefahr).
+- **Kontrast (F):** kleine Schrift in der Akzentfarbe im Hellen dunkler (`--accent-ink` #cf3a12: 4,9 : 1 auf Weiß, 4,5 : 1 auf dem Seitengrund).
+
+## 2026-11-28 · Lauf verstehen, Phase 2: ein Satz, eine Kurve (Fassung 2026-11-28-10)
+
+- **Lauf-Detail:** oben dauerhaft die Karte mit einem Satz nach festen Regeln (`runSatz`, keine KI) und eingeklappt „Was heißt das?“; darunter die Tempo-Kurve als eigenes SVG (`runVerlauf`, `runKurveHTML`; Höhe als leise Fläche, ab Beginn der Entkopplung im Akzent, Ziehen zeigt km, Zeit, Tempo, Puls, Höhe) und die drei Werte Pace, Puls, Höhenmeter mit ⓘ. Läufe ohne Zeiten: keine Kurve. Kommt der Puls später, zeichnet sich der obere Teil neu, Notizen bleiben.
+- **Puls-Tempo-Satz** (`runEntkopplung`, Grenzen in `RUN_LV`, Faustregeln von BLOC): nur Läufe ab 30 min, ohne die ersten 10 min, Hälften mindestens 4 % auseinander, Tempo höchstens 3 %, Puls mindestens 2 % höher, höchstens 10 Höhenmeter je km, Pulswerte für mindestens 80 % der Zeit, keine Intervalle.
+- **Quellen** LV1–LV6 (alle frei), **Datenschutz:** Zeit und Höhe je Punkt, Pausen, Pulsverlauf. Platzhalter bei Name und Notiz lesbar. Vier neue Einheitstests.
 
 ## 2026-11-28 · Kraftteil bei Ausdauer (Test 17, G) (Fassung 2026-11-28-9)
 
@@ -15,17 +47,42 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 - **Nebenbei:** Die Rollenprüfung bei „Fitter werden“ ersetzt keine Zugübung mehr.
 - Bestehende Pläne bleiben, wie sie sind; die neuen Regeln gelten für neue und angepasste Pläne.
 
-## 2026-11-28 · Lauf verstehen, Phase 1: Daten (Fassung 2026-11-28-8, ohne Puls)
+## 2026-11-28 · Test 17: Training von der Uhr kommt richtig an (Fassung 2026-11-28-7)
+
+- **Sätze von der Uhr (A):** Je Uhr-Training (`sid`) entsteht ein gespeichertes Training am Tag des Trainings, beim richtigen BLOC und mit Termin. Doppelte Sätze zählen einmal, Nachzügler und Korrekturen landen im selben Training, unbekannte Übungen werden aufgehoben (`settings.uhrRest`). Das übungsweite Arbeitsgewicht bleibt. Gelöscht wird auf der Uhr erst nach `bestaetigen`. Gespeichert wird mit „fertig“, wenn alle Ziel-Sätze drin sind oder 45 Minuten kein Satz kam.
+- **Werte und „heute“ (B, C):** Die Uhr bekommt Ziel, Gewicht und „zuletzt“ des jeweiligen BLOCs und denselben BLOC für heute wie die Startseite; dazu die Termine der nächsten zwei Wochen.
+- **Gehen (E):** eigene Art `gehen` mit Name und Zeitziel aus dem Termin; zählt nicht zu Lauf-Kilometern, Bestzeiten, Pace und Rennzeit, steht als eigene Zeile. Ältere Gänge werden einmal umgestellt. Lauftermine aus einem Plan behalten beim Start Namen und Kilometerziel.
+- **Uhr-App (D):** Abschluss („Training fertig?“), letzten Satz korrigieren (Linse in der Pause antippen), Pause und Gewichtsschritt je Übung, Halteübungen in Sekunden, Rückfrage bei sehr schwerem Gewicht, „Vorschlag auf dem Handy“, Leichtwoche mit weniger Sätzen, nach Unterbrechung dort weiter. Beispieldaten gehen nicht ans Handy.
+- **Leichtwoche (F):** Eine anstehende schwerere Variante wird für das nächste normale Training angekündigt.
+- Einheitstest 149 Prüfungen (acht neue). Uhr-Version 0.3-test, Handy versionCode 4. Offen: G (fachliche Prüfung Kraftteil bei Ausdauer).
+
+## 2026-11-28 · Lauf verstehen, Phase 1: Daten (Fassung 2026-11-28-6)
 
 - **Routenpunkte mit Zeit und Höhe:** `pts` speichert jetzt `[lat, lon, t, alt]` (t = Sekunden ohne Pausen, alt = geglättete Höhe in m oder `null`). Alte Läufe mit `[lat, lon]` bleiben gültig. `runAusduennen` behält t und alt und lässt mindestens alle 10 s einen Punkt stehen (bei vollem Speicher 30 s), damit Tempo und Höhe für die spätere Kurve erhalten bleiben. Pausen stehen als `pz:[[t, s]…]` am Lauf.
+- **Puls als Zeitreihe:** `hr.serie = [[t, bpm]…]`, auf 10 s verdichtet, gleiche Zeitachse wie die Routenpunkte; `avg`, `max`, `pts`, `h` wie bisher.
 - **GPX** schreibt `<ele>` und `<time>` (echte Uhrzeit mit Pausen), wenn vorhanden.
-- Laden (`streckenSauber`) prüft das neue Format; neue Einheitstests. Sichtbar ändert sich nichts.
-- Speicher (simulierter 10-km-Lauf, 55 min): vorher ca. 2,2 KB, nachher ca. 11,5 KB je Lauf.
+- Laden (`streckenSauber`) prüft das neue Format; vier neue Einheitstests. Sichtbar ändert sich nichts.
+- Speicher (simulierter 10-km-Lauf, 55 min): vorher ca. 2,2 KB, nachher ca. 15 KB je Lauf (Route 11,2 KB, Pulsreihe 3,5 KB).
 
-## 2026-11-28 · Test 17: Gehen als eigene Art, Ankündigung in der Leichtwoche (Fassung 2026-11-28-7)
+## 2026-11-28 · Lauf-Cover mit Pace-Ring (Fassung 2026-11-28-5)
 
-- **Gehen (E):** eigene Art `gehen` mit Name und Zeitziel aus dem Termin; zählt nicht zu Lauf-Kilometern, Bestzeiten, Pace und Rennzeit, steht als eigene Zeile. Ältere Gänge werden einmal umgestellt. Lauftermine aus einem Plan behalten beim Start Namen und Kilometerziel.
-- **Leichtwoche (F):** Eine anstehende schwerere Variante wird für das nächste normale Training angekündigt.
+- **Lauf-Cover:** ohne Strecke und ohne Ziel-Ring; der Ring zeigt jetzt die aktuelle Pace (links 8:30, oben 5:00, rechts 1:30 min/km) mit Häkchen je voller Minute, nur 4 und 6 beschriftet. Rad ohne Ring.
+
+## 2026-11-28 · Cover im Uhr-Look für alle Uhren mit Musiksteuerung (Fassung 2026-11-28-4)
+
+- **Medien-Anzeige mit Cover** (Lauf und Timer, nur Android-App): `UhrCover` zeichnet das Bild wie die Screens der BLOC-Uhr-App – Meer, BLOC, Ring, Glas-Linse, Werte links/rechts, Zeile unten; beim Intervall Übungsname, Strichfigur (`UhrFigur`, gleiche Fassung wie auf der Uhr) und Übungs-Kreise; beim Lauf Ø-Pace statt Puls, Ziel-Ring und die mitwachsende Strecke. Uhren mit Musiksteuerung (Galaxy Watch, Pixel Watch, teils Huawei) zeigen es als Hintergrund oder kleines Bild. Lauf alle 5 s neu, Timer je Schritt (`runCover`, `timerCover`).
+- **Uhr-App:** X zum Abbrechen 2 s gedrückt halten.
+
+## 2026-11-28 · Lauf mit der Uhr steuern (Fassung 2026-11-28-3)
+
+- **Variante A fertig:** Das Handy schickt während des Laufs alle 2 s Zeit, km, Pace (Rad: km/h) und Pause an die Uhr (`/bloc/lauf`, kurze Nachricht). Die Uhr schickt Start, Pause/Weiter, Stopp (Handy speichert) und Abbrechen (`/bloc/lauf/befehl`), BLOC führt sie aus (`uhrBefehl` in `js/26-uhr.js`).
+- Run auf der Uhr startet den Lauf auf dem Handy (mit GPS-Vorlauf als Countdown auf der Uhr); ein auf dem Handy gestarteter Lauf öffnet sich auf der Uhr von selbst. Ohne Handy misst die Uhr allein Zeit und Puls („Nur Uhr · ohne GPS“), bei Funkloch steht „Handy getrennt“.
+
+## 2026-11-28 · BLOC auf der Uhr: Menü, Lauf, Timer, Intervall, Satz für Satz (Fassung 2026-11-28-2)
+
+- **Uhr-App** (`android/wear`, Wear OS, Entwurf `Uhr-Glas-Varianten.html`): Menü wie die App (Play, Favoriten, Workout und Mobility & Stretch je mit Meine BLOCs und Katalog, Timer, Run). Lauf (Glas-Linse mit wählbarer Mitte, Puls rechts, Zeit unten, X = abbrechen, Stopp halten), Timer und Intervall (Restzeit-Bogen, Strichfiguren, Übungs-Kreise am Rand), Satz für Satz (Satz-Ring, Bearbeiten mit Krone oder − / +, Satzpause, Wischen zwischen Übungen). Puls vom Sensor der Uhr, Vibration bei Phasenwechsel. Zurück: vom linken Rand wischen (im Training zweimal).
+- **Handy ↔ Uhr** ohne Konto und Server: `BlocUhrPlugin` + `js/26-uhr.js` schicken Programm, Favoriten, BLOCs, Katalog, Timer und Figuren gezippt über die Wear-OS-Verbindung (`/bloc/uhr`); auf der Uhr eingetragene Sätze kommen über `/bloc/satz/…` zurück und werden beim Öffnen der App eingetragen. Ohne Handy zeigt die Uhr Beispieldaten.
+- Noch offen: Ambient-Modus.
 
 ## 2026-11-28 · Frei lesbare Quellen (Fassung 2026-11-28-1)
 
@@ -38,6 +95,11 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 - **Rennzeit-Richtwert:** ohne Geh-Lauf-Einheiten; Hinweis erklärt die Grenzen der Riegel-Formel.
 - **Faktencheck FAQ und Hinweise:** Verzehrsstudie II jetzt mit dem Median aus dem Original (85 g / 64 g statt 81 g / 60 g), Morton mit Unsicherheitsspanne, Maximalpuls und Pulszonen (drei Zonen nach Leitlinie, fünf als Konvention), Aktivitätsfaktoren wie in der App, Leichtwoche, Alkohol, Satzzahl, RIR. Aufwärmsätze, Drücken/Ziehen, Leichtwoche und 10-%-Laufregel als Praxisregel gekennzeichnet.
 - **Quellen-Seite:** jede Quelle mit Zugang („Volltext frei“ oder „nur Zusammenfassung frei“), fehlende DOIs ergänzt, neue Quellen [26]–[30], F56, F57, PA14, PA15; Bildnachweis korrigiert; Übungsbilder als mit KI erstellt gekennzeichnet.
+
+## 2026-11-27 · Puls von der Uhr über Health Connect, erste Uhr-App (Fassung 2026-11-27-3)
+
+- **Health Connect** (nur Android-App): Im Lauf-Detail „Puls von der Uhr holen“. BLOC liest nur die Herzfrequenz für die Zeit des Laufs (ohne Pausen) und speichert `hr` (Ø, Max, Puls je km, Verteilung je bpm). Zonen rechnet `runHrZonen` mit dem aktuellen Alter; die Kachel „Pulszonen“ nutzt sie. Hat die Uhr noch nicht übertragen, versucht BLOC es bis 2 Tage lang erneut. Plugin `BlocPulsPlugin.kt`, Erklärseite `PulsDatenschutzActivity`, Datenschutz ergänzt (Art. 9 DSGVO).
+- **Uhr-App** (`android/wear`, Wear OS): erste Testfassung, zeigt den Puls live; noch ohne Verbindung zum Handy.
 
 ## 2026-11-27 · Rechtsprüfung eingearbeitet (Fassung 2026-11-27-2)
 

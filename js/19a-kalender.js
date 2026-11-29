@@ -84,7 +84,7 @@ function kalAbgleich(tag){
   liste.forEach(function(e){
     if(e.art === "sport" || e.art === "run" || passt[e.id]) return;
     var ids = planIds(e);
-    for(var i = 0; i < offen.length; i++) if(offen[i].plan && ids.indexOf(offen[i].plan) > -1){ passt[e.id] = true; offen.splice(i, 1); tr--; break; }
+    for(var i = 0; i < offen.length; i++) if(!offen[i].terminOffen && offen[i].plan && ids.indexOf(offen[i].plan) > -1){ passt[e.id] = true; offen.splice(i, 1); tr--; break; }
   });
   // 3) Trainings mit BLOC-Bezug haken keinen Termin ohne Bezug ab (Test 15, A)
   offen.forEach(function(x){ if(x.plan) tr--; });
