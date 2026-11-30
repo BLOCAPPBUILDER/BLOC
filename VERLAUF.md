@@ -3,6 +3,10 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-29 · Uhr: Katalog mit Rubriken und Figuren (Fassung 2026-11-29-22)
+
+- Katalog auf der Uhr nach den Rubriken der App (`w.g`: Ganzkörper, Brust, Rücken …; Mobility und Stretch getrennt) und vollständig (bisher höchstens 40). Jede Karte zeigt die Figuren ihrer Übungen, in der Mitte bewegt; ebenso Favoriten und BLOCs. Beim Zurückgehen steht die Liste an derselben Stelle.
+
 ## 2026-11-29 · Uhr: Timer-Workouts in der Auswertung (Fassung 2026-11-29-21)
 
 - Timer und Intervalle, die nur auf der Uhr liefen, kommen als Verlaufseintrag aufs Handy (`uhrTimerEintragen`, Nachricht `art:"timer"`); Wochenzeile, Statistik, Körperkarte und Kalender zählen sie wie am Handy. Abgebrochen ab 60 s Übungszeit. Im Trainingsplan rückt der nächste Eintrag nach.

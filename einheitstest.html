@@ -2653,6 +2653,15 @@
     });
   });
 
+  test("Uhr: Katalog mit Rubriken und Figuren", function () {
+    var d = W.uhrDaten(), k = d.workout.katalog, g = W.pgListen("workout").katalog;
+    gleich(k.map(function (w) { return w.g; }).filter(function (x, i, a) { return a.indexOf(x) === i; }), g.map(function (x) { return x.name; }), "Rubriken wie in der App, gleiche Reihenfolge");
+    gleich(k.length, g.reduce(function (a, x) { return a + x.refs.length; }, 0), "vollständig");
+    wahr(k.every(function (w) { return w.schritte.some(function (s) { return s.ph === "work" && d.figuren[s.fig]; }); }), "jedes Workout mit Figur");
+    var m = d.mobility.katalog.map(function (w) { return w.g; }); wahr(m.length && m.every(function (x) { return x === "Mobility" || x === "Stretch"; }), "Mobility und Stretch");
+    wahr(JSON.stringify(d).length < 1500000, "Größe " + JSON.stringify(d).length);
+  });
+
   function eintrag(name) { var li = document.createElement("li"); li.textContent = name + " …"; liste.appendChild(li); return li; }
   document.getElementById("los").addEventListener("click", async function () {
     var knopf = this;
