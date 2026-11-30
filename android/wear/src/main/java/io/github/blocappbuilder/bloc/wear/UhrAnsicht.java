@@ -202,6 +202,11 @@ public class UhrAnsicht extends View {
         String m = o.optString("m"), key = o.optString("key");
         TimerBildschirm ti = screen instanceof TimerBildschirm ? (TimerBildschirm) screen : null;
         SatzBildschirm sa = screen instanceof SatzBildschirm ? (SatzBildschirm) screen : null;
+        if (m.equals("gespeichert")) {
+            Sitzung.beendenFalls(activity, o.optString("sid"));
+            if (sa != null) sa.handyGespeichert(o.optString("sid"));
+            return;
+        }
         if (m.equals("aus")) {
             if (key.equals(verlassen)) verlassen = "";
             if (ti != null && key.equals(ti.handyKey)) ti.handyAus(o.optInt("fertig") == 1);

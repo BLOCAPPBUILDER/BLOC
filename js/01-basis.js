@@ -481,6 +481,11 @@ function pruneHistory(db){
   var sw = db.settings && (db.settings.statW || (db.settings.statW = {}));
   if(sw){
     var alt = (db.history || []).filter(function(e){ return e && e.at < since; });
+    /* Test 19, A: Timer- und Katalog-Workouts bleiben schlank erhalten (Zeit, Dauer, Bereich, Quelle, Prozent, Termin), damit erledigte Termine und Trainingstage nicht nach einem Monat verschwinden.
+       Läufe und Satz-Trainings haben ihre eigenen dauerhaften Listen. histAltAb: seit wann aufbewahrt wird; davor ist nichts bekannt (kalUnklar). */
+    if(!(+db.settings.histAltAb > 0)) db.settings.histAltAb = since;
+    alt.forEach(function(e){ if(!e.studio && bereichVonEintrag(e) !== "run") (Array.isArray(db.settings.histAlt) ? db.settings.histAlt : (db.settings.histAlt = [])).push([e.at, Math.round(+e.dur || 0), bereichVonEintrag(e), e.q || "", e.p == null ? 100 : e.p, e.tm || ""]); });
+    if(Array.isArray(db.settings.histAlt) && db.settings.histAlt.length > 6000) db.settings.histAlt.splice(0, db.settings.histAlt.length - 6000);   // gut 20 Jahre bei 5 in der Woche
     if(alt.length){
       var woche = function(ts){ var k = wocheKey(ts); return sw[k] || (sw[k] = { bn:0, bs:0, a:{} }); };
       // bn/bs: Besuche aller Bereiche außer Run zusammen; a[bereich]: Besuche je Bereich (Run: jeder Lauf einzeln)
@@ -496,7 +501,13 @@ function pruneHistory(db){
     while(keys.length > 1040) delete sw[keys.shift()];   // gut 20 Jahre; eine Woche ist nur wenige Byte groß
   }
   db.history = (db.history || []).filter(function(e){ return e && e.at >= since; })
-    .map(function(e){ var x = { at:e.at, ex:e.ex || [], dur:+e.dur || 0 }; if(e.studio) x.studio = e.studio; if(e.b) x.b = e.b; return x; });
+    .map(function(e){ var x = { at:e.at, ex:e.ex || [], dur:+e.dur || 0 }; if(e.studio) x.studio = e.studio; if(e.b) x.b = e.b; if(e.q) x.q = e.q; if(e.p != null) x.p = e.p; if(e.tm) x.tm = e.tm; if(e.f) x.f = 1; return x; });
+}
+/* Alle Timer-Einträge (ohne Läufe und Satz-Trainings): Kurz-Verlauf und Archiv. q = Quelle (lib:, my:, tw:, plan:, „?“ = ohne), p = geschaffte Prozent (fehlt: alles), tm = Termin, aus dem gestartet wurde */
+function timerAlle(){
+  var alt = state.db.settings.histAlt;
+  return (Array.isArray(alt) ? alt : []).map(function(a){ return { at:a[0], dur:a[1], b:a[2], q:a[3], p:a[4], tm:a[5], ex:[] }; })
+    .concat((state.db.history || []).filter(function(x){ return x && !x.studio && bereichVonEintrag(x) !== "run"; }));
 }
 function besuchLuecke(){ return 60*60*1000; }   // Funktion statt Variable: loadDB läuft vor dieser Stelle
 function eintragSpanne(e){

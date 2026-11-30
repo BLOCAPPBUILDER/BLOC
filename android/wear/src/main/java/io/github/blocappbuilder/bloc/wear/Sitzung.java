@@ -60,6 +60,14 @@ final class Sitzung {
         } catch (Exception ignored) { }
     }
 
+    /** Das Handy hat dieses Training gespeichert: auch wenn es auf der Uhr gerade nicht offen ist, beginnt das nächste neu */
+    static void beendenFalls(Context c, String sid) {
+        try {
+            String t = ablage(c).getString("offen", null);
+            if (t != null && sid.equals(new JSONObject(t).optString("sid"))) ablage(c).edit().remove("offen").apply();
+        } catch (Exception ignored) { }
+    }
+
     /** Abgeschlossen: das nächste Mal beginnt ein neues Training */
     void beenden(Context c) { ablage(c).edit().remove("offen").apply(); }
 }

@@ -78,6 +78,14 @@ class SatzBildschirm extends Bildschirm {
         if (allesFertig() && sitzung.gesamt() > 0 && satz > vorher) { pauseLaeuft = false; ende = true; }
     }
 
+    /** Auf dem Handy gespeichert: hier ist dann auch Schluss (kein zweites Training) */
+    void handyGespeichert(String sid) {
+        if (gesendet || !sitzung.sid.equals(sid)) return;
+        handyKey = null;
+        uhr.hinweis(Texte.s("Auf dem Handy gespeichert ✓", "Saved on the phone ✓"), 3000);
+        uhr.menue();
+    }
+
     /** Auf dem Handy gespeichert oder verworfen (offen = es geht dort noch weiter) */
     void handyAus(boolean offen) {
         handyKey = null;

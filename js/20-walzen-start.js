@@ -168,6 +168,7 @@ function exitPlayer(){
   document.getElementById("playerRoot").innerHTML = "";
   leistenFarbeAbgleichen();   // Statusleiste wieder passend zum gewählten Design
   go(ziel);
+  setTimeout(function(){ try{ kalTimerFragen(); }catch(e){} }, 900);   // abgebrochen: zählt der Termin? (Test 19, B)
 }
 
 /* ============ Service worker ============ */

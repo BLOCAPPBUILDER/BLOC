@@ -51,16 +51,33 @@ function kalHinzu(tag, o){
 /* Aktivität eines Tages: aus dem Verlauf (Kurzgedächtnis, wenige Wochen) und aus den gespeicherten Trainings (settings.einheiten) und Läufen, die dauerhaft bleiben -
    so verlieren ältere Termine ihr Häkchen nicht. ein: die gespeicherten Trainings des Tages. */
 function kalAktivitaet(tag){
-  var h = (state.db.history || []).filter(function(x){ return x && kalTagKey(x.at) === tag; });
+  var h = (state.db.history || []).filter(function(x){ return x && kalTagKey(x.at) === tag; }), timer = timerAlle().filter(function(x){ return kalTagKey(x.at) === tag; });
   var ein = typeof einheitenListe === "function" ? einheitenListe().filter(function(x){ return x && x.tag === tag && (x.ex || []).length; }) : [];
   var tagL = (state.db.settings.runs || []).filter(function(x){ return x && kalTagKey(x.at) === tag; }), rad = tagL.filter(runIstRad).length;   // Fahrten stehen im Verlauf als Run und zählen nur für Bike-Termine
   return {
     run:Math.max(h.filter(function(x){ return bereichVonEintrag(x) === "run"; }).length - rad, tagL.length - rad), rad:rad,
     // Satz-Trainings (Verlaufseintrag mit studio) zählen erst als erledigt, wenn sie gespeichert sind (Test 5, R1, Entscheidung: beim Speichern)
-    train:Math.max(besuche(h.filter(function(x){ return bereichVonEintrag(x) !== "run" && !x.studio; })).length, ein.length),
-    ein:ein
+    // Timer mit bekannter Quelle (Test 19, B) werden einzeln zugeordnet, ältere ohne Quelle haken wie bisher der Reihe nach ab
+    train:Math.max(besuche(timer.filter(function(x){ return !x.q; })).length, ein.length),
+    timer:timer.filter(function(x){ return x.q; }), ein:ein
   };
 }
+/* Test 19, B und C: welche Timer-Quellen zu einem Termin passen (Katalog, eigenes Workout, Timer, BLOC im Timer-Modus, Eintrag eines Trainingsplans) */
+function kalTimerRefs(e){
+  var r = [], pg = e.prog ? programmFinde(e.prog.id) : e.art === "programm" ? programmFinde(e.ref) : null;
+  if(pg) r = e.prog && pg.items[e.prog.i] != null ? [pg.items[e.prog.i]] : pg.items.slice();
+  if(e.art === "lib") r.push("lib:"+e.ref);
+  else if(e.art === "timer") r.push("tw:"+e.ref);
+  else if(e.art === "plan") r.push("plan:"+e.ref);
+  else if(e.art === "workout"){ r.push("my:"+e.ref); var mw = findMy(e.ref); if(mw && mw.fromPlan) r.push("plan:"+mw.fromPlan); }
+  return r;
+}
+function kalTimerPasst(e, x){
+  if(!e || !x || !x.q || e.art === "sport" || e.art === "run") return false;
+  if(e.art === "zufall") return true;
+  return kalTimerRefs(e).some(function(r){ return progRefPasst(r, x.q); });
+}
+function kalTimerGenug(x){ return x.p == null || x.p >= TIMER_AB; }
 /* Abgleich eines Tages: Termine mit Plan bekommen zuerst „ihr“ gespeichertes Training (gleicher BLOC), die übrigen Trainings haken der Reihe nach ab.
    frei: gespeicherte Trainings, zu denen kein Termin passt (Training ohne Plan) - die zeigt der Kalender als eigene Zeile. */
 function kalAbgleich(tag){
@@ -79,6 +96,16 @@ function kalAbgleich(tag){
     if(!x) return;
     passt[e.id] = true;
     var i = offen.indexOf(x); if(i > -1){ offen.splice(i, 1); tr--; }
+  });
+  // 1b) Timer-Workouts (Test 19, B): erst der gemerkte Termin (auch an einem anderen Tag nachgeholt), dann dieselbe Quelle, zuletzt „Zufall“; jedes hakt höchstens einen Termin ab
+  var gemerkt = {}, frei1 = a.timer.filter(function(x){ return kalTimerGenug(x) && !(x.tm && kalFinde(x.tm)); });
+  timerAlle().forEach(function(x){ if(x.tm && kalTimerGenug(x)) gemerkt[x.tm] = 1; });
+  liste.forEach(function(e){ if(gemerkt[e.id] && e.art !== "sport" && e.art !== "run") passt[e.id] = true; });
+  [false, true].forEach(function(zufall){
+    liste.forEach(function(e){
+      if(passt[e.id] || (e.art === "zufall") !== zufall) return;
+      for(var i = 0; i < frei1.length; i++) if(kalTimerPasst(e, frei1[i])){ passt[e.id] = true; frei1.splice(i, 1); break; }
+    });
   });
   // 2) Training eines anderen Termins (gemerkt) gehört nicht zu diesem Tag
   offen = offen.filter(function(x){ if(x.termin && kalFinde(x.termin)){ tr--; return false; } return true; });
@@ -124,7 +151,34 @@ function kalSumme(tage){
   return { n:n, km:km, ok:ok, frei:frei };
 }
 /* Test 15, E: verpasst = Termin vor heute, nicht erledigt (und nicht von Hand als erledigt gesetzt) */
-function kalVerpasst(e){ return e.tag < kalTagKey(Date.now()) && !kalErledigt(e); }
+function kalVerpasst(e){ return e.tag < kalTagKey(Date.now()) && !kalErledigt(e) && !kalUnklar(e); }
+/* Test 19, A: Timer-Termine aus der Zeit, in der der Verlauf nach einem Monat wegfiel: ob sie erledigt waren, weiß BLOC nicht mehr – weder „Verpasst“ noch erledigt */
+function kalUnklar(e){
+  var ab = +state.db.settings.histAltAb || 0;
+  if(!ab || e.tag >= kalTagKey(ab) || typeof e.erledigt === "boolean") return false;
+  if(["workout", "lib", "timer", "zufall"].indexOf(e.art) > -1) return !kalErledigt(e);
+  return kalTimerRefs(e).some(function(r){ var p = /^plan:/.test(r) ? stPlanFind(r.slice(5)) : null; return p ? planStartArt(p) === "timer" : /^(lib|my|tw):/.test(r); }) && !kalErledigt(e);
+}
+function kalUnklarN(tage){ var n = 0; tage.forEach(function(tag){ kalAn(tag).forEach(function(e){ if(kalUnklar(e)) n++; }); }); return n; }
+/* Abgebrochenes Timer-Workout unter der Hälfte: einmal fragen, ob der Termin trotzdem erledigt ist (wie uhrTerminFragen) */
+function kalTimerFragen(){
+  var root = document.getElementById("overlayRoot"), seite = parseHash()[0] || "home", offen = null, l = (state.db.history || []).filter(function(x){ return x && x.f; }), geaendert = false;
+  if(!l.length || playerState || !root || root.innerHTML || ["home", "kalender", "stats", "training", "koerper"].indexOf(seite) < 0) return false;
+  l.slice().reverse().forEach(function(x){
+    if(offen) return;
+    var tag = kalTagKey(x.at), st = kalStatus(tag), e = x.tm ? kalFinde(x.tm) : kalAn(tag).filter(function(k){ return !st[k.id] && k.art !== "zufall" && kalTimerPasst(k, x); })[0];
+    if(e && e.tag !== tag) st = kalStatus(e.tag);
+    if(e && !st[e.id] && typeof e.erledigt !== "boolean") offen = { x:x, e:e }; else { delete x.f; geaendert = true; }
+  });
+  if(!offen){ if(geaendert) save(); return false; }
+  var o = kalAufloesen(offen.e), titel = t("kalTeilTitel");
+  root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet" role="dialog" aria-label="'+esc(titel)+'"><h3>'+esc(titel)+'</h3><p>'+esc(t("kalTeilText", { b:o.name, p:offen.x.p || 0, d:kalTagText(offen.e.tag) }))+'</p>'+
+    '<div class="btn-row"><button class="btn btn-secondary" data-kalteiloffen>'+esc(t("uhrUnvollNein"))+'</button><button class="btn btn-primary" data-kalteilok>'+esc(t("uhrUnvollJa"))+'</button></div></div></div>';
+  function zu(ja){ root.innerHTML = ""; delete offen.x.f; if(ja){ offen.x.p = 100; offen.x.tm = offen.e.id; } save(); render(); }
+  root.querySelector("[data-kalteilok]").addEventListener("click", function(){ zu(true); });
+  root.querySelector("[data-kalteiloffen]").addEventListener("click", function(){ zu(false); });
+  return true;
+}
 function kalVerpasstN(tage){ var n = 0; tage.forEach(function(tag){ kalAn(tag).forEach(function(e){ if(kalVerpasst(e)) n++; }); }); return n; }
 /* Test 17, E: ist der Run-Termin ein Gang, und mit welchem Zeitziel (Minuten)? Ältere Termine aus dem Plan-Assistenten kennen es nur über ihren Plan (p.gehen) */
 function kalGehMin(e){
@@ -274,7 +328,7 @@ function renderKalender(){
     if(!kalAuswahl || imMonat.indexOf(kalAuswahl) < 0) kalAuswahl = imMonat.indexOf(heute) > -1 ? heute : imMonat[0];   // gewählter Tag steht immer im angezeigten Monat
   }
   var sichtbar = tage.filter(function(d){ return !monat || d.getMonth() === kalBasis.getMonth(); }).map(kalTagKey);
-  var sum = kalSumme(sichtbar), vpN = kalVerpasstN(sichtbar);
+  var sum = kalSumme(sichtbar), vpN = kalVerpasstN(sichtbar), unN = kalUnklarN(sichtbar);
   html = bereichKopfNeuHTML("kal", t("tabKalender"), t("kalKicker"), "", { klar:true, zurueck:"#home" }) +
     '<div class="card lib-tabs-card"><div class="theme-pick lib-tabs seg-2">'+
       '<button type="button" data-kalansicht="woche" class="'+(!monat ? 'active' : '')+'">'+esc(t("kalWoche"))+'</button>'+
@@ -286,7 +340,7 @@ function renderKalender(){
     (!monat ? (sum.km > 0 ? '<div class="kal-summe">'+esc(runKm(sum.km*1000).replace(/[,.]00$/, "")+" km Run")+'</div>' : '')+
       '<div class="kal-aktionen"><button type="button" class="btn btn-secondary kal-kopieren" data-kalkopieren>'+svgIcon('<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/>')+' '+esc(t("kalKopieren"))+'</button>'+
         '<button type="button" class="btn btn-secondary kal-kopieren" data-kalloeschen>'+svgIcon('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/>')+' '+esc(t("kalAlleLoeschen"))+'</button></div>' : '')+
-    (monat ? '<div class="kal-summe">'+esc((sum.n - vpN > 0 ? t("kalGeplant", { n:sum.n - vpN })+(vpN ? " · "+t("kalVerpasstN", { n:vpN }) : "")+(sum.ok ? " · "+t("kalErledigtN", { n:sum.ok }) : "")+(sum.km > 0 ? " · "+runKm(sum.km*1000).replace(/[,.]00$/, "")+" km Run" : "") : sum.frei ? "" : t("kalNichtsGeplant"))+
+    (monat ? '<div class="kal-summe">'+esc((sum.n - vpN - unN > 0 ? t("kalGeplant", { n:sum.n - vpN - unN })+(vpN ? " · "+t("kalVerpasstN", { n:vpN }) : "")+(sum.ok ? " · "+t("kalErledigtN", { n:sum.ok }) : "")+(sum.km > 0 ? " · "+runKm(sum.km*1000).replace(/[,.]00$/, "")+" km Run" : "") : sum.frei ? "" : t("kalNichtsGeplant"))+
       (sum.frei ? (sum.n ? " · " : "")+t("kalOhnePlanN", { n:sum.frei }) : ""))+'</div>' : '');
   if(!monat){
     html += tage.map(function(d, i){

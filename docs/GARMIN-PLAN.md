@@ -1,6 +1,6 @@
 # Garmin-Fassung der BLOC-Uhr-App (Start: Dienstag, 2026-12-01)
 
-Vorlage ist die Wear-OS-App **0.14** (`android/wear`, Web-Fassung 2026-11-29-22; Katalog mit Rubriken und Figuren dazugekommen). Sie wird während des Garmin-Baus nicht umgebaut; Änderungen kommen immer in beide.
+Vorlage ist die Wear-OS-App **0.15** (`android/wear`, Web-Fassung 2026-11-30-1; Test 19 A bis D behoben, Katalog mit Rubriken und Figuren dazugekommen). Sie wird während des Garmin-Baus nicht umgebaut; Änderungen kommen immer in beide.
 Was „1:1“ heißt: gleiche Screens, Abläufe, Texte, Regeln und Auswertung. Unterschiede nur dort, wo Garmin es erzwingt (Liste unten).
 
 ## Vorgehen
@@ -28,7 +28,7 @@ Was „1:1“ heißt: gleiche Screens, Abläufe, Texte, Regeln und Auswertung. U
 | Richtung | Wear | Inhalt | Garmin |
 |---|---|---|---|
 | Handy → Uhr | `/bloc/uhr` (gezipptes JSON, rund 490 KB roh) | `uhrDaten()` | **nicht im Stück:** nur Listen (Name, Info, Kennung, Rubrik `g`, Kennungen der ersten sechs Übungen); ein Workout erst beim Antippen nachladen und merken |
-| Handy → Uhr | `/bloc/lauf`, `/bloc/handy` | Live-Stand | Nachricht, Schritte gestückelt |
+| Handy → Uhr | `/bloc/lauf`, `/bloc/handy` | Live-Stand, dazu `m:"gespeichert"` mit `sid` (Training am Handy gespeichert: auf der Uhr beenden) | Nachricht, Schritte gestückelt |
 | Uhr → Handy | `/bloc/lauf/befehl` | start, pause, t:…, s:…, p:… | Nachricht |
 | Uhr → Handy | `/bloc/satz/…` | Sätze, fertig, verwerfen, timer | eigene Warteschlange im Uhr-Speicher, löschen erst nach Bestätigung |
 | Uhr → Handy | `/bloc/lauf-uhr/…` | rohe GPS-Punkte | in Stücken mit Nummer und Bestätigung; Punkte laufend in den Uhr-Speicher |

@@ -235,6 +235,15 @@ function uhrRunden(sid){
   Object.keys(alle).forEach(function(id){ ((alle[id] && alle[id].log) || []).forEach(function(l){ if(l && l.uhr === sid && (l.s || []).length) r.push({ id:id, l:l }); }); });
   return r.sort(function(a, b){ return a.l.at - b.l.at; });
 }
+/* Test 19, D: das Handy speichert ein Training, zu dem Sätze von der Uhr gehören: die Kennung der Uhr merken (alle Runden dieses Trainings), damit „fertig“ oder ein
+   später Satz der Uhr dieses Training ergänzt statt ein zweites anzulegen; die Uhr erfährt, dass es gespeichert ist. Liefert die Kennung oder "". */
+function uhrRundenVerbinden(ids){
+  var l = ids.map(function(id){ return studioOffen(studioEintrag(id)); }).filter(function(x){ return x && (x.s || []).length; }), mit = l.filter(function(x){ return x.uhr; }).sort(function(a, b){ return b.letzte - a.letzte; })[0];
+  if(!mit) return "";
+  l.forEach(function(x){ x.uhr = mit.uhr; });
+  return mit.uhr;
+}
+function uhrGespeichertMelden(sid){ try{ if(sid && IST_NATIV) uhrHandySenden({ m:"gespeichert", sid:sid }); }catch(e){} }
 function uhrEinheit(sid){ var g = null; einheitenListe().forEach(function(x){ if(x && x.uhr === sid) g = x; }); return g; }
 /* Das Arbeitsgewicht folgt dem Training wie auf der Satzkarte – aber nur im BLOC des Trainings, und nur wenn seitdem nichts Neueres war */
 function uhrKgSetzen(id, l, p){
@@ -378,6 +387,7 @@ function uhrVerwerfen(sid){
   var s = state.db.settings, weg = Array.isArray(s.uhrWeg) ? s.uhrWeg : (s.uhrWeg = []);
   if(weg.indexOf(sid) < 0){ weg.push(sid); if(weg.length > 30) weg.splice(0, weg.length - 30); }
   var ein = (s.uhrEin || []).filter(function(e){ return e[3] === sid; }), r = uhrRunden(sid), x = uhrEinheit(sid), n = 0;
+  if(x && x.handy) return 0;   // am Handy bewusst gespeichert: bleibt
   if(!r.length) return 0;
   r.forEach(function(q){ n += q.l.s.length; });
   if(x && ein.length >= n && r.every(function(q){ return q.l.s.every(function(z){ return ein.some(function(e){ return e[0].split("|")[1] === q.id && e[1] === z[0] && e[2] === z[1]; }); }); })){ einheitLoeschen(x); state.db.history = (state.db.history || []).filter(function(h){ return !h || h.uhr !== sid; }); return n; }
@@ -418,7 +428,16 @@ function uhrTimerEintragen(o){
   else if(k === "plan"){ var mw = (state.db.myWorkouts || []).filter(function(x){ return x.fromPlan === rest; })[0]; if(mw) quelle = { type:"mine", id:mw.id }; }
   var b; try{ b = bereichVonQuelle(quelle); }catch(e){ b = "timer"; }
   pruneHistory(state.db);
-  state.db.history.push({ at:at, ex:ex, dur:dur, b:b || "timer" });
+  var ein = { at:at, ex:ex, dur:dur, b:b || "timer", q:/^(lib|my|tw|plan):./.test(ref) ? ref : "?" };
+  if(!o.fertig){   // wie viel vom Workout geschafft wurde
+    var alt = uhrBautGerade, uw = null; uhrBautGerade = true;
+    try{ uw = uhrWorkout(ref, {}); }catch(e){} finally{ uhrBautGerade = alt; }
+    var soll = uw && uw.schritte ? uw.schritte.reduce(function(a, x){ return a + (x.d || 0); }, 0) : 0;
+    ein.p = soll ? Math.min(99, Math.round(100*dur/soll)) : 99;
+    if(ein.p < TIMER_AB) ein.f = 1;
+  }
+  if(k === "my"){ var mq = findMy(rest); if(mq && mq.fromPlan) ein.q = "plan:"+mq.fromPlan; }
+  state.db.history.push(ein);
   state.db.history.sort(function(x, y){ return (x.at || 0) - (y.at || 0); });
   if(o.fertig && k !== "tw"){ try{ if(uhrImPlan(ref)) programmWeiter(ref); }catch(e){} }   // im Trainingsplan geht es beim nächsten Eintrag weiter
   return true;
@@ -470,7 +489,8 @@ function uhrUebernehmen(texte){
     if(!r.length) return;
     var von = Math.min.apply(null, r.map(function(q){ return q.l.at; })), bis = Math.max.apply(null, r.map(function(q){ return q.l.letzte || q.l.at; })), p = r[0].l.b ? stPlanFind(r[0].l.b) : null;
     var handy = r.some(function(q){ return (q.l.letzte || 0) > (q.l.uhrBis || 0); });   // auf dem Handy weitertrainiert: dann speichert das Handy
-    if(uhrEinheit(sid)){ if(beruehrt[sid] || fertig[sid]) uhrSpeichern(sid, !fertig[sid]); return; }
+    var da = uhrEinheit(sid);
+    if(da){ if(beruehrt[sid] || (fertig[sid] && !da.handy)) uhrSpeichern(sid, !fertig[sid]); return; }   // Test 19, D: am Handy gespeichert – „fertig“ legt nichts Zweites an, nur Nachzügler kommen dazu
     if(fertig[sid] || (!handy && (uhrAllesDrin(p, r) || Date.now() - bis > UHR_FERTIG_MS))){ var x = uhrSpeichern(sid, !fertig[sid]); if(x) erg.trainings.push(x); }
     else if(beruehrt[sid]) uhrVerlauf(sid, von, bis, r.map(function(q){ return q.id; }));
   });
@@ -495,7 +515,7 @@ function uhrSaetzeAbholen(){
       var seite = parseHash()[0] || "home", ov = document.getElementById("overlayRoot");
       if(["home", "kalender", "stats"].indexOf(seite) > -1 && !(ov && ov.innerHTML)){ var y = window.scrollY; render(); window.scrollTo(0, y); }
     }
-    uhrTerminFragen();
+    if(!uhrTerminFragen()) kalTimerFragen();
     return erg;
   }).catch(function(e){ console.error("BLOC: Sätze von der Uhr", e); return null; });
 }
