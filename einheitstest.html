@@ -590,7 +590,7 @@
     } finally { s.kalender = alt; }
   });
   test("Kalender: nachgeholtes Training hakt seinen Termin ab, verpasste Termine sind markiert (Test 15, A/E)", function () {
-    var s = W.state.db.settings, altK = s.kalender, altE = s.einheiten;
+    var s = W.state.db.settings, altK = s.kalender, altE = s.einheiten; var altAb = s.histAltAb; s.histAltAb = 1;   // Archiv reicht hier beliebig weit zurück (Test 19, A)
     try {
       s.kalender = undefined; s.einheiten = [];
       var mi = W.kalHinzu("2026-10-14", { art: "plan", ref: "pKraftB" });
@@ -602,7 +602,7 @@
       wahr(W.kalVerpasst(offen), "alter, offener Termin ist verpasst");
       wahr(!W.kalVerpasst(mi), "erledigter Termin ist nicht verpasst");
       gleich(W.kalVerpasstN(["2020-01-06", "2026-10-14"]), 1, "Zähler verpasst");
-    } finally { s.kalender = altK; s.einheiten = altE; }
+    } finally { s.histAltAb = altAb; s.kalender = altK; s.einheiten = altE; }
   });
   test("Kalender: Woche kopieren auf die nächsten Wochen, ohne Doppeltes", function () {
     var s = W.state.db.settings, alt = s.kalender;
@@ -2660,6 +2660,63 @@
     wahr(k.every(function (w) { return w.schritte.some(function (s) { return s.ph === "work" && d.figuren[s.fig]; }); }), "jedes Workout mit Figur");
     var m = d.mobility.katalog.map(function (w) { return w.g; }); wahr(m.length && m.every(function (x) { return x === "Mobility" || x === "Stretch"; }), "Mobility und Stretch");
     wahr(JSON.stringify(d).length < 1500000, "Größe " + JSON.stringify(d).length);
+  });
+
+  test("Test 19 A: Timer-Workouts bleiben im Gedächtnis", function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, T = 86400000, jetzt = Date.now(), lib = W.LIB_WORKOUTS[0].id;
+    try {
+      s.einheiten = []; s.runs = []; s.kalender = { e: [] }; delete s.histAlt; s.statW = {}; s.histAltAb = jetzt - 90 * T;
+      var m = new Date(jetzt - 50 * T); m.setHours(18, 0, 0, 0); var at = m.getTime(), tag = W.kalTagKey(at), e = W.kalHinzu(tag, { art: "lib", ref: lib });
+      W.state.db.history = [{ at: at, ex: [], dur: 900, b: "lib", q: "lib:" + lib }]; wahr(W.kalErledigt(e), "frisch erledigt");
+      W.pruneHistory(W.state.db); gleich([W.state.db.history.length, s.histAlt.length], [0, 1], "ins Archiv"); wahr(W.kalErledigt(e) && !W.kalVerpasst(e), "bleibt erledigt");
+      W.pruneHistory(W.state.db); gleich(s.histAlt.length, 1, "nicht doppelt");
+      W.state.db.history = [{ at: jetzt - 50 * T, ex: [], dur: 900, b: "run" }, { at: jetzt - 50 * T, studio: jetzt - 50 * T, ex: [], dur: 900, b: "timer" }]; W.pruneHistory(W.state.db); gleich(s.histAlt.length, 1, "Läufe und Satz-Trainings haben eigene Listen");
+      W.state.db.history = [{ at: jetzt - 3 * T, ex: [], dur: 600, b: "lib", q: "lib:x", p: 40, tm: "k", f: 1 }]; W.pruneHistory(W.state.db); var h = W.state.db.history[0]; gleich([h.q, h.p, h.tm, h.f], ["lib:x", 40, "k", 1], "Felder bleiben im Verlauf");
+      var alt = W.kalHinzu(W.kalTagKey(jetzt - 120 * T), { art: "lib", ref: lib }); wahr(W.kalUnklar(alt) && !W.kalVerpasst(alt), "vor dem Archiv: neutral"); var neu = W.kalHinzu(W.kalTagKey(jetzt - 5 * T), { art: "lib", ref: lib }); wahr(W.kalVerpasst(neu) && !W.kalUnklar(neu), "danach: verpasst");
+      alt.erledigt = false; wahr(W.kalVerpasst(alt), "eigene Entscheidung gilt");
+      W.go("#stats"); W.renderFortschritt(); wahr(/Fortschritt|Progress/.test(W.document.body.textContent), "Seite baut");
+    } finally { W.state.db = dbAlt; W.save(); W.go("#home"); }
+  });
+  test("Test 19 B und C: ein Timer hakt nur seinen eigenen Termin ab", function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, jetzt = Date.now(), tag = W.kalTagKey(jetzt), a = W.LIB_WORKOUTS[0].id, b = W.LIB_WORKOUTS[1].id, ex = ["bench-press"], root = W.document.getElementById("overlayRoot");
+    function lauf(l) { W.state.db.history = l.map(function (x, i) { return Object.assign({ at: jetzt - 1000 * i, ex: ex, dur: 600, b: "lib" }, x); }); }
+    try {
+      s.einheiten = []; s.runs = []; s.kalender = { e: [] }; delete s.histAlt; root.innerHTML = "";
+      s.stPlaene = [{ id: "pt", name: "Timer-BLOC", ids: ["push-ups"], startArt: "timer", werte: {}, updatedAt: 1 }]; s.programme = [{ id: "pg", name: "P", items: ["plan:pt", "lib:" + b], tage: [0], wochen: 4, pos: 0 }];
+      var e = W.kalHinzu(tag, { art: "lib", ref: a });
+      lauf([{ q: "tw:t1" }]); wahr(!W.kalErledigt(e), "eigener Timer hakt nichts Fremdes ab"); lauf([{ q: "lib:" + b }]); wahr(!W.kalErledigt(e), "anderes Katalog-Workout"); lauf([{ q: "?" }]); wahr(!W.kalErledigt(e), "ohne Quelle");
+      lauf([{ q: "lib:" + a, p: 20, f: 1 }]); wahr(!W.kalErledigt(e), "20 % reichen nicht"); lauf([{ q: "lib:" + a, p: 60 }]); wahr(W.kalErledigt(e), "ab der Hälfte"); lauf([{ q: "lib:" + a }]); wahr(W.kalErledigt(e), "ganz"); lauf([{}]); wahr(W.kalErledigt(e), "älterer Eintrag ohne Quelle wie bisher");
+      var e2 = W.kalHinzu(tag, { art: "lib", ref: a }); lauf([{ q: "lib:" + a }]); gleich([W.kalErledigt(e), W.kalErledigt(e2)], [true, false], "ein Training, ein Termin");
+      var z = W.kalHinzu(tag, { art: "zufall" }); lauf([{ q: "lib:" + a }, { q: "?" }]); gleich([W.kalErledigt(e), W.kalErledigt(z)], [true, true], "Zufall nimmt, was übrig ist"); lauf([{ q: "lib:" + a }]); gleich([W.kalErledigt(e), W.kalErledigt(z)], [true, false], "aber nicht das eines Termins");
+      s.kalender = { e: [] }; var c1 = W.kalHinzu(tag, { art: "plan", ref: "pt" }), c2 = W.kalHinzu(tag, { art: "programm", ref: "pg" }), c3 = W.kalHinzu(tag, { art: "programm", ref: "pg" }); c2.prog = { id: "pg", i: 0 }; c3.prog = { id: "pg", i: 1 };
+      lauf([{ q: "plan:pt" }]); gleich([W.kalErledigt(c1), W.kalErledigt(c2), W.kalErledigt(c3)], [true, false, false], "C: BLOC im Timer-Modus"); lauf([{ q: "plan:pt" }, { q: "plan:pt" }, { q: "lib:" + b }]); gleich([W.kalErledigt(c1), W.kalErledigt(c2), W.kalErledigt(c3)], [true, true, true], "und die Einträge des Trainingsplans");
+      s.kalender = { e: [] }; var g = W.kalHinzu(W.kalTagKey(jetzt - 2 * 86400000), { art: "lib", ref: a }); lauf([{ q: "lib:" + a, tm: g.id }]); wahr(W.kalErledigt(g), "nachgeholt: gemerkter Termin"); var h2 = W.kalHinzu(tag, { art: "lib", ref: a }); wahr(!W.kalErledigt(h2), "hakt nicht noch einen ab");
+      s.kalender = { e: [] }; var q = W.kalHinzu(tag, { art: "lib", ref: a }); lauf([{ q: "lib:" + a, p: 30, f: 1 }]); W.go("#home"); wahr(W.kalTimerFragen(), "fragt nach"); root.querySelector("[data-kalteilok]").click(); wahr(W.kalErledigt(q), "von Hand erledigt"); gleich(W.kalTimerFragen(), false, "fragt nur einmal");
+      lauf([{ q: "lib:" + a, p: 30, f: 1 }]); W.kalTimerFragen(); root.querySelector("[data-kalteiloffen]").click(); wahr(!W.kalErledigt(q) && !W.state.db.history[0].f, "offen gelassen");
+      gleich([W.timerQuelle({ type: "workout", id: "t9" }), W.timerQuelle({ type: "libworkout", id: a }), W.timerQuelle({ type: "exercise", id: "push-ups" }), W.timerQuelle(null)], ["tw:t9", "lib:" + a, "?", "?"], "Quelle");
+    } finally { root.innerHTML = ""; W.state.db = dbAlt; W.save(); W.go("#home"); }
+  });
+  test("Test 19 B: Timer der Uhr mit Quelle und Anteil", function () {
+    return uhrWelt(async function (c) {
+      var k = W.uhrDaten().workout.katalog[0], soll = k.schritte.reduce(function (a, x) { return a + x.d; }, 0), tag = W.kalTagKey(c.jetzt); c.s.kalender = { e: [] }; var e = W.kalHinzu(tag, { art: "lib", ref: k.id.slice(4) });
+      function msg(o) { return JSON.stringify(Object.assign({ art: "timer", workout: k.id, id: "x" + Math.random(), at: c.jetzt - 1000, fertig: 0, dauer: 110, arbeit: 70, ex: [c.A] }, o)); }
+      c.setze([msg({})]); await W.uhrSaetzeAbholen(); var h = W.state.db.history[0]; gleich([h.q, h.p], [k.id, Math.round(11000 / soll)], "Quelle und Anteil"); wahr(!W.kalErledigt(e), "nach 110 s offen"); W.document.getElementById("overlayRoot").innerHTML = "";
+      c.setze([msg({ fertig: 1, dauer: soll })]); await W.uhrSaetzeAbholen(); wahr(W.kalErledigt(e), "ganz: erledigt"); W.document.getElementById("overlayRoot").innerHTML = "";
+    });
+  });
+  test("Test 19 D: Uhr und Handy zusammen ergeben ein Training", function () {
+    return uhrWelt(async function (c) {
+      var t = Date.now() - 600000, p = c.s.stPlaene[0], i, ges = [], sendAlt = W.uhrHandySenden;
+      try {
+        W.uhrHandySenden = function (o) { ges.push(o); };
+        c.setze([0, 1, 2].map(function (n) { return c.satz(c.A, n + 1, 112.5, 6, t + n * 60000, { sid: "ud" }); })); await W.uhrSaetzeAbholen();
+        W.stPlanAktiv = "ps"; for (i = 0; i < 3; i++) W.studioSatzLog(c.B, 72.5, 6, false, 0);
+        var x = W.trainingSpeichern({ plan: p, ids: [c.A, c.B] }, null); W.satzBasisSetzen([c.A, c.B]); gleich([x.saetze, x.uhr, x.handy], [6, "ud", 1], "am Handy gespeichert"); gleich([ges[0].m, ges[0].sid], ["gespeichert", "ud"], "die Uhr erfährt es");
+        c.setze([JSON.stringify({ art: "fertig", workout: "plan:ps", sid: "ud", at: Date.now() })]); await W.uhrSaetzeAbholen(); gleich([c.s.einheiten.length, c.s.einheiten[0].saetze, c.s.einheiten[0].ex.length], [1, 6, 2], "kein zweites Training");
+        c.setze([c.satz(c.A, 4, 112.5, 6, Date.now() - 1000, { sid: "ud" })]); await W.uhrSaetzeAbholen(); gleich([c.s.einheiten.length, c.s.einheiten[0].saetze, c.s.einheiten[0].ex.length], [1, 7, 2], "später Satz kommt dazu, die Handy-Übung bleibt");
+        c.setze([JSON.stringify({ art: "verwerfen", workout: "plan:ps", sid: "ud", at: Date.now() })]); await W.uhrSaetzeAbholen(); gleich([c.s.einheiten.length, c.s.einheiten[0].saetze], [1, 7], "am Handy gespeichert: Verwerfen auf der Uhr löscht nichts");
+      } finally { W.uhrHandySenden = sendAlt; }
+    });
   });
 
   function eintrag(name) { var li = document.createElement("li"); li.textContent = name + " …"; liste.appendChild(li); return li; }

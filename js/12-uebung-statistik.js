@@ -115,6 +115,19 @@ function bereichVonQuelle(src){
 }
 /* Wochensummen für die Statistik: Einträge, die aus dem Kurz-Verlauf fallen, wandern als Summe in settings.statW[Montag] = { bn, bs, a:{ bereich:{ n, s } } } (über Jahre) -
    so bleibt der Fortschritt über Monate sichtbar, ohne einzelne Trainings aufzubewahren. Nur lokal. */
+/* Test 19, B: woher ein Timer-Workout kommt – nur der Termin mit derselben Quelle wird abgehakt */
+function timerQuelle(src){
+  if(src && src.type === "workout") return "tw:"+src.id;
+  var r = ""; try{ r = programmRefAusQuelle(src); }catch(e){}
+  return r || "?";
+}
+var TIMER_AB = 50;   // abgebrochen zählt ein Workout für seinen Termin erst ab der Hälfte (wie ein Satz-Training von der Uhr)
+/* aus einem Termin gestartet: genau diesen merken (auch nachgeholt an einem anderen Tag), wenn das Workout dazu passt */
+function timerTerminMerken(e){
+  if(typeof kalTerminAktiv === "undefined" || !kalTerminAktiv || Date.now() - kalTerminAktiv.at > 43200000) return;
+  var k = kalFinde(kalTerminAktiv.id);
+  if(k && kalTimerPasst(k, e)){ e.tm = k.id; kalTerminAktiv = null; }
+}
 function logHistory(partial){
   if(!playerState || playerState.logged) return;
   var steps = playerState.steps, idx = playerState.idx, ex = [], work = 0, dur = 0;
@@ -127,7 +140,10 @@ function logHistory(partial){
   if(partial && work < 60) return;   // kurz reingeschnuppert zählt nicht
   playerState.logged = true;
   pruneHistory(state.db);
-  state.db.history.push({ at:Date.now(), ex:ex, dur:dur, b:bereichVonQuelle(playerState.source) });
+  var eintrag = { at:Date.now(), ex:ex, dur:dur, b:bereichVonQuelle(playerState.source), q:timerQuelle(playerState.source) };
+  if(partial){ var soll = steps.reduce(function(a, st){ return a + (st.duration || 0); }, 0); eintrag.p = soll ? Math.min(99, Math.round(100*dur/soll)) : 0; if(eintrag.p < TIMER_AB) eintrag.f = 1; }
+  timerTerminMerken(eintrag);
+  state.db.history.push(eintrag);
   save();
 }
 /* Übungen der letzten n Tage (für den Generator) */
@@ -486,6 +502,7 @@ function statModule(){
   // Trainingstage: Verlauf (Kurzgedächtnis) plus die dauerhaft gespeicherten Trainings und Läufe - sonst „vergisst“ die Kachel nach ein paar Wochen
   var tageSet = {}; besA.forEach(function(b){ tageSet[tagKey(b.von)] = 1; });
   einheitenListe().forEach(function(x){ if(x && x.at) tageSet[tagKey(x.at)] = 1; });
+  (Array.isArray(s.histAlt) ? s.histAlt : []).forEach(function(a){ if(a && aktiv.indexOf(a[2]) > -1) tageSet[tagKey(eintragSpanne({ at:a[0], dur:a[1], b:a[2] })[0])] = 1; });   // Test 19, A: ältere Timer-Workouts
   if(aktiv.indexOf("run") > -1) runs.forEach(function(x){ if(x && x.at) tageSet[tagKey(x.at)] = 1; });
   var cur = new Date(); cur.setHours(12, 0, 0, 0);
   var folgeTage = 0, heuteDa = !!tageSet[tagKey(cur.getTime())];
@@ -835,6 +852,9 @@ function trainingSpeichern(k, notiz){
       if(a){ a.s = a.s.concat(x.s); a.rekord = a.rekord || x.rekord; } else dran.ex.push(x);
     });
     dran.saetze += d.saetze; dran.vol += d.vol; dran.wdh = (dran.wdh || 0) + d.wdh; dran.dauer = (dran.dauer || 0) + d.dauer; dran.rek = (dran.rek || 0) + d.rek;
+    var sidD = uhrRundenVerbinden(k.ids);
+    if(sidD && !dran.uhr){ dran.uhr = sidD; dran.handy = 1; }
+    uhrGespeichertMelden(sidD);
     dran.at = Date.now(); dran.zuAt = Date.now();
     if(notiz != null && String(notiz).trim()) dran.notiz = String(notiz).trim();
     save();
@@ -846,6 +866,9 @@ function trainingSpeichern(k, notiz){
   if(!(pk && pk.p) && einheitProg(e)) e.prog = einheitProg(e);
   if(pk && pk.p) e.prog = pk.p.id;   // gehört zu einem TrainingsBLOC: zählt mit dessen anderen BLOCs als ein Training
   if(!vorh && typeof kalTerminAktiv !== "undefined" && kalTerminAktiv && Date.now() - kalTerminAktiv.at < 43200000 && typeof kalFinde === "function" && kalFinde(kalTerminAktiv.id)){ if(kalTerminPasst(kalFinde(kalTerminAktiv.id), k.plan ? k.plan.id : "")) e.termin = kalTerminAktiv.id; kalTerminAktiv = null; }   // Test 15/16, A: das Training merkt sich den gestarteten Termin, wenn der BLOC dazu passt
+  var sid = uhrRundenVerbinden(k.ids);
+  if(sid){ e.uhr = sid; e.handy = 1; }
+  uhrGespeichertMelden(sid);
   e.zu = true; e.zuAt = Date.now();   // abgeschlossen: weitere Sätze sind ein neues Training (siehe einheitHeute)
   if(notiz != null) e.notiz = String(notiz).trim();
   if(!vorh) l.push(e);

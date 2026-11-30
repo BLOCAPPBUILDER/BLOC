@@ -3,6 +3,13 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-30 · Test 19 A bis D (Fassung 2026-11-30-1)
+
+- **A:** Timer- und Katalog-Workouts bleiben nach 31 Tagen schlank erhalten (`settings.histAlt`, `timerAlle`): erledigte Termine bleiben erledigt, Trainingstage fallen nicht mehr. Timer-Termine aus der Zeit davor stehen neutral statt „Verpasst“ (`histAltAb`, `kalUnklar`).
+- **B:** Jeder Timer-Eintrag merkt seine Quelle (`q`: lib, my, tw, plan) und hakt nur den Termin mit derselben Quelle ab (`kalTimerPasst`), gestartete Termine auch nachgeholt (`tm`). Abgebrochen erst ab der Hälfte (`p`), darunter fragt BLOC einmal (`kalTimerFragen`). Einträge ohne Quelle (älter) wie bisher.
+- **C:** Damit haken auch BLOCs im Timer-Modus ihren Termin ab (Termin, TrainingsBLOC).
+- **D:** Speichert das Handy ein Training mit Sätzen der Uhr, merkt es deren Kennung (`uhrRundenVerbinden`, `x.handy`): „fertig“ der Uhr legt kein zweites an, späte Sätze ergänzen. Die Uhr beendet ihr Training (Nachricht `gespeichert`).
+
 ## 2026-11-29 · Uhr: Katalog mit Rubriken und Figuren (Fassung 2026-11-29-22)
 
 - Katalog auf der Uhr nach den Rubriken der App (`w.g`: Ganzkörper, Brust, Rücken …; Mobility und Stretch getrennt) und vollständig (bisher höchstens 40). Jede Karte zeigt die Figuren ihrer Übungen, in der Mitte bewegt; ebenso Favoriten und BLOCs. Beim Zurückgehen steht die Liste an derselben Stelle.
