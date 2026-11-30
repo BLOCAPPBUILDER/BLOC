@@ -84,8 +84,16 @@ public class BlocTimerPlugin extends Plugin {
             it.putExtra(BlocTimerService.X_MODUS, call.getString("modus", "timer"));
             Double ls = call.getDouble("laufStart", 0.0);
             it.putExtra(BlocTimerService.X_LAUF_START, ls == null ? 0L : ls.longValue());
-            ContextCompat.startForegroundService(getContext(), it);
-            call.resolve();
+            // Läuft der Dienst schon, bekommt er die Angaben direkt: aus dem Hintergrund darf man ihn nicht noch einmal starten
+            getBridge().executeOnMainThread(() -> {
+                try {
+                    if (BlocTimerService.aktiv != null) BlocTimerService.aktiv.onStartCommand(it, 0, 0);
+                    else ContextCompat.startForegroundService(getContext(), it);
+                    call.resolve();
+                } catch (Exception e) {
+                    call.reject("Timer-Anzeige nicht möglich: " + e.getMessage());
+                }
+            });
         } catch (Exception e) {
             call.reject("Timer-Anzeige nicht möglich: " + e.getMessage());
         }
@@ -118,8 +126,11 @@ public class BlocTimerPlugin extends Plugin {
 
     @PluginMethod
     public void stoppen(PluginCall call) {
-        getContext().stopService(new Intent(getContext(), BlocTimerService.class));
-        call.resolve();
+        getBridge().executeOnMainThread(() -> {
+            BlocTimerService.aktiv = null;
+            getContext().stopService(new Intent(getContext(), BlocTimerService.class));
+            call.resolve();
+        });
     }
 
     @Override

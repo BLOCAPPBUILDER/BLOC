@@ -180,13 +180,16 @@ public class UhrAnsicht extends View {
 
     /** Lauf vom Handy wurde auf der Uhr verlassen: nicht bei jeder Nachricht wieder öffnen */
     boolean laufVerlassen = false;
+    /** Lauf vom Handy an der Uhr beendet, das Handy weiss es vielleicht noch nicht: so lange nicht wieder öffnen */
+    long laufRuhe = 0;
 
     /** Live-Stand des Handy-Laufs: in den Lauf-Screen; startet der Lauf auf dem Handy, öffnet er sich im Menü von selbst */
     void laufLive(org.json.JSONObject o) {
         boolean aktiv = o.optInt("lauf", 0) == 1;
         if (!aktiv) laufVerlassen = false;
+        if (!aktiv || o.optInt("vor") > 0) laufRuhe = 0;   // angekommen bzw. ein neuer Lauf
         if (screen instanceof LaufBildschirm) { ((LaufBildschirm) screen).live(o); return; }
-        if (aktiv && !laufVerlassen) {
+        if (aktiv && !laufVerlassen && SystemClock.uptimeMillis() > laufRuhe) {
             LaufBildschirm l = new LaufBildschirm(this);
             zeige(l);
             l.live(o);

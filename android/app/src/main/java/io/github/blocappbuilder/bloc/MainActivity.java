@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(BlocDateiPlugin.class);   // vor super.onCreate: BLOC-Dateien von außen (.bloc antippen)
         registerPlugin(BlocTimerPlugin.class);
+        registerPlugin(BlocSprachePlugin.class); // Ansagen bei Lauf und Fahrt, auch bei dunklem Display
         registerPlugin(BlocUhrPlugin.class);     // BLOC-Uhr-App (Wear OS): Daten zur Uhr, Sätze zurück
         registerPlugin(BlocPulsPlugin.class);    // Puls aus Health Connect (Uhr), nur lesen   // Timer-Anzeige in der Benachrichtigungsleiste, hält den Timer im Hintergrund am Laufen
         super.onCreate(savedInstanceState);

@@ -11,6 +11,8 @@
     <!-- Training läuft bei dunklem Display weiter (TrainingDienst); Benachrichtigung = Symbol auf dem Zifferblatt -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
+    <!-- Voraussetzung für den Trainings-Dienst auch ohne Puls-Erlaubnis (wird nicht abgefragt) -->
+    <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Lauf oder Fahrt ohne Handy: GPS der Uhr, nur während der Aufzeichnung -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />

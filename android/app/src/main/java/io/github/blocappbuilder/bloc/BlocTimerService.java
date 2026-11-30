@@ -59,6 +59,9 @@ public class BlocTimerService extends Service {
     private final Runnable tonTakt = this::toeneSpielen;
     private int naechsterCue = 0;
 
+    /** der laufende Dienst (nur Haupt-Thread) */
+    static BlocTimerService aktiv = null;
+
     private MediaSessionCompat sitzung;
     private SoundPool pool;
     private final Map<String, Integer> klaenge = new HashMap<>();
@@ -77,6 +80,7 @@ public class BlocTimerService extends Service {
             @Override public void onPlay() { BlocTimerPlugin.aktionMelden("weiter"); }
         });
         sitzung.setActive(true);
+        aktiv = this;
     }
 
     @Override
@@ -115,15 +119,20 @@ public class BlocTimerService extends Service {
         vordergrund();
         planen();
         toenePlanen();
-        wachHalten(!pause && !lauf);   // beim Lauf hält der GPS-Dienst die App wach
+        wachHalten(lauf || !pause);   // Lauf und Fahrt: auch in der Pause, sonst schläft die Seite bei dunklem Display ein (Uhr, Ansagen, Auto-Pause)
         return START_NOT_STICKY;   // wird die App beendet, soll kein Timer von selbst wieder auftauchen
     }
 
     private void vordergrund() {
         kanal();
         Notification n = bauen();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) startForeground(NR, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-        else startForeground(NR, n);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) startForeground(NR, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            else startForeground(NR, n);
+        } catch (Exception e) {   // schon im Vordergrund: nur die Anzeige auffrischen
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.notify(NR, n);
+        }
     }
 
     @Override
@@ -131,6 +140,7 @@ public class BlocTimerService extends Service {
 
     @Override
     public void onDestroy() {
+        if (aktiv == this) aktiv = null;
         handler.removeCallbacks(weiter);
         handler.removeCallbacks(tonTakt);
         wachHalten(false);
@@ -322,7 +332,7 @@ public class BlocTimerService extends Service {
                     wach = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "BLOC:Timer");
                     wach.setReferenceCounted(false);
                 }
-                if (!wach.isHeld()) wach.acquire(4 * 60 * 60 * 1000L);   // höchstens 4 Stunden
+                wach.acquire(4 * 60 * 60 * 1000L);   // höchstens 4 Stunden ab der letzten Meldung
             } else if (wach != null && wach.isHeld()) {
                 wach.release();
             }

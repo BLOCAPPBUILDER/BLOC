@@ -110,6 +110,14 @@ final class Zeichner {
         p.setStyle(Paint.Style.FILL);
     }
 
+    /** Volle Fläche in einer Farbe (Hauptknopf) */
+    void pille(Canvas c, RectF b, int f) {
+        p.setShader(null);
+        p.setStyle(Paint.Style.FILL);
+        farbe(f);
+        c.drawRoundRect(b, b.height() / 2, b.height() / 2, p);
+    }
+
     // ---------- Bögen und Kreise ----------
     static float px(float rad, float grad) { return 96 + rad * (float) Math.sin(Math.toRadians(grad)); }
     static float py(float rad, float grad) { return 96 - rad * (float) Math.cos(Math.toRadians(grad)); }

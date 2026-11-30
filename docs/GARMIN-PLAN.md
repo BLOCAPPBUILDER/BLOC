@@ -21,6 +21,7 @@ Was „1:1“ heißt: gleiche Screens, Abläufe, Texte, Regeln und Auswertung. U
 | Run, Bike | `LaufBildschirm`, `GpsLauf` | Linse mit vier Werten und Strecke, Coach, Ziel, Intervalle, Auto-Pause, Sicherung |
 | Timer, Intervall | `TimerBildschirm` | X zweimal, Pause, überspringen, kein Wischen |
 | Satz für Satz | `SatzBildschirm`, `Sitzung` | X links, Pfeil rechts, Linse = ändern, ohne Speichern raus |
+| Lauf beenden | `LaufBildschirm.frageZeichnen` | X fragt Speichern/Verwerfen ab 50 m; ohne Handy misst die Uhr nach 15 s selbst weiter (`ersatz`) |
 | Abschluss | `AbschlussBildschirm` | km, Zeit, Ø, Puls, wartet aufs Handy |
 | Rahmen | `UhrAnsicht`, `BlocUhrActivity` | Touch-Sperre, Hinweise, Akku, „Kein Puls“, Öffnen vom Handy |
 
@@ -30,7 +31,7 @@ Was „1:1“ heißt: gleiche Screens, Abläufe, Texte, Regeln und Auswertung. U
 | Handy → Uhr | `/bloc/uhr` (gezipptes JSON, rund 490 KB roh) | `uhrDaten()` | **nicht im Stück:** nur Listen (Name, Info, Kennung, Rubrik `g`, Kennungen der ersten sechs Übungen); ein Workout erst beim Antippen nachladen und merken |
 | Handy → Uhr | `/bloc/lauf`, `/bloc/handy` | Live-Stand, dazu `m:"gespeichert"` mit `sid` (Training am Handy gespeichert: auf der Uhr beenden) | Nachricht, Schritte gestückelt |
 | Uhr → Handy | `/bloc/lauf/befehl` | start, pause, t:…, s:…, p:… | Nachricht |
-| Uhr → Handy | `/bloc/satz/…` | Sätze, fertig, verwerfen, timer | eigene Warteschlange im Uhr-Speicher, löschen erst nach Bestätigung |
+| Uhr → Handy | `/bloc/satz/…` | Sätze, fertig, verwerfen, timer, `laufstopp` (Stopp einer Handy-Aufzeichnung, `weg:1` = verwerfen) | eigene Warteschlange im Uhr-Speicher, löschen erst nach Bestätigung |
 | Uhr → Handy | `/bloc/lauf-uhr/…` | rohe GPS-Punkte | in Stücken mit Nummer und Bestätigung; Punkte laufend in den Uhr-Speicher |
 | Uhr → Handy | `/bloc/ton…` | Töne, Lautstärke | Nachricht an einen Dienst der Handy-App |
 

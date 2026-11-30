@@ -451,6 +451,7 @@ function uhrUebernehmen(texte){
   altRest.concat(texte || []).forEach(function(txt){
     var o; try{ o = typeof txt === "string" ? JSON.parse(txt) : txt; }catch(e){ return; }
     if(!o || typeof o !== "object") return;
+    if(o.art === "laufstopp"){ if(uhrLaufStopp(o)) erg.lauf = 1; return; }
     if(o.art === "timer"){ if(uhrTimerEintragen(o)) erg.timer++; return; }
     if(o.art === "verwerfen"){ if(o.sid){ verworfen.push(String(o.sid)); weg[o.sid] = 1; } return; }
     if(o.art === "fertig"){ var f = uhrSatzSauber(o); fertig[f.sid] = f.at; return; }
@@ -511,7 +512,7 @@ function uhrSaetzeAbholen(){
     else if(erg.timer) showToast(t("uhrTimerDa"));
     else if(erg.verworfen) showToast(t("uhrVerworfen"));
     else if(erg.rest) showToast(t("uhrUnbekannt", { n:erg.rest }));
-    if(erg.n || erg.korrigiert || erg.verworfen || erg.timer || erg.trainings.length){   // Startseite und Kalender zeigen es gleich
+    if(erg.n || erg.korrigiert || erg.verworfen || erg.timer || erg.lauf || erg.trainings.length){   // Startseite und Kalender zeigen es gleich
       var seite = parseHash()[0] || "home", ov = document.getElementById("overlayRoot");
       if(["home", "kalender", "stats"].indexOf(seite) > -1 && !(ov && ov.innerHTML)){ var y = window.scrollY; render(); window.scrollTo(0, y); }
     }
@@ -525,8 +526,8 @@ if(IST_NATIV){
   var uhrSaveOrig = save;
   save = function(){ var r = uhrSaveOrig.apply(this, arguments); if(!uhrBautGerade) uhrSync(false); return r; };
   speichereDB = save;
-  document.addEventListener("visibilitychange", function(){ if(!document.hidden){ uhrSaetzeAbholen(); uhrLaeufeHolen(); uhrSync(true); } });
-  setTimeout(function(){ uhrSaetzeAbholen(); uhrLaeufeHolen(); uhrSync(true); }, 2500);
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden){ uhrSaetzeAbholen().then(uhrLaeufeHolen); uhrSync(true); } });
+  setTimeout(function(){ uhrSaetzeAbholen().then(uhrLaeufeHolen); uhrSync(true); }, 2500);   // erst ein liegen gebliebener Stopp, dann die Läufe
   setTimeout(function(){ if(state.db.settings.sound !== false && typeof nativTimerKlaenge === "function") nativTimerKlaenge(); }, 8000);   // Klänge bereitlegen, damit ein Timer der Uhr über Handy oder Box klingt (UhrTonService)
 }
 
@@ -569,14 +570,29 @@ function uhrLaufSenden(ende){
   if(!IST_NATIV) return;
   var pl = nativPlugin("BlocUhr");
   if(!pl || typeof pl.laufLive !== "function") return;
-  var s = ende ? { lauf:0, gespeichert:ende === "gespeichert" } : uhrLaufStand(), sum;
+  var s = ende ? { lauf:0, gespeichert:ende === "gespeichert", kurz:ende === "kurz" ? 1 : 0 } : uhrLaufStand(), sum;
   if(!s && !uhrLaufAktiv) return;
   if(!s) s = { lauf:0 };   // auf dem Handy beendet
   if(s.lauf === 0 && ende !== "verworfen" && (sum = uhrLaufSumme())){ s.gespeichert = true; s.sum = sum; }
   uhrLaufId = run ? run.id : "";   // Vorlauf oder Ende: die Werte gehören nur zu diesem einen Lauf
   uhrLaufAktiv = s.lauf === 1;
+  if(s.lauf === 0) setTimeout(uhrLaeufeHolen, 3000);   // während der Aufzeichnung blieb alles von der Uhr liegen
   uhrLaufLetzt = Date.now();
   pl.laufLive({ json:JSON.stringify(s) }).catch(function(){});
+}
+/* Stopp der Uhr, der liegen blieb (Nachricht /bloc/satz/laufstopp-…): BLOC schlief oder war beendet. { at, weg:1 = verwerfen } */
+function uhrLaufStopp(o){
+  var at = +o.at, live = state.db.settings.runLive;
+  if(!(at > 0)) return false;
+  if(run){
+    if(run.start >= at) return false;   // gehört zu einer früheren Aufzeichnung
+    runKuerzen(run, at);
+    uhrLaufSenden(runBeenden(!o.weg) ? "gespeichert" : o.weg ? "verworfen" : "kurz");
+    return true;
+  }
+  if(!live || live.start >= at) return false;
+  if(o.weg){ delete state.db.settings.runLive; return true; }
+  return !!runLiveSichern();
 }
 /* Befehle von der Uhr */
 function uhrBefehl(b){
@@ -589,6 +605,7 @@ function uhrBefehl(b){
       if((typeof run !== "undefined" && run) || (typeof runVor !== "undefined" && runVor)){ uhrLaufSenden(); return; }
       var o = {}; try{ o = JSON.parse(b.slice(6)) || {}; }catch(e){ o = {}; }
       if(o.at && Date.now() - o.at > 8000) return;   // kam zu spät: die Uhr zeichnet längst selbst auf
+      if(document.hidden) return;   // BLOC ist nicht vorne: Android gibt dann keinen Standort frei, die Uhr misst nach 5 s selbst
       var rad = o.art === "rad" || (!o.art && runArt() === "rad");
       uhrStartAm = Date.now();
       runBereich(rad);
@@ -600,7 +617,7 @@ function uhrBefehl(b){
     }
     if(b === "pause" && run && !run.pauseAb) runPause();
     else if(b === "weiter" && run && run.pauseAb) runPause();
-    else if(b === "stopp" && run){ runBeenden(true); uhrLaufSenden("gespeichert"); return; }
+    else if(b === "stopp" && run){ uhrLaufSenden(runBeenden(true) ? "gespeichert" : "kurz"); return; }   // „gespeichert“ nur, wenn es stimmt
     else if(b === "abbrechen"){
       if(runVor){ runVorStop(); runWachen(false); renderRun(); }
       else if(run) runBeenden(false);
@@ -644,6 +661,11 @@ function uhrLaufRechnen(o){
     return { id:r.id, start:r.start, dur:dauer, dist:r.dist, pts:r.pts, splits:r.splits, hm:r.hasAlt ? r.hm : null, pause:r.pausenMs, iv:iv, art:r.art, ende:+o.ende, pausenL:p, typ:r.typ, ab:abEnde(r) };
   } finally { run = alt; }
 }
+/* Ersatz: die Uhr hat nur gemessen, weil sie das Handy nicht mehr hörte. Hat das Handy die Zeit doch selbst aufgezeichnet, zählt dessen Aufzeichnung. */
+function uhrErsatzDoppelt(o){
+  if(!o.werte || !o.werte.ersatz) return false;
+  return (state.db.settings.runs || []).some(function(q){ return q && q.at <= +o.start + 60000 && q.at + q.dur + (q.pause || 0) >= +o.ende - 120000; });
+}
 /* { neu:[Läufe], fertig:[uri] } – fertig heißt gesichert (oder schon da bzw. unbrauchbar), dann darf die Übertragung weg */
 function uhrLaeufeUebernehmen(l){
   var s = state.db.settings, erg = { neu:[], fertig:[] };
@@ -651,6 +673,7 @@ function uhrLaeufeUebernehmen(l){
     var o; try{ o = JSON.parse(x.json); }catch(e){ erg.fertig.push(x.uri); return; }
     var id = String(o.id || "uhr"+o.start);
     if((s.runs || []).some(function(q){ return q && q.id === id; }) || (s.uhrLaeufe || []).indexOf(id) > -1){ erg.fertig.push(x.uri); return; }
+    if(uhrErsatzDoppelt(o)){ erg.fertig.push(x.uri); return; }
     var d = null; try{ d = uhrLaufRechnen(o); }catch(e){ console.error("BLOC: Lauf der Uhr", e); return; }   // bei einem Fehler bleibt er liegen
     if(!d || d.dist < 50){ erg.fertig.push(x.uri); return; }
     if(!runSpeichern(d)) return;   // Speicher voll: auf der Uhr liegen lassen
@@ -677,8 +700,9 @@ function uhrLaeufeHolen(){
   if(!pl || typeof pl.laeufe !== "function" || uhrLaeufeGerade) return Promise.resolve(null);
   uhrLaeufeGerade = true;
   return pl.laeufe().then(function(r){
+    if(run) return null;   // erst die laufende Aufzeichnung zu Ende
     var erg = uhrLaeufeUebernehmen(r && r.laeufe);
-    erg.fertig.forEach(function(u){ if(typeof pl.laufWeg === "function") pl.laufWeg({ uri:u }).catch(function(){}); });
+    setTimeout(function(){ erg.fertig.forEach(function(u){ if(typeof pl.laufWeg === "function") pl.laufWeg({ uri:u }).catch(function(){}); }); }, 60000);   // der WebView schreibt verzögert auf die Platte: auf der Uhr erst löschen, wenn es sicher liegt
     if(erg.neu.length){
       var d = erg.neu[erg.neu.length-1];
       setTimeout(function(){ uhrLaufZeigen(d); }, 1200);

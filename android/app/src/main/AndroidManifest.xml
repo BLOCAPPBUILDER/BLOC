@@ -115,6 +115,10 @@
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
+        <!-- Sprachausgabe für die Ansagen (BlocSprachePlugin): ab Android 11 sonst nicht auffindbar -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
     </queries>
     <!-- Health Connect braucht Android 9; die Bibliothek verlangt minSdk 26, BLOC prüft die Version selbst vor jedem Aufruf -->
     <uses-sdk tools:overrideLibrary="androidx.health.connect.client" />

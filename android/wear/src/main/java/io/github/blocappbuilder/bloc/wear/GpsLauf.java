@@ -369,6 +369,8 @@ final class GpsLauf implements LocationListener {
     // ---------- Anzeige ----------
     static String komma(double v) { String s = String.format(java.util.Locale.ROOT, "%.1f", v); return Texte.en ? s : s.replace('.', ','); }
     String km() { String s = String.format(java.util.Locale.ROOT, "%.2f", dist / 1000); return Texte.en ? s : s.replace('.', ','); }
+    /** Strecke einschliesslich der schon vom Handy gezählten Kilometer */
+    String km(double von) { String s = String.format(java.util.Locale.ROOT, "%.2f", von + dist / 1000); return Texte.en ? s : s.replace('.', ','); }
     String tempo() {
         double s, m;
         if (verlauf.size() < 2) { s = zeit() / 1000.0; m = dist; }

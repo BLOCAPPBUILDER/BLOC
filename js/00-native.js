@@ -1,7 +1,7 @@
 /* ============ Native App (Capacitor, Android) ============
    Brücke zu Gerätefunktionen. Im Browser (Web-App) bleibt alles wie es war: jede Funktion hier fällt dann auf die Web-Variante zurück.
    Die Plugins werden ohne Bündler über Capacitor.registerPlugin(Name) angesprochen (Namen wie in den npm-Paketen):
-   Filesystem + Share (Dateien ausgeben), KeepAwake (Display an), BackgroundGeolocation (GPS auch bei gesperrtem Bildschirm), LocalNotifications (nur die Erlaubnis für die Hinweis-Anzeige).
+   Filesystem + Share (Dateien ausgeben), BlocSprache (Ansagen auch bei dunklem Display), KeepAwake (Display an), BackgroundGeolocation (GPS auch bei gesperrtem Bildschirm), LocalNotifications (nur die Erlaubnis für die Hinweis-Anzeige).
    Alles lokal - es wird nichts übertragen. Bauen und Testen: README, Abschnitt „Android-App“. */
 var IST_NATIV = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform());
 var nativPlugins = {};

@@ -362,6 +362,16 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
         } catch (Exception ignored) { }
     }
 
+    /** Lauf oder Fahrt des Handys an der Uhr beendet (weg = verwerfen): bleibt liegen, bis das Handy es verarbeitet hat, auch wenn BLOC dort gerade schläft */
+    void laufStopp(boolean weg) {
+        try {
+            long at = System.currentTimeMillis();
+            JSONObject o = new JSONObject();
+            o.put("art", "laufstopp"); o.put("at", at); if (weg) o.put("weg", 1);
+            senden("laufstopp-" + at, o);
+        } catch (Exception ignored) { }
+    }
+
     /** Timer oder Intervall, das nur auf der Uhr lief: das Handy trägt es in die Auswertung ein */
     void timerGemacht(Daten.Workout w, long start, boolean fertig, int dauer, int arbeit, java.util.List<String> uebungen) {
         if (w.id.isEmpty()) return;
