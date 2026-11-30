@@ -3,6 +3,15 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-11-30 · Lauf und Fahrt bei dunklem Handy, nichts geht mehr verloren (Fassung 2026-11-30-2, Uhr 0.16)
+
+- **Dunkles Display:** ein GPS-Empfänger vom Countdown bis zum Ende (`runGpsPos`); das Ab- und Anmelden bei „Los“ lehnt Android bei dunklem Display ab (keine Punkte). Der Medien-Dienst startet schon im Countdown und hält während der Aufzeichnung wach, auch in Pausen; läuft er, bekommt er die Angaben direkt (`BlocTimerService.aktiv`). Das GPS treibt den Takt (`runTakt`), jeder Takt geht auch an die Uhr.
+- **Ansagen** spricht in der App Android selbst (`BlocSprachePlugin`, `runSag`); TTS_SERVICE im Manifest. Im Browser wie bisher.
+- **X auf der Uhr** fragt „Fahrt beenden?“ (Speichern, Verwerfen, daneben = weiter), sobald es etwas zu verlieren gibt. Vorher warf zweimal Tippen die Aufzeichnung weg (Kevins Fahrten vom 30.11.).
+- **Stopp der Uhr** bleibt liegen, bis das Handy ihn verarbeitet (`laufstopp`, `uhrLaufStopp`); kommt er spät, endet die Aufzeichnung beim Stopp (`runKuerzen`). „Gespeichert“ meldet das Handy nur noch, wenn es stimmt. Eine Sicherung älter als 30 Minuten wird von selbst gespeichert (`runLiveAlt`).
+- **Handy weg:** nach 15 s misst die Uhr mit eigenem GPS weiter (`ersatz`); gesendet nur, wenn das Handy bis zum Ende fehlt, doppelt zählt nichts (`uhrErsatzDoppelt`). Ist BLOC auf dem Handy nicht vorne, nimmt es einen Start der Uhr nicht an, die Uhr misst selbst. Von der Uhr gelöscht wird ein Lauf erst 60 s nach dem Speichern.
+- Fortschritt: gewählte Rubrik deutlich größer.
+
 ## 2026-11-30 · Test 19 A bis D (Fassung 2026-11-30-1)
 
 - **A:** Timer- und Katalog-Workouts bleiben nach 31 Tagen schlank erhalten (`settings.histAlt`, `timerAlle`): erledigte Termine bleiben erledigt, Trainingstage fallen nicht mehr. Timer-Termine aus der Zeit davor stehen neutral statt „Verpasst“ (`histAltAb`, `kalUnklar`).

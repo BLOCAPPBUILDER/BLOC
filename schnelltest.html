@@ -1064,7 +1064,7 @@
       klick($("[data-runplus]"));
       await bis(function () { return +$("#run-vor").textContent >= 28; }, 2000, "+10 s im Countdown");
       klick($("[data-runjetzt]"));
-      await bis(function () { return cbs.length >= 2 && $("#run-zeit"); }, 3000, "Aufzeichnung läuft");
+      await bis(function () { return cbs.length === 1 && $("#run-zeit"); }, 3000, "Aufzeichnung läuft (derselbe GPS-Empfänger wie im Countdown)");
       var lat = 48, ts = Date.now();
       for (var i = 0; i < 90; i++) { lat += 15 / 111320; ts += 3000; cb({ coords: { latitude: lat, longitude: 11, accuracy: 8 }, timestamp: ts }); }
       cb({ coords: { latitude: lat + 0.5, longitude: 11, accuracy: 8 }, timestamp: ts + 3000 });   // Sprung: wird ignoriert
@@ -1109,7 +1109,7 @@
       pruefe(daten().settings.runIv && daten().settings.runIv.an === true, "Intervall nicht eingeschaltet");
       klick($("[data-runstart]"));
       klick(await bis(function () { return $("[data-runjetzt]"); }, 3000, "Jetzt starten"));
-      await bis(function () { return cbs.length >= 2 && $("#run-zeit"); }, 3000, "Aufzeichnung läuft");
+      await bis(function () { return cbs.length === 1 && $("#run-zeit"); }, 3000, "Aufzeichnung läuft (derselbe GPS-Empfänger wie im Countdown)");
       var lat = 48, ts = Date.now();
       for (var i = 0; i < 6; i++) { lat += 10 / 111320; ts += 2000; cb({ coords: { latitude: lat, longitude: 11, accuracy: 8, speed: 3 }, timestamp: ts }); }
       await bis(function () { return /Laufen/.test($("#run-iv").textContent); }, 2000, "Intervall-Anzeige Laufen");

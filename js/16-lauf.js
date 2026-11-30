@@ -197,7 +197,21 @@ function runAnsageEinst(){
   var a = state.db.settings.runAnsage || {};
   return { every:(+a.every >= 0 && +a.every <= 10 && +a.every === Math.floor(+a.every)) ? +a.every : 1, was:["km", "pace", "alles"].indexOf(a.was) > -1 ? a.was : "pace" };
 }
+/* In der App spricht Android selbst (BlocSprache): der WebView schweigt, sobald BLOC nicht vorne oder das Display dunkel ist. Sonst die Sprachausgabe des Browsers. */
 function runSag(text, sprache, anhaengen){
+  var sp = IST_NATIV ? nativPlugin("BlocSprache") : null;
+  if(sp && typeof sp.sprechen === "function"){
+    sp.sprechen({ text:text, de:(sprache || currentLang()) !== "en", anhaengen:!!anhaengen }).catch(function(){ runSagWeb(text, sprache, anhaengen); });
+    return;
+  }
+  runSagWeb(text, sprache, anhaengen);
+}
+function runStill(){
+  var sp = IST_NATIV ? nativPlugin("BlocSprache") : null;
+  try{ if(sp && typeof sp.still === "function") sp.still().catch(function(){}); }catch(e){}
+  try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
+}
+function runSagWeb(text, sprache, anhaengen){
   try{
     if(!window.speechSynthesis) return;
     if(!anhaengen) speechSynthesis.cancel();
@@ -275,19 +289,40 @@ var runGeplant = null;   // aus dem Kalender: { name, km, t } - die Lauf-Seite z
 var runVor = null;   // { ende (ms), uhr, watch, gps, fehler, piep }
 function runStart(){
   if(!gpsVorhanden()){ showToast(t("runNoGps")); return; }
-  if(runAnsageEinst().every && window.speechSynthesis){ try{ var u0 = new SpeechSynthesisUtterance(" "); u0.volume = 0; speechSynthesis.speak(u0); }catch(e){} }   // Sprache im Tipp freischalten (iOS)
+  if(IST_NATIV){ var sp0 = nativPlugin("BlocSprache"); try{ if(sp0 && typeof sp0.bereit === "function") sp0.bereit().catch(function(){}); }catch(e){} }
+  else if(runAnsageEinst().every && window.speechSynthesis){ try{ var u0 = new SpeechSynthesisUtterance(" "); u0.volume = 0; speechSynthesis.speak(u0); }catch(e){} }   // Sprache im Tipp freischalten (iOS)
   runVor = { ende:Date.now() + RUN_VORLAUF*1000, gps:null, fehler:0, piep:null };
-  runVor.watch = gpsWatch(function(pos){ if(runVor){ runVor.gps = pos.coords.accuracy; runVor.fehler = 0; } },
-    function(err){ if(runVor) runVor.fehler = err && err.code || 2; });
+  runVor.watch = gpsWatch(runGpsPos, runGpsFehler);   // derselbe GPS-Dienst läuft nach „Los“ weiter (runLosgehts)
   runWachen(true);
   runVor.uhr = setInterval(runVorTick, 250);
   renderRun();
+  if(IST_NATIV) nativTimerAnzeige({ modus:"lauf", titel:"BLOC · "+runArtText({ art:runArt() }), pause:true, laufStart:Date.now(), schritte:[{ name:t("runVorAnzeige"), ende:0 }], txtPause:t("pause"), txtWeiter:t("timerWeiter") });   // der Dienst muss anlaufen, solange BLOC vorne ist
 }
-function runVorStop(){
+function runVorStop(gehtLos){
   if(!runVor) return;
   if(runVor.uhr) clearInterval(runVor.uhr);
-  if(runVor.watch != null) gpsClear(runVor.watch);
+  if(!gehtLos){ if(runVor.watch != null) gpsClear(runVor.watch); if(IST_NATIV) nativTimerAnzeige(null); }
   runVor = null;
+}
+/* Ein GPS-Empfänger vom Countdown bis zum Ende. Ihn bei „Los“ ab- und neu anzumelden ging schief, sobald das Display schon dunkel war:
+   Android lässt einen Standort-Dienst nicht aus dem Hintergrund starten, die Aufzeichnung blieb dann ohne Punkte. */
+function runGpsPos(pos){
+  if(runVor){ runVor.gps = pos.coords.accuracy; runVor.fehler = 0; runVorTick(); return; }
+  if(!run) return;
+  runPunkt(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, pos.timestamp || Date.now(), pos.coords.speed, pos.coords.altitude, pos.coords.altitudeAccuracy);
+  if(Date.now() - (run.takt || 0) > 900) runTakt(); else runAnzeige();   // im Hintergrund bremst Android die Uhr der Seite: dann treibt das GPS den Takt
+}
+function runGpsFehler(err){
+  var code = err && err.code || 2;
+  if(runVor){ runVor.fehler = code; return; }
+  if(run){ run.fehler = code; runAnzeige(); }
+}
+/* Jede Sekunde: Auto-Pause, Coach, Anzeige, Sicherung, Medien-Anzeige und die Uhr */
+function runTakt(){
+  if(!run) return;
+  run.takt = Date.now();
+  runAutoPruefen(); coachTick(run); runAnzeige(); runSichern(); runMedien(false);
+  if(IST_NATIV && typeof uhrLaufSenden === "function" && Date.now() - uhrLaufLetzt >= 1900) uhrLaufSenden();
 }
 function runVorText(){
   var v = runVor;
@@ -305,28 +340,22 @@ function runVorTick(){
   if(rest <= 3 && v.piep !== rest){ v.piep = rest; try{ phaseBeep("tick"); }catch(e){} }
 }
 function runVorLos(){
-  runVorStop();
+  var watch = runVor.watch;
+  runVorStop(true);
   try{ phaseBeep("work"); if(navigator.vibrate) navigator.vibrate(200); }catch(e){}
   if(runAnsageEinst().every) runSag(t("runLos"));
-  runLosgehts();
+  runLosgehts(watch);
 }
-function runLosgehts(){
+function runLosgehts(watch){
   var geplant = runGeplant && Date.now() - runGeplant.t < 6*3600000 ? runGeplant : null, art = geplant && geplant.gehen && runArt() !== "rad" ? "gehen" : runArt(), typ = runTypStart(geplant, runArt());
   run = { id:uid(), start:Date.now(), pauseAb:0, pausenMs:0, dist:0, pts:[], letzte:null, splits:[], tZ:0, verlauf:[], gps:null, fehler:0, stumm:false, gesagt:[], n:0, sumAcc:0, hm:0, alt:null, hRef:null, hasAlt:false,
     lastMove:Date.now(), auto:false, art:art, iv:art === "lauf" && runIvEinst().an ? runIvEinst() : null, ivPhase:null, ziel:geplant, typ:typ, ab:art === "lauf" && typ === "intervall" ? abNeu(runVorgabe("intervall")) : art === "rad" ? radAbNeu(typ, geplant) : null };
   runGeplant = null;
-  runLauschen();
+  run.watch = watch != null ? watch : gpsWatch(runGpsPos, runGpsFehler);
   runWachen(true);
-  run.uhr = setInterval(function(){ runAutoPruefen(); coachTick(run); runAnzeige(); runSichern(); runMedien(false); }, 1000);
+  run.uhr = setInterval(runTakt, 1000);
   renderRun();
   runMedien(true);
-}
-function runLauschen(){
-  var r = run;
-  r.watch = gpsWatch(function(pos){
-    runPunkt(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, pos.timestamp || Date.now(), pos.coords.speed, pos.coords.altitude, pos.coords.altitudeAccuracy);
-    runAnzeige();
-  }, function(err){ r.fehler = err && err.code || 2; runAnzeige(); });
 }
 function runStopWatch(){
   if(!run) return;
@@ -450,20 +479,51 @@ function runSpeichern(d){   // d: { id, start, dur, dist, pts, splits } -> in de
   showToast(t("runSaved"));
   if(x.hrOffen) setTimeout(function(){ runPulsHolen(x, false); }, 1500);
   return true;
-}function runBeenden(speichern){
+}
+/* Aufzeichnung nachträglich bei „bis“ beenden (Stopp der Uhr kam verspätet an): was danach gemessen wurde, zählt nicht */
+function runKuerzen(r, bis){
+  if(Date.now() - bis < 10000) return;
+  (r.pausenL || []).forEach(function(p){ if(p[0] >= bis) r.pausenMs -= p[1] - p[0]; else if(p[1] > bis){ r.pausenMs -= p[1] - bis; p[1] = bis; } });
+  if(r.pausenL) r.pausenL = r.pausenL.filter(function(p){ return p[0] < bis; });
+  if(r.pauseAb > bis) r.pauseAb = 0;
+  r.uhrJetzt = bis;
+  var ms = Math.max(0, runZeit(r)), pts = r.pts.filter(function(p){ return p[2]*1000 <= ms + 500; }), weg = 0;
+  for(var i = Math.max(1, pts.length); i < r.pts.length; i++) weg += runMeter(r.pts[i-1], r.pts[i]);
+  r.pts = pts; r.dist = Math.max(0, r.dist - weg);
+  r.splits = r.splits.filter(function(x){ return x <= ms; });
+}
+/* Sicherung einer unterbrochenen Aufzeichnung in den Verlauf übernehmen */
+function runLiveSichern(){
+  var s = state.db.settings, l = s.runLive;
+  if(!l) return null;
+  delete s.runLive;
+  if(runById(l.id)){ save(); return null; }
+  return runSpeichern({ id:l.id, start:l.start, dur:l.dur, dist:l.dist, pts:l.pts, splits:l.splits, hm:l.hm, art:l.art, name:l.name, typ:l.typ, ab:l.ab }) ? l.id : null;
+}
+/* Liegt eine Sicherung länger als 30 Minuten, fährt oder läuft niemand mehr weiter: dann speichert BLOC sie von selbst */
+function runLiveAlt(){
+  var l = state.db.settings.runLive;
+  if(run || runVor || !l || !(l.dist >= 50) || Date.now() - l.at < 1800000) return null;
+  var id = runLiveSichern();
+  if(id && ["run", "bike"].indexOf(parseHash()[0]) > -1) renderRun();
+  return id;
+}
+setTimeout(runLiveAlt, 3500);
+function runBeenden(speichern){
   var r = run;
-  if(!r) return;
-  var dauer = runZeit(r), pausen = r.pausenMs + (r.pauseAb ? Date.now() - r.pauseAb : 0), iv = r.iv;
+  if(!r) return false;
+  var bis = r.uhrJetzt || Date.now(), dauer = runZeit(r), pausen = r.pausenMs + (r.pauseAb ? Math.max(0, bis - r.pauseAb) : 0), iv = r.iv;
   var abLog = abEnde(r);
   runPauseZu(r);   // endet in einer Pause: auch diese Zeit gehört nicht zum Puls
   runStopWatch(); runWachen(false);
-  try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
+  runStill();
   var dunkel = document.getElementById("run-dunkel"); if(dunkel) dunkel.remove();
   run = null;
   runMedien(true);   // Medien-Anzeige weg
   delete state.db.settings.runLive;
-  var ok = speichern ? runSpeichern({ id:r.id, start:r.start, dur:dauer, dist:r.dist, pts:r.pts, splits:r.splits, hm:r.hasAlt ? r.hm : null, pause:pausen, iv:iv, name:r.ziel && r.ziel.name, art:r.art, ende:Date.now(), pausenL:r.pausenL || [], typ:r.typ, ab:abLog }) : (save(), false);
+  var ok = speichern ? runSpeichern({ id:r.id, start:r.start, dur:dauer, dist:r.dist, pts:r.pts, splits:r.splits, hm:r.hasAlt ? r.hm : null, pause:pausen, iv:iv, name:r.ziel && r.ziel.name, art:r.art, ende:bis, pausenL:r.pausenL || [], typ:r.typ, ab:abLog }) : (save(), false);
   if(ok){ runNeu = r.id; go("#rundetail/"+r.id); } else renderRun();   // runNeu: Abschlusskarte oben im Detail
+  return ok;
 }
 var runNeu = null;
 function runBesterKm(r){   // schnellster einzelner Kilometer (ms) oder null
@@ -965,8 +1025,8 @@ function renderRun(){
   });
   var lv = app.querySelector("[data-runlivesave]");
   if(lv) lv.addEventListener("click", function(){
-    var l = s.runLive; delete s.runLive;
-    if(runSpeichern({ id:l.id, start:l.start, dur:l.dur, dist:l.dist, pts:l.pts, splits:l.splits, hm:l.hm, art:l.art, name:l.name, typ:l.typ, ab:l.ab })) go("#rundetail/"+l.id); else renderRun();
+    var id = runLiveSichern();
+    if(id) go("#rundetail/"+id); else renderRun();
   });
   var ld = app.querySelector("[data-runlivedel]");
   if(ld) ld.addEventListener("click", function(){ delete s.runLive; save(); renderRun(); });
@@ -1013,13 +1073,13 @@ function renderRunLive(){
   var laut = app.querySelector("[data-runlaut]");
   if(laut) laut.addEventListener("click", function(){
     r.stumm = !r.stumm;
-    if(r.stumm) try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
+    if(r.stumm) runStill();
     renderRunLive();
   });
   var stm = app.querySelector("[data-runstumm]");
   if(stm) runHalten(stm, function(){   // Ansagen für diesen Lauf aus/an (die Einstellung bleibt)
     r.stumm = !r.stumm;
-    if(r.stumm) try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
+    if(r.stumm) runStill();
     renderRunLive();
   });
   runHalten(app.querySelector("[data-runend]"), function(){ runBeenden(true); }, RUN_HALTEN_ENDE);   // 1 s halten genügt als Bestätigung: der Lauf wird gleich gespeichert, keine zweite Frage
@@ -1376,7 +1436,7 @@ function runAuswTrend(){
    Solange die Uhr noch nicht übertragen hat, trägt der Lauf hrOffen:{ bis (ms), p:[[Pause von, bis] …] }; BLOC versucht es bis 2 Tage nach dem Lauf erneut.
    Einstellung settings.pulsHC = 1, sobald die Erlaubnis da ist. Alles bleibt auf dem Gerät. */
 var runHrLaeuft = {}, runHrVersuch = {};
-function runPauseZu(r){ if(r && r.pauseAb) (r.pausenL || (r.pausenL = [])).push([r.pauseAb, Date.now()]); }
+function runPauseZu(r){ if(r && r.pauseAb) (r.pausenL || (r.pausenL = [])).push([r.pauseAb, r.uhrJetzt || Date.now()]); }
 function runHrMax(){ return runHrEigen() || runHrFormel(); }   // eigener Wert zuerst (js/16c-laufart.js), sonst die Altersformel
 function runHrRechnen(x, werte){
   var o = x.hrOffen || {}, p = o.p || [], start = x.at, ende = o.bis || (x.at + x.dur + (x.pause || 0));
