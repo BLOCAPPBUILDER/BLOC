@@ -23,7 +23,8 @@ class MenueBildschirm extends Bildschirm {
         Zeichner.Icon[] neben = {};   // kleine Symbole vor der zweiten Zeile
         boolean haupt, info, zurueck;
         Runnable aktion;
-        float h() { return info ? 48 : zurueck ? 32 : 52; }
+        List<String> fig = java.util.Collections.emptyList();   // Übungsfiguren unter dem Namen, wie auf dem Handy
+        float h() { return info ? 48 : zurueck ? 32 : fig.isEmpty() ? 52 : 74; }
     }
 
     private final List<String> stapel = new ArrayList<>();
@@ -38,14 +39,22 @@ class MenueBildschirm extends Bildschirm {
     MenueBildschirm(UhrAnsicht uhr) { super(uhr); oeffne("start", false); }
 
     void neuAufbauen() { oeffne(seite, false); }
+    /** Wo man in einer Liste war: beim Zurückgehen steht sie wieder dort */
+    private final java.util.Map<String, Float> stellen = new java.util.HashMap<>();
 
     private void oeffne(String id, boolean merken) {
-        if (merken) stapel.add(seite);
+        if (merken) { stapel.add(seite); stellen.put(seite, ziel); }
         seite = id;
         liste.clear();
         Daten d = uhr.daten;
         final Daten.Workout h = d.heute();
-        switch (id) {
+        int tp = id.indexOf(':');
+        if (tp > 0) {   // eine Rubrik des Katalogs
+            kopf = id.substring(tp + 1).toUpperCase(Locale.ROOT);
+            List<Daten.Workout> l = new ArrayList<>();
+            for (Daten.Workout w : id.startsWith("wkat") ? d.workoutKatalog : d.mobKatalog) if (w.gruppe.equals(id.substring(tp + 1))) l.add(w);
+            workouts(l, KATALOG);
+        } else switch (id) {
             case "start":
                 kopf = "";
                 add("Play", h != null ? Texte.s("Heute: ", "Today: ") + h.name : d.programmName.isEmpty() ? Texte.s("Kein Programm aktiv", "No programme active") : Texte.s("Heute nichts geplant", "Nothing planned today"), PLAY, true, () -> oeffne("play", true));
@@ -88,14 +97,14 @@ class MenueBildschirm extends Bildschirm {
                 add(Texte.s("Katalog", "Catalogue"), Texte.s("Fertige Workouts", "Ready-made workouts"), KATALOG, false, () -> oeffne("wkat", true));
                 break;
             case "wblocs": kopf = Texte.s("WORKOUT · MEINE BLOCS", "WORKOUT · MY BLOCS"); workouts(d.workoutBlocs, HANTEL); break;
-            case "wkat": kopf = Texte.s("WORKOUT · KATALOG", "WORKOUT · CATALOGUE"); workouts(d.workoutKatalog, KATALOG); break;
+            case "wkat": kopf = Texte.s("WORKOUT · KATALOG", "WORKOUT · CATALOGUE"); katalog("wkat", d.workoutKatalog); break;
             case "mob":
                 kopf = "MOBILITY & STRETCH";
                 add(Texte.s("Meine BLOCs", "My BLOCs"), d.mobBlocs.size() + " BLOCs", MOBIL, false, () -> oeffne("mblocs", true));
                 add(Texte.s("Katalog", "Catalogue"), Texte.s("Fertige Routinen", "Ready-made routines"), KATALOG, false, () -> oeffne("mkat", true));
                 break;
             case "mblocs": kopf = Texte.s("MOBILITY · MEINE BLOCS", "MOBILITY · MY BLOCS"); workouts(d.mobBlocs, MOBIL); break;
-            case "mkat": kopf = Texte.s("MOBILITY · KATALOG", "MOBILITY · CATALOGUE"); workouts(d.mobKatalog, KATALOG); break;
+            case "mkat": kopf = Texte.s("MOBILITY · KATALOG", "MOBILITY · CATALOGUE"); katalog("mkat", d.mobKatalog); break;
             case "timer": kopf = "TIMER"; workouts(d.timer, UHR); break;
         }
         if (!id.equals("start")) {
@@ -138,7 +147,21 @@ class MenueBildschirm extends Bildschirm {
 
     private void workouts(List<Daten.Workout> l, Zeichner.Icon icon) {
         if (l.isEmpty()) { Eintrag e = add(Texte.s("Noch nichts da", "Nothing here yet"), Texte.s("In der BLOC-App anlegen", "Create it in the BLOC app"), null, false, null); e.info = true; }
-        for (Daten.Workout w : l) { Eintrag e = add(w.name, w.info, icon, false, () -> starte(w)); e.typ = typ(w); }
+        for (Daten.Workout w : l) { Eintrag e = add(w.name, w.info, icon, false, () -> starte(w)); e.typ = typ(w); e.fig = w.figuren(); }
+    }
+
+    /** Katalog: erst die Rubriken (mit je einer Figur aus den ersten Workouts), ohne Rubriken gleich die Liste */
+    private void katalog(String id, List<Daten.Workout> l) {
+        java.util.LinkedHashMap<String, List<Daten.Workout>> g = new java.util.LinkedHashMap<>();
+        for (Daten.Workout w : l) g.computeIfAbsent(w.gruppe, k -> new ArrayList<>()).add(w);
+        if (g.size() < 2) { workouts(l, KATALOG); return; }
+        for (java.util.Map.Entry<String, List<Daten.Workout>> x : g.entrySet()) {
+            String n = x.getKey().isEmpty() ? Texte.s("Weitere", "More") : x.getKey();
+            Eintrag e = add(n, x.getValue().size() + (x.getValue().size() == 1 ? " Workout" : " Workouts"), KATALOG, false, () -> oeffne(id + ":" + x.getKey(), true));
+            List<String> f = new ArrayList<>();
+            for (int i = 0; i < 6 && f.size() < 6; i++) for (Daten.Workout w : x.getValue()) if (w.figuren().size() > i && f.size() < 6 && !f.contains(w.figuren().get(i))) f.add(w.figuren().get(i));
+            e.fig = f;
+        }
     }
 
     private static String typ(Daten.Workout w) { return w == null ? "" : w.art.equals("saetze") ? Texte.s("Sätze", "Sets") : "Timer"; }
@@ -158,6 +181,8 @@ class MenueBildschirm extends Bildschirm {
     private boolean zurueckIntern() {
         if (stapel.isEmpty()) return false;
         oeffne(stapel.remove(stapel.size() - 1), false);
+        Float s = stellen.get(seite);
+        if (s != null) { pos = ziel = grenze(s); einrasten(); pos = ziel; }
         return true;
     }
 
@@ -228,15 +253,36 @@ class MenueBildschirm extends Bildschirm {
         z.alpha = 1f;
         z.marke(c, 21);
         if (kopf.isEmpty()) z.mitte(c, uhrzeit.format(new Date()), 96, 30, 7.5f, z.halbfett, 0xCCFFFFFF);
-        else z.text(c, kopf, 96, 30, 6.2f, z.fett, 0xE6FFFFFF, 0.14f, android.graphics.Paint.Align.CENTER);
+        else z.text(c, kuerzen(kopf, 6.2f, z.fett, 92), 96, 30, 6.2f, z.fett, 0xE6FFFFFF, 0.14f, android.graphics.Paint.Align.CENTER);
         if (!uhr.wartend.isEmpty()) z.text(c, uhr.wartend, 96, 183, 4.8f, z.fett, Zeichner.ORANGE, 0.06f, android.graphics.Paint.Align.CENTER);
         else if (!uhr.daten.vomHandy) z.text(c, Texte.s("BEISPIELDATEN", "SAMPLE DATA"), 96, 184, 4.6f, z.halbfett, 0x80FFFFFF, 0.1f, android.graphics.Paint.Align.CENTER);
+    }
+
+    /** Wie die Karten auf dem Handy: oben Symbol, Name und Angaben, darunter die Figuren der Übungen (höchstens sechs, dann „+n“); bewegt nur in der Mitte */
+    private void mitFiguren(Canvas c, Eintrag e, RectF r, float cy) {
+        float oy = r.top + 22, ix = r.left + 24, tx = r.left + 44, maxB = r.right - 12 - tx;
+        z.punkt(c, ix, oy, 14, 0x2EFFFFFF, false);
+        e.icon.zeichne(z, c, ix, oy, 14, Zeichner.WEISS);
+        float g = schrift(e.titel, 11.5f, maxB);
+        z.text(c, kuerzen(e.titel, g, z.fett, maxB), tx, oy - 1, g, z.fett, Zeichner.WEISS, 0, android.graphics.Paint.Align.LEFT);
+        z.text(c, kuerzen(e.typ.isEmpty() ? e.unter : e.typ + " · " + e.unter, 7.6f, z.normal, maxB), tx, oy + 9.5f, 7.6f, z.normal, 0xB8FFFFFF, 0, android.graphics.Paint.Align.LEFT);
+        z.linie(c, r.left + 16, r.top + 41, r.right - 16, r.top + 41, 0.5f, 0x40FFFFFF);
+        int n = Math.min(6, e.fig.size()), mehr = e.fig.size() - n;
+        float schritt = mehr > 0 ? 20 : 22, x = 96 - (n - 1) * schritt / 2 - (mehr > 0 ? 8 : 0), fy = r.top + 57;
+        boolean mitte = Math.abs(cy - 96) < 20;
+        long jetzt = SystemClock.uptimeMillis();
+        for (int i = 0; i < n; i++, x += schritt) {
+            Figur f = Figur.hole(e.fig.get(i));
+            if (f != null) f.zeichne(c, z.p, x, fy, 22, z.alpha, jetzt, mitte);
+        }
+        if (mehr > 0) z.text(c, "+" + mehr, x - 4, fy + 4, 8, z.halbfett, 0xB8FFFFFF, 0, android.graphics.Paint.Align.LEFT);
     }
 
     private void eintrag(Canvas c, Eintrag e, float cy) {
         float b = e.zurueck ? 96 : 164, h = e.h();
         RectF r = new RectF(96 - b / 2, cy - h / 2, 96 + b / 2, cy + h / 2);
-        z.glasPille(c, r, h / 2, e.info);
+        z.glasPille(c, r, Math.min(h / 2, 26), e.info);
+        if (!e.fig.isEmpty()) { mitFiguren(c, e, r, cy); return; }
         if (e.zurueck) { z.mitte(c, e.titel, 96, cy + 3.4f, 9.5f, z.halbfett, Zeichner.WEISS); return; }
         float tx = r.left + 14;
         if (e.icon != null) {
@@ -246,10 +292,14 @@ class MenueBildschirm extends Bildschirm {
             tx = ix + 19 + 8;
         }
         float maxB = r.right - 12 - tx;
-        z.text(c, kuerzen(e.titel, e.info ? 10 : 12.5f, z.fett, maxB), tx, cy - 0.5f, e.info ? 10 : 12.5f, z.fett, Zeichner.WEISS, 0, android.graphics.Paint.Align.LEFT);
+        float g = schrift(e.titel, e.info ? 10 : 12.5f, maxB);
+        z.text(c, kuerzen(e.titel, g, z.fett, maxB), tx, cy - 0.5f, g, z.fett, Zeichner.WEISS, 0, android.graphics.Paint.Align.LEFT);
         for (Zeichner.Icon n : e.neben) { n.zeichne(z, c, tx + 4.5f, cy + 7.8f, 9.5f, 0xD9FFFFFF); tx += 11.5f; maxB -= 11.5f; }
         z.text(c, kuerzen(e.typ.isEmpty() ? e.unter : e.unter.isEmpty() ? e.typ : e.typ + " · " + e.unter, 8, z.normal, maxB), tx, cy + 10.5f, 8, z.normal, 0xB8FFFFFF, 0, android.graphics.Paint.Align.LEFT);
     }
+
+    /** Lange Namen kleiner (bis 70 %), erst danach gekürzt */
+    private float schrift(String t, float g, float max) { float b = z.breite(t, g, z.fett, 0); return b <= max ? g : Math.max(g * 0.7f, g * max / b - 0.05f); }
 
     private String kuerzen(String t, float g, android.graphics.Typeface f, float max) {
         if (t == null) return "";

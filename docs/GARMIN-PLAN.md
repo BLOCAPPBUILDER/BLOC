@@ -1,6 +1,6 @@
 # Garmin-Fassung der BLOC-Uhr-App (Start: Dienstag, 2026-12-01)
 
-Vorlage ist die Wear-OS-App **0.13** (`android/wear`, Commit `8252c0b`, Web-Fassung 2026-11-29-21). Sie wird während des Garmin-Baus nicht umgebaut; Änderungen kommen immer in beide.
+Vorlage ist die Wear-OS-App **0.14** (`android/wear`, Web-Fassung 2026-11-29-22; Katalog mit Rubriken und Figuren dazugekommen). Sie wird während des Garmin-Baus nicht umgebaut; Änderungen kommen immer in beide.
 Was „1:1“ heißt: gleiche Screens, Abläufe, Texte, Regeln und Auswertung. Unterschiede nur dort, wo Garmin es erzwingt (Liste unten).
 
 ## Vorgehen
@@ -16,6 +16,7 @@ Was „1:1“ heißt: gleiche Screens, Abläufe, Texte, Regeln und Auswertung. U
 | Screen | Datei | Muss gleich sein |
 |---|---|---|
 | Menü, Einstellungen | `MenueBildschirm`, `Einst`, `LautBildschirm` | Play, Favoriten, Workout, Mobility & Stretch, Timer, Run, Bike, Einstellungen |
+| Katalog, BLOCs, Favoriten | `MenueBildschirm` (`katalog`, `mitFiguren`) | erst die Rubriken der App (`w.g`), dann die Workouts; jede Karte mit bis zu sechs Übungsfiguren und „+n“, in der Mitte bewegt; beim Zurück an derselben Stelle |
 | Lauf einstellen | `EinstellBildschirm` | Werte, Grenzen und Schritte kommen vom Handy (`uhrLaufArten`) |
 | Run, Bike | `LaufBildschirm`, `GpsLauf` | Linse mit vier Werten und Strecke, Coach, Ziel, Intervalle, Auto-Pause, Sicherung |
 | Timer, Intervall | `TimerBildschirm` | X zweimal, Pause, überspringen, kein Wischen |
@@ -26,7 +27,7 @@ Was „1:1“ heißt: gleiche Screens, Abläufe, Texte, Regeln und Auswertung. U
 ## Nachrichten (gleicher Inhalt, anderer Weg)
 | Richtung | Wear | Inhalt | Garmin |
 |---|---|---|---|
-| Handy → Uhr | `/bloc/uhr` (gezipptes JSON, rund 490 KB roh) | `uhrDaten()` | **nicht im Stück:** nur Listen (Name, Info, Kennung); ein Workout samt Figuren erst beim Antippen nachladen und merken |
+| Handy → Uhr | `/bloc/uhr` (gezipptes JSON, rund 490 KB roh) | `uhrDaten()` | **nicht im Stück:** nur Listen (Name, Info, Kennung, Rubrik `g`, Kennungen der ersten sechs Übungen); ein Workout erst beim Antippen nachladen und merken |
 | Handy → Uhr | `/bloc/lauf`, `/bloc/handy` | Live-Stand | Nachricht, Schritte gestückelt |
 | Uhr → Handy | `/bloc/lauf/befehl` | start, pause, t:…, s:…, p:… | Nachricht |
 | Uhr → Handy | `/bloc/satz/…` | Sätze, fertig, verwerfen, timer | eigene Warteschlange im Uhr-Speicher, löschen erst nach Bestätigung |
@@ -36,7 +37,7 @@ Was „1:1“ heißt: gleiche Screens, Abläufe, Texte, Regeln und Auswertung. U
 ## Was Garmin anders erzwingt (ehrlich einplanen)
 - **Display:** AMOLED nah am Glas-Look; MIP mit wenigen Farben und ohne weiche Transparenz: flach, kontrastreich, ohne Foto.
 - **Bedienung:** viele Modelle nur mit Tasten, keine Krone. Jede Aktion braucht eine Taste: START = Mitte, BACK = X, UP/DOWN = Krone, langes UP = Menü.
-- **Speicher:** je Modell eigene Grenze; Figuren als fertige Punktlisten statt SVG, Foto klein.
+- **Speicher:** je Modell eigene Grenze; Figuren als fertige Punktlisten statt SVG, Foto klein. Die Figuren der Katalog-Karten kommen je Rubrik beim Öffnen und werden gemerkt (nur die drei sichtbaren Karten im Speicher halten); auf schwachen Modellen unbewegt oder nur die ersten drei.
 - **Öffnen vom Handy:** voraussichtlich mit Rückfrage auf der Uhr, nicht still (im Machbarkeitstest prüfen).
 - **Voraussetzung:** Garmin Connect muss auf dem Handy installiert sein.
 - **Weiterlaufen:** Berichte über Apps, die beim Abnehmen der Uhr trotz Aufzeichnung beendet werden; deshalb Sicherung nach jedem Stück Pflicht.

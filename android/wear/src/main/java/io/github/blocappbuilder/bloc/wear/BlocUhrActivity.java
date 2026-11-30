@@ -76,6 +76,7 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
         try {
             if (i.hasExtra("lauf")) ansicht.laufLive(new JSONObject(new String(android.util.Base64.decode(i.getStringExtra("lauf"), 0), StandardCharsets.UTF_8)));
             if (i.hasExtra("handy")) ansicht.handy(new JSONObject(new String(android.util.Base64.decode(i.getStringExtra("handy"), 0), StandardCharsets.UTF_8)));
+            if (i.hasExtra("datei")) { Daten d = Daten.ausJson(new String(java.nio.file.Files.readAllBytes(new java.io.File(getFilesDir(), i.getStringExtra("datei")).toPath()), StandardCharsets.UTF_8)); if (d != null) ansicht.neueDaten(d); }
             if (i.hasExtra("puls")) { ansicht.puls = i.getIntExtra("puls", 0); ansicht.pulsZeit = android.os.SystemClock.uptimeMillis(); }
         } catch (Exception ignored) { }
     }

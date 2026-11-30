@@ -108,7 +108,12 @@ function uhrDaten(){
   var lw = pgListen("workout"), lm = pgListen("mobility"), ls = pgListen("stretch");
   var favRefs = [];
   [lw, lm, ls].forEach(function(l){ l.favs.forEach(function(r){ if(!gesehen[r]){ gesehen[r] = 1; favRefs.push(r); } }); });
-  function katalog(l){ var r = []; l.katalog.forEach(function(g){ r = r.concat(g.refs); }); return r.slice(0, 40); }
+  /* Katalog mit Rubriken wie auf dem Handy (Ganzkörper, Brust …): w.g = Name der Rubrik; die Uhr gruppiert danach und zeigt die Übungsfiguren */
+  function katalog(l, name){
+    var r = [];
+    l.katalog.forEach(function(g){ liste(g.refs).forEach(function(w){ w.g = name || g.name; r.push(w); }); });
+    return r.slice(0, 150);
+  }
   var d = {
     v:1,
     ton:state.db.settings.sound === false ? 0 : 1,   // Signaltöne sind auf dem Handy aus: auch die Uhr lässt das Handy nicht tönen
@@ -116,8 +121,8 @@ function uhrDaten(){
     grenze:coachModus() !== "aus" && runHrMax() ? Math.round(COACH_ANTEIL*runHrMax()) : 0,   // Coach, wenn die Uhr allein läuft
     hfmax:(typeof runHrMax === "function" && runHrMax()) ? Math.round(runHrMax()) : 190,
     favoriten:liste(favRefs),
-    workout:{ blocs:liste(lw.blocs), katalog:liste(katalog(lw)) },
-    mobility:{ blocs:liste(lm.blocs.concat(ls.blocs)), katalog:liste(katalog(lm).concat(katalog(ls))) },
+    workout:{ blocs:liste(lw.blocs), katalog:katalog(lw) },
+    mobility:{ blocs:liste(lm.blocs.concat(ls.blocs)), katalog:katalog(lm, "Mobility").concat(katalog(ls, "Stretch")) },
     timer:liste((state.db.workouts || []).filter(function(x){ return x.items && x.items.length; }).map(function(x){ return "tw:"+x.id; }))
   };
   // Play: was die Startseite für heute zeigt (Test 17, C); ohne Termin heute der aktive Trainingsplan

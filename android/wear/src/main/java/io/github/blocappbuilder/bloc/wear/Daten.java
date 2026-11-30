@@ -42,6 +42,18 @@ final class Daten {
         String id = "", name = "", info = "", art = "timer";   // "timer" oder "saetze"
         final List<Uebung> uebungen = new ArrayList<>();
         /** Tage mit Leichtwoche */
+        /** Rubrik im Katalog (Ganzkörper, Brust …), leer = keine */
+        String gruppe = "";
+        private List<String> figuren;
+        /** Übungen mit Strichfigur in der Reihenfolge des Workouts, jede einmal */
+        List<String> figuren() {
+            if (figuren == null) {
+                figuren = new ArrayList<>();
+                for (Uebung u : uebungen) if (!figuren.contains(u.fig) && Figur.hole(u.fig) != null) figuren.add(u.fig);
+                for (Schritt s : schritte) if (s.ph.equals("work") && !s.fig.isEmpty() && !figuren.contains(s.fig) && Figur.hole(s.fig) != null) figuren.add(s.fig);
+            }
+            return figuren;
+        }
         final List<String> leicht = new ArrayList<>();
         boolean leichtHeute() { return leicht.contains(heuteTag()); }
         int saetze(Uebung u) { return u.saetzeLeicht > 0 && leichtHeute() ? u.saetzeLeicht : u.saetze; }
@@ -188,6 +200,7 @@ final class Daten {
         Workout w = new Workout();
         w.id = o.optString("id"); w.name = o.optString("name"); w.info = o.optString("info");
         w.art = o.optString("art", "timer");
+        w.gruppe = o.optString("g");
         JSONArray lt = o.optJSONArray("leicht");
         if (lt != null) for (int i = 0; i < lt.length(); i++) w.leicht.add(lt.optString(i));
         JSONArray u = o.optJSONArray("uebungen");
@@ -268,6 +281,10 @@ final class Daten {
         d.workoutBlocs.add(beine); d.workoutBlocs.add(ganz);
         d.workoutKatalog.add(timerWorkout("Bodyweight Basics", Texte.s("20 min · ohne Geräte", "20 min · no equipment"), 40, 20, 10, "Basics", hiit));
         d.mobBlocs.add(mob);
+        for (Workout x : d.workoutKatalog) x.gruppe = Texte.s("Ganzkörper", "Full body");
+        Workout bk = timerWorkout(Texte.s("Brust kompakt", "Compact chest"), Texte.s("12 min · Leicht", "12 min · easy"), 40, 20, 8, "Brust", new String[][]{{Texte.s("Liegestütze", "Push-ups"), "push-ups"}, {"Burpees", "burpees"}});
+        bk.gruppe = Texte.s("Brust", "Chest");
+        d.workoutKatalog.add(bk);
         d.mobKatalog.add(timerWorkout(Texte.s("Dehnen nach dem Lauf", "Stretching after the run"), "8 min", 45, 15, 8, Texte.s("Dehnen", "Stretching"), new String[][]{{Texte.s("Kniebeuge", "Squat"), "air-squats"}}));
         d.timer.add(t3015); d.timer.add(tabata); d.timer.add(emom);
         try {
