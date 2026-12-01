@@ -666,6 +666,12 @@ function uhrBefehl(b){
     if(b === "stand"){ uhrLaufSenden(); uhrModusSenden(true, false); return; }
     if(b.indexOf("s:pause:") === 0){ var pl0 = uhrSatzOffen(), sek = Math.round(+b.slice(8)) || 0, pid = studioPause ? studioPause.id : pl0 ? uhrSatzUe(pl0) : ""; if(pl0 && sek > 0 && pid) studioPauseStart(pid, Math.min(900, sek)); else if(pl0) studioPauseStop(); return; }
     if(b.indexOf("t:") === 0){ uhrTimerBefehl(b.slice(2)); return; }
+    if(b === "vor:halt" || b === "vor:weiter"){   // die Uhr fragt im Countdown „Start abbrechen?“ und meldet sich alle 10 s; bleibt sie weg, läuft er nach 30 s weiter
+      if(runVor && b === "vor:halt") runVor.uhrHalt = { rest:runVor.uhrHalt ? runVor.uhrHalt.rest : Math.max(1000, runVor.ende - Date.now()), bis:Date.now() + 30000 };
+      else if(runVor && runVor.uhrHalt){ runVor.ende = Date.now() + runVor.uhrHalt.rest; runVor.uhrHalt = null; runVor.piep = null; }
+      uhrLaufSenden();
+      return;
+    }
     if(b === "start" || b.indexOf("start:") === 0){
       if((typeof run !== "undefined" && run) || (typeof runVor !== "undefined" && runVor)){ uhrLaufSenden(); return; }
       var o = {}; try{ o = JSON.parse(b.slice(6)) || {}; }catch(e){ o = {}; }

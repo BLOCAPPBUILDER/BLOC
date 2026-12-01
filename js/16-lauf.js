@@ -344,6 +344,7 @@ function runVorTick(){
   var v = runVor;
   if(!v) return;
   if(v.halt){ if(document.getElementById("overlayRoot").innerHTML) v.ende = Date.now() + v.halt; else { v.halt = 0; v.piep = null; } }
+  if(v.uhrHalt){ if(Date.now() < v.uhrHalt.bis) v.ende = Date.now() + v.uhrHalt.rest; else { v.uhrHalt = null; v.piep = null; } }   // die Uhr fragt gerade „Start abbrechen?“
   var rest = Math.ceil((v.ende - Date.now())/1000);
   if(rest <= 0) return runVorLos();
   var z = document.getElementById("run-vor"), g = document.getElementById("run-vor-gps");

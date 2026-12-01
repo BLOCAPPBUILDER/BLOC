@@ -39,6 +39,23 @@ class LaufBildschirm extends Bildschirm {
     private long frageSeit = 0;
     /** Stopp ist unterwegs: bis zur Antwort nichts mehr auslösen */
     private boolean endet = false;
+    /** Zurück vor dem Start (Test 20, M9): „Start abbrechen?“, solange steht alles */
+    private boolean startFrage = false;
+    private long haltRest = 0;
+    private boolean vorStart() { return !fertig && (warte || vorBis > 0 || (gps != null && !gps.laeuft)); }
+    private void startFragen() {
+        startFrage = true;
+        frageSeit = SystemClock.uptimeMillis();
+        haltRest = vorBis > 0 ? Math.max(1000, vorBis - frageSeit) : 0;
+        if (vorBis > 0) uhr.activity.anHandy("/bloc/lauf/befehl", "vor:halt");
+        uhr.activity.vibriere(40);
+    }
+    private void startWeiter() {
+        startFrage = false;
+        long j = SystemClock.uptimeMillis();
+        if (vorBis > 0) { vorBis = j + haltRest; uhr.activity.anHandy("/bloc/lauf/befehl", "vor:weiter"); }
+        if (warte) warteSeit = j;
+    }
     /** Das Handy ist verstummt: die Uhr misst so lange selbst weiter (Anzeige; gesendet nur, wenn das Handy bis zum Ende wegbleibt) */
     private GpsLauf ersatz = null;
     private boolean ersatzVersucht = false;
@@ -82,7 +99,7 @@ class LaufBildschirm extends Bildschirm {
 
     /** Kein Handy da (oder BLOC dort nicht offen): die Uhr misst selbst */
     private void allein() {
-        if (!warte || gps != null || gpsGefragt) return;
+        if (startFrage || !warte || gps != null || gpsGefragt) return;
         warte = false;
         gpsGefragt = true;
         if (!GpsLauf.hatGps(uhr.activity)) { uhr.hinweis(Texte.s("Uhr ohne GPS: nur Zeit und Puls", "No GPS on watch: time and HR only"), 3000); return; }
@@ -132,7 +149,7 @@ class LaufBildschirm extends Bildschirm {
         handyZeit = j;
         ersatzWeg();   // das Handy ist wieder da: seine Werte gelten
         if (o.optInt("lauf", 0) == 0) {
-            frage = false;
+            frage = startFrage = false;
             JSONObject su = o.optJSONObject("sum");
             if (handy && !fertig && su != null) {
                 fertig = true;
@@ -150,7 +167,14 @@ class LaufBildschirm extends Bildschirm {
         }
         warte = false;
         int vor = o.optInt("vor", 0);
-        if (vor > 0) { vorBis = j + vor * 1000L; return; }
+        if (vor > 0) {
+            boolean halt = startFrage && vorBis == 0;   // das Handy meldet sich erst, während gefragt wird
+            vorBis = j + vor * 1000L;
+            if (startFrage) haltRest = vor * 1000L;
+            if (halt) uhr.activity.anHandy("/bloc/lauf/befehl", "vor:halt");
+            return;
+        }
+        startFrage = false;   // der Lauf läuft schon
         if (vorBis > 0 || !handy) { vorBis = 0; uhr.activity.vibriere(300); }
         handy = true;
         boolean p = o.optBoolean("pause");
@@ -236,7 +260,7 @@ class LaufBildschirm extends Bildschirm {
         if (!handy && !pause && !fertig && vorBis == 0 && !warte) laufMs += SystemClock.elapsedRealtime() - letzt;
         letzt = SystemClock.elapsedRealtime();
         if (warte && jetzt - warteSeit > 5000) allein();
-        if (gps != null && !gps.laeuft && !fertig && gps.signal() && gps.genau <= 15) gpsLos();   // Signal gut: los
+        if (gps != null && !gps.laeuft && !fertig && !startFrage && gps.signal() && gps.genau <= 15) gpsLos();   // Signal gut: los
         z.alpha = 1f;
         float anteil = uhr.puls > 0 ? Math.max(0, Math.min(1, (uhr.puls / (float) uhr.daten.hfMax - 0.5f) / 0.5f)) : 0;
         z.aussenBogen(c, anteil, true, 1f);
@@ -246,6 +270,8 @@ class LaufBildschirm extends Bildschirm {
             z.linie(c, Zeichner.px(91.5f, ag), Zeichner.py(91.5f, ag), Zeichner.px(82, ag), Zeichner.py(82, ag), 1.8f, Zeichner.ORANGE);
         }
         z.marke(c, 25);
+
+        if (startFrage) { startFrageZeichnen(c); return; }
 
         // Ohne Handy: GPS der Uhr sucht
         if (gps != null && !gps.laeuft && !fertig) {
@@ -395,8 +421,19 @@ class LaufBildschirm extends Bildschirm {
         if (jetzt - frageSeit > 20000) frage = false;   // vergessen: zurück zu den Werten
     }
 
+    private void startFrageZeichnen(Canvas c) {
+        z.alpha = 1f;
+        z.mitte(c, Texte.s("Start abbrechen?", "Cancel the start?"), 96, 58, 12, z.fett, Zeichner.WEISS);
+        z.mitte(c, Texte.s("Es startet nichts, bis du wählst", "Nothing starts until you choose"), 96, 72, 6.8f, z.normal, 0xB3FFFFFF);
+        z.pille(c, F_JA, Zeichner.ORANGE);
+        z.mitte(c, Texte.s("Weiter", "Continue"), 96, 104, 12, z.fett, Zeichner.WEISS);
+        z.glasPille(c, F_NEIN, 13, false);
+        z.mitte(c, Texte.s("Abbrechen", "Cancel"), 96, 138, 9, z.halbfett, Zeichner.WEISS);
+    }
+
     /** Abbrechen, nicht speichern */
     private void abbrechen() {
+        startFrage = false;
         gpsWeg();
         ersatzWeg();
         if (handy || vorBis > 0 || warte) uhr.activity.anHandy("/bloc/lauf/befehl", "abbrechen");
@@ -455,6 +492,7 @@ class LaufBildschirm extends Bildschirm {
 
     /** Nur wenn der Coach läuft: alle 5 s der Puls ans Handy */
     @Override void sekunde() {
+        if (startFrage && vorBis > 0 && (SystemClock.uptimeMillis() - frageSeit) / 1000 % 10 == 9) uhr.activity.anHandy("/bloc/lauf/befehl", "vor:halt");   // das Handy wartet weiter
         ersatzPruefen(SystemClock.uptimeMillis());
         if (uhr.puls > 0 && !pause && (handy || (gps != null && gps.laeuft))) { pulsSumme += uhr.puls; pulsN++; pulsMax = Math.max(pulsMax, uhr.puls); }
         if (gps != null) { gps.sekunde(uhr.puls); if (++sek % 5 == 0) weg = gps.weg(); return; }
@@ -462,7 +500,7 @@ class LaufBildschirm extends Bildschirm {
     }
 
     @Override void runter(float x, float y) {
-        if (frage || endet) return;
+        if (frage || startFrage || endet) return;
         super.runter(x, y);
         if (gedrueckt == 3 && !fertig && vorBis == 0 && !warte && (gps == null || gps.laeuft)) { halteStart = SystemClock.uptimeMillis(); uhr.activity.vibriere(20); }
     }
@@ -476,6 +514,12 @@ class LaufBildschirm extends Bildschirm {
     }
 
     @Override void tippen(float x, float y) {
+        if (startFrage) {
+            if (SystemClock.uptimeMillis() - frageSeit < 400) return;
+            if (F_JA.contains(x, y)) startWeiter();
+            else if (F_NEIN.contains(x, y)) abbrechen();
+            return;
+        }
         if (frage) {
             if (SystemClock.uptimeMillis() - frageSeit < 400) return;   // der zweite schnelle Tipp aufs X löst nichts aus
             frage = false;
@@ -509,7 +553,9 @@ class LaufBildschirm extends Bildschirm {
 
     @Override boolean zurueck() {
         if (frage) { frage = false; return true; }
-        if (eigeneAufnahme()) { uhr.hinweis(gps.laeuft ? Texte.s("Stopp halten = speichern", "Hold stop = save") : Texte.s("X zweimal = abbrechen", "X twice = cancel")); return true; }   // nie aus Versehen verlieren
+        if (startFrage) { startWeiter(); return true; }
+        if (vorStart()) { startFragen(); return true; }
+        if (eigeneAufnahme()) { uhr.hinweis(Texte.s("Stopp halten = speichern", "Hold stop = save")); return true; }   // nie aus Versehen verlieren
         long j = SystemClock.uptimeMillis();
         if (j - abbrechenSeit < 2500) {
             if (handy) uhr.laufVerlassen = true;   // läuft auf dem Handy weiter, nicht gleich wieder öffnen

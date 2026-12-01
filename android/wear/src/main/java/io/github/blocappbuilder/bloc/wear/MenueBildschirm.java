@@ -38,7 +38,13 @@ class MenueBildschirm extends Bildschirm {
 
     MenueBildschirm(UhrAnsicht uhr) { super(uhr); oeffne("start", false); }
 
-    void neuAufbauen() { oeffne(seite, false); }
+    /** Neu zeichnen, ohne zu springen; nur Play stellt sich wieder auf „Starten“ */
+    void neuAufbauen() {
+        float alt = ziel;
+        boolean erst = liste.isEmpty() || seite.equals("play");
+        oeffne(seite, false);
+        if (!erst) { pos = ziel = grenze(alt); einrasten(); pos = ziel; }
+    }
     /** Wo man in einer Liste war: beim Zurückgehen steht sie wieder dort */
     private final java.util.Map<String, Float> stellen = new java.util.HashMap<>();
 

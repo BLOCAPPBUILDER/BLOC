@@ -24,13 +24,35 @@ function syncGuard(){
 }
 /* Die Hauptseiten (Heute · Training · Kalender · Fortschritt): Heute ist immer die oberste Stufe. Wer zu einer Hauptseite wechselt, hat danach nur Heute dahinter -
    „Zurück“ (Pfeil oder Android-Taste/-Geste) führt dann zu Heute, nicht durch die zuletzt besuchten Hauptseiten, und erst von Heute aus verlässt man die App. */
-var HAUPTSEITEN = ["#training", "#kalender", "#koerper", "#stats"];
+var HAUPTSEITEN = ["#training", "#kalender", "#stats"];
+/* Scrollstelle je Eintrag im Stapel (Test 20, M1): go() merkt sie beim Verlassen, Zurück setzt sie nach dem Zeichnen wieder */
+var navStellen = [], navRueck = false;
+function navStelleMerken(){ navStellen[navStack.length-1] = { h:navTop(), y:window.scrollY }; }
+function navStelleSetzen(){
+  var h = navTop(), s = navStellen[navStack.length-1], y = s && s.h === h ? s.y : 0;
+  window.scrollTo(0, y);
+  if(y > 0) [0, 150].forEach(function(ms){ setTimeout(function(){ if(navTop() === h && window.scrollY < y - 2 && document.documentElement.scrollHeight - window.innerHeight >= y) window.scrollTo(0, y); }, ms); });   // Figuren und Bilder kommen erst kurz nach dem Zeichnen
+}
+/* Nach einem Schritt zurück: zeichnen und wieder an dieselbe Stelle */
+function navZeichnenZurueck(){
+  syncGuard();
+  navRueck = true;
+  try{ render(); } finally { navRueck = false; }
+  navStelleSetzen();
+}
 function go(hash){
-  var neueSeite = navTop() !== hash;
-  if(hash === '#home' || (HAUPTSEITEN.indexOf(hash) > -1 && hash !== '#koerper')) progKontext = null;   // ein Trainingsplan-Kontext endet mit dem Wechsel auf eine andere Hauptseite
+  var neueSeite = navTop() !== hash, zurueck = false;
+  if(hash === '#home' || HAUPTSEITEN.indexOf(hash) > -1) progKontext = null;   // ein Trainingsplan-Kontext endet mit dem Wechsel auf eine Hauptseite
+  if(neueSeite) navStelleMerken();
   if(hash === "#home") navStack = ["#home"];
   else if(HAUPTSEITEN.indexOf(hash) > -1) navStack = ["#home", hash];
+  else if(hash === "#koerper" && neueSeite){   // Trainingsplan (kein Reiter): liegt er schon im Stapel, geht es dorthin zurück; laufende Trainings und Entwürfe bleiben nicht dahinter liegen
+    var i = navStack.lastIndexOf(hash);
+    if(i > -1){ navStack = navStack.slice(0, i + 1); zurueck = true; }
+    else navStack = navStack.filter(function(x, k){ return !k || !/^#(play|satz\/|import\/)/.test(x); }).concat(hash);
+  }
   else if(neueSeite) navStack.push(hash);
+  if(zurueck) return navZeichnenZurueck();
   syncGuard();
   render();
   if(neueSeite) window.scrollTo(0, 0);   // neue Seite beginnt immer oben
@@ -47,8 +69,7 @@ function goErsetze(hash){
 function goBack(fallback){
   if(navStack.length > 1){
     navStack.pop();
-    syncGuard();
-    render();
+    navZeichnenZurueck();
   } else {
     go(fallback);
   }
@@ -96,8 +117,7 @@ window.addEventListener("popstate", function(){
   }
   // 3. eine Seite zurück; auf der Startseite bleibt kein Wächter übrig -> nächstes Zurück verlässt die App
   if(navStack.length > 1) navStack.pop();
-  syncGuard();
-  render();
+  navZeichnenZurueck();
 });
 /* Fallback: falls sich der Hash doch einmal außerhalb von go()/goBack() ändert
    (z.B. ein von Hand geänderter Link). */
@@ -194,7 +214,6 @@ function fotoHash(s){ var h = 0; s = String(s); for(var i = 0; i < s.length; i++
 function bereichFotosNeu(){
   return { run:"img/bereich-run.jpg", bike:"img/bereich-bike.jpg", warm:"img/neu-p-mobility-sitz.jpg", intervall:"img/neu-p-dehnung-silhouette.jpg" };
 }
-var builderAuto = null;   // "zufall" | "selber": der Workout-Builder auf Heute löst im Baukasten gleich die Wahl aus
 /* Kopfzeilen-Symbole im Aussehen „New“: fester Aufbau, überall nur Suche + Einstellungen rechts. Hell/Dunkel und Körperdaten stehen in den Einstellungen. */
 var SYM_SUCHE = '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/>';
 function themeIstDunkel(){
@@ -251,7 +270,6 @@ function tabLeiste(route){
     b.addEventListener("click", function(){
       var h = b.getAttribute("data-nav");
       if(navTop() === h) return;
-      if(h !== "#home") navStack = ["#home"];
       go(h);
     });
   });
@@ -282,7 +300,6 @@ function render(){
   var parts = parseHash();
   var route = parts[0] || "home";
   if((route === "home" || route === "training" || route === "kalender") && typeof kalTerminVerlassen === "function") kalTerminVerlassen();
-  if(route !== "katalog") builderAuto = null;   // ein nicht ausgelöster Wunsch des Workout-Builders gilt nicht für den nächsten Besuch
   tabLeiste(route);
   if(route==="home" || route==="training"){   // Filter und aufklappbare Bereiche (Air-Filter, Studio-Filter, Studio-Timer) beginnen bei jedem neuen Besuch zugeklappt
     stPlanAktiv = null; stPlanBauen = false;   // ein zuletzt geöffneter Plan gilt nicht weiter (Satz-/Timer-Wahl und Training speichern folgen sonst einem alten Plan)
@@ -300,7 +317,7 @@ function render(){
   if(route==="protein") return renderProtein();
   if(route==="satz") return renderSatzTraining(parts[1], parts[2]);
   if(route==="warmstretch") return renderWarmStretch();
-  if(route==="kalender"){ renderKalender(); setTimeout(kalHeuteSichtbar, 80); return; }   // go() setzt danach nach oben: erst dann den heutigen Tag ins Bild holen
+  if(route==="kalender"){ renderKalender(); if(!navRueck) setTimeout(kalHeuteSichtbar, 80); return; }   // go() setzt danach nach oben: erst dann den heutigen Tag ins Bild holen
   if(route==="run" || route==="bike"){ runBereich(route==="bike"); return renderRun(); }
   if(route==="rundetail") return renderRunDetail(parts[1]);
   if(route==="intervall") return renderIntervall();   // Timer: eigene Seite (früher je ein Reiter in Air und Studio)

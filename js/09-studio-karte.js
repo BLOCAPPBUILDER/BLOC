@@ -80,7 +80,7 @@ function genPlanErstellen(g, f){
   if(!ids.length){ showToast(t("genZero")); return false; }
   var p = { id:uid(), name:t("genName"), ids:ids, updatedAt:Date.now() };
   stPlaene().push(p); save();
-  stPlanAktiv = p.id; stPlanBauen = false; stPlanQuery = "";
+  stPlanAktiv = p.id; stPlanBauen = false; stPlanQuery = ""; stPlanHerkunft = planHerkunftVon();
   go("#katalog");
   return true;
 }

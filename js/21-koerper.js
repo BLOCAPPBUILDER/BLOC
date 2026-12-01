@@ -135,7 +135,7 @@ function ddModule(){
 
   var freqKarte = '<section class="card dd-karte dd-freq"><div class="dd-titel">'+esc(t("ddFreqTitel"))+'</div>'+
     '<div class="kk-kopf">'+koerperPaar(w)+'<div class="kk-kopf-txt">'+
-      zeile("viel", "ddFreq2", z2)+zeile("rand", "ddFreq1", z1)+zeile("luecke", "ddFreq0", z0)+'</div></div>'+
+      zeile("viel", "ddFreq2", z2)+zeile("rand", "ddFreq1", z1)+zeile("luecke", abgedeckt === MUSKEL_GRP.length ? "ddFreq0b" : "ddFreq0", z0)+'</div></div>'+
     '<div class="dd-who"><span class="dd-who-m'+(abgedeckt === MUSKEL_GRP.length ? ' ok' : '')+'">'+abgedeckt+'/'+MUSKEL_GRP.length+'</span><span>'+esc(t("ddWho", { n:abgedeckt, m:MUSKEL_GRP.length }))+'</span></div></section>';
 
   // Woche im Überblick: Muskelgruppen × sieben Tage (voller Punkt = trainiert, hohler Punkt = geplant), rechts die Zahl der Tage
@@ -721,7 +721,7 @@ function blocMenueBinden(neu){
    Gilt für die untere Leiste Heute · Tools · Path · Kalender. Die Seite folgt dem Finger; beim Loslassen gleitet sie in die neue
    Richtung weiter, oder sie springt zurück, wenn der Wisch zu kurz war oder es keine Seite mehr gibt. Scrollen und Eingaben lösen nichts aus.
    Mit „Bewegung verringern“ im System gibt es nur den Sprung. */
-var WISCH_HAUPT = ["#home", "#training", "#koerper", "#kalender"];   // Reihenfolge der unteren Leiste
+var WISCH_HAUPT = ["#home", "#training", "#stats", "#kalender"];   // Reihenfolge der unteren Leiste
 var WISCH_AN = false;   // aus: im Browser ruckelt das Folgen des Fingers noch; mit der Capacitor-App wieder auf true setzen
 (function(){
   var x0 = 0, y0 = 0, t0 = 0, gilt = false, waagerecht = false, bewegt = false;

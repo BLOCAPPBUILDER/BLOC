@@ -2901,6 +2901,54 @@
       zurueck(); root.querySelector("[data-ok]").click(); gleich(root.innerHTML, "", "abgebrochen");
     } finally { root.innerHTML = ""; W.go("#home"); }
   });
+  function zurueckGeste() { W.dispatchEvent(new W.PopStateEvent("popstate")); }
+  test("Test 20 M1: Zurück führt an dieselbe Stelle der Seite", async function () {
+    var alt = W.scrollTo, ist = Object.getOwnPropertyDescriptor(W, "scrollY"), y = 0;
+    try {
+      W.scrollTo = function (a, b) { y = b; }; Object.defineProperty(W, "scrollY", { configurable: true, get: function () { return y; } });
+      W.go("#home"); y = 120; W.go("#stats"); gleich(y, 0, "neue Seite oben"); y = 300; W.go("#settings"); y = 77; W.goBack("#home"); gleich([W.navTop(), y], ["#stats", 300], "Pfeil"); W.go("#settings"); await warte(250); zurueckGeste(); gleich([W.navTop(), y], ["#stats", 300], "Geste");
+      W.app.ownerDocument.querySelector('#tabbar [data-nav="#kalender"]').click(); gleich(y, 0, "Reiter beginnt oben"); W.goBack("#home"); gleich([W.navTop(), y], ["#home", 120], "Heute an der alten Stelle");
+      W.go("#faq"); y = 900; W.go("#settings"); W.go("#home"); W.go("#faq"); gleich(y, 0, "neuer Besuch beginnt oben");
+      W.katTabSetzen("blocs"); W.go("#home"); W.go("#katalog"); W.katListeY = 250; W.katListeZeigen(); gleich([y, W.katListeY], [250, 0], "BLOC-Liste");
+    } finally { W.scrollTo = alt; if (ist) Object.defineProperty(W, "scrollY", ist); else delete W.scrollY; W.go("#home"); }
+  });
+  test("Test 20 M2 und M6: „Selber bauen“ und „Überrasch mich“ auf Heute führen nach Heute zurück", async function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), root = W.document.getElementById("overlayRoot");
+    function bauen() { W.go("#home"); W.document.querySelector('[data-builder="selber"]').click(); wahr(W.stPlanAktiv && W.navTop() === "#katalog", "Baukasten offen"); }
+    try {
+      bauen(); W.app.querySelector(".back").click(); gleich([W.navTop(), W.stPlanAktiv], ["#home", null], "Pfeil"); bauen(); await warte(250); zurueckGeste(); gleich([W.navTop(), W.stPlanAktiv], ["#home", null], "Geste");
+      W.go("#home"); W.document.querySelector('[data-builder="zufall"]').click(); gleich([W.navTop(), !!root.querySelector(".sp-sheet")], ["#home", true], "Fenster über Heute"); root.querySelector("[data-cancel]").click(); gleich([W.navTop(), root.innerHTML], ["#home", ""], "zu");
+      W.katTabSetzen("baukasten"); W.go("#katalog"); W.bauWahlOeffnen(); W.app.querySelector(".back").click(); gleich(W.navTop(), "#katalog", "im Baukasten bleibt es beim Baukasten");
+      W.go("#home"); W.go("#warmstretch"); W.go("#mybuild/new"); W.bauNachSaetzen({ d: { id: "m2", name: "M2", items: [{ ex: "push-ups" }] }, neu: true }); gleich([W.navTop(), W.stPlanHerkunft], ["#katalog", "#warmstretch"], "Nach Sätzen"); W.katPlanVerlassen(); var weg = root.querySelector("[data-act='1']"); weg.click(); gleich(W.navTop(), "#warmstretch", "zurück, woher man kam");
+    } finally { root.innerHTML = ""; W.stPlanAktiv = null; W.stPlanBauen = false; W.stPlanHerkunft = null; W.state.db = dbAlt; W.save(); W.go("#home"); }
+  });
+  test("Test 20 M3: acht von acht und „Noch nicht dabei“ widersprechen sich nicht", function () {
+    ["de", "en"].forEach(function (k) { var x = W.BLOC_TEXTE[k]; wahr(/gro\u00dfen|major/.test(x.ddWho) && x.ddFreq0b && x.ddFreq0b !== x.ddFreq0, k); });
+  });
+  test("Test 20 M4: abgebrochenes Katalog-Training führt zum Deckblatt, fertiges nach Heute", function () {
+    var kf = W.kalTimerFragen, dbAlt = JSON.parse(JSON.stringify(W.state.db)), id = W.LIB_WORKOUTS[0].id;
+    try {
+      W.kalTimerFragen = function () {}; W.progKontext = null; W.go("#home"); W.go("#training"); W.go("#cover/lib/" + id); W.go("#playlib/" + id); wahr(W.playerState, "läuft"); W.exitPlayer(); gleich(W.navStack, ["#home", "#training", "#cover/lib/" + id], "Deckblatt, Weg dahinter bleibt");
+      W.go("#playlib/" + id); W.playerState.idx = W.playerState.steps.length - 1; W.exitPlayer(); gleich(W.navTop(), "#home", "fertig");
+      W.go("#playlib/" + id); W.exitPlayer(); gleich(W.navTop(), "#home", "ohne Deckblatt wie bisher");
+    } finally { if (W.playerState) W.exitPlayer(); W.kalTimerFragen = kf; W.state.db = dbAlt; W.save(); W.go("#home"); }
+  });
+  test("Test 20 M5: Zurück vom Trainingsplan führt dorthin, woher man kam", async function () {
+    var alt = W.progKontext;
+    try {
+      W.go("#home"); W.go("#training"); W.go("#koerper"); W.go("#run"); W.goBack(); W.goBack(); gleich(W.navTop(), "#training", "Pfeil: Tools"); W.go("#katalog"); W.go("#koerper"); await warte(250); zurueckGeste(); gleich(W.navTop(), "#katalog", "Geste: Workout");
+      W.progKontext = { pid: "x", i: 0 }; W.go("#koerper"); wahr(W.progKontext, "Kontext bleibt im Trainingsplan"); W.go("#run"); W.go("#koerper"); gleich(W.navStack, ["#home", "#training", "#katalog", "#koerper"], "nicht doppelt im Weg"); W.go("#stats"); gleich(W.progKontext, null, "Hauptseite beendet ihn");
+      W.navStack = ["#home", "#satz/x/0"]; W.progKontext = { pid: "x", i: 0 }; W.go("#koerper"); gleich(W.navStack, ["#home", "#koerper"], "fertiges Training liegt nicht dahinter"); wahr(W.NEU_TABS.koerper === "#training", "Reiter Tools");
+    } finally { W.progKontext = alt; W.go("#home"); }
+  });
+  test("Test 20 M9: die Uhr hält den Countdown an, solange sie fragt", function () {
+    var alt = [W.run, W.runVor];
+    try {
+      W.run = null; W.runVor = { ende: Date.now() + 9000, gps: null, fehler: 0 }; W.uhrBefehl("vor:halt"); W.runVor.ende = Date.now() - 5000; W.runVorTick(); wahr(W.runVor && W.runVor.ende > Date.now() + 7000 && !W.run, "steht");
+      W.uhrBefehl("vor:halt"); nah(W.runVor.uhrHalt.rest, 9000, 300, "Rest bleibt"); W.uhrBefehl("vor:weiter"); wahr(!W.runVor.uhrHalt && W.runVor.ende > Date.now() + 7000, "weiter"); W.uhrBefehl("vor:halt"); W.runVor.uhrHalt.bis = Date.now() - 1; W.runVorTick(); wahr(!W.runVor.uhrHalt, "Uhr weg: läuft weiter");
+      W.uhrBefehl("abbrechen"); gleich(W.runVor, null, "abgebrochen");
+    } finally { W.run = alt[0]; W.runVor = alt[1]; W.go("#home"); }
+  });
   test("Test 20 K: eigene Übung fragt vor dem Verwerfen", async function () {
     var root = W.document.getElementById("overlayRoot"), n = (W.state.db.customEx || []).length;
     try {

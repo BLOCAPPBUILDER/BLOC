@@ -215,6 +215,9 @@ function renderKatalog(){
   return katAbt() === "uebungen" ? renderKatalogUebungen() : renderKatalogWorkouts();   // Katalog (Übungskatalog nur noch über #uebungskatalog)
 }
 
+/* Zurück aus einem geöffneten BLOC zur Liste: an die Stelle, an der man ihn angetippt hat (Test 20, M1) */
+var katListeY = 0;
+function katListeZeigen(){ var y = stPlanAktiv ? 0 : katListeY; if(!stPlanAktiv) katListeY = 0; renderKatalog(); window.scrollTo(0, y); }
 /* System-Zurück (Geste, Taste) im Plan-Bau, im geöffneten Plan oder in der Gewichtung: erst zurück zur Liste, genau wie der Pfeil oben */
 function katPlanVerlassen(){
   var r = parseHash()[0];
@@ -224,7 +227,7 @@ function katPlanVerlassen(){
     stPlanAktiv = null; stPlanBauen = false; stPlanSel = -1; stPlanQuery = "";
     var hk = stPlanHerkunft || (p && programmKontextFuer('plan:'+p.id) ? '#koerper' : null);   // aus der Arena geöffnet: zurück dorthin
     if(hk){ stPlanHerkunft = null; goBack(hk); return; }
-    renderKatalog(); window.scrollTo(0, 0);
+    katListeZeigen();
   });
   return true;
 }
@@ -273,6 +276,7 @@ function bauNachSaetzen(b){
   if(katTab() !== "baukasten") katZuMeine();
   stPlanAktiv = p.id; stPlanBauen = true; stPlanSel = -1; stPlanQuery = "";
   navStack.pop();
+  stPlanHerkunft = planHerkunftVon();
   if(navTop() !== "#katalog") navStack.push("#katalog");
   syncGuard(); render(); window.scrollTo(0, 0);
 }
@@ -286,10 +290,14 @@ function katKatalogOeffnen(){
 }
 /* „BLOC bauen“ (2026-11-23, Kevin): ein Weg. Seite 1: 1 Name, 2 Wie möchtest du trainieren? (Filter 2.1 …), 3 Dein Ablauf. Seite 2: Werte, dort Wiederholungen oder Timer */
 function bauWahlOeffnen(){
+  var von = planHerkunftVon();
   katTabSetzen("baukasten");
   go("#katalog");
+  stPlanHerkunft = von;
   katPlanNeu();
 }
+/* Test 20, M2: Seite, von der aus ein BLOC geöffnet wird (Heute, Eigener BLOC …); Zurück führt dorthin. Auf der Katalogseite selbst geht es zur Liste */
+function planHerkunftVon(){ return navTop() === "#katalog" ? null : navTop(); }
 function bauNrHTML(nr, titel){ return '<div class="bau-schritt bau-nr"><span>'+nr+'</span>'+esc(titel)+'</div>'; }
 function bauNrKopf(nr, titel){ return '<i class="bau-nr-z">'+nr+'</i>'+esc(titel); }
 /* ---------- Baukasten: Überrasch mich, selber bauen oder aus dem Katalog ---------- */
@@ -320,11 +328,6 @@ function renderKatalogBaukasten(){
   app.querySelector("[data-bauselber]").addEventListener("click", bauWahlOeffnen);
   app.querySelector("[data-bauplanassi]").addEventListener("click", function(){ paOeffnen(null, null); });
   app.querySelector("[data-bauplanselbst]").addEventListener("click", function(){ go("#koerper"); });
-  if(builderAuto){   // Workout-Builder auf Heute (Aussehen New): gleich Überrasch mich bzw. Selber bauen auslösen
-    var baZiel = app.querySelector(builderAuto === "zufall" ? "[data-surprise]" : "[data-bauselber]");
-    builderAuto = null;
-    if(baZiel) baZiel.click();
-  }
 }
 
 /* ---------- Übungskatalog (dritte Abteilung des Katalogs; #uebungskatalog führt dorthin) ---------- */
@@ -474,7 +477,7 @@ function katPlanZeileHTML(p){
 }
 function katPlaeneBinden(){
   app.querySelectorAll("[data-plan]").forEach(function(el){
-    function los(){ stPlanAktiv = el.getAttribute("data-plan"); stPlanBauen = false; stPlanSel = -1; stPlanQuery = ""; renderKatalog(); window.scrollTo(0, 0); }
+    function los(){ katListeY = window.scrollY; stPlanAktiv = el.getAttribute("data-plan"); stPlanBauen = false; stPlanSel = -1; stPlanQuery = ""; renderKatalog(); window.scrollTo(0, 0); }
     el.addEventListener("click", los);
     el.addEventListener("keydown", function(e){ if(e.target === el && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); los(); } });
   });
