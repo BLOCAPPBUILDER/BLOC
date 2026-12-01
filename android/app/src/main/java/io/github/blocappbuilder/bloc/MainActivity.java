@@ -5,6 +5,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.webkit.WebView;
 
+import androidx.activity.OnBackPressedCallback;
+
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -22,6 +24,12 @@ public class MainActivity extends BridgeActivity {
         // Auch unsichtbar (andere App, Bildschirm aus) behält die Seite ihre Priorität: Timer-Töne und Ansagen laufen weiter
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) wv.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
         BlocDateiPlugin.aufnehmen(this, getIntent());
+        // Zurück (Taste oder Geste): BLOC geht einen Schritt zurück wie mit dem Pfeil oben; erst auf Heute geht die App in den Hintergrund (sie bleibt dabei offen)
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() {
+                wv.evaluateJavascript("typeof nativZurueck === 'function' ? nativZurueck() : false", r -> { if (!"true".equals(r)) moveTaskToBack(true); });
+            }
+        });
     }
 
     @Override

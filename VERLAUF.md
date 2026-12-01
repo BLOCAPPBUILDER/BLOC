@@ -3,6 +3,10 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-01 · Zurück-Taste von Android (Fassung 2026-12-01-6)
+
+- Zurück-Taste und -Geste schlossen die App von jeder Seite aus. `MainActivity` fängt sie jetzt ab und fragt BLOC (`nativZurueck`): ein Schritt wie der Pfeil oben, erst auf Heute geht die App in den Hintergrund und bleibt offen. Im Browser unverändert (`popstate`), beide nutzen `zurueckSchritt`.
+
 ## 2026-12-01 · Sterne für Lauf- und Fahrtarten, Setups im Trainingsplan, Ansage über Bluetooth (Fassung 2026-12-01-5, Uhr 0.19)
 
 - **Setups:** Jede Lauf- und Fahrtart hat im Auswahlfenster einen Stern und zeigt ihre Werte. Der Stern merkt sich Art und Werte (`settings.laufSetups`, Schlüssel `ls:ID`), auch „Frei“; andere Werte ergeben ein zweites Setup. Favoriten stehen auf Heute, ein Tippen stellt Run oder Bike fertig ein.
