@@ -93,6 +93,18 @@ window.addEventListener("popstate", function(){
     return;
   }
   navGuard = false;
+  zurueckSchritt();
+});
+/* Android-App: die Zurück-Taste und -Geste kommen von MainActivity hierher, nicht über den Verlauf des WebView (darauf ist kein Verlass: Einträge, die ohne
+   Tippen entstanden, überspringt er, und die App ging sofort zu). false = auf Heute ist nichts mehr zu schließen, die App darf in den Hintergrund. */
+function nativZurueck(){
+  var ov = document.getElementById("overlayRoot"), pl = document.getElementById("playerRoot");
+  if(navStack.length <= 1 && navTop() === "#home" && !(ov && ov.innerHTML) && !(pl && pl.innerHTML && playerState)) return false;
+  zurueckSchritt();
+  return true;
+}
+/* Ein Schritt zurück, gleich ob Taste, Geste oder Browser */
+function zurueckSchritt(){
   // 1. offenes Einblendfenster schließen (so, als hätte man daneben getippt)
   var ov = document.getElementById("overlayRoot");
   if(ov && ov.innerHTML && paGeste()){ syncGuard(); return; }   // Plan-Assistent: eine Frage zurück, Antworten bleiben
@@ -117,8 +129,9 @@ window.addEventListener("popstate", function(){
   }
   // 3. eine Seite zurück; auf der Startseite bleibt kein Wächter übrig -> nächstes Zurück verlässt die App
   if(navStack.length > 1) navStack.pop();
+  else navStack = ["#home"];
   navZeichnenZurueck();
-});
+}
 /* Fallback: falls sich der Hash doch einmal außerhalb von go()/goBack() ändert
    (z.B. ein von Hand geänderter Link). */
 window.addEventListener("hashchange", function(){

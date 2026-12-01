@@ -2963,6 +2963,15 @@
       p.items.push("ls:weg"); gleich([W.kalAufloesen(W.progEintrag("ls:weg")).ok, W.progLaufArt("ls:weg")], [false, ""], "gelöschtes Setup");
     } finally { root.innerHTML = ""; W.dateiTeilenBloc = blocAlt; W.showToast = toastAlt; W.run = runAlt[0]; W.runVor = runAlt[1]; W.progKontext = runAlt[2]; W.runGeplant = null; W.state.db = dbAlt; W.save(); W.go("#home"); }
   });
+  test("Zurück-Taste der App: ein Schritt wie der Pfeil, erst auf Heute in den Hintergrund", function () {
+    var root = W.document.getElementById("overlayRoot"), alt = [W.run, W.runVor];
+    try {
+      W.run = W.runVor = null; root.innerHTML = ""; W.go("#home"); W.go("#training"); W.go("#bike"); gleich([W.nativZurueck(), W.navTop()], [true, "#training"], "Bike: Tools"); gleich([W.nativZurueck(), W.navTop()], [true, "#home"], "Tools: Heute"); gleich([W.nativZurueck(), W.navTop()], [false, "#home"], "Heute: App geht nach hinten");
+      W.go("#bike"); W.radTypSheet(); gleich([W.nativZurueck(), W.navTop(), root.innerHTML], [true, "#bike", ""], "Fenster zuerst"); W.go("#home"); W.confirmSheet("x", "", "y", function () {}); gleich([W.nativZurueck(), root.innerHTML], [true, ""], "Fenster auf Heute"); gleich(W.nativZurueck(), false, "danach hinaus");
+      W.runVor = { ende: Date.now() + 9000, gps: null, fehler: 0 }; W.go("#bike"); gleich([W.nativZurueck(), !!root.querySelector("[data-ok]")], [true, true], "Countdown fragt"); root.innerHTML = ""; W.runVor = null;
+      W.navStack = ["#faq"]; gleich([W.nativZurueck(), W.navTop()], [true, "#home"], "Seite ohne Weg dahinter: Heute");
+    } finally { root.innerHTML = ""; W.run = alt[0]; W.runVor = alt[1]; W.go("#home"); }
+  });
   test("Test 20 M9: die Uhr hält den Countdown an, solange sie fragt", function () {
     var alt = [W.run, W.runVor];
     try {
