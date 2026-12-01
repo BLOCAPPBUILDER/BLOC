@@ -245,6 +245,7 @@ function progEintrag(ref){
   if(ref.indexOf("tw:") === 0) return { art:"timer", ref:ref.slice(3) };   // Timer-Workout (Tools › Timer)
   if(ref === "run") return { art:"run" };
   if(ref === "rad") return { art:"run", rad:true };
+  if(ref.indexOf("ls:") === 0){ var lx = laufSetupFinde(ref); return { art:"run", rad:!!lx && lx.rad, ls:ref.slice(3) }; }   // Lauf- oder Fahrtart mit ihren Werten
   return { art:"zufall" };
 }
 function progTagName(d){   // 0 = Montag
@@ -330,6 +331,7 @@ function progDirektStarten(o){
 /* Gehört ref zum Eintrag? Gleich, oder ref ist ein BLOC (plan:), der aus diesem Workout entstanden ist (Train by sets auf dem Deckblatt) */
 function progRefPasst(eintrag, ref){
   if(eintrag === ref) return true;
+  if(ref === "run" || ref === "rad") return progLaufArt(eintrag) === ref;
   if(String(ref).indexOf('plan:') === 0){ var pl = stPlanFind(ref.slice(5)); return !!(pl && pl.fromWo && pl.fromWo === eintrag); }
   return false;
 }
@@ -394,7 +396,7 @@ function progTeilNeben(ref){
 }
 function progHaupt(pg){
   var items = (pg && pg.items) || [], kraft = items.filter(function(ref){
-    if(ref === "run" || ref === "rad") return true;
+    if(progLaufArt(ref)) return true;
     var pl = /^plan:/.test(ref) ? stPlanFind(ref.slice(5)) : null;
     return !!pl && planStartArt(pl) === "saetze" && !progTeilNeben(ref);
   });
@@ -641,7 +643,7 @@ document.addEventListener("toggle", function(e){ var d = e.target; if(d && d.tag
 function openProgrammWahl(p, neu){
   var root = document.getElementById("overlayRoot"), rub = "workout";
   function zu(){ root.innerHTML = ""; }
-  var offenSek = { bloc:true };   // eigene BLOCs aufgeklappt, Favoriten und Katalog zunächst zu (Test 3, P7)
+  var offenSek = { bloc:true, lfav:true };   // eigene BLOCs aufgeklappt, Favoriten und Katalog zunächst zu (Test 3, P7)
   function ortFarbe(ref){   // Fitnessstudio rot, Freiluft blau (wie im Katalog), Mobility & Stretch grün
     if(rub === "mobility" || rub === "stretch") return "var(--ws-color)";
     var ids = pgUebungen(ref);
@@ -651,14 +653,22 @@ function openProgrammWahl(p, neu){
   }
   function opt(ref){
     var o = kalAufloesen(progEintrag(ref)), oc = ortFarbe(ref);
-    return '<button type="button" class="bloc-opt" data-pgpick="'+esc(ref)+'"'+(oc ? ' style="--oc:'+oc+'"' : '')+'><span><b>'+esc(o.name)+'</b><small>'+esc(o.sub)+'</small><span class="pg-figs" data-pgf="'+esc(ref)+'"></span></span></button>';
+    return '<button type="button" class="bloc-opt" data-pgpick="'+esc(ref)+'"'+(oc ? ' style="--oc:'+oc+'"' : '')+'><span><b>'+esc(o.name)+'</b><small>'+esc(o.sub)+'</small>'+(pgUebungen(ref).length ? '<span class="pg-figs" data-pgf="'+esc(ref)+'"></span>' : '')+'</span></button>';
   }
   function abschnitt(key, titel, n, inhalt){
     return n ? '<details class="pg-sek" data-pgsek="'+key+'"'+(offenSek[key] ? ' open' : '')+'><summary><b>'+esc(titel)+'</b><span class="lbl-hint">'+n+'</span><span class="pg-pfeil" aria-hidden="true">'+svgIcon(PG_ICON_PFEIL)+'</span></summary>'+inhalt+'</details>' : '';
   }
   function draw(){
     var sc = root.querySelector(".bloc-sheet"), y = sc ? sc.scrollTop : 0, l = pgListen(rub), html = "";
-    if(rub === "run" || rub === "bike") html = opt(rub === "bike" ? "rad" : "run");
+    if(rub === "run" || rub === "bike"){
+      var istRad = rub === "bike", lf = (state.db.settings.favs || []).filter(function(k){ var q = /^ls:/.test(k) ? laufSetupFinde(k) : null; return q && q.rad === istRad; });
+      html = opt(istRad ? "rad" : "run")+abschnitt("lfav", t("pgFav"), lf.length, lf.map(opt).join(""))+
+        '<p class="pg-lauf-h">'+esc(t("pgLaufWerte", { b:t(istRad ? "bikeTitle" : "runTitle") }))+'</p>'+
+        (istRad ? RAD_TYPEN : RUN_TYPEN).filter(function(k){ return k !== "frei"; }).map(function(k){
+          var q = laufSetupJetzt(istRad, k);
+          return '<button type="button" class="bloc-opt" data-pgpick="lsneu:'+k+'"><span><b>'+esc(laufSetupName(q))+'</b><small>'+esc(laufSetupText(q))+'</small></span></button>';
+        }).join("");
+    }
     else {
       html += abschnitt("fav", t("pgFav"), l.favs.length, l.favs.map(opt).join(""));
       html += abschnitt("bloc", t("pgBlocs"), l.blocs.length, l.blocs.map(opt).join(""));
@@ -684,7 +694,8 @@ function openProgrammWahl(p, neu){
     if(nb) nb.addEventListener("click", function(){ pgNachBau = p.id; zu(); go("#katalog"); if(typeof katPlanNeu === "function") katPlanNeu(); });
     root.querySelectorAll("[data-pgpick]").forEach(function(b){ b.addEventListener("click", function(){
       var ref = b.getAttribute("data-pgpick");
-      if(p.items.indexOf(ref) > -1 && ref !== "run" && ref !== "rad"){ showToast(t("pgSchonDrin")); return; }   // schon enthalten (Test 5, R6)
+      if(ref.indexOf("lsneu:") === 0) ref = "ls:"+laufSetupHolen(laufSetupJetzt(rub === "bike", ref.slice(6))).id;   // die gerade eingestellten Werte kommen als Kopie in den Plan
+      if(p.items.indexOf(ref) > -1 && !progLaufArt(ref)){ showToast(t("pgSchonDrin")); return; }   // schon enthalten (Test 5, R6)
       p.items.push(ref); p.updatedAt = Date.now(); pgOffen[p.id] = true; save(); zu(); neu();
     }); });
   }

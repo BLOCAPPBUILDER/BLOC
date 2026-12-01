@@ -156,7 +156,8 @@ function radDockHTML(geplant){
 }
 function radTypSheet(){
   var akt = radTyp();
-  laufSheet(t("radTitel"), infoKopf(t("radTitel"), laufInfo("radTypInfo"))+RAD_TYPEN.map(function(k){ return '<button type="button" class="la-o'+(k === akt ? ' an' : '')+'" data-typ="'+k+'" aria-pressed="'+(k === akt)+'"><b>'+esc(t("rad_"+k))+'</b><small>'+esc(t("rads_"+k))+'</small></button>'; }).join(""), function(root, zu){
+  laufSheet(t("radTitel"), infoKopf(t("radTitel"), laufInfo("radTypInfo"))+RAD_TYPEN.map(function(k){ return laufArtZeile(true, k, akt); }).join(""), function(root, zu){
+    laufArtSterne(root, true);
     root.querySelectorAll("[data-typ]").forEach(function(b){ b.addEventListener("click", function(){ var k = b.getAttribute("data-typ"); runGeplant = null; radTypSetzen(k); zu(true); if(radIstIv(k) && !(state.db.settings.radVorgabe || {})[k]) radVorgabeSheet(); }); });
   });
 }
@@ -257,4 +258,106 @@ function radAuswPuls(){
   return runAuswKarte(t("radPTitel"), '<div class="sk-unter" style="margin-top:0">'+esc(runHrEigen() ? runHrQuelle() : t("runPuMax", { n:hfmax }))+'</div><div class="sk-unter titel">'+esc(t("runPuDaten"))+'</div>'+RUN_ZONEN.map(function(z, i){
     var p = Math.round(100*sek[i]/summe);
     return '<div class="who-zeile"><span>'+esc("Z"+(i + 1)+" "+t(z[2])+" · "+Math.round(hfmax*z[0]/100)+"–"+Math.round(hfmax*z[1]/100))+'</span><b>'+p+' %</b><i class="who-bar"><u style="width:'+p+'%"></u></i></div>'; }).join(""), t("runPuHint"));
+}
+
+/* ============ Setups: Lauf- und Fahrtarten mit ihren Werten als Favorit und im Trainingsplan (Kevin, 2026-12) ============
+   settings.laufSetups = [{ id, rad, typ, v }]: die Werte sind eine Kopie – wer danach bei Run oder Bike etwas anderes einstellt, ändert kein Setup.
+   Schlüssel überall: „ls:ID“ (Favoriten, Einträge eines Trainingsplans). Gleiche Werte = dasselbe Setup. */
+function laufSetups(){ var s = state.db.settings; if(!Array.isArray(s.laufSetups)) s.laufSetups = []; return s.laufSetups; }
+function laufSetupFinde(ref){
+  var id = String(ref || "").replace(/^ls:/, "");
+  return laufSetups().filter(function(x){ return x && x.id === id && (x.rad ? RAD_TYPEN : RUN_TYPEN).indexOf(x.typ) > -1; })[0] || null;
+}
+/* „run“, „rad“ oder „“: welche Art Aufzeichnung ein Eintrag eines Trainingsplans ist */
+function progLaufArt(ref){
+  if(ref === "run" || ref === "rad") return ref;
+  var x = /^ls:/.test(ref) ? laufSetupFinde(ref) : null;
+  return x ? (x.rad ? "rad" : "run") : "";
+}
+/* fn mit den Werten des Setups statt der eingestellten (danach ist alles wie vorher) */
+function laufSetupMit(x, fn){
+  var s = state.db.settings, felder = ["runTyp", "radTyp", "runVorgabe", "radVorgabe", "runIv"], alt = {};
+  felder.forEach(function(k){ alt[k] = s[k]; });
+  try{
+    laufSetupSetzen(x);
+    return fn();
+  } finally { felder.forEach(function(k){ if(alt[k] === undefined) delete s[k]; else s[k] = alt[k]; }); }
+}
+function laufSetupSetzen(x){   // ohne Speichern
+  var s = state.db.settings, v = JSON.parse(JSON.stringify(x.v || {})), k = x.rad ? "radVorgabe" : "runVorgabe", w = {};
+  s[x.rad ? "radTyp" : "runTyp"] = x.typ;
+  w[x.typ] = v;
+  s[k] = Object.assign({}, s[k] || {}, w);
+  if(!x.rad){
+    var e = runIvEinst();
+    s.runIv = { an:x.typ === "gehen" && v.art === "gehlauf", lauf:clamp(Math.round(+v.lauf) || e.lauf, 10, 900), geh:clamp(Math.round(+v.geh) || e.geh, 10, 900) };
+  }
+}
+/* Die gerade eingestellten Werte einer Art, ohne das, was nicht gilt (Zeitziel: keine Strecke und umgekehrt) */
+function laufSetupJetzt(rad, typ){
+  var v = JSON.parse(JSON.stringify(rad ? radVorgabe(typ) : runVorgabe(typ)));
+  if(typ === "locker" || typ === "lang") v = v.art === "km" ? { art:"km", km:v.km } : { art:"min", min:v.min };
+  else if(typ === "gehen"){ var e = runIvEinst(); v = v.art === "gehlauf" ? { art:"gehlauf", lauf:e.lauf, geh:e.geh } : { art:"gehen", min:v.min }; }
+  return { rad:!!rad, typ:typ, v:v };
+}
+/* Aus einer Datei: durch dieselben Grenzen wie von Hand eingestellt; null, wenn es die Art nicht gibt */
+function laufSetupSauber(o){
+  if(!o || typeof o !== "object" || (o.rad ? RAD_TYPEN : RUN_TYPEN).indexOf(o.typ) < 0) return null;
+  var x = { rad:!!o.rad, typ:o.typ, v:o.v && typeof o.v === "object" && !Array.isArray(o.v) ? o.v : {} };
+  return laufSetupMit(x, function(){ return laufSetupJetzt(x.rad, x.typ); });
+}
+function laufSetupGleich(a, b){ return !!a.rad === !!b.rad && a.typ === b.typ && JSON.stringify(a.v) === JSON.stringify(b.v); }
+function laufSetupDa(x){ return laufSetups().filter(function(q){ return q && laufSetupGleich(q, x); })[0] || null; }
+function laufSetupHolen(x){   // vorhandenes oder neues
+  var da = laufSetupDa(x);
+  if(!da){ da = { id:uid(), rad:!!x.rad, typ:x.typ, v:JSON.parse(JSON.stringify(x.v)) }; laufSetups().push(da); }
+  return da;
+}
+/* Setups, die weder Favorit sind noch in einem Trainingsplan stehen, fallen weg */
+function laufSetupAufraeumen(){
+  var s = state.db.settings, ok = {};
+  (s.favs || []).forEach(function(k){ ok[k] = 1; });
+  (Array.isArray(s.programme) ? s.programme : []).forEach(function(p){ ((p && p.items) || []).forEach(function(r){ ok[r] = 1; }); });
+  s.laufSetups = laufSetups().filter(function(x){ return x && ok["ls:"+x.id]; });
+}
+function laufSetupText(x){ return laufSetupMit(x, function(){ return x.typ === "frei" ? t(x.rad ? "rads_frei" : "rts_frei") : x.rad ? radVorgabeText(x.typ) : runVorgabeText(x.typ); }); }
+function laufSetupName(x){ return t((x.rad ? "rad_" : "rt_")+x.typ); }
+/* Als eingestellte Art übernehmen (danach steht sie unter Run bzw. Bike startbereit) */
+function laufSetupAnwenden(x){
+  laufSetupSetzen(x);
+  runBereich(x.rad);
+  runGeplant = null;
+  save();
+}
+function laufSetupOeffnen(ref){
+  var x = laufSetupFinde(ref);
+  if(!x) return;
+  if(!run && !runVor){
+    laufSetupAnwenden(x);
+    var u = state.db.settings.favUsed || (state.db.settings.favUsed = {}); u["ls:"+x.id] = Date.now(); save();
+  }
+  go(x.rad ? "#bike" : "#run");
+}
+/* Für die Uhr: Art mit Feldern und Werten, dazu die Werte flach wie in Daten.werte (Zeit, Strecke, Intervalle) */
+function laufSetupUhr(x){
+  var a = laufSetupMit(x, function(){ return uhrLaufArt(x.rad, x.typ); }), w = {};
+  a.f.forEach(function(f){
+    if(f.w && !a.f.some(function(g){ return g.k === f.w[0] && g.v === f.w[1]; })) return;
+    w[f.k] = f.v;
+    if(f.f !== "wahl") w[f.k+"_f"] = f.f;
+  });
+  return { rad:x.rad ? 1 : 0, typ:x.typ, n:a.n, u:a.u, f:a.f, w:w };
+}
+/* Zeile im Fenster „Laufart“ / „Fahrtart“: Name, Werte und Stern */
+function laufArtZeile(rad, k, akt){
+  var x = laufSetupJetzt(rad, k), da = laufSetupDa(x), an = !!da && isFav("ls:"+da.id), vt = k === "frei" ? "" : laufSetupText(x);
+  return '<div class="la-r"><button type="button" class="la-o'+(k === akt ? ' an' : '')+'" data-typ="'+k+'" aria-pressed="'+(k === akt)+'"><b>'+esc(t((rad ? "rad_" : "rt_")+k))+'</b><small>'+esc(t((rad ? "rads_" : "rts_")+k))+(vt ? '<br>'+esc(vt) : '')+'</small></button>'+
+    '<button type="button" class="la-stern fav-btn'+(an ? ' on' : '')+'" data-lafav="'+k+'" aria-pressed="'+an+'" aria-label="'+esc(t("favorite")+": "+t((rad ? "rad_" : "rt_")+k))+'">'+(an ? "\u2605" : "\u2606")+'</button></div>';
+}
+function laufArtSterne(root, rad){
+  root.querySelectorAll("[data-lafav]").forEach(function(b){ b.addEventListener("click", function(){
+    var q = laufSetupHolen(laufSetupJetzt(rad, b.getAttribute("data-lafav"))), an = !isFav("ls:"+q.id);
+    toggleFav("ls:"+q.id);
+    b.classList.toggle("on", an); b.setAttribute("aria-pressed", an); b.textContent = an ? "\u2605" : "\u2606";
+  }); });
 }

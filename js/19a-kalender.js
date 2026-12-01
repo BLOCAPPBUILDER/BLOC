@@ -71,8 +71,8 @@ function kalTeil(e){
   if(!pg || pg.items.length < 2) return null;
   var a = kalAktivitaet(kalTagKey(Date.now())), i = e.prog.i;
   function gemacht(ref){
-    if(ref === "run") return a.run > 0;
-    if(ref === "rad") return a.rad > 0;
+    var la = progLaufArt(ref);
+    if(la) return a[la] > 0;
     return a.timer.some(function(x){ return kalTimerGenug(x) && progRefPasst(ref, x.q); }) || a.ein.some(function(x){ return x.plan && progRefPasst(ref, "plan:"+x.plan); });
   }
   var h = kalHaupt(e);
@@ -136,8 +136,8 @@ function kalAbgleich(tag){
   offen.forEach(function(x){ if(x.plan) tr--; });
   // Läufe haken zuerst Run-Termine ab, übrige einen Trainingsplan mit Lauf (Test 20, C)
   var rnFrei = rn - liste.filter(function(e){ return e.art === "run" && !e.rad; }).length, rdFrei = rd - liste.filter(function(e){ return e.art === "run" && e.rad; }).length;
-  function lauf(e){ var h = kalHaupt(e); if(h.indexOf("run") > -1 && rnFrei > 0){ rnFrei--; return true; } if(h.indexOf("rad") > -1 && rdFrei > 0){ rdFrei--; return true; } return false; }
-  function mitLauf(e){ var h = kalHaupt(e); return h.indexOf("run") > -1 || h.indexOf("rad") > -1; }
+  function lauf(e){ var h = kalHaupt(e).map(progLaufArt); if(h.indexOf("run") > -1 && rnFrei > 0){ rnFrei--; return true; } if(h.indexOf("rad") > -1 && rdFrei > 0){ rdFrei--; return true; } return false; }
+  function mitLauf(e){ var h = kalHaupt(e).map(progLaufArt); return h.indexOf("run") > -1 || h.indexOf("rad") > -1; }
   liste.forEach(function(e){
     var auto = false;
     if(e.art === "sport"){ res[e.id] = e.erledigt === true; return; }   // fester Termin: nur von Hand abgehakt
@@ -247,6 +247,12 @@ function kalAufloesen(e){
   } else if(e.art === "sport"){   // anderer Sport aus dem Plan-Assistenten: fester Termin, nichts zu starten
     o.name = e.name || pt("sportName"); o.sub = pt("sportSub"); o.farbe = "var(--text-dim)";
   } else if(e.art === "run"){
+    if(e.ls){   // Lauf- oder Fahrtart mit ihren Werten (Trainingsplan)
+      var lx = laufSetupFinde(e.ls);
+      if(!lx){ o.ok = false; o.name = t("kalFehlt"); return o; }
+      o.name = laufSetupName(lx); o.sub = t(lx.rad ? "bikeTitle" : "runTitle")+" · "+laufSetupText(lx);
+      return o;
+    }
     o.name = e.name || t(e.rad ? "kalRadName" : "kalRunName");
     var gm = kalGehMin(e) || e.min || 0;
     if(!e.name && kalIstGehen(e)) o.name = typeof pt === "function" && gm ? pt("gehen", { m:gm }) : t("runArtGehen");
@@ -291,6 +297,7 @@ function kalStarten(e){
     else go("#studioplan/"+e.ref);
   }
   else if(e.art === "sport"){ /* fester Termin: nichts zu starten */ }
+  else if(e.art === "run" && e.ls) laufSetupOeffnen(e.ls);
   else if(e.art === "run"){
     if(!e.id && !e.rad && progKontext){   // aus dem Trainingsplan gestartet (ohne Termin): Gang-Tag oder Lauf-Tag?
       var pr = programmFinde(progKontext.pid);
@@ -304,6 +311,15 @@ function kalStarten(e){
   else openSurprise();
 }
 
+/* Lauf oder Fahrt hinter einem Termin: der Termin selbst oder der nächste offene Teil seines Trainingsplans, der ein Lauf ist ({ art:"run", rad, ls?, pg, i }); sonst null */
+function kalLaufTeil(e){
+  if(!e) return null;
+  if(e.art === "run") return e;
+  var pg = e.art === "programm" ? programmFinde(e.ref) : null, te = pg ? kalTeil(e) : null, i = te ? te.i : e.prog && e.prog.i >= 0 ? e.prog.i : 0;
+  if(!pg) return null;
+  for(; i < pg.items.length; i++) if(progLaufArt(pg.items[i])) return Object.assign(progEintrag(pg.items[i]), { pg:pg.id, i:i, gehenMin:pg.items[i] === "run" ? +pg.gehen || 0 : 0, radMin:pg.items[i] === "rad" ? +pg.radMin || 0 : 0 });
+  return null;
+}
 /* Ziel eines Run- oder Bike-Termins für den Start (runGeplant) */
 function kalRunZiel(e){
   var geh = kalIstGehen(e);

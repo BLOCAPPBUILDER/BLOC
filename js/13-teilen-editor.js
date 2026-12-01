@@ -298,6 +298,7 @@ function programmTeilen(p){
     var mw = ref.indexOf("my:") === 0 ? findMy(ref.slice(3)) : null, sp = ref.indexOf("plan:") === 0 ? stPlanFind(ref.slice(5)) : null;
     if(mw) i.push({ w:sharePayload(draftFromMy(mw)) });
     else if(sp && stPlanIds(sp).length) i.push({ p:planPayload(sp) });
+    else if(ref.indexOf("ls:") === 0){ var lx = laufSetupFinde(ref); if(lx) i.push({ l:{ rad:lx.rad ? 1 : 0, typ:lx.typ, v:lx.v } }); }
     else if(ref.indexOf("lib:") === 0 || ref === "run" || ref === "rad" || ref === "zufall") i.push(ref);
   });
   if(!i.length){ showToast(t("progTeilenLeer")); return; }
@@ -312,6 +313,9 @@ function programmDateiOeffnen(j, extern){
     } else if(x && typeof x === "object" && x.w){
       var d = draftFromShare(x.w);
       if(d) eintraege.push(d);
+    } else if(x && typeof x === "object" && x.l){
+      var lq = laufSetupSauber(x.l);
+      if(lq) eintraege.push({ lauf:lq });
     } else if(x && typeof x === "object" && x.p){
       var pd = planAusShare(x.p);
       if(pd) eintraege.push({ plan:pd });
@@ -322,6 +326,7 @@ function programmDateiOeffnen(j, extern){
   openActionSheet(extern ? t("blocDateiFrage", { n:name }) : name, [{ ico:P_CHECK, label:t("progDateiOk", { n:eintraege.length }), fn:function(){
     var items = eintraege.map(function(e){
       if(typeof e === "string") return e;
+      if(e.lauf) return "ls:"+laufSetupHolen(e.lauf).id;
       if(e.plan) return "plan:"+planAnlegen(e.plan).id;
       adoptSharedCustoms(e);
       return "my:"+createMyFromDraft(e).id;

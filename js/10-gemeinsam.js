@@ -345,6 +345,7 @@ function toggleFav(k){
   var f = (state.db.settings.favs || []).slice(), i = f.indexOf(k);
   if(i > -1) f.splice(i, 1); else f.push(k);
   state.db.settings.favs = f;
+  if(k.indexOf("ls:") === 0) laufSetupAufraeumen();
   if(i < 0 && k.indexOf("lib:") === 0) blocKatalogListe();   // Katalog-Favorit: steht ab jetzt unter BLOCs, auch wenn der Stern später wieder weggeht
   save();
   showToast(t(i > -1 ? "favRemoved" : "favAdded"));
@@ -379,6 +380,9 @@ function favEntries(){
     } else if(kind==="prog"){   // Trainingsplan aus der Arena
       var pg = typeof programmFinde === "function" ? programmFinde(id) : null;
       if(pg) e = { name:pg.name, sub:pg.items.length === 1 ? t("progMeta1") : t("progMeta", { n:pg.items.length }), cls:"st", go:"prog:"+id, ok:pg.items.length > 0 };
+    } else if(kind==="ls"){   // Lauf- oder Fahrtart mit ihren Werten
+      var lx = laufSetupFinde(k);
+      if(lx) e = { name:laufSetupName(lx), sub:esc(laufSetupText(lx)), cls:lx.rad ? "bi" : "ru", go:"ls:"+id, ok:true };
     } else if(kind==="plan"){   // Studio › Mein Plan
       var pl = stPlanFind(id);
       if(pl) e = { name:pl.name, sub:planAnzahl(stPlanIds(pl).length), cls:"st", go:"#studioplan/"+id, ok:true };
@@ -391,6 +395,7 @@ function favEntries(){
 /* Symbol der Glas-Kachel (Favorit ohne Foto): nach Art bzw. Muskelthema des Workouts */
 function favSymbol(e){
   if(e.cls === "ti") return HOME_ICON.intervall;
+  if(e.cls === "ru" || e.cls === "bi") return HOME_ICON[e.cls === "bi" ? "bike" : "run"];
   if(e.cls === "ws") return HOME_ICON.warm;
   var th = { brust:"brust", ruecken:"ruecken", schulter:"schulter", arme:"arme", core:"bauch", beine:"beine" }[e.thema];
   return th ? katIcon(th) : (e.cls === "st" || e.ort === "studio" ? KAT_ICON_STUDIO : HOME_ICON.timer);
@@ -400,7 +405,7 @@ function favItemsHTML(){
   if(!list.length) return "";
   var shown = favShowAll ? list : list.slice(0, FAV_LIMIT);
   // Ruhige Glas-Kacheln in einer Reihe zum Wischen: Symbol, Bereich, Name (keine Fotos)
-    var BEREICH = { ti:t("tabTimer"), ws:t("warmTitle"), tp:t("katalog"), st:t("katalog") };
+    var BEREICH = { ti:t("tabTimer"), ws:t("warmTitle"), tp:t("katalog"), st:t("katalog"), ru:t("runTitle"), bi:t("bikeTitle") };
     return '<div class="fav-fotos">'+shown.map(function(e){
       return '<div class="fav-foto ohne" data-art="'+e.cls+'" data-favkey="'+esc(e.key)+'" data-favname="'+esc(e.name)+'" role="button" tabindex="0" '+(e.cover ? 'data-favgo="'+e.cover+'"' : 'data-favstart="'+e.go+'"')+
           (e.ok ? '' : ' aria-disabled="true"')+'>'+
