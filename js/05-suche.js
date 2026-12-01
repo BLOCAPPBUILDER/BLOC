@@ -305,7 +305,7 @@ function bindBuilderKarte(){
   app.querySelectorAll("[data-builder]").forEach(function(b){
     b.addEventListener("click", function(){
       if(b.getAttribute("data-builder") === "selber"){ bauWahlOeffnen(); return; }
-      builderAuto = b.getAttribute("data-builder"); katTabSetzen("baukasten"); go("#katalog");
+      openSurprise();   // liegt über Heute: Fenster zu = Heute (Test 20, M6)
     });
   });
   app.querySelectorAll("[data-builderplan]").forEach(function(b){

@@ -3,6 +3,17 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-01 · Menüführung und Zurück, M1 bis M6 und M8 bis M10 (Fassung 2026-12-01-4, Uhr 0.18)
+
+- **M1:** Zurück (Pfeil und Geste) führt an dieselbe Stelle der Seite (`navStellen`, `navZeichnenZurueck`), auch aus einem BLOC in die BLOC-Liste (`katListeY`).
+- **M2, M6:** „Selber bauen“ und „Überrasch mich“ auf Heute sowie „Nach Sätzen“ führen dorthin zurück, woher man kam (`planHerkunftVon`). „Überrasch mich“ öffnet sich über Heute; `builderAuto` ist weg.
+- **M3:** „8 von 8 großen Muskelgruppen“; sind alle dabei, heißt der Rest „Auch möglich:“.
+- **M4:** Ein abgebrochenes Training vom Deckblatt führt zum Deckblatt, ein fertiges wie bisher nach Heute.
+- **M5:** Der Trainingsplan ist keine Hauptseite mehr im Stapel: Zurück führt zu Tools, Workout oder Heute. Nach einem Training aus dem Plan geht es zum Plan zurück, ohne dass das Training dahinter liegen bleibt. Wisch-Reihenfolge an die Leiste angepasst (weiter aus).
+- **M8 (Uhr):** Nach einem Training zeigt die Uhr das Menü, aus dem man kam, an derselben Stelle.
+- **M9 (Uhr):** Zurück vor dem Start (Verbinden, Countdown vom Handy, GPS-Suche) hält an und fragt „Start abbrechen?“ (`startFrage`; ans Handy `vor:halt`, `vor:weiter`).
+- **M10:** Schnelltest „Kalender“ prüft den heutigen Tag nur im gezeigten Monat.
+
 ## 2026-12-01 · Handy-Teil und Uhr-Rest werden ein Lauf (Fassung 2026-12-01-3)
 
 - Fällt das Handy mitten in Run oder Bike aus und die Uhr misst weiter, hängt BLOC den Rest der Uhr an (`uhrHandyTeil`, `uhrRestAnhaengen`): eine Strecke, eine Zeit, durchlaufende Kilometerzeiten und Höhenmeter, ein Eintrag im Verlauf. Puls wird über den ganzen Lauf neu geholt.
