@@ -22,11 +22,11 @@ function renderInstallGuide(){
 }
 
 /* ============ Confirm sheet ============ */
-function confirmSheet(title, desc, actionLabel, onConfirm, onCancel){   // onCancel (optional): bei „Abbrechen“ und Tippen daneben
+function confirmSheet(title, desc, actionLabel, onConfirm, onCancel, cancelLabel){   // onCancel (optional): bei „Abbrechen“ und Tippen daneben
   var root = document.getElementById("overlayRoot");
   root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet">'+
     '<h3>'+esc(title)+'</h3>'+(desc ? '<p>'+esc(desc)+'</p>' : '')+
-    '<div class="btn-row"><button class="btn btn-secondary" data-cancel>'+t("cancel")+'</button>'+
+    '<div class="btn-row"><button class="btn btn-secondary" data-cancel>'+esc(cancelLabel || t("cancel"))+'</button>'+
     '<button class="btn btn-danger" style="background:var(--danger);color:#fff" data-ok>'+esc(actionLabel)+'</button></div>'+
     '</div></div>';
   function close(){ root.innerHTML=""; }

@@ -2854,6 +2854,19 @@
       W.run = null; W.runSeiteNeu(); wahr(!W.document.querySelector("#run-heute"), "danach weg");
     } finally { W.run = alt[0]; W.runVor = alt[1]; W.go("#home"); }
   });
+  test("Zurück im Countdown fragt nach und hält ihn an", async function () {
+    var root = W.document.getElementById("overlayRoot"), alt = [W.run, W.runVor];
+    function zurueck() { W.dispatchEvent(new W.PopStateEvent("popstate")); }
+    try {
+      W.run = null; W.go("#home"); W.runVor = { ende: Date.now() + 9000, gps: null, fehler: 0 }; W.go("#run"); await warte(300);
+      W.app.querySelector(".topbar .back").click(); wahr(root.querySelector("[data-ok]") && W.runVor && W.parseHash()[0] === "run", "Pfeil fragt");
+      W.runVor.ende = Date.now() - 5000; W.runVorTick(); wahr(W.runVor && W.runVor.ende > Date.now() + 5000 && !W.run, "steht, solange gefragt wird");
+      root.querySelector("[data-cancel]").click(); W.runVorTick(); wahr(W.runVor && !W.runVor.halt && W.parseHash()[0] === "run", "weiter");
+      zurueck(); wahr(root.querySelector("[data-ok]") && W.parseHash()[0] === "run", "System-Zurück fragt"); zurueck(); wahr(!root.innerHTML && W.runVor && W.parseHash()[0] === "run", "noch mal Zurück: weiter");
+      W.runVorFrage(); root.querySelector("[data-ok]").click(); gleich([W.runVor, W.parseHash()[0] || "home"], [null, "home"], "abgebrochen");
+      gleich(W.runVorFrage(), false, "ohne Countdown keine Frage");
+    } finally { root.innerHTML = ""; W.run = alt[0]; W.runVor = alt[1]; W.go("#home"); }
+  });
   test("Test 20 J: System-Zurück im Plan-Assistenten geht eine Frage zurück und behält die Antworten", function () {
     var root = W.document.getElementById("overlayRoot"), titel = function () { return root.querySelector(".pa-titel") ? root.querySelector(".pa-titel").textContent : ""; };
     function zurueck() { W.dispatchEvent(new W.PopStateEvent("popstate")); }

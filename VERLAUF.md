@@ -3,6 +3,11 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-01 · Zurück im Countdown fragt (Fassung 2026-12-01-2)
+
+- Pfeil oben und System-Zurück im Countdown von Run und Bike fragen „Start abbrechen?“ (`runVorFrage`). Solange die Frage offen ist, steht der Countdown. Der Knopf „Abbrechen“ auf der Seite bricht weiter sofort ab. `confirmSheet` nimmt dafür einen eigenen Text für den zweiten Knopf.
+- Entschieden: Ein Programm-Tag zählt nicht schon nach dem Aufwärmen (bleibt wie in C).
+
 ## 2026-12-01 · Test 20 A bis L (Fassung 2026-12-01-1, Uhr 0.17)
 
 - **A:** Web-App lädt wieder vollständig vor (`sw.js`: doppelter Eintrag raus). Schlägt das Vorladen fehl, wird die neue Fassung nicht aktiv und der alte Speicher bleibt.
