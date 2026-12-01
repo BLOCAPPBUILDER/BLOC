@@ -101,14 +101,15 @@ final class Daten {
     /** Lauf oder Fahrt, die heute im Kalender steht (null = keine) */
     Laufart laufHeute() { for (Laufart l : laufTermine) if (l.tag.equals(heuteTag())) return l; return null; }
 
-    final List<Laufart> lauf = new ArrayList<>(), rad = new ArrayList<>();
+    /** lauf, rad: alle Arten; laufFavs: Favoriten mit ihren eigenen Werten (rad je Eintrag) */
+    final List<Laufart> lauf = new ArrayList<>(), rad = new ArrayList<>(), laufFavs = new ArrayList<>();
 
     private static void laufarten(JSONArray a, List<Laufart> ziel) throws Exception {
         if (a == null) return;
         for (int i = 0; i < a.length(); i++) {
             JSONObject o = a.getJSONObject(i);
             Laufart l = new Laufart();
-            l.typ = o.optString("typ"); l.name = o.optString("n"); l.unter = o.optString("u"); l.akt = o.optInt("akt") == 1;
+            l.typ = o.optString("typ"); l.name = o.optString("n"); l.unter = o.optString("u"); l.akt = o.optInt("akt") == 1; l.rad = o.optInt("rad") == 1;
             JSONArray f = o.optJSONArray("f");
             if (f != null) for (int k = 0; k < f.length(); k++) {
                 JSONObject x = f.getJSONObject(k);
@@ -221,6 +222,7 @@ final class Daten {
             liste(o.optJSONArray("timer"), d.timer);
             laufarten(o.optJSONArray("lauf"), d.lauf);
             laufarten(o.optJSONArray("rad"), d.rad);
+            laufarten(o.optJSONArray("laufFavs"), d.laufFavs);
             JSONArray lt = o.optJSONArray("laufTermine");
             if (lt != null) for (int i = 0; i < lt.length(); i++) {
                 JSONObject x = lt.getJSONObject(i);

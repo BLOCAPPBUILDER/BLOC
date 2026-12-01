@@ -1065,6 +1065,7 @@ function bindFavItems(refresh){
     function los(){
       if(el.getAttribute("aria-disabled")) return;
       var g = el.getAttribute("data-favstart");
+      if(g.indexOf("ls:") === 0){ laufSetupOeffnen(g); return; }
       if(g.indexOf("prog:") === 0){ var pg = programmFinde(g.slice(5)); if(pg && pg.items.length){ go("#koerper"); programmOeffnen(pg, (pg.pos || 0) % pg.items.length); } return; }   // Trainingsplan: in der Arena öffnen
       go(g);
     }

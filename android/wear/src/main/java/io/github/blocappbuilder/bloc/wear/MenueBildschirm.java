@@ -65,7 +65,7 @@ class MenueBildschirm extends Bildschirm {
             case "start":
                 kopf = "";
                 add("Play", h != null || lh != null ? Texte.s("Heute: ", "Today: ") + (h == null ? lauf(lh) : lh == null ? h.name : h.name + " & " + (lh.rad ? "Bike" : "Run")) : d.programmName.isEmpty() ? Texte.s("Kein Programm aktiv", "No programme active") : Texte.s("Heute nichts geplant", "Nothing planned today"), PLAY, true, () -> oeffne("play", true));
-                add(Texte.s("Favoriten", "Favourites"), d.favoriten.size() + Texte.s(" gespeichert", " saved"), STERN, false, () -> oeffne("fav", true));
+                add(Texte.s("Favoriten", "Favourites"), d.favoriten.size() + d.laufFavs.size() + Texte.s(" gespeichert", " saved"), STERN, false, () -> oeffne("fav", true));
                 add("Workout", Texte.s("BLOCs & Katalog", "BLOCs & catalogue"), HANTEL, false, () -> oeffne("workout", true));
                 add("Mobility & Stretch", Texte.s("BLOCs & Katalog", "BLOCs & catalogue"), MOBIL, false, () -> oeffne("mob", true));
                 add("Timer", Texte.s("Gespeicherte Timer", "Saved timers"), UHR, false, () -> oeffne("timer", true));
@@ -103,7 +103,10 @@ class MenueBildschirm extends Bildschirm {
                 kopf = Texte.s("PROGRAMM", "PROGRAMME");
                 for (Daten.Tag t : d.tage) { Eintrag e = add(t.name, t.info, HANTEL, false, () -> starte(t.w)); e.typ = typ(t.w); }
                 break;
-            case "fav": kopf = Texte.s("FAVORITEN", "FAVOURITES"); workouts(d.favoriten, STERN); break;
+            case "fav": kopf = Texte.s("FAVORITEN", "FAVOURITES");
+                for (Daten.Laufart l : d.laufFavs) add(l.name, (l.rad ? "Bike · " : "Run · ") + l.unter, artIcon(l.typ, l.rad), false, () -> uhr.zeige(new LaufBildschirm(uhr, l.rad, l, l.felder.isEmpty() ? null : Daten.werte(l.felder))));
+                if (!d.favoriten.isEmpty() || d.laufFavs.isEmpty()) workouts(d.favoriten, STERN);
+                break;
             case "workout":
                 kopf = "WORKOUT";
                 add(Texte.s("Meine BLOCs", "My BLOCs"), d.workoutBlocs.size() + " BLOCs", HANTEL, false, () -> oeffne("wblocs", true));

@@ -4,10 +4,12 @@ import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
+import android.media.MediaPlayer;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 
@@ -16,13 +18,18 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
+import java.io.File;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Ansagen bei Lauf und Fahrt mit der Sprachausgabe von Android: spricht auch, wenn BLOC nicht vorne oder das Display dunkel ist (der WebView schweigt dann).
- * Musik anderer Apps wird währenddessen nur leiser. Nichts wird gespeichert; gesprochen wird mit der Sprachausgabe, die auf dem Handy eingestellt ist.
+ * Musik anderer Apps wird währenddessen nur leiser; gesprochen wird mit der Sprachausgabe, die auf dem Handy eingestellt ist.
+ * Die Ansage entsteht erst vollständig als Datei im Zwischenspeicher und wird dann wie Musik abgespielt (danach gelöscht). Direkt gesprochen klang sie über
+ * Bluetooth-Kopfhörer verzerrt und zu schnell: die Stimme kam stückweise, während das Handy bei dunklem Display bremst und der Kopfhörer gerade aufwacht.
  *  - bereit(): schon beim Start wecken, damit die erste Ansage pünktlich kommt
  *  - sprechen({ text, de, anhaengen }): anhaengen = nach der laufenden Ansage, sonst wird sie abgebrochen
  *  - still(): sofort Ruhe
@@ -34,7 +41,10 @@ public class BlocSprachePlugin extends Plugin {
     private boolean fertig = false;
     private final List<PluginCall> wartend = new ArrayList<>();
     private int nr = 0;
-    private String letzte = "";
+    /** Was noch kommt, in der Reihenfolge der Ansagen: Kennung -> Auftrag */
+    private final Map<String, Auftrag> offen = new LinkedHashMap<>();
+    private MediaPlayer spieler;
+    private static final class Auftrag { final String text; final Locale sprache; final File datei; boolean da = false, direkt = false; Auftrag(String t, Locale l, File d) { text = t; sprache = l; datei = d; } }
     private AudioFocusRequest fokus;
 
     private void wecken() {   // nur auf dem Haupt-Thread
@@ -49,11 +59,13 @@ public class BlocSprachePlugin extends Plugin {
                 return;
             }
             tts.setAudioAttributes(attribute());
+            tts.setSpeechRate(1f);   // sonst gilt die Geschwindigkeit, die am Handy für Vorlesehilfen eingestellt ist
+            tts.setPitch(1f);
             tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                 @Override public void onStart(String id) { }
-                @Override public void onDone(String id) { zuEnde(id); }
-                @Override public void onError(String id) { zuEnde(id); }
-                @Override public void onStop(String id, boolean unterbrochen) { zuEnde(id); }
+                @Override public void onDone(String id) { haupt.post(() -> fertigGestellt(id)); }
+                @Override public void onError(String id) { haupt.post(() -> misslungen(id)); }
+                @Override public void onStop(String id, boolean unterbrochen) { haupt.post(() -> { Auftrag a = offen.get(id); if (a != null) weg(id, a); weiter(); }); }
             });
             fertig = true;
             for (PluginCall c : l) reden(c);
@@ -61,10 +73,71 @@ public class BlocSprachePlugin extends Plugin {
     }
 
     private static AudioAttributes attribute() {
-        return new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
+        return new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
     }
 
-    private void zuEnde(String id) { haupt.post(() -> { if (id != null && id.equals(letzte)) fokusWeg(); }); }
+    private void weg(String id, Auftrag a) {
+        offen.remove(id);
+        try { a.datei.delete(); } catch (Exception ignored) { }
+    }
+
+    /** Datei fertig (oder direkt gesprochen zu Ende) */
+    private void fertigGestellt(String id) {
+        Auftrag a = offen.get(id);
+        if (a == null) return;
+        if (a.direkt) weg(id, a); else a.da = true;
+        weiter();
+    }
+
+    /** Keine Datei möglich: diese eine Ansage direkt sprechen */
+    private void misslungen(String id) {
+        Auftrag a = offen.get(id);
+        if (a == null) return;
+        if (!a.direkt && tts != null) {
+            a.direkt = true;
+            if (tts.speak(a.text, TextToSpeech.QUEUE_ADD, new Bundle(), id) == TextToSpeech.SUCCESS) return;
+        }
+        weg(id, a);
+        weiter();
+    }
+
+    /** Die vorderste Ansage abspielen, sobald sie fertig ist; ist nichts mehr da, darf die Musik wieder lauter */
+    private void weiter() {
+        if (spieler != null) return;
+        if (offen.isEmpty()) { fokusWeg(); return; }
+        Map.Entry<String, Auftrag> e = offen.entrySet().iterator().next();
+        String id = e.getKey();
+        Auftrag a = e.getValue();
+        if (!a.da) return;
+        MediaPlayer m = new MediaPlayer();
+        spieler = m;
+        try {
+            m.setAudioAttributes(attribute());
+            m.setWakeMode(getContext().getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);   // bei dunklem Display nicht stocken
+            m.setDataSource(a.datei.getAbsolutePath());
+            m.setOnCompletionListener(x -> { if (spieler == x) { spielerWeg(); weg(id, a); weiter(); } });
+            m.setOnErrorListener((x, w, n) -> { if (spieler == x) { spielerWeg(); a.da = false; misslungen(id); } return true; });
+            m.setOnPreparedListener(x -> haupt.postDelayed(() -> { if (spieler == x) try { x.start(); } catch (Exception ex) { spielerWeg(); weg(id, a); weiter(); } }, 250));   // der Kopfhörer ist durch Stille schon wach
+            m.prepareAsync();
+        } catch (Exception ex) { spielerWeg(); a.da = false; misslungen(id); }
+    }
+
+    private void spielerWeg() {
+        MediaPlayer m = spieler;
+        spieler = null;
+        if (m == null) return;
+        try { m.stop(); } catch (Exception ignored) { }
+        m.release();
+    }
+
+    /** Alles abbrechen: laufende und wartende Ansagen */
+    private void leeren() {
+        Map<String, Auftrag> l = new LinkedHashMap<>(offen);
+        offen.clear();
+        for (Auftrag a : l.values()) try { a.datei.delete(); } catch (Exception ignored) { }
+        if (tts != null && fertig) tts.stop();
+        spielerWeg();
+    }
 
     private void fokusHolen() {
         AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
@@ -101,10 +174,15 @@ public class BlocSprachePlugin extends Plugin {
             if (tts.setLanguage(l) < TextToSpeech.LANG_AVAILABLE) { call.reject("Sprache fehlt"); return; }
             offline(l);
             fokusHolen();
+            if (!Boolean.TRUE.equals(call.getBoolean("anhaengen", false))) leeren();
+            Stille.fuer(12000);   // Bluetooth-Kopfhörer wecken, während die Stimme entsteht
             String id = "bloc" + (++nr);
-            letzte = id;
-            int erg = tts.speak(text, Boolean.TRUE.equals(call.getBoolean("anhaengen", false)) ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH, new Bundle(), id);
+            Auftrag a = new Auftrag(text, l, new File(getContext().getCacheDir(), "ansage-" + nr + ".wav"));
+            offen.put(id, a);
+            int erg = tts.synthesizeToFile(text, new Bundle(), a.datei, id);
+            if (erg != TextToSpeech.SUCCESS) { a.direkt = true; erg = tts.speak(text, TextToSpeech.QUEUE_ADD, new Bundle(), id); }
             if (erg == TextToSpeech.SUCCESS) { call.resolve(); return; }
+            weg(id, a);
         } catch (Exception ignored) { }
         fokusWeg();
         if (tts != null) { tts.shutdown(); tts = null; fertig = false; }   // Dienst der Sprachausgabe weg: nächstes Mal neu verbinden
@@ -129,7 +207,7 @@ public class BlocSprachePlugin extends Plugin {
         haupt.post(() -> {
             for (PluginCall c : wartend) c.resolve();
             wartend.clear();
-            if (tts != null && fertig) tts.stop();
+            leeren();
             fokusWeg();
             call.resolve();
         });
@@ -137,7 +215,8 @@ public class BlocSprachePlugin extends Plugin {
 
     @Override
     protected void handleOnDestroy() {
-        if (tts != null) { tts.stop(); tts.shutdown(); tts = null; }
+        leeren();
+        if (tts != null) { tts.shutdown(); tts = null; }
         fokusWeg();
     }
 }

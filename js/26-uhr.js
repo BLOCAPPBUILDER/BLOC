@@ -141,14 +141,19 @@ function uhrHeute(){
   heroHeutige().forEach(function(e){ if(!r) r = uhrTerminRef(e); });
   return r;
 }
+/* „run“ oder „rad“ in einem Trainingsplan ohne eigene Werte: Gang- und Radtage des Plan-Assistenten haben eine Dauer */
+function kalLaufEigen(le){ return le.gehenMin ? Object.assign({}, le, { gehen:true, min:le.gehenMin }) : le.radMin ? Object.assign({}, le, { min:le.radMin }) : le; }
 /* Test 20, E: Run- und Bike-Termine (heute und zwei Wochen) mit ihrem Ziel; die Uhr zeigt den von heute unter Play, ein Tippen startet ihn („termin“ im Startbefehl) */
 function uhrLaufTermine(){
   var l = [], d = new Date();
   for(var n = 0; n < 14; n++){
     var key = kalTagKey(kalPlus(d, n)), st = kalStatus(key), da = false;
     kalAn(key).forEach(function(e){
-      if(da || e.art !== "run" || st[e.id] || !kalAufloesen(e).ok) return;
-      var z = kalRunZiel(e), o = kalAufloesen(e), w = {};
+      var le = da || st[e.id] ? null : kalLaufTeil(e);
+      if(!le || !kalAufloesen(le).ok) return;
+      if(le.ls){ var ux = laufSetupUhr(laufSetupFinde(le.ls)); l.push({ tag:key, id:e.id, rad:ux.rad, typ:ux.typ, n:ux.n, u:ux.u, w:ux.w }); da = true; return; }
+      if(le !== e) le = kalLaufEigen(le);
+      var z = kalRunZiel(le), o = kalAufloesen(le), w = {};
       if(z.km > 0) w.zielKm = z.km; else if(z.min > 0) w.zielMin = z.min;
       if(z.gehen){ w.art = "gehen"; w.min = z.min; }
       if(z.riv) ["n", "wert", "pWert", "ein", "aus"].forEach(function(k){ w[k] = z.riv[k]; w[k+"_f"] = "zeit"; });
@@ -213,6 +218,7 @@ function uhrDaten(){
     d.programm.vorrat = Object.keys(eigene).map(function(r){ return eigene[r]; }).filter(Boolean);
   }
   d.laufTermine = uhrLaufTermine();
+  d.laufFavs = (state.db.settings.favs || []).map(function(k){ var x = /^ls:/.test(k) ? laufSetupFinde(k) : null; return x ? laufSetupUhr(x) : null; }).filter(Boolean).map(function(x){ delete x.w; return x; });   // Favoriten: Lauf- und Fahrtarten mit ihren Werten
   d.lauf = uhrLaufArten(false);
   d.rad = uhrLaufArten(true);
   d.figuren = {};
@@ -223,13 +229,13 @@ function uhrDaten(){
 
 /* Laufarten bzw. Fahrtarten mit ihrer Vorgabe: die Uhr zeigt sie unter Run und Bike, lässt die Werte ändern und startet damit (Befehl „start:{…}“).
    Feld: { k:Schlüssel, l:Name, f:min|km|zeit|m|pace|anz|wahl, v, lo, hi, st, o:[[Wert, Text] …], w:[Schlüssel, Wert] = nur sichtbar, wenn } */
-function uhrLaufArten(rad){
+function uhrLaufArten(rad){ return (rad ? RAD_TYPEN : RUN_TYPEN).map(function(typ){ return uhrLaufArt(rad, typ); }); }
+function uhrLaufArt(rad, typ){
   function feld(k, l, f, v, lo, hi, st, w){ var o = { k:k, l:l, f:f, v:v, lo:lo, hi:hi, st:st }; if(w) o.w = w; return o; }
   function zs(v, l){ return { k:"art", l:l || t("rtVorgabe"), f:"wahl", v:v, o:[["min", t("ivZeitW")], ["km", t("ivStreckeW")]] }; }
   function strecke(v){ return [zs(v.art), feld("min", t("ivZeitW"), "min", v.min, rad ? 5 : 5, rad ? 480 : 300, 5, ["art", "min"]),
     rad ? feld("km", t("ivStreckeW"), "km", runReglerVonKm(v.km, true) || 5, 5, 200, 5, ["art", "km"]) : feld("km", t("ivStreckeW"), "km", Math.max(1, runReglerVonKm(v.km)), 1, 42, 1, ["art", "km"])]; }
   function dauer(k, l, art, v, lo0){ return art === "m" ? feld(k, l, "m", v, lo0 ? 0 : 50, 10000, v >= 2000 ? 500 : 50) : feld(k, l, "zeit", v, lo0 ? 0 : 15, 3600, lo0 ? 60 : 15); }
-  return (rad ? RAD_TYPEN : RUN_TYPEN).map(function(typ){
     var v = rad ? radVorgabe(typ) : runVorgabe(typ), f = [];
     if(typ === "locker" || typ === "lang") f = strecke(v);
     else if(rad && radIstIv(typ)) f = [feld("n", t("ivAnzahl"), "anz", v.n, 1, 30, 1), dauer("wert", t("ivJe"), "s", v.wert), dauer("pWert", t("ivPause"), "s", v.pWert), dauer("ein", t("radEin"), "s", v.ein, 1), dauer("aus", t("radAus"), "s", v.aus, 1)];
@@ -237,7 +243,6 @@ function uhrLaufArten(rad){
     else if(typ === "intervall") f = [feld("n", t("ivAnzahl"), "anz", v.n, 1, 30, 1), dauer("wert", t("ivJe"), v.art, v.wert), feld("pace", t("ivPace"), "pace", v.pace, 180, 600, 5), dauer("pWert", t("ivPause"), v.pArt, v.pWert), dauer("ein", t("ivEin"), v.eArt, v.ein, 1), dauer("aus", t("ivAus"), v.aArt, v.aus, 1)];
     else if(typ === "gehen"){ var e = runIvEinst(); f = [{ k:"art", l:t("rtVorgabe"), f:"wahl", v:v.art, o:[["gehen", t("rtNurGehen")], ["gehlauf", t("rtGehLauf")]] }, feld("min", t("ivZeitW"), "min", v.min, 5, 300, 5, ["art", "gehen"]), feld("lauf", t("runIvLaufS"), "zeit", e.lauf, 10, 900, 10, ["art", "gehlauf"]), feld("geh", t("runIvGehS"), "zeit", e.geh, 10, 900, 10, ["art", "gehlauf"])]; }
     return { typ:typ, n:t((rad ? "rad_" : "rt_")+typ), u:typ === "frei" ? t((rad ? "rads_" : "rts_")+typ) : rad ? radVorgabeText(typ) : runVorgabeText(typ), akt:typ === (rad ? radTyp() : runTyp()) ? 1 : 0, f:f };
-  });
 }
 /* Auf der Uhr gewählte Laufart samt Werten übernehmen; alles geht durch dieselben Grenzen wie auf dem Handy */
 function uhrVorgabe(rad, typ, werte){
@@ -679,10 +684,13 @@ function uhrBefehl(b){
       if(document.hidden) return;   // BLOC ist nicht vorne: Android gibt dann keinen Standort frei, die Uhr misst nach 5 s selbst
       var rad = o.art === "rad" || (!o.art && runArt() === "rad");
       uhrStartAm = Date.now();
-      var te = o.termin ? kalFinde(String(o.termin)) : null;   // Termin von heute (Test 20, E): sein Ziel gilt, die eingestellte Laufart bleibt
+      var te = o.termin ? kalLaufTeil(kalFinde(String(o.termin))) : null;   // Termin von heute (Test 20, E): sein Ziel gilt, die eingestellte Laufart bleibt
       if(te && te.art === "run") rad = !!te.rad; else te = null;
       runBereich(rad);
       if(o.typ && !te) uhrVorgabe(rad, o.typ, o.v);
+      if(te && te.pg) progKontext = { pid:te.pg, i:te.i };
+      if(te && te.ls && laufSetupFinde(te.ls)){ laufSetupAnwenden(laufSetupFinde(te.ls)); te = null; }   // Setup aus dem Trainingsplan: seine Werte gelten
+      if(te && te.pg) te = kalLaufEigen(te);
       runGeplant = te ? kalRunZiel(te) : rad ? radZielAusTyp() : runZielAusTyp();
       go(rad ? "#bike" : "#run");
       setTimeout(function(){ runStart(); uhrLaufSenden(); }, 300);

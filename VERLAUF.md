@@ -3,6 +3,13 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-01 · Sterne für Lauf- und Fahrtarten, Setups im Trainingsplan, Ansage über Bluetooth (Fassung 2026-12-01-5, Uhr 0.19)
+
+- **Setups:** Jede Lauf- und Fahrtart hat im Auswahlfenster einen Stern und zeigt ihre Werte. Der Stern merkt sich Art und Werte (`settings.laufSetups`, Schlüssel `ls:ID`), auch „Frei“; andere Werte ergeben ein zweites Setup. Favoriten stehen auf Heute, ein Tippen stellt Run oder Bike fertig ein.
+- **Trainingsplan:** Unter „+“ › Run und Bike stehen alle Arten mit ihren Werten und die Favoriten. Der Plan bekommt eine Kopie; spätere Änderungen bei Run oder Bike ändern ihn nicht. Läufe haken den Tag ab, Teilen und Öffnen gehen mit (`l:{ rad, typ, v }`).
+- **Uhr:** Favoriten zeigen die Setups (`laufFavs`), Play zeigt auch den Lauf aus einem Trainingsplan-Termin mit seinen Werten (`kalLaufTeil`).
+- **Ansagen:** Sie entstehen erst ganz als Datei im Zwischenspeicher und werden dann wie Musik abgespielt (`synthesizeToFile`, MediaPlayer, USAGE_MEDIA), der Kopfhörer wird vorher geweckt (`Stille`), Tempo und Tonhöhe sind fest auf normal. Grund: über Bluetooth verzerrt und zu schnell. Geht keine Datei, wird wie bisher direkt gesprochen.
+
 ## 2026-12-01 · Menüführung und Zurück, M1 bis M6 und M8 bis M10 (Fassung 2026-12-01-4, Uhr 0.18)
 
 - **M1:** Zurück (Pfeil und Geste) führt an dieselbe Stelle der Seite (`navStellen`, `navZeichnenZurueck`), auch aus einem BLOC in die BLOC-Liste (`katListeY`).
