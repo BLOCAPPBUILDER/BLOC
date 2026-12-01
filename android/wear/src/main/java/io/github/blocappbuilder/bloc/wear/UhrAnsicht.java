@@ -143,6 +143,17 @@ public class UhrAnsicht extends View {
         postDelayed(() -> { if (training()) hinweis(Texte.s("Tipp: Linse halten = Touch-Sperre", "Tip: hold the lens = touch lock"), 3500); }, 6000);
     }
 
+    /** Training aus mehreren Teilen (Aufwärmen, Hauptteil …), das gerade läuft */
+    java.util.List<Daten.Workout> kette = new java.util.ArrayList<>();
+    /** Der Teil nach diesem Workout oder null */
+    Daten.Workout naechsterTeil(Daten.Workout w) {
+        for (int i = 0; i + 1 < kette.size(); i++) if (kette.get(i).id.equals(w.id)) return kette.get(i + 1);
+        return null;
+    }
+    /** Teil geschafft: „heute“ beginnt danach mit dem nächsten */
+    void teilGemacht(Daten.Workout w) { if (!w.id.isEmpty()) Daten.gemacht.add(Daten.heuteTag() + w.id); }
+    void starteTeil(Daten.Workout w) { zeige(w.art.equals("saetze") ? new SatzBildschirm(this, w) : new TimerBildschirm(this, w)); }
+
     /** Was noch auf das Handy wartet (Menü) */
     String wartend = "";
     void wartend(int laeufe, int saetze, int timer) {

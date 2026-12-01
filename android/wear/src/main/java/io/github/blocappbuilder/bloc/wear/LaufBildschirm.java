@@ -60,9 +60,9 @@ class LaufBildschirm extends Bildschirm {
         this(uhr);
         this.rad = rad;
         if (rad) einheit = "km/h";
-        if (art != null && !art.typ.equals("frei")) typ = art.name;
+        if (art != null && (!art.typ.equals("frei") || !art.termin.isEmpty())) typ = art.name;
         laufart = art;
-        laufWerte = werte != null ? werte : art != null ? Daten.werte(art.felder) : null;
+        laufWerte = werte != null ? werte : art != null && art.ziel != null ? art.ziel : art != null ? Daten.werte(art.felder) : null;
         warte = true;
         warteSeit = gestartet = SystemClock.uptimeMillis();
         if (Einst.gps.equals("uhr")) { uhr.post(this::allein); return; }   // Einstellung: immer mit dem GPS der Uhr
@@ -71,6 +71,7 @@ class LaufBildschirm extends Bildschirm {
             JSONObject o = new JSONObject();
             o.put("art", rad ? "rad" : "lauf");
             if (art != null) o.put("typ", art.typ);
+            if (art != null && !art.termin.isEmpty()) o.put("termin", art.termin);
             if (werte != null) o.put("v", werte);
             o.put("at", System.currentTimeMillis());   // kommt das erst später an, startet das Handy nicht mehr
             b = "start:" + o;

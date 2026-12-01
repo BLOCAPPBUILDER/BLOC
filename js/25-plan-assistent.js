@@ -1191,7 +1191,7 @@ function paBinden(s, idx, steps){
   function abbrechen(){
     var begonnen = a.ziele.length || a.tage.length || a.train.length;
     if(!begonnen || paEdit) return schliessen();
-    confirmSheet(pt("abbruchQ"), pt("abbruchT"), pt("verwerfen"), schliessen);
+    confirmSheet(pt("abbruchQ"), pt("abbruchT"), pt("verwerfen"), schliessen, paZeichnen);   // doch nicht: die Antworten bleiben
   }
   paRoot.querySelector("[data-pa-x]").addEventListener("click", abbrechen);
   paRoot.querySelector(".pa-overlay").addEventListener("click", function(e){ if(e.target.classList.contains("pa-overlay")) abbrechen(); });
@@ -1277,6 +1277,13 @@ function paFertig(){
   paRoot.querySelector("[data-pa-ok]").addEventListener("click", zu);
   paRoot.querySelector("[data-pa-ansehen]").addEventListener("click", function(){ paRoot.innerHTML = ""; paA = null; paEdit = null; if(parseHash()[0] === "koerper") renderKoerper(); else go("#koerper"); });
   paRoot.querySelector("[data-pa-kalaus]").addEventListener("click", function(){ var n = paKalenderGruppeAus(res.gid); showToast(pt("ausKalenderOk", { n:n })); zu(); });
+}
+/* Test 20, J: System-Zurück (Android) im Assistenten = eine Frage zurück wie der Knopf; bei der ersten Frage wird gefragt. true = behandelt */
+function paGeste(){
+  var b = document.querySelector("#overlayRoot .pa-overlay [data-pa-zurueck]");
+  if(!b || !paA) return false;
+  b.click();
+  return true;
 }
 /* Einstieg: neuer Plan (a = null) oder Anpassen (a = gespeicherte Antworten, ersetze = Gruppen-ID des Plans) */
 function paOeffnen(a, ersetze){

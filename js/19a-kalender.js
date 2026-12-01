@@ -63,8 +63,25 @@ function kalAktivitaet(tag){
   };
 }
 /* Test 19, B und C: welche Timer-Quellen zu einem Termin passen (Katalog, eigenes Workout, Timer, BLOC im Timer-Modus, Eintrag eines Trainingsplans) */
+/* Test 20, C: Hauptteile des Trainingsplans hinter einem Termin (leer: kein Trainingsplan oder nur Aufwärmen/Dehnen) */
+function kalHaupt(e){ var pg = e && e.art === "programm" ? programmFinde(e.ref) : null; return pg ? progHaupt(pg) : []; }
+/* Der offene Teil eines Termins mit mehreren Teilen: { pg, i, n } – die Teile davor sind heute schon gemacht („Teil 2 von 2“) */
+function kalTeil(e){
+  var pg = e && e.art === "programm" && e.prog && e.prog.i >= 0 ? programmFinde(e.ref) : null;
+  if(!pg || pg.items.length < 2) return null;
+  var a = kalAktivitaet(kalTagKey(Date.now())), i = e.prog.i;
+  function gemacht(ref){
+    if(ref === "run") return a.run > 0;
+    if(ref === "rad") return a.rad > 0;
+    return a.timer.some(function(x){ return kalTimerGenug(x) && progRefPasst(ref, x.q); }) || a.ein.some(function(x){ return x.plan && progRefPasst(ref, "plan:"+x.plan); });
+  }
+  var h = kalHaupt(e);
+  while(i < pg.items.length - 1 && h.indexOf(pg.items[i]) < 0 && gemacht(pg.items[i])) i++;
+  return { pg:pg, i:i, n:pg.items.length };
+}
 function kalTimerRefs(e){
-  var r = [], pg = e.prog ? programmFinde(e.prog.id) : e.art === "programm" ? programmFinde(e.ref) : null;
+  var r = [], pg = e.prog ? programmFinde(e.prog.id) : e.art === "programm" ? programmFinde(e.ref) : null, h = kalHaupt(e);
+  if(h.length && !(e.prog && h.indexOf(pg.items[e.prog.i]) > -1)) return h;   // der Termin zeigt auf das Aufwärmen: es zählen die Hauptteile
   if(pg) r = e.prog && pg.items[e.prog.i] != null ? [pg.items[e.prog.i]] : pg.items.slice();
   if(e.art === "lib") r.push("lib:"+e.ref);
   else if(e.art === "timer") r.push("tw:"+e.ref);
@@ -85,7 +102,8 @@ function kalAbgleich(tag){
   function planIds(e){
     if(e.art === "plan") return [e.ref];
     var pg = e.art === "programm" && typeof programmFinde === "function" ? programmFinde(e.ref) : null;
-    return pg ? pg.items.filter(function(it){ return /^plan:/.test(it); }).map(function(it){ return it.slice(5); }) : [];
+    var h = kalHaupt(e);
+    return pg ? (h.length ? h : pg.items).filter(function(it){ return /^plan:/.test(it); }).map(function(it){ return it.slice(5); }) : [];
   }
   var passt = {}, alle = typeof einheitenListe === "function" ? einheitenListe() : [];
   // 1) Training mit gemerktem Termin (auch an anderem Tag nachgeholt): genau dieser Termin ist erledigt
@@ -116,12 +134,16 @@ function kalAbgleich(tag){
   });
   // 3) Trainings mit BLOC-Bezug haken keinen Termin ohne Bezug ab (Test 15, A)
   offen.forEach(function(x){ if(x.plan) tr--; });
+  // Läufe haken zuerst Run-Termine ab, übrige einen Trainingsplan mit Lauf (Test 20, C)
+  var rnFrei = rn - liste.filter(function(e){ return e.art === "run" && !e.rad; }).length, rdFrei = rd - liste.filter(function(e){ return e.art === "run" && e.rad; }).length;
+  function lauf(e){ var h = kalHaupt(e); if(h.indexOf("run") > -1 && rnFrei > 0){ rnFrei--; return true; } if(h.indexOf("rad") > -1 && rdFrei > 0){ rdFrei--; return true; } return false; }
+  function mitLauf(e){ var h = kalHaupt(e); return h.indexOf("run") > -1 || h.indexOf("rad") > -1; }
   liste.forEach(function(e){
     var auto = false;
     if(e.art === "sport"){ res[e.id] = e.erledigt === true; return; }   // fester Termin: nur von Hand abgehakt
     if(e.art === "run"){ if(e.rad){ if(rd > 0){ rd--; auto = true; } } else if(rn > 0){ rn--; auto = true; } }
-    else if(passt[e.id]) auto = true;
-    else if(tr > 0 && planIds(e).length === 0){ tr--; auto = true; var j = -1; offen.forEach(function(x, k){ if(j < 0 && !x.plan) j = k; }); if(j > -1) offen.splice(j, 1); }   // Test 6 P13: Termine mit Plan haken nur ihr eigenes Training ab, andere Einheiten erscheinen „Ohne Termin“
+    else if(passt[e.id] || lauf(e)) auto = true;
+    else if(tr > 0 && planIds(e).length === 0 && !mitLauf(e)){ tr--; auto = true; var j = -1; offen.forEach(function(x, k){ if(j < 0 && !x.plan) j = k; }); if(j > -1) offen.splice(j, 1); }   // Test 6 P13: Termine mit Plan haken nur ihr eigenes Training ab, andere Einheiten erscheinen „Ohne Termin“
     res[e.id] = e.erledigt === true ? true : e.erledigt === false ? false : auto;
   });
   return { status:res, frei:offen };
@@ -243,7 +265,8 @@ function kalTerminPasst(e, planId){
   if(!e || e.art === "sport" || e.art === "run") return false;
   if(e.art === "plan") return e.ref === planId;
   var pg = e.art === "programm" ? programmFinde(e.ref) : e.prog ? programmFinde(e.prog.id) : null;
-  if(pg) return !!planId && pg.items.some(function(it){ return progRefPasst(it, "plan:"+planId); });
+  var h = kalHaupt(e);
+  if(pg) return !!planId && (h.length ? h : pg.items).some(function(it){ return progRefPasst(it, "plan:"+planId); });
   return true;
 }
 /* Test 16, A: zurück auf einer Hauptseite, ohne einen Satz eingetragen: der Termin bleibt offen */
@@ -253,7 +276,10 @@ function kalStarten(e){
   if(e.prog && typeof programmFinde === "function"){   // Termin eines Trainingsplans: gleich los, das Training weiß, dass es dazugehört
     var pp = programmFinde(e.prog.id);
     if(pp && pp.items[e.prog.i] && e.art === "run"){ progKontext = { pid:pp.id, i:e.prog.i }; var pr0 = document.getElementById("playerRoot"); if(!playerState && pr0 && pr0.innerHTML) pr0.innerHTML = ""; }   // Lauftermin: Name, Kilometer und Zeitziel stehen im Termin, nicht im Plan (Test 17, E)
-    else if(pp && pp.items[e.prog.i]){ progKontext = { pid:pp.id, i:e.prog.i }; return progDirektStarten(progEintrag(pp.items[e.prog.i])); }
+    else if(pp && pp.items[e.prog.i]){   // mit dem ersten offenen Teil (Test 20, C): nach dem Aufwärmen geht es mit dem Hauptteil weiter
+      var te = kalTeil(e), ti = te && te.pg === pp ? te.i : e.prog.i;
+      progKontext = { pid:pp.id, i:ti }; return progDirektStarten(progEintrag(pp.items[ti]));
+    }
   }
   if(e.art === "programm"){ var pgm = programmFinde(e.ref); if(pgm && pgm.items.length) programmOeffnen(pgm, (pgm.pos || 0) % pgm.items.length); }   // Trainingsplan: die Einträge laufen der Reihe nach (Weiter mit …)
   else if(e.art === "workout"){ coverDraft = null; go("#cover/my/"+e.ref); }
@@ -271,12 +297,17 @@ function kalStarten(e){
       if(pr && pr.items[progKontext.i] === "run" && +pr.gehen > 0) e = { art:"run", gehen:true, min:+pr.gehen, name:pt("gehen", { m:pr.gehen }) };
     }
     if(!e.id && e.rad && progKontext){ var prR = programmFinde(progKontext.pid); if(prR && +prR.radMin > 0) e = { art:"run", rad:true, min:+prR.radMin, name:pt("rad") }; }
-    var geh = kalIstGehen(e), gMin = kalGehMin(e) || +e.min || 0;
     state.db.settings.runArt = e.rad ? "rad" : "lauf"; save();
-    runGeplant = { name:e.name || (geh ? kalAufloesen(e).name : t(e.rad ? "kalRadName" : "kalRunName")), km:e.km || 0, min:gMin, gehen:geh, rad:!!e.rad, riv:e.rad ? radRiv(e.riv) : null, t:Date.now() };
+    runGeplant = kalRunZiel(e);
     go(e.rad ? "#bike" : "#run");
   }
   else openSurprise();
+}
+
+/* Ziel eines Run- oder Bike-Termins für den Start (runGeplant) */
+function kalRunZiel(e){
+  var geh = kalIstGehen(e);
+  return { name:e.name || (geh ? kalAufloesen(e).name : t(e.rad ? "kalRadName" : "kalRunName")), km:e.km || 0, min:kalGehMin(e) || +e.min || 0, gehen:geh, rad:!!e.rad, riv:e.rad ? radRiv(e.riv) : null, t:Date.now() };
 }
 
 /* ---------- Ansicht ---------- */
@@ -592,6 +623,9 @@ function kalDauerOrt(e){
   } else if(e.art === "plan"){
     var p = stPlanFind(e.ref);
     if(p){ var ids = stPlanIds(p); r.ort = ortName(ids.map(findExercise).filter(Boolean)); r.sub = planAnzahl(ids.length)+" · "+r.ort; }
+  } else if(e.art === "programm"){   // schon ein Teil gemacht: „Teil 2 von 2 · Ganzkörper A“
+    var te = e.tag === kalTagKey(Date.now()) ? kalTeil(e) : null;
+    if(te && te.i > e.prog.i) r.sub = t("kalTeil", { i:te.i + 1, n:te.n, b:kalAufloesen(progEintrag(te.pg.items[te.i])).name });
   }
   return r;
 }

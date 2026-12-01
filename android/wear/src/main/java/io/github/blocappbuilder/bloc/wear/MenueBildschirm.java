@@ -48,6 +48,7 @@ class MenueBildschirm extends Bildschirm {
         liste.clear();
         Daten d = uhr.daten;
         final Daten.Workout h = d.heute();
+        final Daten.Laufart lh = d.laufHeute();
         int tp = id.indexOf(':');
         if (tp > 0) {   // eine Rubrik des Katalogs
             kopf = id.substring(tp + 1).toUpperCase(Locale.ROOT);
@@ -57,7 +58,7 @@ class MenueBildschirm extends Bildschirm {
         } else switch (id) {
             case "start":
                 kopf = "";
-                add("Play", h != null ? Texte.s("Heute: ", "Today: ") + h.name : d.programmName.isEmpty() ? Texte.s("Kein Programm aktiv", "No programme active") : Texte.s("Heute nichts geplant", "Nothing planned today"), PLAY, true, () -> oeffne("play", true));
+                add("Play", h != null || lh != null ? Texte.s("Heute: ", "Today: ") + (h == null ? lauf(lh) : lh == null ? h.name : h.name + " & " + (lh.rad ? "Bike" : "Run")) : d.programmName.isEmpty() ? Texte.s("Kein Programm aktiv", "No programme active") : Texte.s("Heute nichts geplant", "Nothing planned today"), PLAY, true, () -> oeffne("play", true));
                 add(Texte.s("Favoriten", "Favourites"), d.favoriten.size() + Texte.s(" gespeichert", " saved"), STERN, false, () -> oeffne("fav", true));
                 add("Workout", Texte.s("BLOCs & Katalog", "BLOCs & catalogue"), HANTEL, false, () -> oeffne("workout", true));
                 add("Mobility & Stretch", Texte.s("BLOCs & Katalog", "BLOCs & catalogue"), MOBIL, false, () -> oeffne("mob", true));
@@ -83,7 +84,13 @@ class MenueBildschirm extends Bildschirm {
                 kopf = "PLAY";
                 Eintrag i = add(d.programmName.isEmpty() ? Texte.s("Kein Programm", "No programme") : d.programmName, d.programmInfo, null, false, null);
                 i.info = true;
-                if (h != null) add(Texte.s("Starten", "Start"), h.name + " · " + h.info, PLAY, true, () -> starte(h));
+                final List<Daten.Workout> kette = h != null ? d.kette() : new ArrayList<>();
+                if (h != null && kette.size() > 1 && kette.get(0) != h && kette.contains(h)) {   // Aufwärmen zuerst, der Hauptteil gleich darunter (Aufwärmen überspringen)
+                    int n = Math.max(d.teile(), kette.size());
+                    add(kette.get(0).name, Texte.s("Teil ", "Part ") + (n - kette.size() + 1) + Texte.s(" von ", " of ") + n + " · " + kette.get(0).info, PLAY, true, () -> starte(kette, 0));
+                    add(h.name, Texte.s("Gleich zum Hauptteil", "Straight to the main part"), VOR, false, () -> starte(kette, kette.indexOf(h)));
+                } else if (h != null) add(Texte.s("Starten", "Start"), h.name + " · " + h.info, PLAY, true, () -> { if (kette.size() > 1 && kette.get(0) == h) starte(kette, 0); else starte(h); });
+                if (lh != null) add(h != null ? (lh.rad ? "Bike" : "Run") : Texte.s("Starten", "Start"), lauf(lh), h != null ? (lh.rad ? RAD : RUN) : PLAY, h == null, () -> uhr.zeige(new LaufBildschirm(uhr, lh.rad, lh, null)));
                 if (!d.tage.isEmpty()) add(h != null ? Texte.s("Anderer Tag", "Other day") : Texte.s("Tag wählen", "Choose a day"), d.tage.size() + (h != null ? Texte.s(" weitere", " more") : Texte.s(" Trainings", " workouts")), HANTEL, false, () -> oeffne("tage", true));
                 break;
             case "tage":
@@ -116,7 +123,7 @@ class MenueBildschirm extends Bildschirm {
         float y = 0;
         for (Eintrag e : liste) { mitten.add(y + e.h() / 2); y += e.h() + 5; }
         int erst = id.equals("start") ? 0 : Math.min(1, liste.size() - 1);
-        if (id.equals("play") && h != null) erst = 2;   // Test 18, D: „Starten“ steht gleich in der Mitte, die Programm-Info darüber
+        if (id.equals("play") && (h != null || lh != null)) erst = 2;   // Test 18, D: „Starten“ steht gleich in der Mitte, die Programm-Info darüber
         pos = ziel = mitten.isEmpty() ? 0 : mitten.get(erst);
     }
 
@@ -166,8 +173,18 @@ class MenueBildschirm extends Bildschirm {
 
     private static String typ(Daten.Workout w) { return w == null ? "" : w.art.equals("saetze") ? Texte.s("Sätze", "Sets") : "Timer"; }
 
+    private static String lauf(Daten.Laufart l) { return l.unter.isEmpty() || l.name.contains(l.unter) ? l.name : l.name + " · " + l.unter; }
+
+    /** Training aus mehreren Teilen: nach diesem Teil bietet die Uhr den nächsten an */
+    private void starte(List<Daten.Workout> kette, int i) {
+        if (i < 0 || i >= kette.size()) return;
+        starte(kette.get(i));
+        uhr.kette = new ArrayList<>(kette);
+    }
+
     private void starte(Daten.Workout w) {
         if (w == null) return;
+        uhr.kette = new ArrayList<>();
         uhr.zeige(w.art.equals("saetze") ? new SatzBildschirm(uhr, w) : new TimerBildschirm(uhr, w));
     }
 
@@ -470,6 +487,9 @@ class MenueBildschirm extends Bildschirm {
             default: return rad ? RAD : RUN;
         }
     }
+    static final Zeichner.Icon VOR = (z, c, x, y, g, col) -> {
+        Path p = new Path(); p.moveTo(4, 4.5f); p.lineTo(12, 12); p.lineTo(4, 19.5f); p.close(); p.moveTo(12, 4.5f); p.lineTo(20, 12); p.lineTo(12, 19.5f); p.close(); f(z, c, p, x, y, g, col, false, 0);
+    };
     static final Zeichner.Icon KATALOG = (z, c, x, y, g, col) -> {
         Path p = new Path();
         p.addRoundRect(new RectF(3.5f, 3.5f, 10.5f, 10.5f), 1.5f, 1.5f, Path.Direction.CW);

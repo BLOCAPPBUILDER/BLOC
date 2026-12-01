@@ -32,6 +32,30 @@ function uhrWorkout(ref, figuren){
   var plan = String(ref).indexOf("plan:") === 0 ? stPlanFind(ref.slice(5)) : null;
   return uhrMitBloc(plan, function(){ return uhrWorkoutBauen(ref, figuren); });
 }
+/* Test 20, L: einfacher Gewichtsvorschlag – die Uhr zeigt den Wert vor Satz 1 und lässt ihn annehmen oder ablehnen. Plateau, Variante und Zeit bleiben am Handy (null). */
+function uhrTippWerte(id, tp){
+  if(!tp || studioNachZeit(id) || !satzTippAmKg(tp) || !satzTippDirekt(tp) || !(tp.kg >= 0)) return null;
+  var e = studioEintrag(id) || {}, z = studioZiel(id), o = { tippKg:tp.kg, tippWdh:z.wdh, tippSaetze:z.saetze };
+  if((tp.art === "kg" || tp.art === "runter") && e.zielBasis) o.tippWdh = e.zielBasis;
+  if(tp.art === "kg" && e.satzPlus) o.tippSaetze = e.satzPlus;
+  return o;
+}
+/* Antwort der Uhr auf einen Vorschlag: { art:"tipp", workout, uebung, kg, ja, id, at }; jede nur einmal (settings.uhrTipps) */
+function uhrTippAntwort(o){
+  var s = state.db.settings, l = Array.isArray(s.uhrTipps) ? s.uhrTipps : (s.uhrTipps = []), key = String(o.id || ""), id = String(o.uebung || ""), p = uhrPlan(o.workout);
+  if(!key || l.indexOf(key) > -1) return false;
+  l.push(key); if(l.length > 80) l.splice(0, l.length - 80);
+  if(!p || !findExercise(id) || stPlanIds(p).indexOf(id) < 0) return false;
+  return uhrMitBloc(p, function(){
+    var alt = studioTippsWartend, tp = studioTipps(stPlanIds(p), planLeichtHeute(p.id), false)[id], w;
+    studioTippsWartend = alt;
+    w = uhrTippWerte(id, tp);
+    if(!w || Math.abs(w.tippKg - (+o.kg || 0)) > 0.01) return false;   // inzwischen erledigt oder ein anderer Vorschlag
+    if(+o.ja) studioTippUebernehmen(id, tp); else studioTippAblehnen(id);
+    if(typeof satzKontext !== "undefined" && satzKontext && satzKontext.tipps) delete satzKontext.tipps[id];
+    return true;
+  });
+}
 /* Tage (ab heute, zwei Wochen), an denen dieser BLOC in einer Leichtwoche steht */
 function uhrLeichtTage(planId){
   var l = [], d = new Date();
@@ -65,6 +89,8 @@ function uhrWorkoutBauen(ref, figuren){
           if(zeit) u.zeit = 1; else u.ziel = b.min+"–"+b.max;
           if(leicht.length) u.saetzeLeicht = leichtSaetze(z.saetze);
           if(tipps[id]) u.tipp = 1;
+          var tw = uhrTippWerte(id, tipps[id]);
+          if(tw) Object.keys(tw).forEach(function(k){ u[k] = tw[k]; });
           return u;
         });
         return w;
@@ -85,10 +111,23 @@ function uhrWorkoutBauen(ref, figuren){
 function uhrTerminRef(e){
   if(!e || e.art === "sport" || e.art === "run") return null;
   var pg = e.prog ? programmFinde(e.prog.id) : null;
+  if(pg && e.art === "programm" && e.prog.i >= 0 && pg.items.length > 1){ var te = e.tag === kalTagKey(Date.now()) ? kalTeil(e) : null; return uhrKette(pg, te && te.pg === pg ? te.i : e.prog.i, true); }
   if(pg && pg.items[e.prog.i]) return uhrRefOk({ ref:pg.items[e.prog.i], pg:pg, i:e.prog.i });
   if(e.art === "programm"){ pg = programmFinde(e.ref); if(!pg || !pg.items.length) return null; var i = (pg.pos || 0) % pg.items.length; return uhrRefOk({ ref:pg.items[i], pg:pg, i:i }); }
   var vor = { plan:"plan:", workout:"my:", lib:"lib:", timer:"tw:" }[e.art];
   return vor ? { ref:vor+e.ref, pg:null, i:-1 } : null;
+}
+/* Test 20, D: ab Teil i bis zum Hauptteil, dazu das Dehnen danach (ganz). ref = der Hauptteil, kette = [alle Teile ab hier], teile = Teile insgesamt. */
+function uhrKette(pg, i, ganz){
+  var h = progHaupt(pg), m = i;
+  while(m < pg.items.length && h.length && h.indexOf(pg.items[m]) < 0) m++;
+  if(m >= pg.items.length) m = i;
+  if(!uhrRefOk({ ref:pg.items[m] })) m = i;
+  var x = uhrRefOk({ ref:pg.items[m], pg:pg, i:m }), bis = m + 1, l;
+  while(ganz && bis < pg.items.length && h.indexOf(pg.items[bis]) < 0) bis++;
+  l = pg.items.slice(i, bis).filter(function(r){ return !!uhrRefOk({ ref:r }); });
+  if(x && l.length > 1){ x.kette = l; x.teile = pg.items.length; }
+  return x;
 }
 function uhrRefOk(x){ return /^(plan|my|lib|tw):/.test(x.ref) ? x : null; }
 /* Heute auf der Uhr = heute auf der Startseite: ein angefangenes Training, sonst der erste offene Termin von heute (Test 17, C) */
@@ -101,6 +140,23 @@ function uhrHeute(){
   var r = null;
   heroHeutige().forEach(function(e){ if(!r) r = uhrTerminRef(e); });
   return r;
+}
+/* Test 20, E: Run- und Bike-Termine (heute und zwei Wochen) mit ihrem Ziel; die Uhr zeigt den von heute unter Play, ein Tippen startet ihn („termin“ im Startbefehl) */
+function uhrLaufTermine(){
+  var l = [], d = new Date();
+  for(var n = 0; n < 14; n++){
+    var key = kalTagKey(kalPlus(d, n)), st = kalStatus(key), da = false;
+    kalAn(key).forEach(function(e){
+      if(da || e.art !== "run" || st[e.id] || !kalAufloesen(e).ok) return;
+      var z = kalRunZiel(e), o = kalAufloesen(e), w = {};
+      if(z.km > 0) w.zielKm = z.km; else if(z.min > 0) w.zielMin = z.min;
+      if(z.gehen){ w.art = "gehen"; w.min = z.min; }
+      if(z.riv) ["n", "wert", "pWert", "ein", "aus"].forEach(function(k){ w[k] = z.riv[k]; w[k+"_f"] = "zeit"; });
+      l.push({ tag:key, id:e.id, rad:z.rad ? 1 : 0, typ:runTypStart(z, z.rad ? "rad" : "lauf"), n:z.name, u:o.sub, w:w });
+      da = true;
+    });
+  }
+  return l;
 }
 function uhrDaten(){
   var figuren = {}, gesehen = {};
@@ -131,24 +187,32 @@ function uhrDaten(){
   var pg = h && h.pg ? h.pg : progs.filter(function(p){ return p.items && p.items.length; })[0];
   if(pg || hw){
     var items = pg ? pg.items : [], i = h ? h.i : -1;
-    if(!h && pg && !progAktiv(pg)){ i = (pg.pos || 0) % items.length; hw = uhrWorkout(items[i], figuren); }   // Plan ohne Termine im Kalender: weiter mit dem nächsten Eintrag
+    if(!h && pg && !progAktiv(pg)){ i = (pg.pos || 0) % items.length; h = uhrKette(pg, i, false); if(h){ i = h.i; hw = uhrWorkout(h.ref, figuren); } }   // Plan ohne Termine im Kalender: weiter mit dem nächsten Eintrag
     d.programm = { name:pg ? pg.name : hw.name, info:pg ? t(items.length === 1 ? "progMeta1" : "progMeta", { n:items.length }) : hw.info, tag:kalTagKey(Date.now()), tage:[] };
     if(hw) d.programm.heute = hw;
+    var eigene = {}, heuteD = new Date();
+    function teile(x, ziel){   // Kette: die Kennungen der Teile; was noch nicht da ist, kommt in den Vorrat
+      if(!x || !x.kette) return;
+      ziel.kette = x.kette.filter(function(r){ if(hw && r === hw.id) return true; return !!(eigene[r] || (eigene[r] = uhrWorkout(r, figuren))); });
+      ziel.teile = x.teile;
+    }
+    if(hw) teile(h, d.programm);
     items.forEach(function(ref, k){
-      if(hw && k === i) return;
+      if(hw && (k === i || (h && h.kette && h.kette.indexOf(ref) > -1))) return;
       var w = uhrWorkout(ref, figuren);
       if(w) d.programm.tage.push({ name:(k + 1)+" · "+w.name, info:w.info, w:w });
     });
     // die nächsten Tage: bleibt die App zu, zeigt die Uhr morgen trotzdem den richtigen BLOC
     d.programm.termine = [];
-    var eigene = {}, heuteD = new Date();
     for(var n = 1; n < 14; n++){
       var key = kalTagKey(kalPlus(heuteD, n)), st = kalStatus(key), tw = null;
-      kalAn(key).forEach(function(e){ if(tw || st[e.id]) return; var x = uhrTerminRef(e); if(x) tw = eigene[x.ref] || (eigene[x.ref] = uhrWorkout(x.ref, figuren)); });
-      if(tw) d.programm.termine.push({ tag:key, id:tw.id });
+      var tx = null;
+      kalAn(key).forEach(function(e){ if(tw || st[e.id]) return; var x = uhrTerminRef(e); if(x){ tw = eigene[x.ref] || (eigene[x.ref] = uhrWorkout(x.ref, figuren)); tx = x; } });
+      if(tw){ var te = { tag:key, id:tw.id }; teile(tx, te); d.programm.termine.push(te); }
     }
     d.programm.vorrat = Object.keys(eigene).map(function(r){ return eigene[r]; }).filter(Boolean);
   }
+  d.laufTermine = uhrLaufTermine();
   d.lauf = uhrLaufArten(false);
   d.rad = uhrLaufArten(true);
   d.figuren = {};
@@ -453,6 +517,7 @@ function uhrUebernehmen(texte){
     if(!o || typeof o !== "object") return;
     if(o.art === "laufstopp"){ if(uhrLaufStopp(o)) erg.lauf = 1; return; }
     if(o.art === "timer"){ if(uhrTimerEintragen(o)) erg.timer++; return; }
+    if(o.art === "tipp"){ if(uhrTippAntwort(o)) erg.tipp = 1; return; }
     if(o.art === "verwerfen"){ if(o.sid){ verworfen.push(String(o.sid)); weg[o.sid] = 1; } return; }
     if(o.art === "fertig"){ var f = uhrSatzSauber(o); fertig[f.sid] = f.at; return; }
     if(!o.uebung) return;
@@ -505,7 +570,7 @@ function uhrSaetzeAbholen(){
   return pl.abholen().then(function(r){
     var l = (r && r.saetze) || [], uris = (r && r.uris) || [], erg = uhrUebernehmen(l);
     if(save() === false) return erg;   // Speicher voll: auf der Uhr liegen lassen
-    if(erg.n || erg.korrigiert || erg.verworfen) uhrSatzSeite(l);
+    if(erg.n || erg.korrigiert || erg.verworfen || erg.tipp) uhrSatzSeite(l);
     if(l.length && typeof pl.bestaetigen === "function") pl.bestaetigen({ eintraege:l.map(function(j, i){ return { uri:uris[i] || "", json:j }; }) }).catch(function(){});
     if(erg.trainings.length){ var x = erg.trainings[erg.trainings.length-1]; showToast(t("uhrTraining", { n:x.name || t("trFrei"), d:kalTagText(x.tag) })); }
     else if(erg.n) showToast(erg.n === 1 ? t("uhrSaetze1") : t("uhrSaetze", { n:erg.n }));
@@ -608,9 +673,11 @@ function uhrBefehl(b){
       if(document.hidden) return;   // BLOC ist nicht vorne: Android gibt dann keinen Standort frei, die Uhr misst nach 5 s selbst
       var rad = o.art === "rad" || (!o.art && runArt() === "rad");
       uhrStartAm = Date.now();
+      var te = o.termin ? kalFinde(String(o.termin)) : null;   // Termin von heute (Test 20, E): sein Ziel gilt, die eingestellte Laufart bleibt
+      if(te && te.art === "run") rad = !!te.rad; else te = null;
       runBereich(rad);
-      if(o.typ) uhrVorgabe(rad, o.typ, o.v);
-      runGeplant = rad ? radZielAusTyp() : runZielAusTyp();
+      if(o.typ && !te) uhrVorgabe(rad, o.typ, o.v);
+      runGeplant = te ? kalRunZiel(te) : rad ? radZielAusTyp() : runZielAusTyp();
       go(rad ? "#bike" : "#run");
       setTimeout(function(){ runStart(); uhrLaufSenden(); }, 300);
       return;
@@ -619,7 +686,7 @@ function uhrBefehl(b){
     else if(b === "weiter" && run && run.pauseAb) runPause();
     else if(b === "stopp" && run){ uhrLaufSenden(runBeenden(true) ? "gespeichert" : "kurz"); return; }   // „gespeichert“ nur, wenn es stimmt
     else if(b === "abbrechen"){
-      if(runVor){ runVorStop(); runWachen(false); renderRun(); }
+      if(runVor){ runVorStop(); runWachen(false); runSeiteNeu(); }
       else if(run) runBeenden(false);
       uhrLaufSenden("verworfen");
       return;
@@ -793,9 +860,10 @@ function uhrTimerBefehl(b){
 function uhrSatzSeite(texte){
   var p = uhrSatzOffen(), o = null;
   if(!p || document.querySelector("#satzRoot .satz-ende")) return;
-  texte.forEach(function(x){ try{ var q = JSON.parse(x); if(q.uebung && q.workout === "plan:"+p.id && (!o || q.at > o.at)) o = q; }catch(e){} });
+  texte.forEach(function(x){ try{ var q = JSON.parse(x); if(q.uebung && q.art !== "tipp" && q.workout === "plan:"+p.id && (!o || q.at > o.at)) o = q; }catch(e){} });
   var ids = satzListe(p), i = o ? ids.indexOf(o.uebung) : -1;
   if(i < 0 && texte.some(function(x){ return String(x).indexOf('"verwerfen"') > -1; })){ studioPauseStop(); renderSatzTraining(p.id, Math.max(0, ids.indexOf(uhrSatzUe(p)))); return; }
+  if(i < 0 && texte.some(function(x){ return String(x).indexOf('"tipp"') > -1; })){ renderSatzTraining(p.id, Math.max(0, ids.indexOf(uhrSatzUe(p)))); return; }   // Vorschlag auf der Uhr beantwortet
   if(i < 0) return;
   var e = studioEintrag(o.uebung) || {}, rest = (e.pause || (studioNurBlock(findExercise(o.uebung)) ? 60 : 90)) - Math.max(0, Math.round((Date.now() - o.at)/1000));
   if(rest > 3) studioPauseStart(o.uebung, rest);

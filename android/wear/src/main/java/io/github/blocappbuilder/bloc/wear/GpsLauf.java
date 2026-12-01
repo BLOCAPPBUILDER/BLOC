@@ -91,6 +91,8 @@ final class GpsLauf implements LocationListener {
             if (this.werte.optString("art").equals("km")) zielM = km(this.werte.optInt("km")) * 1000; else zielMs = this.werte.optInt("min") * 60000L;
         } else if (art.equals("gehen")) zielMs = this.werte.optInt("min") * 60000L;
         if (zielM > 0 && this.typ.equals("tempo")) zielM = km(this.werte.optInt("km")) * 1000;
+        if (this.werte.has("zielKm")) zielM = this.werte.optDouble("zielKm") * 1000;   // Ziel aus dem Kalendertermin
+        else if (this.werte.has("zielMin")) zielMs = this.werte.optInt("zielMin") * 60000L;
         if (gehLauf) for (int i = 0; i < 200; i++) { plan.add(new Abschnitt(Texte.s("Laufen", "Run"), 0, Math.max(10, this.werte.optInt("lauf", 60)))); plan.add(new Abschnitt(Texte.s("Gehen", "Walk"), 0, Math.max(10, this.werte.optInt("geh", 60)))); }
         else if (this.werte.has("n") && this.werte.has("wert")) {
             int n = Math.max(1, this.werte.optInt("n"));

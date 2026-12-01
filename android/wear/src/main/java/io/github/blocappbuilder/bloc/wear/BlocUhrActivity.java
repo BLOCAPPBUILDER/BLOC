@@ -352,6 +352,17 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
         } catch (Exception ignored) { }
     }
 
+    /** Vorschlag angenommen (ja) oder abgelehnt: das Handy übernimmt ihn bzw. lässt ihn ruhen */
+    void tippAntwort(Daten.Workout w, Daten.Uebung u, float kg, boolean ja) {
+        if (w.id.isEmpty()) return;
+        try {
+            long at = System.currentTimeMillis();
+            JSONObject o = new JSONObject();
+            o.put("art", "tipp"); o.put("workout", w.id); o.put("uebung", u.id); o.put("kg", Math.round(kg * 100) / 100.0); o.put("ja", ja ? 1 : 0); o.put("at", at); o.put("id", "tipp" + at);
+            senden("tipp-" + at, o);
+        } catch (Exception ignored) { }
+    }
+
     /** Ohne Speichern verlassen: das Handy nimmt die auf der Uhr eingetragenen Sätze dieses Trainings wieder heraus */
     void trainingVerwerfen(Daten.Workout w, String sid) {
         if (w.id.isEmpty()) return;

@@ -70,7 +70,7 @@ class TimerBildschirm extends Bildschirm {
         rest = st().d;
         wechselZeit = SystemClock.uptimeMillis();
         letzterPiep = -1;
-        if (st().ph.equals("done")) { melden(true); uhr.activity.vibriere(400); dauer = (int) ((SystemClock.elapsedRealtime() - anfang) / 1000); endeSeit = SystemClock.uptimeMillis(); }
+        if (st().ph.equals("done")) { melden(true); uhr.teilGemacht(w); uhr.activity.vibriere(400); dauer = (int) ((SystemClock.elapsedRealtime() - anfang) / 1000); endeSeit = SystemClock.uptimeMillis(); }
         else uhr.activity.vibriere(st().ph.equals("work") ? 180 : 90);
         if (handyKey == null) tonWechsel(tonArt(st().ph));   // läuft er auf dem Handy, tönt es dort selbst
     }
@@ -160,8 +160,14 @@ class TimerBildschirm extends Bildschirm {
         // unten: als Nächstes
         float uy = 128;
         if (done) {
+            Daten.Workout teil = handyKey == null ? uhr.naechsterTeil(w) : null;
+            if (teil != null) {
+                z.text(c, Texte.s("WEITER MIT", "NEXT PART"), 96, uy, 5.4f, z.fett, Zeichner.ORANGE, 0.16f, android.graphics.Paint.Align.CENTER);
+                z.mitte(c, passt(teil.name, 7.2f, z.fett, 74), 96, uy + 9, 7.2f, z.fett, Zeichner.WEISS);
+            } else {
             z.text(c, "WORKOUT", 96, uy, 5.4f, z.fett, 0x99FFFFFF, 0.16f, android.graphics.Paint.Align.CENTER);
             z.mitte(c, Texte.s("geschafft ✓ ", "complete ✓ ") + mmss(dauer), 96, uy + 9, 7.2f, z.fett, Zeichner.WEISS);
+            }
         } else if (idx + 1 < w.schritte.size()) {
             Daten.Schritt n = w.schritte.get(idx + 1);
             String was = n.ph.equals("done") ? Texte.s("Fertig", "Done") : n.ph.equals("rest") ? Texte.s("Pause", "Rest") : (mitUebungen && !n.name.isEmpty() ? n.name : Texte.s("Los!", "Go!"));
@@ -171,7 +177,10 @@ class TimerBildschirm extends Bildschirm {
 
         // Knöpfe
         if (done) {
-            z.knopfGross(c, druck(2), 0xF5FFFFFF, Zeichner.TINTE, Zeichner.HAKEN);
+            if (handyKey == null && uhr.naechsterTeil(w) != null) {   // mit dem nächsten Teil weiter; X = Schluss für jetzt
+                z.knopfKlein(c, Zeichner.KL_X, druck(1), Zeichner.KREUZ);
+                z.knopfGross(c, druck(2), Zeichner.ORANGE, Zeichner.WEISS, Zeichner.PLAY);
+            } else z.knopfGross(c, druck(2), 0xF5FFFFFF, Zeichner.TINTE, Zeichner.HAKEN);
         } else {
             xKnopf(c, jetzt);
             z.knopfGross(c, druck(2), pause ? Zeichner.ORANGE : 0xF5FFFFFF, pause ? Zeichner.WEISS : Zeichner.TINTE, pause ? Zeichner.PLAY : Zeichner.PAUSE);
@@ -180,7 +189,11 @@ class TimerBildschirm extends Bildschirm {
     }
 
     @Override void knopf(int k) {
-        if (st().ph.equals("done")) { if (k == 2) uhr.menue(); return; }
+        if (st().ph.equals("done")) {
+            Daten.Workout teil = handyKey == null ? uhr.naechsterTeil(w) : null;
+            if (k == 2 && teil != null) uhr.starteTeil(teil); else if (k == 2 || (k == 1 && teil != null)) uhr.menue();
+            return;
+        }
         if (k == 1) {
             if (!xZweimal()) return;
             tonStopp();

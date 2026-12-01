@@ -9,7 +9,7 @@
 /* ---------- Maximalpuls ---------- */
 var HF_MIN = 120, HF_MAX = 220, HF_WEIT = 25;
 function runHrEigen(){ var v = +((state.db.settings.koerper || {}).hfmax) || 0; return v >= HF_MIN && v <= HF_MAX ? v : 0; }
-function runHrFormel(){ var kd = koerperDaten(), alter = kd ? kd.alter : 0; return alter >= 14 && alter <= 100 ? 208 - 0.7*alter : 0; }
+function runHrFormel(){ var kd = koerperDaten(), alter = kd ? kd.alter : 0; return alter >= 14 && alter <= 100 ? Math.round(208 - 0.7*alter) : 0; }   // ganze Schläge: Zonen, Coach und Anzeige rechnen mit demselben Wert (Test 20, H)
 function runHrQuelle(){ return runHrEigen() ? t("hfEigen", { n:runHrEigen() }) : runHrFormel() ? t("hfGeschaetzt", { n:Math.round(runHrFormel()) }) : ""; }
 /* Höchster gehaltener Puls eines Laufs: größtes Minimum dreier aufeinanderfolgender 10-s-Mittel (30 s) nach Minute 5; 0 bei Zweifel (Praxisregel gegen Ausreißer) */
 function hfKandidat(x){
@@ -22,26 +22,28 @@ function hfKandidat(x){
     for(k = i; ruhig && k > 0 && s[k-1][0] >= w[0][0] - 60; k--) if(Math.abs(s[k][1] - s[k-1][1]) > 20) ruhig = false;
     if(ruhig && lo > best) best = lo;
   }
-  if(best < HF_MIN || best > HF_MAX || hr.max > best + 15) return 0;
+  if(best < HF_MIN || best > HF_MAX || Math.max(hr.max, hr.h.a + hr.h.s.length - 1) > best + 15) return 0;   // hr.h reicht bis zum höchsten Einzelwert
   var sek = 0; hr.h.s.forEach(function(n, j){ if(hr.h.a + j >= best - 3) sek += n; });
   if(sek < 30) return 0;
   var n = s.filter(function(q){ return q[0] >= 300; }).map(function(q){ return q[1]; }), m = runMittel(n);
   if(best >= 150 && best <= 195 && Math.sqrt(runMittel(n.map(function(v){ return (v - m)*(v - m); }))) < 3) return 0;   // fast unveränderter Wert: Vorsicht, nicht belegt
   return best;
 }
-/* Vorschlag aus einem Lauf (bpm) oder 0: bis 10 über dem bisherigen Wert genügt ein Lauf, bis 20 braucht es einen zweiten aus 60 Tagen, ohne Vergleichswert immer zwei */
+/* Vorschlag aus einem Lauf (bpm) oder 0: bis 10 über dem bisherigen Wert genügt ein Lauf, bis 20 braucht es einen zweiten aus 60 Tagen.
+   Ohne Vergleichswert (kein Maximalpuls, kein Alter) kein Vorschlag (Test 20, B): auch ein lockerer Lauf hat einen höchsten Puls. Dann fragt hfKarte nach dem Alter. */
 function hfVorschlag(x){
   var p = hfKandidat(x), r = runHrMax(), nein = +state.db.settings.hfNein || 0, z = 0;
-  if(!p) return 0;
+  if(!p || !r) return 0;
   function zweiter(){
     (state.db.settings.runs || []).forEach(function(o){ if(o && o.id !== x.id && Math.abs(o.at - x.at) <= 60*86400000){ var k = hfKandidat(o); if(k >= p - 5) z = Math.max(z, Math.min(k, p)); } });
     return z;
   }
-  var v = !r ? zweiter() : p <= r + 2 || p > r + 20 ? 0 : p <= r + 10 ? p : zweiter();
-  return v && v > nein && (!r || v > r + 2) ? Math.round(v) : 0;
+  var v = p <= r + 2 || p > r + 20 ? 0 : p <= r + 10 ? p : zweiter();
+  return v && v > nein && v > r + 2 ? Math.round(v) : 0;
 }
 function hfKarte(x){
   var v = hfVorschlag(x);
+  if(!runHrMax() && hfKandidat(x)) return '<div class="card mh-angebot" id="hf-karte">'+infoKopf(t("hfAlterFrage"), t("hfAlterInfo"))+'<button type="button" class="btn btn-secondary" data-koerper>'+esc(t("runPuAlter"))+'</button></div>';
   return v ? '<div class="card mh-angebot" id="hf-karte">'+infoKopf(t("hfFrage", { n:v }), t("hfInfo"))+'<div class="btn-row"><button type="button" class="btn btn-secondary" data-hfnein="'+v+'">'+esc(t("hfNein"))+'</button><button type="button" class="btn btn-primary" data-hfja="'+v+'">'+esc(t("hfJa"))+'</button></div></div>' : "";
 }
 function hfBinden(x){

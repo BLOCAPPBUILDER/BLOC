@@ -24,6 +24,10 @@ final class Daten {
         float schritt = 2.5f;
         /** mit Gewicht; zeit: wdh sind Sekunden; tipp: auf dem Handy wartet ein Vorschlag */
         boolean mitKg = false, zeit = false, tipp = false;
+        /** Gewichtsvorschlag des Handys vor Satz 1 (Test 20, L); hatTipp: er ist noch offen */
+        boolean hatTipp = false;
+        float tippKg = 0;
+        int tippWdh = 0, tippSaetze = 0;
         String einheit() { return zeit ? "s" : Texte.s("Wdh.", "reps"); }
     }
 
@@ -84,7 +88,18 @@ final class Daten {
     }
 
     /** Laufart bzw. Fahrtart wie auf dem Handy */
-    static final class Laufart { String typ = "", name = "", unter = ""; boolean akt; final List<Feld> felder = new ArrayList<>(); }
+    static final class Laufart {
+        String typ = "", name = "", unter = "";
+        boolean akt;
+        final List<Feld> felder = new ArrayList<>();
+        /** Termin im Kalender (Test 20, E): Kennung, Tag und Ziel; leer = keiner */
+        String termin = "", tag = "";
+        boolean rad = false;
+        JSONObject ziel = null;
+    }
+    private final List<Laufart> laufTermine = new ArrayList<>();
+    /** Lauf oder Fahrt, die heute im Kalender steht (null = keine) */
+    Laufart laufHeute() { for (Laufart l : laufTermine) if (l.tag.equals(heuteTag())) return l; return null; }
 
     final List<Laufart> lauf = new ArrayList<>(), rad = new ArrayList<>();
 
@@ -119,6 +134,35 @@ final class Daten {
     /** Tag, für den „heute“ gilt, und was an den nächsten Tagen im Kalender steht (Tag → BLOC) */
     private String heuteFuer = "";
     private final java.util.Map<String, String> termine = new java.util.HashMap<>();
+    /** Teile des Trainings in ihrer Reihenfolge (Aufwärmen, Hauptteil …), je Tag; „“ = heute laut Handy. teile = wie viele es insgesamt sind */
+    private final java.util.Map<String, List<String>> ketten = new java.util.HashMap<>();
+    private final java.util.Map<String, Integer> teile = new java.util.HashMap<>();
+    private String ketteTag() { return heuteFuer.isEmpty() || heuteFuer.equals(heuteTag()) ? "" : heuteTag(); }
+    /** Noch offene Teile von heute, leer = nur der Hauptteil */
+    List<Workout> kette() {
+        List<Workout> l = new ArrayList<>();
+        List<String> k = ketten.get(ketteTag());
+        Workout h = heute();
+        if (k == null || h == null) return l;
+        for (String id : k) {
+            if (id.equals(h.id)) { l.add(h); continue; }
+            for (Workout w : vorrat) if (w.id.equals(id)) { l.add(w); break; }
+        }
+        int ab = -1;   // was auf der Uhr schon gemacht ist (das Handy weiß es vielleicht noch nicht), fällt vorn weg
+        for (int i = 0; i < l.size(); i++) if (gemacht.contains(heuteTag() + l.get(i).id)) ab = i;
+        return ab < 0 ? l : new ArrayList<>(l.subList(ab + 1, l.size()));
+    }
+    int teile() { Integer n = teile.get(ketteTag()); return n == null ? 0 : n; }
+    /** Heute auf der Uhr abgeschlossene Teile (Tag + Kennung) */
+    static final java.util.Set<String> gemacht = new java.util.HashSet<>();
+    private void kette(String tag, JSONObject o) {
+        JSONArray a = o.optJSONArray("kette");
+        if (a == null) return;
+        List<String> l = new ArrayList<>();
+        for (int i = 0; i < a.length(); i++) l.add(a.optString(i));
+        ketten.put(tag, l);
+        teile.put(tag, o.optInt("teile", l.size()));
+    }
     private final List<Workout> vorrat = new ArrayList<>();
 
     /** Der BLOC von heute wie auf der Startseite des Handys; null, wenn heute nichts ansteht */
@@ -156,9 +200,10 @@ final class Daten {
                 d.programmInfo = p.optString("info");
                 if (p.has("heute")) d.heute = workout(p.getJSONObject("heute"));
                 d.heuteFuer = p.optString("tag");
+                d.kette("", p);
                 liste(p.optJSONArray("vorrat"), d.vorrat);
                 JSONArray te = p.optJSONArray("termine");
-                if (te != null) for (int i = 0; i < te.length(); i++) d.termine.put(te.getJSONObject(i).optString("tag"), te.getJSONObject(i).optString("id"));
+                if (te != null) for (int i = 0; i < te.length(); i++) { d.termine.put(te.getJSONObject(i).optString("tag"), te.getJSONObject(i).optString("id")); d.kette(te.getJSONObject(i).optString("tag"), te.getJSONObject(i)); }
                 JSONArray t = p.optJSONArray("tage");
                 if (t != null) for (int i = 0; i < t.length(); i++) {
                     JSONObject x = t.getJSONObject(i);
@@ -176,6 +221,14 @@ final class Daten {
             liste(o.optJSONArray("timer"), d.timer);
             laufarten(o.optJSONArray("lauf"), d.lauf);
             laufarten(o.optJSONArray("rad"), d.rad);
+            JSONArray lt = o.optJSONArray("laufTermine");
+            if (lt != null) for (int i = 0; i < lt.length(); i++) {
+                JSONObject x = lt.getJSONObject(i);
+                Laufart l = new Laufart();
+                l.termin = x.optString("id"); l.tag = x.optString("tag"); l.rad = x.optInt("rad") == 1; l.typ = x.optString("typ", "frei");
+                l.name = x.optString("n"); l.unter = x.optString("u"); l.ziel = x.optJSONObject("w");
+                d.laufTermine.add(l);
+            }
             JSONObject f = o.optJSONObject("figuren");
             if (f != null) {
                 JSONArray namen = f.names();
@@ -212,7 +265,7 @@ final class Daten {
             ue.zuletzt = x.optString("zuletzt");
             ue.pause = Math.max(10, x.optInt("pause", 90)); ue.schritt = (float) Math.max(0.25, x.optDouble("schritt", 2.5));
             ue.mitKg = x.has("mitKg") ? x.optInt("mitKg") == 1 : ue.kg > 0;
-            ue.zeit = x.optInt("zeit") == 1; ue.tipp = x.optInt("tipp") == 1; ue.saetzeLeicht = x.optInt("saetzeLeicht", 0);
+            ue.zeit = x.optInt("zeit") == 1; ue.tipp = x.optInt("tipp") == 1; ue.hatTipp = x.has("tippKg"); ue.tippKg = (float) x.optDouble("tippKg", 0); ue.tippWdh = x.optInt("tippWdh", ue.wdh); ue.tippSaetze = x.optInt("tippSaetze", ue.saetze); ue.saetzeLeicht = x.optInt("saetzeLeicht", 0);
             w.uebungen.add(ue);
         }
         JSONArray s = o.optJSONArray("schritte");
