@@ -41,7 +41,7 @@ function ddWochenDaten(von){
   });
   return tage;
 }
-/* Muskelgruppen (die sechs groben), die an einem Tag mit mindestens etwa einer ganzen Übung dabei sind; reine Hilfsmuskeln (0,35) zählen nicht */
+/* Muskelgruppen (die groben, MUSKEL_GRP), die an einem Tag mit mindestens etwa einer ganzen Übung dabei sind; reine Hilfsmuskeln (0,35) zählen nicht */
 function ddGruppenTag(ids){
   var sum = {}, out = {};
   ids.forEach(function(id){
@@ -136,9 +136,9 @@ function ddModule(){
   var freqKarte = '<section class="card dd-karte dd-freq"><div class="dd-titel">'+esc(t("ddFreqTitel"))+'</div>'+
     '<div class="kk-kopf">'+koerperPaar(w)+'<div class="kk-kopf-txt">'+
       zeile("viel", "ddFreq2", z2)+zeile("rand", "ddFreq1", z1)+zeile("luecke", "ddFreq0", z0)+'</div></div>'+
-    '<div class="dd-who"><span class="dd-who-m'+(abgedeckt === MUSKEL_GRP.length ? ' ok' : '')+'">'+abgedeckt+'/'+MUSKEL_GRP.length+'</span><span>'+esc(t("ddWho", { n:abgedeckt }))+'</span></div></section>';
+    '<div class="dd-who"><span class="dd-who-m'+(abgedeckt === MUSKEL_GRP.length ? ' ok' : '')+'">'+abgedeckt+'/'+MUSKEL_GRP.length+'</span><span>'+esc(t("ddWho", { n:abgedeckt, m:MUSKEL_GRP.length }))+'</span></div></section>';
 
-  // Woche im Überblick: sechs Gruppen × sieben Tage (voller Punkt = trainiert, hohler Punkt = geplant), rechts die Zahl der Tage
+  // Woche im Überblick: Muskelgruppen × sieben Tage (voller Punkt = trainiert, hohler Punkt = geplant), rechts die Zahl der Tage
   var kalZeilen = MUSKEL_GRP.map(function(g){
     var n = 0, punkte = tage.map(function(x, i){
       if(!gruppenTag[i][g.id]) return '<i class="dd-punkt"></i>';
@@ -158,7 +158,7 @@ function ddModule(){
     ddBalken(t("ddPush"), t("ddPull"), bal.push, bal.pull)+ddBalken(t("ddOben"), t("ddUnten"), bal.oben, bal.unten)+
     '<div class="dd-fussnote">'+esc(t("ddBalHinweis"))+'</div></section>';
 
-  // Anteil der sechs Muskelgruppen, daneben der Unterschied zur Vorwoche (nur Trainiertes; mit Plan: die Auswahl oben)
+  // Anteil der Muskelgruppen, daneben der Unterschied zur Vorwoche (nur Trainiertes; mit Plan: die Auswahl oben)
   var r = mgProzent(ids), rv = mgProzent(alleIds(vorher)), verteilung = '';
   {   // auch ohne Training sichtbar (leere Balken): zeigt, was die Seite später kann
     verteilung = '<section class="card dd-karte"><div class="dd-titel">'+esc(t("ddAnteil"))+'</div><div class="dd-verteilung">'+r.rows.map(function(x, i){
@@ -382,6 +382,23 @@ function programmRefAusQuelle(src){
   if(src.type === "libworkout") return "lib:"+src.id;
   if(src.type === "draft" && coverDraft && /^(lib|my):/.test(coverDraft.key || "")) return coverDraft.key;   // Deckblatt (Overview) → „Mit Timer starten“
   return "";
+}
+/* Test 20, C: Hauptteile eines Trainingsplans – die BLOCs nach Sätzen und der Lauf; gibt es keine, alles außer Aufwärmen und Dehnen (z. B. Intervall-Cardio).
+   Nur sie haken den Termin ab. Leer (nur Aufwärmen oder Dehnen, z. B. Mobility-Tag): wie bisher der Eintrag des Termins. */
+function progTeilNeben(ref){
+  if(pgWsArt(ref)) return true;
+  var pl = /^plan:/.test(ref) ? stPlanFind(ref.slice(5)) : null, ids = pl ? stPlanIds(pl) : [];
+  if(!pl) return false;
+  if(pl.nameRez && (pl.nameRez.k === "aufwaermen" || pl.nameRez.k === "dehnen")) return true;
+  return ids.length > 0 && planStartArt(pl) === "timer" && ids.every(function(id){ return exIsMobility(id); });
+}
+function progHaupt(pg){
+  var items = (pg && pg.items) || [], kraft = items.filter(function(ref){
+    if(ref === "run" || ref === "rad") return true;
+    var pl = /^plan:/.test(ref) ? stPlanFind(ref.slice(5)) : null;
+    return !!pl && planStartArt(pl) === "saetze" && !progTeilNeben(ref);
+  });
+  return kraft.length ? kraft : items.filter(function(ref){ return !progTeilNeben(ref); });
 }
 /* Der runde Hauptknopf auf Heute: ein Eintrag aus einem Trainingsplan, dessen Wochentage auf heute fallen (ohne Kalender-Termin) */
 function programmHeute(){

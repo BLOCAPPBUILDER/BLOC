@@ -74,16 +74,17 @@ window.addEventListener("popstate", function(){
   navGuard = false;
   // 1. offenes Einblendfenster schließen (so, als hätte man daneben getippt)
   var ov = document.getElementById("overlayRoot");
+  if(ov && ov.innerHTML && paGeste()){ syncGuard(); return; }   // Plan-Assistent: eine Frage zurück, Antworten bleiben
   if(ov && ov.innerHTML){
     var bg = ov.querySelector(".confirm-overlay");
     if(bg) bg.click();
-    if(ov.innerHTML) ov.innerHTML = "";
+    if(ov.innerHTML && !ov.querySelector("[data-pa-zurueck]")) ov.innerHTML = "";   // „Abbrechen?“ geschlossen: der Assistent steht wieder da
     if(infoTimer){ clearInterval(infoTimer); infoTimer = null; }
     syncGuard();
     return;
   }
   // 1b. Neues, nicht gespeichertes Workout: erst fragen (Speichern · Verwerfen)
-  if(bauVerlassenFrage()){ syncGuard(); return; }
+  if(bauVerlassenFrage() || exEditVerlassenFrage()){ syncGuard(); return; }
   // 1c. Plan-Bau und Gewichtung liegen auf der Katalogseite: Zurück geht erst zur Liste (wie der Pfeil oben), nicht gleich zur Startseite
   if(katPlanVerlassen()){ syncGuard(); return; }
   // 2. laufender Timer: nicht einfach weg - erst nachfragen

@@ -215,7 +215,7 @@ function renderHome(){
   var nFav = favEntries().length;
   app.innerHTML =
     kopfNeuHTML() +
-    '<div class="woche-neu">'+wocheHTML()+'</div>'+heroNeuHTML()+installTipHTML()+backupTipHTML() +   // Kopf mit Foto, Woche darüber gelegt, heute geplant (die Bereiche stehen unter „Training“)
+    '<div class="woche-neu">'+wocheHTML()+'</div>'+runHeuteHTML()+heroNeuHTML()+installTipHTML()+backupTipHTML() +   // Kopf mit Foto, Woche darüber gelegt, heute geplant (die Bereiche stehen unter „Training“)
     '<div class="sec-head" data-favsek><div class="section-title">'+t("favorites")+'</div>'+
       (nFav > FAV_LIMIT ? '<button type="button" class="sec-link" data-favall>'+(favShowAll ? t("favLess") : t("favAllShort"))+
         '<span class="sec-link-chev'+(favShowAll?' up':'')+'">'+ICON_CHEV+'</span></button>' : '')+

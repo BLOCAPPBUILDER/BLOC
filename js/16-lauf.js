@@ -321,7 +321,7 @@ function runGpsFehler(err){
 function runTakt(){
   if(!run) return;
   run.takt = Date.now();
-  runAutoPruefen(); coachTick(run); runAnzeige(); runSichern(); runMedien(false);
+  runAutoPruefen(); coachTick(run); runAnzeige(); runHeuteNeu(); runSichern(); runMedien(false);
   if(IST_NATIV && typeof uhrLaufSenden === "function" && Date.now() - uhrLaufLetzt >= 1900) uhrLaufSenden();
 }
 function runVorText(){
@@ -337,6 +337,7 @@ function runVorTick(){
   if(z && z.textContent !== String(rest)) z.textContent = rest;
   var dz = document.getElementById("run-dz"); if(dz && !run && dz.textContent !== String(rest)) dz.textContent = rest;
   if(g) g.textContent = runVorText();
+  runHeuteNeu();
   if(rest <= 3 && v.piep !== rest){ v.piep = rest; try{ phaseBeep("tick"); }catch(e){} }
 }
 function runVorLos(){
@@ -354,7 +355,7 @@ function runLosgehts(watch){
   run.watch = watch != null ? watch : gpsWatch(runGpsPos, runGpsFehler);
   runWachen(true);
   run.uhr = setInterval(runTakt, 1000);
-  renderRun();
+  runSeiteNeu();
   runMedien(true);
 }
 function runStopWatch(){
@@ -396,7 +397,7 @@ function runPause(){
   if(!run) return;
   if(run.pauseAb){ runPauseZu(run); run.pausenMs += Date.now() - run.pauseAb; run.pauseAb = 0; run.auto = false; run.letzte = null; run.kal = null; run.lastMove = Date.now(); runWachen(true); }   // Lücke zählt nicht als Strecke
   else { run.pauseAb = Date.now(); run.auto = false; }
-  renderRun();
+  runSeiteNeu();
   runMedien(true);
 }
 var runSichernAm = 0;
@@ -522,7 +523,7 @@ function runBeenden(speichern){
   runMedien(true);   // Medien-Anzeige weg
   delete state.db.settings.runLive;
   var ok = speichern ? runSpeichern({ id:r.id, start:r.start, dur:dauer, dist:r.dist, pts:r.pts, splits:r.splits, hm:r.hasAlt ? r.hm : null, pause:pausen, iv:iv, name:r.ziel && r.ziel.name, art:r.art, ende:bis, pausenL:r.pausenL || [], typ:r.typ, ab:abLog }) : (save(), false);
-  if(ok){ runNeu = r.id; go("#rundetail/"+r.id); } else renderRun();   // runNeu: Abschlusskarte oben im Detail
+  if(ok){ runNeu = r.id; go("#rundetail/"+r.id); } else runSeiteNeu();   // runNeu: Abschlusskarte oben im Detail
   return ok;
 }
 var runNeu = null;
@@ -913,6 +914,29 @@ function runStreckeNeu(x){
     '<path d="'+runKurve(pl)+'" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'+punkte+
     '<circle cx="'+a[0].toFixed(1)+'" cy="'+a[1].toFixed(1)+'" r="5.5" class="rs-start"/><circle cx="'+z[0].toFixed(1)+'" cy="'+z[1].toFixed(1)+'" r="9" class="rs-ring"/><circle cx="'+z[0].toFixed(1)+'" cy="'+z[1].toFixed(1)+'" r="5" class="rs-ziel"/></svg>'+chips+'</div>';
 }
+/* Test 20, I: Karte oben auf Heute, solange eine Aufzeichnung oder ihr Countdown läuft; Tippen führt zu ihr */
+function runHeuteText(){
+  if(runVor) return [t("runHeuteStart", { s:Math.max(1, Math.ceil((runVor.ende - Date.now())/1000)) }), runVorText()];
+  if(!run) return null;
+  return [t(run.pauseAb ? "runHeutePause" : "runHeuteLaeuft", { n:t("runHeuteN_"+runArtVon(run)) })+" · "+runKm(run.dist)+" km", fmtUhr(runZeit(run))];
+}
+function runHeuteHTML(){
+  var x = runHeuteText(), rad = run ? runIstRad(run) : runArt() === "rad";
+  return x ? '<section class="geplant-neu" id="run-heute"><button type="button" class="gn-main" data-nav="'+(rad ? "#bike" : "#run")+'">'+
+    '<span class="gn-play" aria-hidden="true">'+svgIcon(HOME_ICON[rad ? "bike" : "run"] || HOME_ICON.run)+'</span><span class="gn-text"><small>'+esc(t("runHeuteLabel"))+'</small><b data-rh="0">'+esc(x[0])+'</b><span data-rh="1">'+esc(x[1])+'</span></span>'+
+    '<span class="gn-chev" aria-hidden="true">'+ICON_CHEV+'</span></button></section>' : "";
+}
+function runHeuteNeu(){
+  var el = document.getElementById("run-heute"), x = el ? runHeuteText() : null;
+  if(!x) return;
+  [0, 1].forEach(function(i){ var f = el.querySelector('[data-rh="'+i+'"]'); if(f && f.textContent !== x[i]) f.textContent = x[i]; });
+}
+/* Zustand der Aufzeichnung geändert (Los, Pause, Ende): nur die Seite neu zeichnen, die ihn zeigt – von Heute aus bleibt man auf Heute */
+function runSeiteNeu(){
+  var seite = parseHash()[0] || "home";
+  if(seite === "run" || seite === "bike") renderRun();
+  else if(seite === "home" && !playerState && !document.getElementById("overlayRoot").innerHTML){ var y = window.scrollY; renderHome(); window.scrollTo(0, y); }
+}
 function renderRun(){
   var s = state.db.settings;
   if(!run && !runVor) runDunkelWeg();
@@ -1288,7 +1312,7 @@ function renderRunDetail(id){
   laeuferBinden();
   runHrBinden(x);
   var nm = app.querySelector("#run-name"), nt = app.querySelector("#run-note");
-  var kb = app.querySelector("[data-koerper]"); if(kb) kb.addEventListener("click", function(){ openKoerperSheet(function(){ renderRunDetail(id); }); });
+  app.querySelectorAll("[data-koerper]").forEach(function(kb){ kb.addEventListener("click", function(){ openKoerperSheet(function(){ renderRunDetail(id); }); }); });
   nm.addEventListener("input", function(){ x.name = nm.value.trim(); if(!x.name) delete x.name; save(); });
   nt.addEventListener("input", function(){ x.note = nt.value.trim(); if(!x.note) delete x.note; save(); });
   app.querySelector("[data-rungpx]").addEventListener("click", function(){
@@ -1438,26 +1462,41 @@ function runAuswTrend(){
 var runHrLaeuft = {}, runHrVersuch = {};
 function runPauseZu(r){ if(r && r.pauseAb) (r.pausenL || (r.pausenL = [])).push([r.pauseAb, r.uhrJetzt || Date.now()]); }
 function runHrMax(){ return runHrEigen() || runHrFormel(); }   // eigener Wert zuerst (js/16c-laufart.js), sonst die Altersformel
+/* Test 20, H: höchster Puls, der mindestens 10 s gehalten wurde – ein einzelner Ausreißer der Uhr zählt nicht. Mindestens zwei Werte hintereinander; jeder gilt bis zum nächsten, höchstens 30 s. */
+var RUN_HR_HALTEN = 10;
+function runHrGehalten(l){
+  var best = 0, i, k;
+  for(i = 0; i < l.length; i++){
+    var tief = Math.round(l[i][1]), sek = 0;
+    for(k = i; k < l.length && tief > best; k++){
+      var g = Math.min((k + 1 < l.length ? l[k+1][0] : l[k][0] + 5000) - l[k][0], 30000)/1000;
+      tief = Math.min(tief, Math.round(l[k][1])); sek += Math.max(0, g);
+      if(k > i && sek >= RUN_HR_HALTEN){ best = Math.max(best, tief); break; }
+    }
+  }
+  return best || Math.max.apply(null, l.map(function(w){ return Math.round(w[1]); }));
+}
 function runHrRechnen(x, werte){
   var o = x.hrOffen || {}, p = o.p || [], start = x.at, ende = o.bis || (x.at + x.dur + (x.pause || 0));
   function inPause(ms){ for(var i = 0; i < p.length; i++) if(ms >= p[i][0] && ms < p[i][1]) return true; return false; }
   function aktiv(ms){ var a = ms - start; p.forEach(function(q){ if(q[1] <= ms) a -= q[1] - q[0]; }); return a; }
   var l = (werte || []).filter(function(w){ return w && w[0] >= start && w[0] <= ende && w[1] >= 25 && w[1] <= 250 && !inPause(w[0]); });
   if(l.length < 5) return null;
-  var sum = 0, gew = 0, max = 0, min = 999, sek = {}, sp = x.splits || [], km = [];
+  var sum = 0, gew = 0, max = 0, hoch = 0, min = 999, sek = {}, sp = x.splits || [], km = [];
   l.forEach(function(w, i){
     var g = Math.min((i + 1 < l.length ? l[i+1][0] : w[0] + 5000) - w[0], 30000)/1000;   // jeder Wert gilt bis zum nächsten, höchstens 30 s (Lücken zählen nicht)
     var b = Math.round(w[1]);
-    max = Math.max(max, b); min = Math.min(min, b);
+    hoch = Math.max(hoch, b); min = Math.min(min, b);
     if(g <= 0) return;
     sum += b*g; gew += g; sek[b] = (sek[b] || 0) + g;
     var a = aktiv(w[0]), k = 0; while(k < sp.length && sp[k] < a) k++;
     if(!km[k]) km[k] = [0, 0]; km[k][0] += b*g; km[k][1] += g;
   });
   if(gew < 30) return null;
+  max = runHrGehalten(l);
   var hr = { avg:Math.round(sum/gew), max:max, pts:[], h:{ a:min, s:[] }, serie:runHrSerie(l, aktiv) };
   for(var k = 0; k < km.length; k++) hr.pts.push(km[k] && km[k][1] ? Math.round(km[k][0]/km[k][1]) : null);
-  for(var b = min; b <= max; b++) hr.h.s.push(Math.round(sek[b] || 0));
+  for(var b = min; b <= Math.max(max, hoch); b++) hr.h.s.push(Math.round(sek[b] || 0));
   return hr;
 }
 /* Puls als Zeitreihe, auf 10 s verdichtet: [[t, bpm] …], t = Beginn des 10-s-Abschnitts in Sekunden Laufzeit ohne Pausen (wie bei den Routenpunkten).

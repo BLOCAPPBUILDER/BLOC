@@ -1,6 +1,19 @@
 "use strict";
 /* ============ Eigene Übung anlegen / bearbeiten ============ */
 var exEditVorgabe = null;   // Vorgaben für eine neue eigene Übung (z. B. aus dem Studio: Ausrüstung Fitnessstudio)
+/* Test 20, K: Nachfrage vor dem Verwerfen wie im Baukasten (Pfeil oben, System-Zurück). exEditOffen = { d, vorher, speichern } des offenen Editors */
+var exEditOffen = null;
+function exEditVerlassenFrage(){
+  var x = exEditOffen;
+  if(parseHash()[0] !== "exedit" || !x) return false;
+  x.lesen();
+  if(JSON.stringify(x.d) === x.vorher) return false;
+  openActionSheet(t("exNichtGespeichert"), [
+    { ico:P_CHECK, label:t("save"), fn:function(){ x.speichern(); } },
+    { ico:P_TRASH, label:t("verwerfen"), danger:true, fn:function(){ exEditOffen = null; goBack("#library"); } }
+  ]);
+  return true;
+}
 function renderExEdit(id){
   var isNew = id === "new";
   var c = isNew ? null : findCustom(id);
@@ -9,6 +22,8 @@ function renderExEdit(id){
   var d = c ? JSON.parse(JSON.stringify(c)) : Object.assign({ name:"", cats:[], muskeln:[], art:"wdh", wdh:10, equip:["none"], perSide:false, reps:3, work:30, rest:90, hint:"" }, exEditVorgabe || {});
   exEditVorgabe = null;
   if(!Array.isArray(d.muskeln)) d.muskeln = [];
+  exEditOffen = { d:d, vorher:JSON.stringify(d), lesen:function(){}, speichern:function(){} };
+  var ex0 = exEditOffen;
   var artX = function(){ return d.art === "wdh" ? "wdh" : "zeit"; };   // ältere eigene Übungen ohne Art laufen weiter nach Zeit
   function draw(){
     app.innerHTML =
@@ -47,6 +62,8 @@ function renderExEdit(id){
       (isNew ? '' : '<button class="btn btn-secondary" data-xshare>'+ICON_SHARE+' '+t("share")+'</button>')+
       (isNew ? '' : '<button class="btn btn-danger" data-xdel>'+ICON_TRASH+' '+t("exDelete")+'</button>')+
       '<div style="height:60px"></div>';
+    var zur = app.querySelector("[data-back]");   // Zurück fragt erst nach (Speichern, Verwerfen)
+    if(zur){ zur.removeAttribute("data-back"); zur.addEventListener("click", function(){ if(!exEditVerlassenFrage()){ exEditOffen = null; goBack("#library"); } }); }
     bindCommon();
     var nameIn = app.querySelector("#x-name"), hintIn = app.querySelector("#x-hint");
     nameIn.addEventListener("input", function(){ d.name = nameIn.value; });
@@ -58,6 +75,8 @@ function renderExEdit(id){
       if(wd) d.wdh = parseInt(wd.value)||10;
       d.rest = parseInt(app.querySelector("#x-rest").value)||0;
     }
+    ex0.lesen = function(){ if(app.querySelector("#x-reps")) lesen(); };
+    ex0.speichern = function(){ app.querySelector("[data-xsave]").click(); };
     bindSteppers(app.querySelector(".tm-grid"), lesen);
     bindToggle("x-side", function(v){ d.perSide = v; });
     app.querySelectorAll("[data-xcat]").forEach(function(b){ b.addEventListener("click", function(){
@@ -82,6 +101,7 @@ function renderExEdit(id){
       else {
         for(var i=0;i<state.db.customEx.length;i++) if(state.db.customEx[i].id===id) state.db.customEx[i] = d;
       }
+      exEditOffen = null;
       save(); syncCustomEx();
       showToast(t("exSaved"));
       goBack("#library");
@@ -97,6 +117,7 @@ function renderExEdit(id){
     });
   }
   draw();
+  ex0.lesen(); ex0.vorher = JSON.stringify(d);
 }
 
 /* ============ Kurzes Trainings-Gedächtnis ============ */
@@ -432,7 +453,7 @@ function statEinblickeHTML(voll){
       if(!e.rekord || rek.length >= 5) return;
       var ex = findExercise(e.id), best = null;
       arbeitsSaetze(e).forEach(function(s){ if(!best || s[0] > best[0] || (s[0] === best[0] && s[1] > best[1])) best = s; });
-      if(ex && best) rek.push({ name:tplText(ex.name), satz:satzText([best[0], best[1]]), at:x.at });
+      if(ex && best) rek.push({ name:tplText(ex.name), satz:satzText([best[0], best[1], "n", 0, best[4]]), at:x.at });
     });
   });
   if(rek.length){
@@ -1000,7 +1021,7 @@ function statTrainingsHTML(){
       l.map(function(j){
         var ex = findExercise(j.id);
         return '<button type="button" class="tr-ex" data-sfuebung="'+esc(j.id)+'"><span class="te-name"><b>'+esc(tplText(ex.name))+'</b><small>'+esc(t("statBlocN", { n:j.n })+" · "+t("statBlocZuletzt", { d:new Date(j.letzte).toLocaleDateString(lang, { day:"numeric", month:"short" }) }))+'</small></span>'+
-          '<span class="te-best">'+(j.best ? esc(satzText([j.best[0], j.best[1]]))+(j.rek ? ' ★' : '') : '–')+'</span></button>';
+          '<span class="te-best">'+(j.best ? esc(satzText([j.best[0], j.best[1], "n", 0, j.best[4]]))+(j.rek ? ' ★' : '') : '–')+'</span></button>';
       }).join("")+'</details>';
   }).join("");
   return '<details class="card stat-karte stat-kal stat-falt stat-trainings" data-statfalt="trainings"'+(statOffen.trainings ? ' open' : '')+'><summary><b>'+esc(t("trStatTitel"))+'</b><span class="sk-sub">'+esc(t("trStatSub", { n:alle.length }))+'</span><span class="sk-chev">'+ICON_CHEV+'</span></summary>'+

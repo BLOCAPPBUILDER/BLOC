@@ -2229,7 +2229,7 @@
   test("Maximalpuls: Vorschlag nur bei gehaltenem, plausiblem Wert; ab 10 darüber erst mit zweitem Lauf; nie automatisch", function () { raWelt(function (s) {
     s.koerper = { kg: 75, alter: 40 }; var x = hfLauf(1, 186); s.runs = [x]; gleich(W.hfVorschlag(x), 186, "6 über der Formel"); gleich(W.runHrMax(), 180, "nichts geändert"); wahr(/186/.test(W.hfKarte(x)), "Karte");
     s.hfNein = 186; gleich(W.hfVorschlag(x), 0, "Nicht jetzt"); delete s.hfNein; gleich(W.hfVorschlag(hfLauf(1, 182)), 0, "nur 2 darüber"); var y = hfLauf(1, 195); s.runs = [y]; gleich(W.hfVorschlag(y), 0, "15 darüber: ein Lauf reicht nicht"); s.runs = [y, hfLauf(20, 192)]; gleich(W.hfVorschlag(y), 192, "mit zweitem: der kleinere"); s.runs = [y, hfLauf(90, 194)]; gleich(W.hfVorschlag(y), 0, "zweiter zu alt"); gleich(W.hfVorschlag(hfLauf(1, 205)), 0, "25 darüber: nie");
-    var sp = hfLauf(1, 160); sp.hr.serie[105][1] = 187; sp.hr.max = 187; gleich(W.hfVorschlag(sp), 0, "Einzelspitze"); gleich(W.hfKandidat(hfLauf(1, 186, { art: "rad" })), 0, "Rad"); s.koerper = {}; var z = hfLauf(1, 186); s.runs = [z]; gleich(W.hfVorschlag(z), 0, "ohne Vergleichswert ein Lauf"); s.runs = [z, hfLauf(5, 184)]; gleich(W.hfVorschlag(z), 184, "ohne Vergleichswert zwei");
+    var sp = hfLauf(1, 160); sp.hr.serie[105][1] = 187; sp.hr.max = 187; gleich(W.hfVorschlag(sp), 0, "Einzelspitze"); gleich(W.hfKandidat(hfLauf(1, 186, { art: "rad" })), 0, "Rad"); s.koerper = {}; var z = hfLauf(1, 186); s.runs = [z]; gleich(W.hfVorschlag(z), 0, "ohne Vergleichswert ein Lauf"); s.runs = [z, hfLauf(5, 184)]; gleich(W.hfVorschlag(z), 0, "ohne Vergleichswert nie (Test 20, B)");
   }); });
   test("Laufart: alte Einstellungen bleiben, Vorgaben je Art, Kalendertermin geht vor, Rad ohne Laufart", function () { raWelt(function (s) {
     gleich([W.runTyp(), W.runZielAusTyp()], ["frei", null], "Frei ohne Vorgabe"); s.runIv = { an: true, lauf: 90, geh: 60 }; gleich([W.runTyp(), W.runVorgabe("gehen").art], ["gehen", "gehlauf"], "alter Geh-Lauf"); s.runIv.an = false; s.runZiel = { km: 10, pace: 300 }; gleich([W.runTyp(), W.runZielAusTyp().pace], ["tempo", 300], "altes Ziel mit Pace"); s.runZiel.pace = 0; gleich([W.runTyp(), W.runZielAusTyp().km], ["lang", 10], "altes Ziel");
@@ -2770,6 +2770,118 @@
         c.setze([c.satz(c.A, 4, 112.5, 6, Date.now() - 1000, { sid: "ud" })]); await W.uhrSaetzeAbholen(); gleich([c.s.einheiten.length, c.s.einheiten[0].saetze, c.s.einheiten[0].ex.length], [1, 7, 2], "später Satz kommt dazu, die Handy-Übung bleibt");
         c.setze([JSON.stringify({ art: "verwerfen", workout: "plan:ps", sid: "ud", at: Date.now() })]); await W.uhrSaetzeAbholen(); gleich([c.s.einheiten.length, c.s.einheiten[0].saetze], [1, 7], "am Handy gespeichert: Verwerfen auf der Uhr löscht nichts");
       } finally { W.uhrHandySenden = sendAlt; }
+    });
+  });
+
+  /* ---------- Test 20 ---------- */
+  test("Test 20 A: Vorladen ohne Dubletten, jede Datei vorhanden, Fehler behält den alten Speicher", async function () {
+    var txt = await (await W.fetch("./sw.js", { cache: "no-store" })).text(), l = JSON.parse(/GRUNDGERUEST = (\[[^\]]*\])/.exec(txt)[1]);
+    gleich(l.filter(function (x, i) { return l.indexOf(x) !== i; }), [], "Dubletten");
+    for (var i = 0; i < l.length; i++) { var r = await W.fetch(l[i], { method: "HEAD", cache: "no-store" }); wahr(r.ok, "fehlt: " + l[i]); }
+    var ins = txt.slice(txt.indexOf('addEventListener("install"'), txt.indexOf('addEventListener("activate"')); gleich(ins.split("skipWaiting").length - 1, 1, "nur nach Erfolg aktiv"); wahr(/throw e/.test(ins), "Fehler bricht ab");
+    var v = /FASSUNG = "([^"]+)"/.exec(txt)[1]; wahr((await (await W.fetch("./index.html", { cache: "no-store" })).text()).indexOf("app.css?v=" + v) > -1, "gleiche Fassung");
+  });
+  test("Test 20 B: lockere Läufe ohne Vergleichswert schlagen nichts vor, BLOC fragt nach dem Alter", function () { raWelt(function (s) {
+    s.koerper = {}; var a = hfLauf(1, 160), b = hfLauf(4, 160); s.runs = [a, b]; gleich([W.hfVorschlag(a), W.hfVorschlag(b)], [0, 0], "kein Vorschlag");
+    wahr(W.hfKandidat(a) > 0 && /data-koerper/.test(W.hfKarte(a)) && !/data-hfja/.test(W.hfKarte(a)), "fragt nach dem Alter"); s.koerper = { kg: 75, alter: 40 }; gleich(W.hfKarte(a), "", "mit Alter: nichts");
+  }); });
+  function t20Plan(fn) {   // Aufwärmen (Timer) + Ganzkörper A (Sätze) als ein Termin heute
+    return uhrWelt(async function (c) {
+      var s = c.s, tag = W.kalTagKey(c.jetzt);
+      s.stPlaene.push({ id: "wa", name: "Aufwärmen", nameRez: { k: "aufwaermen" }, ids: ["push-ups"], standard: "timer", startArt: "timer", updatedAt: 1, werte: {} });
+      s.programme = [{ id: "pw", name: "Plan", items: ["plan:wa", "plan:ps"], tage: [0, 1, 2, 3, 4, 5, 6], wochen: 6, pos: 0 }]; s.kalender = { e: [] }; s.runs = []; W.state.db.history = [];
+      var e = W.kalHinzu(tag, { art: "programm", ref: "pw" }); e.prog = { id: "pw", i: 0 };
+      var m = W.kalHinzu(W.kalTagKey(W.kalPlus(new Date(c.jetzt), 1)), { art: "programm", ref: "pw" }); m.prog = { id: "pw", i: 0 };
+      return fn(c, s, e, tag);
+    });
+  }
+  test("Test 20 C: nach dem Aufwärmen bleibt der Programm-Tag offen, erst der Hauptteil hakt ihn ab", function () {
+    return t20Plan(async function (c, s, e, tag) {
+      gleich(W.progHaupt(s.programme[0]), ["plan:ps"], "Hauptteil"); wahr(!W.kalErledigt(e), "offen"); gleich(W.kalTeil(e).i, 0, "beginnt mit dem Aufwärmen");
+      W.state.db.history = [{ at: c.jetzt - 60000, ex: ["push-ups"], dur: 300, b: "warm", q: "plan:wa" }];
+      wahr(!W.kalErledigt(e), "Aufwärmen hakt nicht ab"); gleich([W.heroHeutige().length, W.kalTeil(e).i], [1, 1], "bleibt auf der Startseite, Teil 2"); wahr(/Teil 2 von 2/.test(W.kalHeroInfo([e]).sub), "Teil 2 von 2");
+      W.kalStarten(e); gleich(W.location.hash.indexOf("#satz/ps"), 0, "startet den Hauptteil"); W.go("#home");
+      gleich([W.kalTerminPasst(e, "wa"), W.kalTerminPasst(e, "ps")], [false, true], "Termin gehört zum Hauptteil");
+      s.einheiten = [{ id: "x1", at: c.jetzt, tag: tag, plan: "ps", name: "Push", saetze: 3, ex: [{ id: c.A, s: [[100, 5]] }] }]; wahr(W.kalErledigt(e), "Hauptteil hakt ab");
+      s.einheiten = []; s.programme[0].items = ["plan:wa", "run"]; wahr(!W.kalErledigt(e), "mit Lauf: offen"); s.runs = [{ id: "r1", at: c.jetzt, dur: 1800000, dist: 5000, pts: [], splits: [] }]; wahr(W.kalErledigt(e), "Lauf hakt ab");
+      s.runs = []; s.programme[0].items = ["plan:wa"]; wahr(W.kalErledigt(e), "nur Mobility: wie bisher");
+    });
+  });
+  test("Test 20 D: die Uhr bekommt den Hauptteil, davor das Aufwärmen als Kette, auch für morgen", function () {
+    return t20Plan(async function (c, s, e, tag) {
+      var p = W.uhrDaten().programm; gleich([p.heute.id, p.kette, p.teile], ["plan:ps", ["plan:wa", "plan:ps"], 2], "heute"); gleich(p.tage.length, 0, "nichts doppelt unter „Anderer Tag“");
+      gleich([p.termine[0].id, p.termine[0].kette], ["plan:ps", ["plan:wa", "plan:ps"]], "morgen"); wahr(p.vorrat.some(function (w) { return w.id === "plan:wa" && w.schritte.length; }) && p.vorrat.some(function (w) { return w.id === "plan:ps"; }), "Vorrat mit beiden");
+      c.setze([JSON.stringify({ art: "timer", workout: "plan:wa", id: "tw1", at: Date.now() - 400000, fertig: 1, dauer: 300, arbeit: 200, ex: ["push-ups"] })]); await W.uhrSaetzeAbholen(); wahr(!W.kalErledigt(e), "Aufwärmen der Uhr: offen");
+      p = W.uhrDaten().programm; gleich([p.heute.id, p.kette || 0], ["plan:ps", 0], "danach nur der Hauptteil"); W.document.getElementById("overlayRoot").innerHTML = "";
+      var t = Date.now() - 300000, l = []; [c.A, c.B].forEach(function (u, k) { for (var n = 0; n < 3; n++) l.push(c.satz(u, n + 1, 100, 6, t + (k * 3 + n) * 10000, { sid: "u20" })); }); l.push(JSON.stringify({ art: "fertig", workout: "plan:ps", sid: "u20", at: Date.now() }));
+      c.setze(l); await W.uhrSaetzeAbholen(); gleich([s.einheiten.length, s.einheiten[0].termin], [1, e.id], "das Training trägt seinen Termin"); wahr(W.kalErledigt(e), "erledigt");
+    });
+  });
+  test("Test 20 E: Lauftermin mit Ziel an die Uhr, ihr Start übernimmt ihn ohne die Laufart zu ändern", function () {
+    return uhrWelt(async function (c) {
+      var s = c.s, tag = W.kalTagKey(c.jetzt), startAlt = W.runStart, n = 0; s.kalender = { e: [] }; s.runs = []; s.runTyp = "tempo"; W.state.db.history = [];
+      var e = W.kalHinzu(tag, { art: "run", name: "Run · Ausdauer", km: 7 }), g = W.kalHinzu(W.kalTagKey(W.kalPlus(new Date(c.jetzt), 2)), { art: "run", gehen: true, min: 30, name: "Gehen" });
+      var l = W.uhrDaten().laufTermine; gleich([l.length, l[0].id, l[0].tag, l[0].w.zielKm, l[0].typ, l[0].rad], [2, e.id, tag, 7, "frei", 0], "heute"); gleich([l[1].w.min, l[1].typ], [30, "gehen"], "Gehen");
+      try {
+        W.runStart = function () { n++; }; W.uhrBefehl("start:" + JSON.stringify({ art: "lauf", typ: "frei", termin: e.id, at: Date.now() })); await warte(400);
+        if (!W.document.hidden) gleich([n, W.runGeplant.km, W.runGeplant.eigen || 0, s.runTyp], [1, 7, 0, "tempo"], "Start mit 7 km");
+      } finally { W.runStart = startAlt; W.runGeplant = null; W.go("#home"); }
+      s.runs = [{ id: "r1", at: c.jetzt, dur: 1800000, dist: 7000, pts: [], splits: [] }]; gleich(W.uhrDaten().laufTermine.length, 1, "erledigt: weg");
+    });
+  });
+  test("Test 20 F: Bestwert einer Übung nach Zeit steht in Sekunden", function () {
+    return uhrWelt(async function (c) {
+      c.s.einheiten = [{ id: "x1", at: c.jetzt, tag: W.kalTagKey(c.jetzt), plan: "ps", name: "Push", saetze: 1, ex: [{ id: c.A, rekord: true, s: [[0, 50, "n", 0, 1]] }, { id: c.B, rekord: true, s: [[40, 8]] }] }];
+      [W.statEinblickeHTML([]), W.statTrainingsHTML()].forEach(function (h, i) { wahr(/50 s/.test(h), "50 s in " + i); wahr(!/50 Wdh/.test(h), "nicht Wdh. in " + i); wahr(/40×8/.test(h), "Gewicht wie bisher in " + i); });
+    });
+  });
+  test("Test 20 G: Zahl der Muskelgruppen kommt aus der Liste", function () {
+    ["de", "en"].forEach(function (k) { var x = W.BLOC_TEXTE[k].ddWho; wahr(/\{m\}/.test(x) && !/\b6\b/.test(x), k); });
+    wahr(W.t("ddWho", { n: 8, m: W.MUSKEL_GRP.length }).indexOf("8 " + (W.currentLang() === "en" ? "of " : "von ") + W.MUSKEL_GRP.length) === 0, "8 von 8");
+  });
+  test("Test 20 H: Max. Puls nur aus gehaltenen Werten, Zonengrenzen überall gleich gerundet", function () { raWelt(function (s) {
+    var at = 1000000, l = [], i; for (i = 0; i < 300; i++) l.push([at + i * 2000, i === 100 ? 238 : i >= 200 && i < 206 ? 171 : 140]);
+    var hr = W.runHrRechnen({ at: at, dur: 600000, splits: [] }, l); gleich(hr.max, 171, "10 s gehalten zählt, Einzelwert nicht"); gleich(hr.h.a + hr.h.s.length - 1, 238, "Verteilung bleibt vollständig"); wahr(hr.avg >= 140 && hr.avg <= 142, "Schnitt wie bisher");
+    gleich(W.runHrGehalten([[0, 120], [5000, 180], [10000, 118]]), 120, "5 s reichen nicht"); gleich(W.runHrGehalten([[0, 120], [60000, 150], [120000, 152], [180000, 130]]), 150, "ein Wert je Minute: zwei hintereinander");
+    s.koerper = { kg: 75, alter: 35 }; gleich(W.runHrMax(), 184, "183,5 gerundet"); var x = { id: "h1", at: Date.now(), dur: 600000, dist: 2000, splits: [], hr: hr }; s.runs = [x]; wahr(/129–147/.test(W.runHrKarte(x)) && /129–147/.test(W.runAuswPuls()), "129–147 an beiden Stellen");
+  }); });
+  test("Test 20 I: laufende Aufzeichnung steht oben auf Heute", function () {
+    var alt = [W.run, W.runVor];
+    try {
+      W.run = null; W.runVor = { ende: Date.now() + 9000, gps: null, fehler: 0 }; W.go("#home"); var k = W.document.querySelector("#run-heute [data-nav]"); wahr(!!k && /Start in/.test(k.textContent), "Countdown"); gleich(k.getAttribute("data-nav"), W.runArt() === "rad" ? "#bike" : "#run", "führt hin");
+      W.runVor = null; W.run = { id: "q", start: Date.now() - 60000, pauseAb: 0, pausenMs: 0, dist: 420, art: "lauf", pts: [], splits: [], verlauf: [] }; W.runSeiteNeu(); wahr(/Lauf läuft · 0,42 km/.test(W.document.querySelector("#run-heute").textContent), "läuft"); wahr(W.document.querySelector("#run-heute").compareDocumentPosition(W.document.querySelector("[data-favsek]")) & 4, "oben");
+      W.run.dist = 1500; W.runHeuteNeu(); wahr(/1,50 km/.test(W.document.querySelector("#run-heute").textContent), "zählt mit"); W.run.pauseAb = Date.now(); W.runHeuteNeu(); wahr(/pausiert/.test(W.document.querySelector("#run-heute").textContent), "Pause");
+      W.run = null; W.runSeiteNeu(); wahr(!W.document.querySelector("#run-heute"), "danach weg");
+    } finally { W.run = alt[0]; W.runVor = alt[1]; W.go("#home"); }
+  });
+  test("Test 20 J: System-Zurück im Plan-Assistenten geht eine Frage zurück und behält die Antworten", function () {
+    var root = W.document.getElementById("overlayRoot"), titel = function () { return root.querySelector(".pa-titel") ? root.querySelector(".pa-titel").textContent : ""; };
+    function zurueck() { W.dispatchEvent(new W.PopStateEvent("popstate")); }
+    try {
+      W.go("#koerper"); W.paOeffnen(null, null); var t0 = titel(); root.querySelector("[data-pa-opt]").click(); W.paWeiter(); var t1 = titel(); wahr(t1 !== t0, "zweite Frage"); W.paWeiter(); wahr(titel() !== t1, "dritte Frage");
+      var a = JSON.stringify(W.paA); zurueck(); gleich([titel(), JSON.stringify(W.paA)], [t1, a], "eine zurück"); zurueck(); gleich([titel(), W.paA.ziele.length], [t0, 1], "erste Frage, Antwort bleibt");
+      zurueck(); wahr(root.querySelector("[data-ok]") && !root.querySelector(".pa-overlay"), "fragt vor dem Abbrechen"); zurueck(); gleich([titel(), W.paA.ziele.length], [t0, 1], "doch nicht: Antworten da");
+      zurueck(); root.querySelector("[data-ok]").click(); gleich(root.innerHTML, "", "abgebrochen");
+    } finally { root.innerHTML = ""; W.go("#home"); }
+  });
+  test("Test 20 K: eigene Übung fragt vor dem Verwerfen", async function () {
+    var root = W.document.getElementById("overlayRoot"), n = (W.state.db.customEx || []).length;
+    try {
+      W.go("#katalog"); W.go("#exedit/new"); W.app.querySelector(".topbar .back").click(); gleich([W.location.hash, root.innerHTML], ["#katalog", ""], "unverändert: ohne Frage");
+      W.go("#exedit/new"); var f = W.app.querySelector("#x-name"); f.value = "Testübung 20"; f.dispatchEvent(new W.Event("input")); W.app.querySelector(".topbar .back").click(); wahr(root.innerHTML && W.parseHash()[0] === "exedit", "Pfeil fragt"); root.innerHTML = "";
+      await warte(400); W.dispatchEvent(new W.PopStateEvent("popstate")); wahr(root.innerHTML && W.parseHash()[0] === "exedit", "Zurück fragt"); root.innerHTML = "";
+      wahr(W.exEditVerlassenFrage(), "noch da"); var kn = Array.prototype.slice.call(root.querySelectorAll("button")).filter(function (b) { return b.textContent.indexOf(W.t("save")) > -1; })[0]; kn.click(); gleich([(W.state.db.customEx || []).length, W.parseHash()[0]], [n + 1, "katalog"], "gespeichert");
+    } finally { W.state.db.customEx = (W.state.db.customEx || []).filter(function (x) { return x.name !== "Testübung 20"; }); W.save(); W.syncCustomEx(); root.innerHTML = ""; W.go("#home"); }
+  });
+  test("Test 20 L: Gewichtsvorschlag steht auf der Uhr, Annehmen und Ablehnen kommen aufs Handy", function () {
+    return uhrWelt(async function (c) {
+      var s = c.s, TAG = 86400000, p = s.stPlaene[0], e; s.niveau = "fortgeschritten"; delete s.uhrTipps;
+      function frisch() { s.studio[c.A] = { kg: 92.5, log: [5, 3, 2].map(function (d) { return { at: c.jetzt - d * TAG, letzte: c.jetzt - d * TAG, b: "ps", zu: true, s: [[112.5, 8], [112.5, 8], [112.5, 8]] }; }) }; p.werte[c.A] = { kg: 112.5, pause: 180, ziel: { saetze: 3, wdh: 6 } }; delete s.studio[c.B]; }
+      function u() { return W.uhrWorkout("plan:ps", {}).uebungen.filter(function (x) { return x.id === c.A; })[0]; }
+      function antwort(id, ja, kg) { c.setze([JSON.stringify({ art: "tipp", workout: "plan:ps", uebung: c.A, kg: kg, ja: ja, id: id, at: Date.now() })]); return W.uhrSaetzeAbholen(); }
+      frisch(); var x = u(); wahr(x.tippKg > 112.5 && x.tippWdh > 0 && x.kg === 112.5, "Wert dabei: " + x.tippKg);
+      await antwort("t1", 1, x.tippKg + 1); gleich(u().kg, 112.5, "anderer Wert: nichts"); await antwort("t2", 1, x.tippKg); gleich([u().kg, "tippKg" in u()], [x.tippKg, false], "angenommen"); gleich(p.werte[c.A].kg, x.tippKg, "beim richtigen BLOC"); await antwort("t2", 1, x.tippKg); gleich(u().kg, x.tippKg, "doppelt: nichts");
+      frisch(); x = u(); await antwort("t3", 0, x.tippKg); gleich([u().kg, "tippKg" in u()], [112.5, false], "abgelehnt: ruht"); gleich(W.uhrTippWerte(c.A, { art: "plateau", saetze: 4 }), null, "Plateau bleibt am Handy"); gleich(W.uhrTippWerte(c.A, { art: "variante", naechste: "x" }), null, "Variante auch");
     });
   });
 

@@ -3,6 +3,19 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-01 · Test 20 A bis L (Fassung 2026-12-01-1, Uhr 0.17)
+
+- **A:** Web-App lädt wieder vollständig vor (`sw.js`: doppelter Eintrag raus). Schlägt das Vorladen fehl, wird die neue Fassung nicht aktiv und der alte Speicher bleibt.
+- **B:** Ohne Alter und Maximalpuls kein Puls-Vorschlag mehr (`hfVorschlag`); BLOC fragt im Lauf nach dem Alter (`hfAlterFrage`). Übrige Regeln unverändert.
+- **C:** Ein Programm-Tag wird nur noch von seinem Hauptteil abgehakt (`progHaupt`: Kraft-BLOC oder Lauf, sonst alles außer Aufwärmen und Dehnen). Der offene Teil bleibt auf der Startseite („Teil 2 von 2 · …“, `kalTeil`) und startet dort direkt. Zeigt ein Termin selbst auf einen Hauptteil, gilt wie bisher nur dieser.
+- **D:** Die Uhr bekommt den Hauptteil als „heute“, davor das Aufwärmen und danach das Dehnen als Kette (`uhrKette`, `programm.kette`, auch für kommende Tage). Aufwärmen überspringbar, nach jedem Teil „Weiter mit …“. Das Training trägt seinen Termin.
+- **E:** Run- und Bike-Termine mit Ziel an die Uhr (`laufTermine`); ein Tippen startet sie, auf dem Handy (`termin` im Startbefehl, `kalRunZiel`) oder mit dem GPS der Uhr (`zielKm`, `zielMin`). Die eingestellte Laufart bleibt.
+- **F:** Bestwerte nach Zeit stehen in Sekunden. **G:** „{n} von {m} Muskelgruppen“ aus der Liste.
+- **H:** Max. Puls nur aus mindestens 10 s gehaltenen Werten (`runHrGehalten`, neue Läufe). Der geschätzte Maximalpuls ist ganzzahlig, damit sind alle Zonengrenzen gleich.
+- **I:** Karte „Lauf läuft · 0,42 km“ oben auf Heute (`runHeuteHTML`), auch im Countdown. Los und Pause wechseln von Heute aus nicht mehr die Seite (`runSeiteNeu`).
+- **J:** Android-Zurück im Plan-Assistenten geht eine Frage zurück (`paGeste`); „Abbrechen?“ verneint behält die Antworten. **K:** Eigene Übung fragt vor dem Verwerfen (`exEditVerlassenFrage`).
+- **L:** Gewichtsvorschläge stehen vor Satz 1 auf der Uhr („115 kg?“, Haken oder X, Linse = später); die Antwort kommt aufs Handy (`uhrTippWerte`, `uhrTippAntwort`). Plateau, Variante und Zeit bleiben am Handy.
+
 ## 2026-11-30 · Lauf und Fahrt bei dunklem Handy, nichts geht mehr verloren (Fassung 2026-11-30-2, Uhr 0.16)
 
 - **Dunkles Display:** ein GPS-Empfänger vom Countdown bis zum Ende (`runGpsPos`); das Ab- und Anmelden bei „Los“ lehnt Android bei dunklem Display ab (keine Punkte). Der Medien-Dienst startet schon im Countdown und hält während der Aufzeichnung wach, auch in Pausen; läuft er, bekommt er die Angaben direkt (`BlocTimerService.aktiv`). Das GPS treibt den Takt (`runTakt`), jeder Takt geht auch an die Uhr.
