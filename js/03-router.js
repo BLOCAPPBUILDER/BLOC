@@ -84,7 +84,7 @@ window.addEventListener("popstate", function(){
     return;
   }
   // 1b. Neues, nicht gespeichertes Workout: erst fragen (Speichern · Verwerfen)
-  if(bauVerlassenFrage() || exEditVerlassenFrage()){ syncGuard(); return; }
+  if(bauVerlassenFrage() || exEditVerlassenFrage() || runVorFrage()){ syncGuard(); return; }
   // 1c. Plan-Bau und Gewichtung liegen auf der Katalogseite: Zurück geht erst zur Liste (wie der Pfeil oben), nicht gleich zur Startseite
   if(katPlanVerlassen()){ syncGuard(); return; }
   // 2. laufender Timer: nicht einfach weg - erst nachfragen

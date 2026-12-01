@@ -324,6 +324,18 @@ function runTakt(){
   runAutoPruefen(); coachTick(run); runAnzeige(); runHeuteNeu(); runSichern(); runMedien(false);
   if(IST_NATIV && typeof uhrLaufSenden === "function" && Date.now() - uhrLaufLetzt >= 1900) uhrLaufSenden();
 }
+/* Zurück im Countdown (Pfeil oben, System-Zurück): erst fragen. Solange die Frage offen ist, steht der Countdown – sonst ginge es mitten in der Frage los. */
+function runVorFrage(){
+  var seite = parseHash()[0], v = runVor;
+  if(!v || run || (seite !== "run" && seite !== "bike")) return false;
+  runDunkelWeg();
+  v.halt = Math.max(1000, v.ende - Date.now());
+  confirmSheet(t("runVorQ"), t("runVorQT"), t("runVorQJa"), function(){
+    if(runVor !== v) return;   // inzwischen von der Uhr beendet
+    runVorStop(); runWachen(false); goBack("#home");
+  }, null, t("runVorQNein"));
+  return true;
+}
 function runVorText(){
   var v = runVor;
   return v.fehler === 1 ? t("runGpsDenied") : v.fehler ? t("runGpsLost") : v.gps == null ? t("runGpsWait") : t(v.gps <= 15 ? "runGpsOk" : "runGpsWeak", { m:Math.round(v.gps) });
@@ -331,6 +343,7 @@ function runVorText(){
 function runVorTick(){
   var v = runVor;
   if(!v) return;
+  if(v.halt){ if(document.getElementById("overlayRoot").innerHTML) v.ende = Date.now() + v.halt; else { v.halt = 0; v.piep = null; } }
   var rest = Math.ceil((v.ende - Date.now())/1000);
   if(rest <= 0) return runVorLos();
   var z = document.getElementById("run-vor"), g = document.getElementById("run-vor-gps");
@@ -857,7 +870,7 @@ function renderRunVor(){
     '<div style="height:40px"></div>';
   var zur = app.querySelector("[data-back]");
   function weg(){ runVorStop(); runDunkelWeg(); runWachen(false); renderRun(); }
-  if(zur){ zur.removeAttribute("data-back"); zur.addEventListener("click", function(){ runVorStop(); runDunkelWeg(); runWachen(false); goBack("#home"); }); }
+  if(zur){ zur.removeAttribute("data-back"); zur.addEventListener("click", runVorFrage); }
   bindCommon();
   app.querySelector("[data-rundark]").addEventListener("click", runDunkel);
   app.querySelector("[data-runplus]").addEventListener("click", function(){ if(runVor){ runVor.ende += 10000; runVor.piep = null; runVorTick(); } });
