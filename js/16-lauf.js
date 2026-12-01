@@ -361,6 +361,7 @@ function runVorLos(){
   runLosgehts(watch);
 }
 function runLosgehts(watch){
+  if(state.db.settings.runLive && state.db.settings.runLive.dist >= 50) runLiveSichern();   // eine unterbrochene Aufzeichnung nicht mit der neuen überschreiben
   var geplant = runGeplant && Date.now() - runGeplant.t < 6*3600000 ? runGeplant : null, art = geplant && geplant.gehen && runArt() !== "rad" ? "gehen" : runArt(), typ = runTypStart(geplant, runArt());
   run = { id:uid(), start:Date.now(), pauseAb:0, pausenMs:0, dist:0, pts:[], letzte:null, splits:[], tZ:0, verlauf:[], gps:null, fehler:0, stumm:false, gesagt:[], n:0, sumAcc:0, hm:0, alt:null, hRef:null, hasAlt:false,
     lastMove:Date.now(), auto:false, art:art, iv:art === "lauf" && runIvEinst().an ? runIvEinst() : null, ivPhase:null, ziel:geplant, typ:typ, ab:art === "lauf" && typ === "intervall" ? abNeu(runVorgabe("intervall")) : art === "rad" ? radAbNeu(typ, geplant) : null };
@@ -419,6 +420,8 @@ function runSichern(){   // alle 10 s eine Kopie, damit ein beendeter Browser de
   if(!r || Date.now() - runSichernAm < 10000) return;
   runSichernAm = Date.now();
   state.db.settings.runLive = { id:r.id, start:r.start, dur:runZeit(r), dist:r.dist, pts:r.pts, splits:r.splits, at:Date.now() };
+  var pauseL = (r.pausenL || []).concat(r.pauseAb ? [[r.pauseAb, Date.now()]] : []);
+  if(pauseL.length){ state.db.settings.runLive.pause = r.pausenMs + (r.pauseAb ? Math.max(0, Date.now() - r.pauseAb) : 0); state.db.settings.runLive.pausenL = pauseL; }
   if(r.hasAlt) state.db.settings.runLive.hm = Math.round(r.hm || 0);
   if(r.art === "rad" || r.art === "gehen") state.db.settings.runLive.art = r.art;
   if(r.ziel && r.ziel.name) state.db.settings.runLive.name = r.ziel.name;
@@ -472,6 +475,7 @@ function runSpeichern(d){   // d: { id, start, dur, dist, pts, splits } -> in de
   if(d.typ && d.typ !== "frei" && (d.art === "rad" ? RAD_TYPEN : RUN_TYPEN).indexOf(d.typ) > -1) x.typ = d.typ;
   var ab = abSauber(d.ab); if(ab) x.ab = ab;
   if(d.name) x.name = d.name;
+  if(d.abbr > d.start) x.abbr = Math.round(d.abbr);   // ohne Stopp abgebrochen (Handy aus): bis hierhin ist gemessen. Misst die Uhr weiter, kommt ihr Rest dazu (uhrRestAnhaengen)
   if(d.art === "rad" || d.art === "gehen") x.art = d.art;
   if(IST_NATIV && s.pulsHC && d.ende) x.hrOffen = { bis:d.ende, p:d.pausenL || [] };   // Puls holt runPulsHolen aus Health Connect, sobald die Uhr übertragen hat
   (s.runs || (s.runs = [])).push(x);
@@ -512,7 +516,7 @@ function runLiveSichern(){
   if(!l) return null;
   delete s.runLive;
   if(runById(l.id)){ save(); return null; }
-  return runSpeichern({ id:l.id, start:l.start, dur:l.dur, dist:l.dist, pts:l.pts, splits:l.splits, hm:l.hm, art:l.art, name:l.name, typ:l.typ, ab:l.ab }) ? l.id : null;
+  return runSpeichern({ id:l.id, start:l.start, dur:l.dur, dist:l.dist, pts:l.pts, splits:l.splits, hm:l.hm, art:l.art, name:l.name, typ:l.typ, ab:l.ab, pause:l.pause, pausenL:l.pausenL, abbr:l.at }) ? l.id : null;
 }
 /* Liegt eine Sicherung länger als 30 Minuten, fährt oder läuft niemand mehr weiter: dann speichert BLOC sie von selbst */
 function runLiveAlt(){
@@ -612,6 +616,11 @@ var RK_ICO = {
 };
 /* Vorschau der Gesamtzeit, wenn Strecke und Pace gesetzt sind („ca. 27:30“); auf dem Rad gibt es keine Pace-Vorgabe */
 function runVorschauText(km, pace, rad){ return (!rad && km > 0 && pace > 0) ? t("runVorschau", { z:fmtUhr(km*pace*1000) }) : ""; }
+/* Verbundener Lauf (Handy, dann Uhr): Stelle in q, an der nach der Lücke neu begonnen wird (0 = keine). x.naht = { t: Laufzeit in s, s: Dauer der Lücke } */
+function runNahtBei(x, q){
+  if(x.naht) for(var i = 1; i < q.length; i++) if(q[i][2] >= x.naht.t) return i;
+  return 0;
+}
 /* Kleine Streckenlinie für die Kachel „Zuletzt“: höchstens etwa 50 Punkte, Seitenverhältnis bleibt erhalten */
 function runMiniStrecke(x){
   var pts = x.pts || [];
@@ -624,8 +633,8 @@ function runMiniStrecke(x){
   var kx = Math.cos((minLa + maxLa)/2*Math.PI/180), W = 120, H = 44, pad = 5;
   var bw = Math.max((maxLo - minLo)*kx, 1e-6), bh = Math.max(maxLa - minLa, 1e-6);
   var sk = Math.min((W - 2*pad)/bw, (H - 2*pad)/bh), ox = (W - bw*sk)/2, oy = (H - bh*sk)/2;
-  var pl = q.map(function(p){ return (ox + (p[1] - minLo)*kx*sk).toFixed(1)+","+(oy + (maxLa - p[0])*sk).toFixed(1); }).join(" ");
-  return '<svg class="rz-linie" viewBox="0 0 '+W+' '+H+'" aria-hidden="true" focusable="false"><polyline points="'+pl+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var ni = runNahtBei(x, q), teile = (ni ? [q.slice(0, ni), q.slice(ni)] : [q]).map(function(l){ return l.map(function(p){ return (ox + (p[1] - minLo)*kx*sk).toFixed(1)+","+(oy + (maxLa - p[0])*sk).toFixed(1); }).join(" "); });
+  return '<svg class="rz-linie" viewBox="0 0 '+W+' '+H+'" aria-hidden="true" focusable="false">'+teile.map(function(pl){ return '<polyline points="'+pl+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'; }).join("")+'</svg>';
 }
 /* „Zuletzt“: die letzten sechs Läufe und Fahrten als Kacheln zum Wischen (alle stehen unten im Verlauf) */
 function runZuletztHTML(runs){
@@ -702,7 +711,9 @@ function runGpxText(r){
   var pts = (r.pts || []).map(function(p){
     var ele = p[3] != null && isFinite(p[3]) ? '<ele>'+p[3]+'</ele>' : "", zeit = typeof p[2] === "number" && isFinite(p[2]) && r.at ? '<time>'+new Date(runPunktZeit(r, p[2])).toISOString().replace(/\.\d{3}Z$/, "Z")+'</time>' : "";
     return ele || zeit ? '<trkpt lat="'+p[0]+'" lon="'+p[1]+'">'+ele+zeit+'</trkpt>' : '<trkpt lat="'+p[0]+'" lon="'+p[1]+'"/>';
-  }).join("");
+  }), ni = runNahtBei(r, r.pts || []);
+  if(ni) pts.splice(ni, 0, '</trkseg><trkseg>');
+  pts = pts.join("");
   return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="BLOC" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>BLOC '+new Date(r.at).toISOString().slice(0, 10)+
     '</name><trkseg>'+pts+'</trkseg></trk></gpx>';
 }
@@ -911,10 +922,10 @@ function runStreckeNeu(x){
   var bw = Math.max((maxLo - minLo)*kx, 1e-6), bh = Math.max(maxLa - minLa, 1e-6);
   var sk = Math.min((W - 2*pad)/bw, (H - 2*pad)/bh), ox = (W - bw*sk)/2, oy = (H - bh*sk)/2;
   function xy(p){ return [ox + (p[1] - minLo)*kx*sk, oy + (maxLa - p[0])*sk]; }
-  var pl = pts.map(function(p){ var q = xy(p); return q[0].toFixed(1) + "," + q[1].toFixed(1); }).join(" ");
+  var ni = runNahtBei(x, pts), teile = (ni ? [pts.slice(0, ni), pts.slice(ni)] : [pts]).map(function(l){ return l.map(function(p){ var q = xy(p); return q[0].toFixed(1) + "," + q[1].toFixed(1); }).join(" "); });
   var sp = x.splits || [], marken = [], cum = 0, naechster = 1, i;
   for(i = 1; i < pts.length && naechster <= sp.length; i++){
-    cum += runMeter(pts[i-1], pts[i]);
+    if(i !== ni) cum += runMeter(pts[i-1], pts[i]);   // über die Lücke ist nichts gemessen
     if(cum >= naechster*1000){ var dauer = sp[naechster-1] - (naechster > 1 ? sp[naechster-2] : 0); marken.push({ km:naechster, p:xy(pts[i]), dauer:dauer }); naechster++; }
   }
   var schritt = Math.max(1, Math.ceil(marken.length/6)), punkte = "", chips = "";
@@ -924,7 +935,8 @@ function runStreckeNeu(x){
   });
   var a = xy(pts[0]), z = xy(pts[pts.length-1]);
   return '<div class="run-strecke"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(t("runRoute"))+'">'+
-    '<path d="'+runKurve(pl)+'" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'+punkte+
+    teile.map(function(pl){ return '<path d="'+runKurve(pl)+'" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'; }).join("")+
+    (ni ? (function(a, b){ return '<path d="M'+a[0].toFixed(1)+' '+a[1].toFixed(1)+'L'+b[0].toFixed(1)+' '+b[1].toFixed(1)+'" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round" opacity=".55"/>'; })(xy(pts[ni-1]), xy(pts[ni])) : '')+punkte+
     '<circle cx="'+a[0].toFixed(1)+'" cy="'+a[1].toFixed(1)+'" r="5.5" class="rs-start"/><circle cx="'+z[0].toFixed(1)+'" cy="'+z[1].toFixed(1)+'" r="9" class="rs-ring"/><circle cx="'+z[0].toFixed(1)+'" cy="'+z[1].toFixed(1)+'" r="5" class="rs-ziel"/></svg>'+chips+'</div>';
 }
 /* Test 20, I: Karte oben auf Heute, solange eine Aufzeichnung oder ihr Countdown läuft; Tippen führt zu ihr */
@@ -1133,7 +1145,8 @@ function runVerlauf(x){
   var p = x && x.pts || [], S = RUN_LV.raster, i;
   if(p.length < 10 || !(x.dist > 0) || !p.every(function(q){ return typeof q[2] === "number"; })) return null;
   var d = [0], tE = p[p.length-1][2];
-  for(i = 1; i < p.length; i++) d.push(d[i-1] + runMeter(p[i-1], p[i]));
+  var ni = runNahtBei(x, p);
+  for(i = 1; i < p.length; i++) d.push(d[i-1] + (i === ni ? 0 : runMeter(p[i-1], p[i])));
   if(tE - p[0][2] < 300 || !(d[d.length-1] > 0)) return null;
   var f = x.dist/d[d.length-1], k = 0, n = Math.floor(tE/S) + 1, T = [], A = [], H = [], Dr = [];
   function ort(s){   // Strecke zur Laufzeit s (geradlinig zwischen den Punkten)
@@ -1312,7 +1325,7 @@ function renderRunDetail(id){
     '<div id="run-oben" data-neu="'+(neu ? 1 : 0)+'">'+runObenHTML(x, neu, hl)+'</div>'+laeuferAngebotHTML(x, neu)+
     (koerperDaten() ? '<div class="run-kcal-hinweis">'+infoKopf(t("runKcalInfo"), t("runKcalHint"))+'</div>' : '<button type="button" class="kh-mehr" data-koerper>'+esc(t("statKcalLink"))+' &#8250;</button>')+
     '<div class="meta-zeile">'+esc(d.toLocaleDateString(currentLang() === "en" ? "en-GB" : "de-DE", { weekday:"long", day:"numeric", month:"long", year:"numeric" }))+
-      (x.iv ? SEP+esc(t("runIvMeta", { l:fmtUhr(x.iv.lauf*1000), g:fmtUhr(x.iv.geh*1000) })) : '')+(x.pause ? SEP+esc(t("runPausenMeta", { z:fmtUhr(x.pause) })) : '')+'</div>'+
+      (x.iv ? SEP+esc(t("runIvMeta", { l:fmtUhr(x.iv.lauf*1000), g:fmtUhr(x.iv.geh*1000) })) : '')+(x.pause - (x.naht ? x.naht.s*1000 : 0) >= 1000 ? SEP+esc(t("runPausenMeta", { z:fmtUhr(x.pause - (x.naht ? x.naht.s*1000 : 0)) })) : '')+(x.naht ? SEP+esc(t("runNaht", { z:fmtUhr(x.naht.s*1000) })) : '')+'</div>'+
     '<div class="card run-notiz"><input type="text" id="run-name" maxlength="40" value="'+esc(x.name || "")+'" placeholder="'+esc(t("runNamePh"))+'" aria-label="'+esc(t("runNamePh"))+'">'+
       '<textarea id="run-note" rows="2" maxlength="400" placeholder="'+esc(t("runNotePh"))+'" aria-label="'+esc(t("runNotePh"))+'">'+esc(x.note || "")+'</textarea></div>'+
     '<i id="run-hr-platz" hidden></i>'+runHrKarte(x)+

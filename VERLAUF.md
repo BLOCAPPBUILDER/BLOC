@@ -3,6 +3,13 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-01 · Handy-Teil und Uhr-Rest werden ein Lauf (Fassung 2026-12-01-3)
+
+- Fällt das Handy mitten in Run oder Bike aus und die Uhr misst weiter, hängt BLOC den Rest der Uhr an (`uhrHandyTeil`, `uhrRestAnhaengen`): eine Strecke, eine Zeit, durchlaufende Kilometerzeiten und Höhenmeter, ein Eintrag im Verlauf. Puls wird über den ganzen Lauf neu geholt.
+- Die Lücke (bis die Uhr GPS hat) wird nicht geschätzt: sie zählt weder als Strecke noch als Zeit, steht im Lauf („… ohne Messung“), auf der Karte gepunktet, in GPX als neuer Abschnitt (`x.naht`).
+- Verbunden wird nur, wenn am Handy niemand beendet hat (`x.abbr`, gesetzt in `runLiveSichern`), gleiche Art, Lücke höchstens 15 min. Überschneidungen zählen einmal. Kurze Reste unter 2 min gehen nicht mehr verloren.
+- Die Sicherung merkt sich Pausen. Ein neuer Lauf überschreibt eine noch nicht übernommene Sicherung nicht mehr, sie landet vorher im Verlauf.
+
 ## 2026-12-01 · Zurück im Countdown fragt (Fassung 2026-12-01-2)
 
 - Pfeil oben und System-Zurück im Countdown von Run und Bike fragen „Start abbrechen?“ (`runVorFrage`). Solange die Frage offen ist, steht der Countdown. Der Knopf „Abbrechen“ auf der Seite bricht weiter sofort ab. `confirmSheet` nimmt dafür einen eigenen Text für den zweiten Knopf.

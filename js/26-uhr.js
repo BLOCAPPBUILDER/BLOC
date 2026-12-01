@@ -698,7 +698,7 @@ function uhrBefehl(b){
 /* ---------- Läufe und Fahrten der Uhr ohne Handy ----------
    Die Uhr schickt rohe Messpunkte: { id, start, ende, art, typ, werte, p:[[von, bis] Pausen], f:[[dt, dLat·1e7, dLon·1e7, acc·10, speed·100|-1, alt·10?, altAcc·10?] …] }.
    Hier läuft derselbe Weg wie live (runPunkt mit Filter, Kilometerzeiten, Höhenmetern und Intervallen), nur mit den Zeiten der Uhr und ohne Töne. */
-function uhrLaufRechnen(o){
+function uhrLaufRechnen(o, vor){   // vor: Handy-Teil, an den angeknüpft wird (Strecke, Zeit und Kilometerzeiten laufen weiter)
   if(!o || !(+o.start > 0) || !(+o.ende > +o.start) || !Array.isArray(o.f)) return null;
   var rad = o.art === "rad", typ = (rad ? RAD_TYPEN : RUN_TYPEN).indexOf(o.typ) > -1 ? o.typ : "frei", w = o.werte && typeof o.werte === "object" ? o.werte : {}, ab = null, iv = null;
   if(rad && radIstIv(typ) && +w.n > 0){ var v = radSauber(typ, Object.assign({}, w, { bl:1 })); ab = { plan:radPlan(v), n:v.n, i:0, d0:0, t0:0, st:abGuete(), log:[], sperre:0, gef:radGefuehl(typ) }; }
@@ -711,6 +711,7 @@ function uhrLaufRechnen(o){
     lastMove:0, auto:false, art:rad ? "rad" : o.art === "gehen" ? "gehen" : "lauf", iv:null, ziel:null, typ:typ, ab:ab };
   var p = (Array.isArray(o.p) ? o.p : []).map(function(q){ return [+q[0], +q[1]]; }).filter(function(q){ return q[1] > q[0] && q[0] >= r.start && q[1] <= +o.ende; }).sort(function(a, b){ return a[0] - b[0]; }), pi = 0, ts = r.start, la = 0, lo = 0;
   function pausenBis(x){ while(pi < p.length && p[pi][1] <= x){ r.pausenMs += p[pi][1] - p[pi][0]; r.letzte = null; r.kal = null; pi++; } }
+  if(vor){ r.start = vor.at; r.pausenMs = +o.start - vor.at - vor.dur; r.dist = vor.dist; r.splits = (vor.splits || []).slice(); r.tZ = vor.dur; r.hm = vor.hm || 0; r.hasAlt = vor.hm != null; }
   run = r;
   try{
     o.f.forEach(function(q){
@@ -731,7 +732,56 @@ function uhrLaufRechnen(o){
 /* Ersatz: die Uhr hat nur gemessen, weil sie das Handy nicht mehr hörte. Hat das Handy die Zeit doch selbst aufgezeichnet, zählt dessen Aufzeichnung. */
 function uhrErsatzDoppelt(o){
   if(!o.werte || !o.werte.ersatz) return false;
-  return (state.db.settings.runs || []).some(function(q){ return q && q.at <= +o.start + 60000 && q.at + q.dur + (q.pause || 0) >= +o.ende - 120000; });
+  return (state.db.settings.runs || []).some(function(q){ return q && (q.abbr ? q.at <= +o.start && q.abbr >= +o.ende - 10000 : q.at <= +o.start + 60000 && q.at + q.dur + (q.pause || 0) >= +o.ende - 120000); });
+}
+/* Handy-Teil und Uhr-Rest verbinden (Kevin, 2026-12-01): Das Handy fiel mitten im Lauf aus (x.abbr), die Uhr maß weiter. Beides wird ein Lauf.
+   Passt nur ohne eigenes Ende am Handy, bei gleicher Art und höchstens 15 min Lücke. Die Lücke wird nicht geschätzt: sie zählt weder als Strecke noch als Zeit. */
+var UHR_LUECKE = 900000;
+function uhrTeilPasst(o, art, at, bis){ return (art === "rad") === (o.art === "rad") && at < +o.start && bis < +o.ende && +o.start - bis <= UHR_LUECKE; }
+function uhrHandyTeil(o){
+  var s = state.db.settings, l = s.runLive;
+  if(!o.werte || !o.werte.ersatz) return null;
+  if(l && l.dist >= 50 && uhrTeilPasst(o, l.art, l.start, l.at)) runLiveSichern();   // liegt noch als Sicherung da: erst in den Verlauf
+  return (s.runs || []).filter(function(q){ return q && q.abbr && uhrTeilPasst(o, q.art, q.at, q.abbr); }).sort(function(a, b){ return b.abbr - a.abbr; })[0] || null;
+}
+/* Was die Uhr gemessen hat, während auch das Handy noch lief, fällt weg */
+function uhrAbZeit(o, ab){
+  if(+o.start > ab) return o;
+  var ts = +o.start, la = 0, lo = 0, f = [], t0 = 0;
+  o.f.forEach(function(q){
+    ts += +q[0]; la += +q[1]; lo += +q[2];
+    if(ts <= ab) return;
+    if(!t0){ t0 = ts; f.push([0, la, lo].concat(q.slice(3))); } else f.push(q);
+  });
+  return t0 ? Object.assign({}, o, { start:t0, f:f, p:(Array.isArray(o.p) ? o.p : []).filter(function(q){ return +q[1] > t0; }).map(function(q){ return [Math.max(t0, +q[0]), +q[1]]; }) }) : null;
+}
+/* Rückgabe: verbundener Lauf, false = nichts Verwertbares im Rest, null = Speicher voll */
+function uhrRestAnhaengen(x, o){
+  o = Array.isArray(o.f) ? uhrAbZeit(o, x.abbr) : null;
+  var d = o && uhrLaufRechnen(Object.assign({}, o, { art:x.art || "lauf", typ:"frei" }), x);
+  if(!d || d.dist - x.dist < 50) return false;
+  var vorher = JSON.stringify(x), h = (state.db.history || []).filter(function(e){ return e && e.b === "run" && e.at === x.at; })[0], hDur = h && h.dur;
+  var pts = runAusduennen(d.pts, 2.5), sek = Math.round((+o.start - x.abbr)/1000), tE = x.pts.length ? x.pts[x.pts.length-1][2] : null, t0 = Math.max(Math.round(x.dur/1000), tE == null ? 0 : tE) + 1;
+  pts.forEach(function(p){ p[2] = Math.max(t0, p[2]); });
+  var absP = [], weg = 0;   // Pausen des Handy-Teils als Uhrzeit, für den Puls
+  (x.pz || []).forEach(function(q){ var von = x.at + q[0]*1000 + weg; absP.push([von, von + q[1]*1000]); weg += q[1]*1000; });
+  absP = absP.concat([[x.abbr, +o.start]], d.pausenL);
+  x.pz = (x.pz || []).concat(sek > 0 ? [[Math.round(x.dur/1000), sek]] : [], runPausenListe(+o.start - x.dur, d.pausenL));
+  x.naht = { t:t0, s:Math.max(0, sek) };
+  x.pts = x.pts.concat(pts); x.splits = d.splits; x.dist = Math.round(d.dist); x.dur = Math.round(d.dur); x.pause = Math.round(d.pause);
+  if(d.hm != null) x.hm = Math.round(d.hm);
+  delete x.abbr; delete x.hrLeer;
+  if(IST_NATIV && state.db.settings.pulsHC) x.hrOffen = { bis:+o.ende, p:absP };   // Puls über den ganzen Lauf neu holen
+  if(h) h.dur = Math.round(x.dur/1000);
+  var ok = save();
+  if(!ok){ runBestandSchlank(8, 30); ok = save(); }
+  if(!ok){
+    var alt = JSON.parse(vorher); Object.keys(x).forEach(function(k){ delete x[k]; }); Object.assign(x, alt); if(h) h.dur = hDur;
+    showToast(t("runSpeicherVoll"));
+    return null;
+  }
+  if(x.hrOffen) setTimeout(function(){ runPulsHolen(x, false); }, 1500);
+  return x;
 }
 /* { neu:[Läufe], fertig:[uri] } – fertig heißt gesichert (oder schon da bzw. unbrauchbar), dann darf die Übertragung weg */
 function uhrLaeufeUebernehmen(l){
@@ -741,11 +791,19 @@ function uhrLaeufeUebernehmen(l){
     var id = String(o.id || "uhr"+o.start);
     if((s.runs || []).some(function(q){ return q && q.id === id; }) || (s.uhrLaeufe || []).indexOf(id) > -1){ erg.fertig.push(x.uri); return; }
     if(uhrErsatzDoppelt(o)){ erg.fertig.push(x.uri); return; }
+    function merken(){ var ul = s.uhrLaeufe || (s.uhrLaeufe = []); ul.push(id); if(ul.length > 60) ul.splice(0, ul.length - 60); save(); }   // gelöschte kommen nicht wieder
+    var teil = uhrHandyTeil(o), v;
+    if(teil){
+      try{ v = uhrRestAnhaengen(teil, o); }catch(e){ console.error("BLOC: Rest der Uhr", e); return; }
+      if(v === null) return;   // Speicher voll: auf der Uhr liegen lassen
+      if(v){ merken(); erg.neu.push(v); }
+      erg.fertig.push(x.uri);
+      return;
+    }
     var d = null; try{ d = uhrLaufRechnen(o); }catch(e){ console.error("BLOC: Lauf der Uhr", e); return; }   // bei einem Fehler bleibt er liegen
     if(!d || d.dist < 50){ erg.fertig.push(x.uri); return; }
     if(!runSpeichern(d)) return;   // Speicher voll: auf der Uhr liegen lassen
-    var ul = s.uhrLaeufe || (s.uhrLaeufe = []); ul.push(id); if(ul.length > 60) ul.splice(0, ul.length - 60);   // gelöschte kommen nicht wieder
-    save();
+    merken();
     erg.neu.push(d); erg.fertig.push(x.uri);
   });
   return erg;
@@ -754,7 +812,7 @@ function uhrLaeufeUebernehmen(l){
 function uhrLaufZeigen(d){
   var root = document.getElementById("overlayRoot"), seite = parseHash()[0] || "home";
   if(!root || root.innerHTML || run || runVor || playerState || ["home", "kalender", "stats", "run", "bike", "training"].indexOf(seite) < 0 || !runById(d.id)) return false;
-  var titel = t(runIstRad(d) ? "uhrFahrtDa" : "uhrLaufDa", { km:runKm(d.dist) });
+  var titel = t(d.naht ? "uhrVerbunden" : runIstRad(d) ? "uhrFahrtDa" : "uhrLaufDa", { km:runKm(d.dist) });
   root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet" role="dialog" aria-label="'+esc(titel)+'"><h3>'+esc(titel)+'</h3><p>'+esc(fmtUhr(d.dur)+" · "+runTempo(d, d.dur/1000, d.dist)+" "+runTempoEinheit(d))+'</p>'+
     '<div class="btn-row"><button class="btn btn-secondary" data-uhrspaeter>'+esc(t("uhrSpaeter"))+'</button><button class="btn btn-primary" data-uhransehen>'+esc(t("uhrAnsehen"))+'</button></div></div></div>';
   root.querySelector("[data-uhrspaeter]").addEventListener("click", function(){ root.innerHTML = ""; });
@@ -773,7 +831,7 @@ function uhrLaeufeHolen(){
     if(erg.neu.length){
       var d = erg.neu[erg.neu.length-1];
       setTimeout(function(){ uhrLaufZeigen(d); }, 1200);
-      showToast(t(runIstRad(d) ? "uhrFahrtDa" : "uhrLaufDa", { km:runKm(d.dist) }));
+      showToast(t(d.naht ? "uhrVerbunden" : runIstRad(d) ? "uhrFahrtDa" : "uhrLaufDa", { km:runKm(d.dist) }));
       var seite = parseHash()[0] || "home", ov = document.getElementById("overlayRoot");
       if(["home", "kalender", "stats", "run", "bike"].indexOf(seite) > -1 && !run && !runVor && !(ov && ov.innerHTML)){ var y = window.scrollY; render(); window.scrollTo(0, y); }
     }
