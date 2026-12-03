@@ -219,6 +219,7 @@ function uhrDaten(){
   }
   d.laufTermine = uhrLaufTermine();
   d.laufFavs = (state.db.settings.favs || []).map(function(k){ var x = /^ls:/.test(k) ? laufSetupFinde(k) : null; return x ? laufSetupUhr(x) : null; }).filter(Boolean).map(function(x){ delete x.w; return x; });   // Favoriten: Lauf- und Fahrtarten mit ihren Werten
+  var ae = runAnsageEinst(); d.ansage = { je:ae.every, was:ae.inhalt };   // die Uhr sagt allein dasselbe an wie das Handy
   d.lauf = uhrLaufArten(false);
   d.rad = uhrLaufArten(true);
   d.figuren = {};
@@ -239,7 +240,7 @@ function uhrLaufArt(rad, typ){
     var v = rad ? radVorgabe(typ) : runVorgabe(typ), f = [];
     if(typ === "locker" || typ === "lang") f = strecke(v);
     else if(rad && radIstIv(typ)) f = [feld("n", t("ivAnzahl"), "anz", v.n, 1, 30, 1), dauer("wert", t("ivJe"), "s", v.wert), dauer("pWert", t("ivPause"), "s", v.pWert), dauer("ein", t("radEin"), "s", v.ein, 1), dauer("aus", t("radAus"), "s", v.aus, 1)];
-    else if(typ === "tempo") f = [feld("km", t("ivStreckeW"), "km", Math.max(1, runReglerVonKm(v.km)), 1, 42, 1), feld("pace", t("ivPace"), "pace", v.pace, 180, 600, 5)];
+    else if(typ === "tempo") f = [feld("pace", t("ivPace"), "pace", v.pace, 180, 900, 5)];
     else if(typ === "intervall") f = [feld("n", t("ivAnzahl"), "anz", v.n, 1, 30, 1), dauer("wert", t("ivJe"), v.art, v.wert), feld("pace", t("ivPace"), "pace", v.pace, 180, 600, 5), dauer("pWert", t("ivPause"), v.pArt, v.pWert), dauer("ein", t("ivEin"), v.eArt, v.ein, 1), dauer("aus", t("ivAus"), v.aArt, v.aus, 1)];
     else if(typ === "gehen"){ var e = runIvEinst(); f = [{ k:"art", l:t("rtVorgabe"), f:"wahl", v:v.art, o:[["gehen", t("rtNurGehen")], ["gehlauf", t("rtGehLauf")]] }, feld("min", t("ivZeitW"), "min", v.min, 5, 300, 5, ["art", "gehen"]), feld("lauf", t("runIvLaufS"), "zeit", e.lauf, 10, 900, 10, ["art", "gehlauf"]), feld("geh", t("runIvGehS"), "zeit", e.geh, 10, 900, 10, ["art", "gehlauf"])]; }
     return { typ:typ, n:t((rad ? "rad_" : "rt_")+typ), u:typ === "frei" ? t((rad ? "rads_" : "rts_")+typ) : rad ? radVorgabeText(typ) : runVorgabeText(typ), akt:typ === (rad ? radTyp() : runTyp()) ? 1 : 0, f:f };

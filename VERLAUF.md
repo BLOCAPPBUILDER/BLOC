@@ -3,6 +3,17 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-03 · Lauf live mit Glas-Linse, Ansagen zum Abhaken, Schluss-Ansage, Höhenprofil (Fassung 2026-12-03-1, Uhr 0.20)
+
+- **Live-Seite (Entwurf UX):** Glas-Linse wie auf der Uhr, Antippen wechselt Strecke, Zeit, Ø Pace, Pace, Puls, kcal, Höhe (`runLinseNeu`, `settings.runLinse`). Darunter vier runde Kreise (Zeit, Ø Pace, Pace, Puls; der Wert der Linse wird durch Strecke ersetzt), ein Tipp holt den Wert in die Linse. Karte bleibt eckig. Dunkel, Pause, Ende als runde Knöpfe mit Ring beim Halten (2 s, Ende 1 s). Puls kommt von der Uhr (`runPulsJetzt`).
+- **Ansagen zum Abhaken** (`settings.runAnsage.inhalt`): Strecke, Pace letzte km, Ø Pace, Zeit, kcal, Höhenmeter, Puls. Nichts angehakt: nur ein Dong. Die alte Wahl (Nur km / km + Pace / Alles) wird übersetzt.
+- **Schluss-Ansage:** Nach dem Speichern sagt BLOC die Gesamtwerte an (Strecke, Zeit, Durchschnitt, kcal, Höhenmeter), wenn Ansagen an sind (`runSchlussText`).
+- **Tempo:** nur noch das Ziel-Tempo, keine Strecke (`runVorgabe("tempo")`, Uhr-Feld).
+- **Höhenprofil:** Antippen der Höhenmeter im Lauf-Detail zeigt die Kurve über der Strecke (`runHoehenHTML`).
+- **Aufklappbare Karten** bei Run und Bike haben oben rechts ein Dreieck, das beim Öffnen nach oben zeigt.
+- **Uhr allein:** Misst die Uhr ohne Handy, sagt sie dieselben Werte an wie das Handy (`d.ansage`, `GpsLauf.ansage`), am Ende die Gesamtwerte. Ton „Handy“: über das Handy (`/bloc/ton/sprache`, `UhrTonService` → `Sprecher`), Ton „Uhr“: Sprachausgabe der Uhr. kcal und Höhenmeter sagt die Uhr allein nicht an.
+- `Sprecher.java` übernimmt die Arbeit von `BlocSprachePlugin` (Datei, dann abspielen), damit auch der Dienst für die Uhr sprechen kann.
+
 ## 2026-12-01 · Zurück-Taste von Android (Fassung 2026-12-01-6)
 
 - Zurück-Taste und -Geste schlossen die App von jeder Seite aus. `MainActivity` fängt sie jetzt ab und fragt BLOC (`nativZurueck`): ein Schritt wie der Pfeil oben, erst auf Heute geht die App in den Hintergrund und bleibt offen. Im Browser unverändert (`popstate`), beide nutzen `zurueckSchritt`.
