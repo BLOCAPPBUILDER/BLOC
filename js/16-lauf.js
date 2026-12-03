@@ -856,11 +856,58 @@ function runAnzeige(){
 }
 /* Glas-Linse wie auf der Uhr (Kevin 2026-12, Entwurf UX): groß steht ein Wert, Antippen wechselt der Reihe nach; darunter vier runde Kreise, ein Tipp holt den Wert in die Linse.
    Die Wahl bleibt gemerkt (settings.runLinse). Puls kommt von der BLOC-Uhr. */
-var RUN_LINSE = ["km", "zeit", "avg", "now", "hr", "kcal", "hm"], RUN_KREISE = ["zeit", "avg", "now", "hr"];
+var RUN_LINSE = ["km", "zeit", "avg", "now", "hr", "kcal", "hm"], RUN_KREISE = ["zeit", "avg", "now", "hr"], RUN_KREISE_IV = ["zeit", "km", "avg", "hr"];
 var RR_PAUSE = '<path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor" stroke="none"/>', RR_STOPP = '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/>';
-function runLinseWahl(){ var k = state.db.settings.runLinse; return RUN_LINSE.indexOf(k) > -1 ? k : "km"; }
+/* Intervalle und Laufen/Gehen im Wechsel (Entwurf UX, Kevin 2026-12): Halbkreis mit einem Feld je Intervall um die Linse; in der Linse zuerst der Abschnitt („ab“) */
+function runMitAb(r){ return !!(r && (r.ab || r.iv)); }
+function runLinseFolge(r){ return runMitAb(r) ? ["ab"].concat(RUN_LINSE) : RUN_LINSE; }
+function runLinseWahl(r){ var iv = runMitAb(r || run), k = state.db.settings[iv ? "runLinseIv" : "runLinse"]; return runLinseFolge(r || run).indexOf(k) > -1 ? k : iv ? "ab" : "km"; }
+function runIvStand(r){   // Laufen/Gehen im Wechsel: Phase und Rest
+  var iv = r.iv, sek = runZeit(r)/1000, zyk = iv.lauf + iv.geh, pos = sek % zyk, lauf = pos < iv.lauf;
+  return { lauf:lauf, rest:Math.ceil((lauf ? iv.lauf : zyk) - pos), anteil:lauf ? pos/iv.lauf : (pos - iv.lauf)/iv.geh };
+}
+/* Halbkreis um die Linse: oben von 172° bis 368° (SVG-Winkel), ein Feld je Intervall; erledigt voll, das laufende füllt sich, vor dem nächsten in der Pause weißer Rand */
+function runRingNeu(r){
+  var svg = document.querySelector("#iv-ring svg");
+  if(!svg || !r) return;
+  var D = 244, R = 116, c0 = D/2;
+  function p(w){ var a = w*Math.PI/180; return (c0 + R*Math.cos(a)).toFixed(1)+" "+(c0 + R*Math.sin(a)).toFixed(1); }
+  function bogen(a, b, farbe, br, rund){ return b - a < .3 ? "" : '<path d="M'+p(a)+'A'+R+' '+R+' 0 0 1 '+p(b)+'" stroke="'+farbe+'" stroke-width="'+br+'" fill="none" stroke-linecap="'+(rund ? "round" : "butt")+'"/>'; }
+  var AUS = "rgba(255,255,255,.26)", AN = "#ff6b47", von = 172, spanne = 196, h = "", sig, label = "";
+  if(r.ab){
+    var b = r.ab, c = abAkt(r), ivs = [], i;
+    b.plan.forEach(function(q, k){ if(q.a === "iv") ivs.push(k); });
+    var n = ivs.length || 1, luecke = n >= 16 ? 1.5 : n >= 10 ? 4 : 7, rund = n < 16, w = (spanne - (n - 1)*luecke)/n;
+    var teil = !c ? 1 : clamp(c.s ? (runZeit(r) - b.t0)/(c.s*1000) : (r.dist - b.d0)/(c.m || 1), 0, 1), naechstes = c && c.a !== "iv" ? ivs.filter(function(k){ return k > b.i; })[0] : -1;
+    sig = b.i+"|"+Math.round(teil*100);
+    if(svg.getAttribute("data-sig") === sig) return;
+    for(i = 0; i < n; i++){
+      var k = ivs[i], a = von + i*(w + luecke), fertig = !c || k < b.i, jetzt = c && k === b.i;
+      if(k === naechstes){ h += bogen(a, a + w, "#fff", 11, rund) + bogen(a, a + w, "rgba(28,30,34,.92)", 7, rund); continue; }
+      h += bogen(a, a + w, fertig ? AN : AUS, jetzt ? 12 : 8, rund);
+      if(jetzt) h += bogen(a, a + w*teil, AN, 12, rund);
+    }
+    label = c && c.a === "iv" ? t("ivKopf", { n:c.n, m:b.n }) : !c ? t("ivFertig") : "";
+  } else if(r.iv){
+    var st = runIvStand(r);
+    sig = (st.lauf ? "l" : "g")+Math.round(st.anteil*100);
+    if(svg.getAttribute("data-sig") === sig) return;
+    h = bogen(von, von + spanne, AUS, 8, true) + bogen(von, von + spanne*clamp(st.anteil, 0, 1), st.lauf ? AN : "#fff", 10, true);
+    label = t(st.lauf ? "runIvLauf" : "runIvGeh");
+  } else return;
+  svg.setAttribute("data-sig", sig);
+  svg.setAttribute("aria-label", label);
+  svg.innerHTML = h;
+}
 function runLiveWert(r, k){
   var rad = runIstRad(r), sek = runZeit(r)/1000;
+  if(k === "ab"){   // [Beschriftung, Wert, Einheit, Zeile darunter]
+    if(r.iv && !r.ab){ var st = runIvStand(r); return [t(st.lauf ? "runIvLauf" : "runIvGeh"), fmtUhr(st.rest*1000), t("ivNoch"), ""]; }
+    var c = abAkt(r), b = r.ab;
+    if(!c) return [t(rad ? "rlNowRad" : "rlNow"), runTempoJetzt(r), runTempoEinheit(r), t("ivFertig")];
+    if(c.a === "iv") return [t(rad ? "rlNowRad" : "rlNow"), runTempoJetzt(r), runTempoEinheit(r), rad ? (b.gef ? t("radGefuehl", { g:b.gef }) : "") : c.p ? t("ivZiel", { p:fmtUhr(c.p*1000) }) : ""];
+    return [t("ivNoch"), c.s ? fmtUhr(Math.max(0, Math.ceil((b.t0 + c.s*1000 - runZeit(r))/1000))*1000) : Math.max(0, Math.round((b.d0 + c.m - r.dist)/10)*10)+" m", "", ""];
+  }
   if(k === "km") return [t("runDist"), runKm(r.dist), "km"];
   if(k === "zeit") return [t("runTime"), fmtUhr(runZeit(r)), ""];
   if(k === "avg") return [t(rad ? "rlAvgRad" : "rlAvg"), runTempo(r, sek, r.dist), runTempoEinheit(r)];
@@ -872,19 +919,20 @@ function runLiveWert(r, k){
 function runLinseNeu(r){
   var l = document.getElementById("run-linse"), kr = document.getElementById("run-kreise");
   if(!l || !r) return;
-  var g = runLinseWahl(), w = runLiveWert(r, g), sig = g+"|"+w.join("|");
+  runRingNeu(r);
+  var g = runLinseWahl(r), w = runLiveWert(r, g), sig = g+"|"+w.join("|"), folge = runLinseFolge(r), ersatz = runMitAb(r) ? "ab" : "km";
   if(l.getAttribute("data-sig") !== sig){
     l.setAttribute("data-sig", sig);
-    l.innerHTML = '<span class="rl-label">'+esc(w[0])+'</span><span class="rl-wert'+(w[1].length > 5 ? ' lang' : '')+'">'+esc(w[1])+'</span><span class="rl-einheit">'+(w[2] ? esc(w[2]) : '&nbsp;')+'</span>'+
-      '<span class="rl-punkte" aria-hidden="true">'+RUN_LINSE.map(function(k){ return '<i'+(k === g ? ' class="an"' : '')+'></i>'; }).join("")+'</span>';
+    l.innerHTML = '<span class="rl-label">'+esc(w[0])+'</span><span class="rl-wert'+(w[1].length > 5 ? ' lang' : '')+'">'+esc(w[1])+'</span><span class="rl-einheit">'+(w[2] ? esc(w[2]) : '&nbsp;')+'</span>'+(w[3] ? '<span class="rl-ziel">'+esc(w[3])+'</span>' : '')+
+      '<span class="rl-punkte" aria-hidden="true">'+folge.map(function(k){ return '<i'+(k === g ? ' class="an"' : '')+'></i>'; }).join("")+'</span>';
   }
   if(!kr) return;
-  var ks = RUN_KREISE.map(function(k){ return k === g ? "km" : k; }), h = ks.map(function(k){ var x = runLiveWert(r, k); return k+"="+x[1]; }).join("|");
+  var ks = (runMitAb(r) ? RUN_KREISE_IV : RUN_KREISE).map(function(k){ return k === g ? ersatz : k; }), h = ks.map(function(k){ var x = runLiveWert(r, k); return k+"="+x[1]; }).join("|");
   if(kr.getAttribute("data-sig") === h) return;
   kr.setAttribute("data-sig", h);
   kr.innerHTML = ks.map(function(k){ var x = runLiveWert(r, k); return '<button type="button" data-rk="'+k+'" aria-label="'+esc(x[0]+": "+x[1]+" "+x[2])+'"><b'+(x[1].length > 4 ? ' class="lang"' : '')+'>'+esc(x[1])+'</b><small>'+esc(x[0])+'</small></button>'; }).join("");
 }
-function runLinseSetzen(k){ state.db.settings.runLinse = k; save(); vibrate(10); runLinseNeu(run); }
+function runLinseSetzen(k){ state.db.settings[runMitAb(run) ? "runLinseIv" : "runLinse"] = k; save(); vibrate(10); runLinseNeu(run); }
 function runDunkel(){
   var d = document.createElement("div");
   d.id = "run-dunkel"; d.className = "run-dunkel";
@@ -1142,11 +1190,12 @@ function renderRunLive(){
     runHintergrundHTML() + '<div class="bloc-quer" aria-hidden="true">BLOC</div>' +
     topbar(t(runIstGeh(r) ? "runArtGehen" : runIstRad(r) ? "bikeTitle" : "runTitle"), { back:"#home", right:(runAnsageEinst().every ? '<button type="button" class="iconbtn run-laut' + (r.stumm ? ' aus' : '') + '" data-runlaut aria-pressed="' + !!r.stumm + '" aria-label="' + esc(t(r.stumm ? "runStummAus" : "runStummAn")) + '">' + ICON_VOLUME + '</button>' : '') }) +
     '<div class="run-weiss">' +
-    (r.ab ? abLiveHTML() : '')+
-    '<div class="run-gps" id="run-gps"></div>'+(r.iv ? '<div class="run-iv" id="run-iv"></div>' : '')+(runZielZeile(r.ziel) ? '<div class="run-ziel">'+esc(runZielZeile(r.ziel))+'</div>' : '')+
+    '<div class="run-gps" id="run-gps"></div>'+(r.ab ? abLiveHTML(true) : '')+(r.iv ? '<div class="run-iv" id="run-iv"></div>' : '')+(runZielZeile(r.ziel) ? '<div class="run-ziel">'+esc(runZielZeile(r.ziel))+'</div>' : '')+
     '<div class="sr-only" aria-live="off"><span id="run-zeit">0:00</span> <span id="run-km">0,00</span></div>'+
-    '<button type="button" class="run-linse" id="run-linse" aria-label="'+esc(t("rlWechseln"))+'"></button>'+
+    (r.ab || r.iv ? '<div class="iv-ring" id="iv-ring"><svg viewBox="0 0 244 244" role="img" aria-label=""></svg>' : '')+
+    '<button type="button" class="run-linse" id="run-linse" aria-label="'+esc(t("rlWechseln"))+'"></button>'+(r.ab || r.iv ? '</div>' : '')+
     '<div class="run-kreise" id="run-kreise"></div>'+
+    (r.ab ? '<button type="button" class="iv-weiter" data-abweiter>'+esc(t("ivWeiter"))+' · 1 s</button>' : '')+
     '<div class="run-karte-wrap"><div id="run-karte" class="run-karte" data-n="-1"></div>'+runKarteKnopfHTML()+'</div>'+
     '<div class="run-knoepfe rund">'+
       '<div class="kn"><button type="button" class="run-rund run-dunkelbtn" data-rundark aria-label="'+esc(t("runDark"))+'">'+svgIcon(ICON_MOON)+'</button><span>'+esc(t("rkDunkel"))+'</span></div>'+
@@ -1165,7 +1214,7 @@ function renderRunLive(){
   }); }
   bindCommon();   // erst nach dem Entfernen von data-back, sonst würde „Zurück“ zusätzlich die Seite verlassen
   runHalten(app.querySelector("[data-runpause]"), runPause);
-  app.querySelector("#run-linse").addEventListener("click", function(){ runLinseSetzen(RUN_LINSE[(RUN_LINSE.indexOf(runLinseWahl()) + 1) % RUN_LINSE.length]); });
+  app.querySelector("#run-linse").addEventListener("click", function(){ var f = runLinseFolge(run); runLinseSetzen(f[(f.indexOf(runLinseWahl(run)) + 1) % f.length]); });
   app.querySelector("#run-kreise").addEventListener("click", function(e){ var b = e.target.closest && e.target.closest("[data-rk]"); if(b) runLinseSetzen(b.getAttribute("data-rk")); });
   var kw = app.querySelector(".run-karte-wrap");   // Karte: Norden oben oder Fahrtrichtung oben (antippen wechselt, bleibt gespeichert)
   if(kw) kw.addEventListener("click", function(e){

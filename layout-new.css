@@ -2175,3 +2175,11 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 /* Spezifikation UX: wenig Höhe oder Intervall-Anzeige: kleinere Linse */
 .run-weiss:has(#run-linse):has(.ab-live), .run-weiss:has(#run-linse):has(.run-iv){ --linse:max(150px, min(48vw, 22vh)); }
 @media (max-height:700px){ .run-weiss:has(#run-linse){ --linse:max(170px, min(58vw, 28vh)); } .run-kreise{ margin-top:12px; } :root[data-layout="new"] .run-weiss:has(#run-linse) .run-karte{ margin:10px 0; } }
+/* Intervalle: Halbkreis um die Linse (Entwurf UX, freigegeben) */
+.run-weiss:has(#run-linse):has(#iv-ring){ --linse:max(160px, min(53vw, 30vh, 210px)); }
+.iv-ring{ position:relative; flex:none; align-self:center !important; width:calc(var(--linse) + 44px); height:calc(var(--linse) + 22px); display:flex; justify-content:center; align-items:flex-end; }
+.iv-ring > svg{ position:absolute; left:0; top:0; width:calc(var(--linse) + 44px); height:calc(var(--linse) + 44px); pointer-events:none; overflow:visible; }
+.rl-ziel{ font-size:12px; color:#ffb4a3; margin-top:2px; }
+.ab-live.mit-ring{ margin:0 0 4px; } .ab-live.mit-ring .ab-gross, .ab-live.mit-ring .ab-unter, .ab-live.mit-ring .ab-balken{ display:none; } .ab-live.mit-ring .ab-kopf{ font-size:15px; font-weight:700; }
+.iv-weiter{ align-self:stretch; min-height:48px; border-radius:999px; margin-top:12px; font:inherit; font-weight:700; font-size:14px; color:#fff; background:rgba(255,255,255,.13); border:1px solid rgba(255,255,255,.22); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); cursor:pointer; position:relative; overflow:hidden; }
+.iv-weiter[hidden]{ display:none; }

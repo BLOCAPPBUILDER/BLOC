@@ -706,6 +706,22 @@
       gleich(W.document.getElementById("run-zeit") !== null && W.document.getElementById("run-km") !== null, true, "Werte für Vorlesehilfen");
     } finally { W.run = alt[0]; W.coachPuls = alt[1]; if (alt[2]) W.state.db.settings.runLinse = alt[2]; else delete W.state.db.settings.runLinse; W.save(); W.go("#home"); }
   });
+  test("Lauf live: Intervalle mit Halbkreis um die Linse", function () {
+    var alt = [W.run, W.state.db.settings.runLinseIv];
+    try {
+      delete W.state.db.settings.runLinseIv;
+      var ab = W.abNeu(W.ivSauber({ n: 4, art: "s", wert: 60, pace: 300, pArt: "s", pWert: 60, ein: 0, aus: 0 }));
+      W.run = { id: "i", start: Date.now() - 90000, pauseAb: 0, pausenMs: 0, dist: 250, pts: [], letzte: null, splits: [], tZ: 0, verlauf: [], gps: 6, fehler: 0, stumm: false, gesagt: [], n: 0, hm: 0, hasAlt: false, lastMove: Date.now(), art: "lauf", typ: "intervall", ab: ab, watch: null, uhr: 0 };
+      ab.t0 = 60000; W.go("#run"); W.renderRun(); W.runAnzeige();
+      var svg = W.document.querySelector("#iv-ring svg"), l = W.document.getElementById("run-linse");
+      wahr(svg && svg.querySelectorAll("path").length >= 4, "Felder im Halbkreis"); wahr(/1 von 4|1 of 4/.test(svg.getAttribute("aria-label")), svg.getAttribute("aria-label"));
+      wahr(/Ziel 5:00|target 5:00/.test(l.textContent), "Linse: Pace und Ziel: " + l.textContent); gleich(W.document.querySelectorAll(".rl-punkte i").length, 8, "acht Werte");
+      wahr(W.document.querySelector(".iv-weiter[data-abweiter]") && !W.document.querySelector(".ab-live [data-abweiter]"), "Nächster Abschnitt unter den Kreisen");
+      l.click(); gleich(W.state.db.settings.runLinseIv, "km", "eigene Wahl im Intervall"); wahr(W.document.querySelector('#run-kreise [data-rk="ab"]') && !W.document.querySelector('#run-kreise [data-rk="km"]'), "Tausch: der Abschnitt rückt in den Kreis");
+      W.run.ab.i = 1; W.run.ab.t0 = Date.now() - W.run.start - 20000; W.runAnzeige(); wahr(/#fff/.test(W.document.querySelector("#iv-ring svg").innerHTML), "Pause: nächstes Feld mit weißem Rand");
+      W.run.ab = null; W.run.iv = { an: true, lauf: 60, geh: 30 }; W.run.start = Date.now() - 120000; W.renderRun(); W.runAnzeige(); wahr(W.document.querySelector("#iv-ring svg").querySelectorAll("path").length === 2, "Laufen/Gehen: ein Bogen");
+    } finally { W.run = alt[0]; if (alt[1]) W.state.db.settings.runLinseIv = alt[1]; else delete W.state.db.settings.runLinseIv; W.save(); W.go("#home"); }
+  });
   test("Run: Besonderheiten nach dem Lauf (erster, längster, schnellster Kilometer, Meilensteine)", function () {
     var s = W.state.db.settings, alt = s.runs;
     try {

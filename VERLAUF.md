@@ -6,6 +6,7 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 ## 2026-12-03 · Lauf live mit Glas-Linse, Ansagen zum Abhaken, Schluss-Ansage, Höhenprofil (Fassung 2026-12-03-1, Uhr 0.20)
 
 - **Live-Seite (Entwurf UX):** Glas-Linse wie auf der Uhr, Antippen wechselt Strecke, Zeit, Ø Pace, Pace, Puls, kcal, Höhe (`runLinseNeu`, `settings.runLinse`). Darunter vier runde Kreise (Zeit, Ø Pace, Pace, Puls; der Wert der Linse wird durch Strecke ersetzt), ein Tipp holt den Wert in die Linse. Karte bleibt eckig. Dunkel, Pause, Ende als runde Knöpfe mit Ring beim Halten (2 s, Ende 1 s). Puls kommt von der Uhr (`runPulsJetzt`).
+- **Intervalle (freigegeben):** Halbkreis um die Linse mit einem Feld je Intervall (`runRingNeu`): erledigt voll, das laufende füllt sich nach Zeit oder Strecke, in der Pause hat das nächste Feld einen weißen Rand. Linse zeigt zuerst Pace und Ziel bzw. die Restzeit der Pause; „Nächster Abschnitt“ steht als Glas-Pille unter den Kreisen. Laufen/Gehen im Wechsel: ein Bogen, der die Phase füllt. Hintergrund und Karte mit Bäumen bleiben wie bisher.
 - **Ansagen zum Abhaken** (`settings.runAnsage.inhalt`): Strecke, Pace letzte km, Ø Pace, Zeit, kcal, Höhenmeter, Puls. Nichts angehakt: nur ein Dong. Die alte Wahl (Nur km / km + Pace / Alles) wird übersetzt.
 - **Schluss-Ansage:** Nach dem Speichern sagt BLOC die Gesamtwerte an (Strecke, Zeit, Durchschnitt, kcal, Höhenmeter), wenn Ansagen an sind (`runSchlussText`).
 - **Tempo:** nur noch das Ziel-Tempo, keine Strecke (`runVorgabe("tempo")`, Uhr-Feld).
