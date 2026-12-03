@@ -79,7 +79,7 @@ function runVorgabe(typ){
   var v = (state.db.settings.runVorgabe || {})[typ] || {}, z = runZielEinst();
   if(typ === "locker") return { art:v.art === "km" ? "km" : "min", min:clamp(Math.round(+v.min) || 30, 5, 300), km:clamp(+v.km || 5, 1, RUN_MARATHON) };
   if(typ === "lang") return { art:v.art === "min" ? "min" : "km", min:clamp(Math.round(+v.min) || 60, 10, 360), km:clamp(+v.km || (z.km > 0 ? z.km : 10), 1, RUN_MARATHON) };
-  if(typ === "tempo") return { km:clamp(+v.km || (z.km > 0 ? z.km : 5), 1, RUN_MARATHON), pace:clamp(Math.round(v.pace != null ? +v.pace : z.pace) || 0, 0, 900) };
+  if(typ === "tempo") return { pace:clamp(Math.round(v.pace != null ? +v.pace : z.pace) || 330, 180, 900) };   // nur das Tempo, keine Strecke (Kevin 2026-12)
   if(typ === "intervall") return ivSauber(v);
   if(typ === "gehen") return { art:runIvEinst().an ? "gehlauf" : v.art === "gehlauf" ? "gehlauf" : "gehen", min:clamp(Math.round(+v.min) || 30, 5, 300) };
   return {};
@@ -100,7 +100,7 @@ function runVorgabeText(typ){
   var v = runVorgabe(typ);
   if(typ === "intervall") return ivText(v);
   if(typ === "gehen"){ var e = runIvEinst(); return v.art === "gehlauf" ? t("rtGehLauf")+" · "+fmtUhr(e.lauf*1000)+" / "+fmtUhr(e.geh*1000) : t("rtNurGehen")+" · "+v.min+" min"; }
-  if(typ === "tempo") return runZielText(v.km)+(v.pace ? " · "+fmtUhr(v.pace*1000)+" /km" : "");
+  if(typ === "tempo") return fmtUhr(v.pace*1000)+" /km";
   return v.art === "min" ? v.min+" min" : runZielText(v.km || 0);
 }
 /* Beim Start ohne Kalendertermin: aus Laufart und Vorgabe wird das Ziel des Laufs (wie bisher runGeplant). ziel.eigen = kein Termin */
@@ -108,7 +108,7 @@ function runZielAusTyp(){
   var typ = runTyp(), v = runVorgabe(typ);
   if(typ === "frei" || typ === "intervall" || (typ === "gehen" && v.art === "gehlauf")) return null;
   if(typ === "gehen") return { name:"", km:0, min:v.min, gehen:true, t:Date.now(), eigen:1 };
-  if(typ === "tempo") return { name:"", km:v.km, pace:v.pace, t:Date.now(), eigen:1 };
+  if(typ === "tempo") return { name:"", km:0, pace:v.pace, t:Date.now(), eigen:1 };
   return v.art === "min" ? { name:"", km:0, min:v.min, t:Date.now(), eigen:1 } : { name:"", km:v.km, pace:0, t:Date.now(), eigen:1 };
 }
 /* Laufart des startenden Laufs; ein Kalendertermin ohne eigene Laufart ist Frei mit Ziel bzw. Gehen */
@@ -158,7 +158,7 @@ function vorgabeSheet(){
     if(typ === "locker" || typ === "lang"){
       h = wahl("art", [["min", t("ivZeitW")], ["km", t("ivStreckeW")]], v.art)+(v.art === "min" ? zeile("min", t("ivZeitW"), v.min+" min") : zeile("km", t("ivStreckeW"), runZielText(v.km)));
       if(typ === "locker" && hf) h += '<p class="la-h">'+esc(t("rtLockerPuls", { n:Math.round(0.76*hf) }))+'</p>';
-    } else if(typ === "tempo") h = zeile("km", t("ivStreckeW"), runZielText(v.km))+zeile("pace", t("ivPace"), runPaceText(v.pace))+runWoHTML();
+    } else if(typ === "tempo") h = zeile("pace", t("ivPace"), runPaceText(v.pace))+'<p class="la-h">'+esc(t("rtTempoHint"))+'</p>';
     else if(typ === "gehen") h = wahl("art", [["gehen", t("rtNurGehen")], ["gehlauf", t("rtGehLauf")]], v.art)+(v.art === "gehen" ? zeile("min", t("ivZeitW"), v.min+" min") : zeile("lauf", t("runIvLaufS"), fmtUhr(lauf*1000))+zeile("geh", t("runIvGehS"), fmtUhr(geh*1000)));
     else {
       var vl = (IV_VORLAGEN[trainerNiveau()] || IV_VORLAGEN.einsteiger), ei = state.db.settings.runIvVorlagen || [];
@@ -176,7 +176,7 @@ function vorgabeSheet(){
     function wz(art, x, lo0){ return art === "m" ? in_(x, lo0, 10000, x + r*100 > 2000 ? 500 : 100) : in_(x, lo0, 3600, x + r*15 > 120 ? (x + r*30 > 600 ? 60 : 30) : 15); }
     if(k === "n") v.n = in_(v.n, 1, 30, 1); else if(k === "min") v.min = in_(v.min, 5, 300, 5);
     else if(k === "km"){ var i = clamp(runReglerVonKm(v.km) + r, 1, 42); v.km = runZielVonRegler(i); }
-    else if(k === "pace") v.pace = runPaceVonRegler(clamp(runPaceRegler(v.pace) ? runPaceRegler(v.pace) + r : r > 0 ? 35 : 0, 0, 85));
+    else if(k === "pace") v.pace = typ === "tempo" ? clamp(v.pace + r*5, 180, 900) : runPaceVonRegler(clamp(runPaceRegler(v.pace) ? runPaceRegler(v.pace) + r : r > 0 ? 35 : 0, 0, 85));
     else if(k === "lauf") lauf = in_(lauf, 10, 900, 10); else if(k === "geh") geh = in_(geh, 10, 900, 10);
     else if(k === "wert") v.wert = wz(v.art, v.wert, v.art === "m" ? 100 : 15); else if(k === "pWert") v.pWert = clamp(wz(v.pArt, v.pWert, v.pArt === "m" ? 100 : 15), 0, v.pArt === "m" ? 2000 : 900);
     else if(k === "ein") v.ein = wz(v.eArt, v.ein, 0); else if(k === "aus") v.aus = wz(v.aArt, v.aus, 0);

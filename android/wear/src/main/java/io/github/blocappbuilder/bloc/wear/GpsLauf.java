@@ -282,6 +282,7 @@ final class GpsLauf implements LocationListener {
             long t = Math.round(tZ + a * (nun - tZ)), kmMs = t - (n > 1 ? splits.get(n - 2) : 0);
             splits.add(t);
             melder.melde("km " + n + " · " + (rad ? komma(3600000.0 / kmMs) + " km/h" : Bildschirm.mmss(Math.round(kmMs / 1000f)) + " /km"), 0);
+            if (Daten.ansageJe > 0 && n % Daten.ansageJe == 0) melder.melde(ansage(n), 8);   // gesprochen wie auf dem Handy
         }
         while (Math.floor(dist / 100) > n100) {   // Zielpace: alle 100 m, wie auf dem Handy
             int n = ++n100;
@@ -325,6 +326,7 @@ final class GpsLauf implements LocationListener {
 
     // ---------- jede Sekunde ----------
     void sekunde(int puls) {
+        if (puls > 0) this.puls = puls;
         if (laeuft) autoPruefen(System.currentTimeMillis());
         if (!laeuft || pauseAb > 0) { ueber = 0; return; }
         long z = zeit(), j = SystemClock.elapsedRealtime();
@@ -383,6 +385,43 @@ final class GpsLauf implements LocationListener {
         return p >= 3600 ? "–" : Bildschirm.mmss(p);
     }
     /** Ø-Pace bzw. Ø-Tempo der ganzen Aufzeichnung */
+    // ---------- Ansagen (wie runAnsageText auf dem Handy; kcal und Höhenmeter rechnet nur das Handy) ----------
+    int puls = 0;
+    private static String sprechPace(double sek, double m) {
+        long p = Math.round(sek / (m / 1000)), min = p / 60, s = p % 60;
+        return Texte.en ? min + " minutes" + (s > 0 ? " " + s + " seconds" : "") : min + " Minuten" + (s > 0 ? " " + s + " Sekunden" : "");
+    }
+    private static String sprechKmh(double ms, double m) { String z = String.format(java.util.Locale.ROOT, "%.1f", (m / 1000) / (ms / 3600000)); return Texte.en ? z + " kilometres per hour" : z.replace('.', ',') + " Kilometer pro Stunde"; }
+    private static String sprechZeit(long ms) {
+        long s = Math.round(ms / 1000.0), h = s / 3600, m = s % 3600 / 60, x = s % 60;
+        StringBuilder b = new StringBuilder();
+        if (h > 0) b.append(h).append(Texte.en ? " hours " : " Stunden ");
+        if (m > 0) b.append(m).append(Texte.en ? " minutes " : " Minuten ");
+        if (x > 0 && h == 0) b.append(x).append(Texte.en ? " seconds" : " Sekunden");
+        return b.toString().trim();
+    }
+    /** Ansage nach k Kilometern; leer = nur ein Ton */
+    String ansage(int k) {
+        int je = Math.max(1, Math.min(k, Daten.ansageJe));
+        long bis = splits.get(k - 1), seg = bis - (k - je > 0 ? splits.get(k - je - 1) : 0);
+        java.util.List<String> l = new java.util.ArrayList<>();
+        if (Daten.ansageWas.contains("km")) l.add(Texte.en ? k + (k == 1 ? " kilometre." : " kilometres.") : k + " Kilometer.");
+        if (Daten.ansageWas.contains("pace")) l.add(rad ? (Texte.en ? "Speed " : "Tempo ") + sprechKmh(seg, je * 1000) + "." : "Pace " + sprechPace(seg / 1000.0, je * 1000) + (Texte.en ? " per kilometre." : " pro Kilometer."));
+        if (Daten.ansageWas.contains("schnitt")) l.add((Texte.en ? "Average " : "Durchschnitt ") + (rad ? sprechKmh(bis, k * 1000) : sprechPace(bis / 1000.0, k * 1000)) + ".");
+        if (Daten.ansageWas.contains("zeit")) l.add((Texte.en ? "Time " : "Zeit ") + sprechZeit(bis) + ".");
+        if (Daten.ansageWas.contains("puls") && puls > 0) l.add((Texte.en ? "Heart rate " : "Puls ") + puls + ".");
+        return android.text.TextUtils.join(" ", l);
+    }
+    /** Am Ende: die Gesamtwerte */
+    String schluss() {
+        long ms = zeit();
+        String km = km();
+        StringBuilder b = new StringBuilder(Texte.en ? (rad ? "Ride" : "Run") + " finished. " + km + " kilometres. " : (rad ? "Fahrt" : "Lauf") + " beendet. " + km + " Kilometer. ");
+        b.append(Texte.en ? "Time " : "Zeit ").append(sprechZeit(ms)).append(". ");
+        if (dist >= 100) b.append(Texte.en ? "Average " : "Durchschnitt ").append(rad ? sprechKmh(ms, dist) : sprechPace(ms / 1000.0, dist) + (Texte.en ? " per kilometre" : " pro Kilometer")).append(".");
+        return b.toString().trim();
+    }
+
     static String schnitt(boolean rad, double m, long ms) {
         if (m < 20 || ms <= 0) return "–";
         if (rad) return komma(m / 1000 / (ms / 3600000.0));

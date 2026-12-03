@@ -642,7 +642,7 @@
     gleich(W.runKmh(0, 1000), "–,–", "ohne Zeit"); gleich(W.runKmh(60, 10), "–,–", "zu kurze Strecke");
     gleich(W.runTempo({ art: "rad" }, 3600, 25000), "25,0", "Rad: km/h"); gleich(W.runTempo({}, 300, 1000), "5:00", "Lauf: Pace");
     gleich(W.runTempoEinheit({ art: "rad" }), "km/h", "Einheit Rad"); gleich(W.runTempoEinheit({}), "/km", "Einheit Lauf");
-    var t = W.runAnsageText(2, [150000, 300000], { every: 1, was: "pace" }, true, true);
+    var t = W.runAnsageText(2, [150000, 300000], { every: 1, inhalt: ["km", "pace"] }, true, true);
     gleich(t, "2 Kilometer. Tempo 24,0 Kilometer pro Stunde.", "Ansage auf dem Rad");
   });
   test("Kalender: Anzeige der Einträge (Name, Zeile, fehlende Ziele)", function () {
@@ -670,13 +670,41 @@
   });
   test("Run: Ansagetexte (nur km · km + Pace · alles), auch alle 2 km", function () {
     var sp = [370000, 740000, 1110000];
-    gleich(W.runAnsageText(3, sp, { every: 1, was: "km" }, true), "3 Kilometer.", "nur km");
-    gleich(W.runAnsageText(3, sp, { every: 1, was: "pace" }, true), "3 Kilometer. Pace 6 Minuten 10 Sekunden pro Kilometer.", "km + Pace");
-    gleich(W.runAnsageText(2, sp, { every: 2, was: "pace" }, true), "2 Kilometer. Pace 6 Minuten 10 Sekunden pro Kilometer.", "alle 2 km");
-    var voll = W.runAnsageText(3, sp, { every: 1, was: "alles" }, true);
+    gleich(W.runAnsageText(3, sp, { every: 1, inhalt: ["km"] }, true), "3 Kilometer.", "nur km");
+    gleich(W.runAnsageText(3, sp, { every: 1, inhalt: ["km", "pace"] }, true), "3 Kilometer. Pace 6 Minuten 10 Sekunden pro Kilometer.", "km + Pace");
+    gleich(W.runAnsageText(2, sp, { every: 2, inhalt: ["km", "pace"] }, true), "2 Kilometer. Pace 6 Minuten 10 Sekunden pro Kilometer.", "alle 2 km");
+    var voll = W.runAnsageText(3, sp, { every: 1, inhalt: ["km", "pace", "zeit", "schnitt"] }, true);
     wahr(/Zeit 18 Minuten 30 Sekunden/.test(voll) && /Durchschnitt 6 Minuten 10 Sekunden/.test(voll), "alles: " + voll);
-    var en = W.runAnsageText(1, [372000], { every: 1, was: "pace" }, false);
+    gleich(W.runAnsageText(3, sp, { every: 1, inhalt: ["pace", "hm", "puls"] }, true, false, { hm: 24, puls: 151 }), "Pace 6 Minuten 10 Sekunden pro Kilometer. 24 Höhenmeter. Puls 151.", "abgehakt: ohne km");
+    gleich(W.runAnsageText(3, sp, { every: 1, inhalt: [] }, true), "", "nichts: nur ein Dong");
+    var en = W.runAnsageText(1, [372000], { every: 1, inhalt: ["km", "pace"] }, false);
     gleich(en, "1 kilometre. Pace 6 minutes 12 seconds per kilometre.", "Englisch");
+  });
+  test("Ansagen zum Abhaken, Schluss-Ansage, Tempo ohne Strecke, Höhenprofil", function () {
+    var s = W.state.db.settings, alt = JSON.stringify([s.runAnsage, s.runVorgabe, s.runTyp]);
+    try {
+      s.runAnsage = { every: 2, was: "alles" }; gleich(W.runAnsageEinst().inhalt, ["km", "pace", "zeit", "schnitt"], "alte Wahl übersetzt");
+      W.runAnsageSetzen({ inhalt: ["puls", "quatsch", "km"] }); gleich(W.runAnsageEinst(), { every: 2, inhalt: ["puls", "km"] }, "gespeichert, geprüft");
+      gleich(W.uhrDaten().ansage, { je: 2, was: ["puls", "km"] }, "geht an die Uhr");
+      var x = { dist: 5230, dur: 1690000, hm: 35 }, sch = W.runSchlussText(x, true); wahr(/^Lauf beendet\. 5,23 Kilometer\. Zeit 28 Minuten 10 Sekunden\. Durchschnitt 5 Minuten 23 Sekunden pro Kilometer\./.test(sch) && /35 Höhenmeter/.test(sch), sch);
+      wahr(/^Fahrt beendet/.test(W.runSchlussText({ art: "rad", dist: 20000, dur: 3600000 }, true)) && /20,0 Kilometer pro Stunde/.test(W.runSchlussText({ art: "rad", dist: 20000, dur: 3600000 }, true)), "Rad");
+      s.runVorgabe = { tempo: { km: 10, pace: 320 } }; gleich(W.runVorgabe("tempo"), { pace: 320 }, "nur das Tempo"); gleich(W.runVorgabeText("tempo"), "5:20 /km", "Text"); s.runTyp = "tempo"; var z = W.runZielAusTyp(); gleich([z.km, z.pace, W.runZielZeile(z)], [0, 320, W.t("runZielPace", { p: "5:20" })], "Ziel");
+      var pts = [], i; for (i = 0; i <= 60; i++) pts.push([52 + i * 0.0009, 8, i * 10, 100 + 20 * Math.sin(i / 10)]); var h = W.runHoehenHTML({ pts: pts, dist: 6000 }); wahr(/hp-linie/.test(h) && /80–120 m/.test(h) && /6,00 km/.test(h), "Profil"); wahr(/hp-leer/.test(W.runHoehenHTML({ pts: [[52, 8, 0, null]], dist: 10 })), "ohne Höhe");
+    } finally { var a = JSON.parse(alt); s.runAnsage = a[0]; s.runVorgabe = a[1]; s.runTyp = a[2]; W.save(); }
+  });
+  test("Lauf live: Glas-Linse wechselt den Wert, Kreise, runde Knöpfe, Puls", function () {
+    var alt = [W.run, W.coachPuls, W.state.db.settings.runLinse];
+    try {
+      delete W.state.db.settings.runLinse; W.coachPuls = { bpm: 151, am: Date.now() };
+      W.run = { id: "v", start: Date.now() - 600000, pauseAb: 0, pausenMs: 0, dist: 2000, pts: [], letzte: null, splits: [300000, 600000], tZ: 0, verlauf: [], gps: 6, fehler: 0, stumm: false, gesagt: [], n: 0, hm: 12, hasAlt: true, lastMove: Date.now(), art: "lauf", typ: "frei", ab: null, watch: null, uhr: 0 };
+      W.go("#run"); W.renderRun(); W.runAnzeige(); var l = W.document.getElementById("run-linse");
+      wahr(/2,00/.test(l.textContent) && /km/.test(l.textContent), "Strecke groß: " + l.textContent); gleich(W.document.querySelectorAll("#run-kreise [data-rk]").length, 4, "vier Kreise"); wahr(/151/.test(W.document.getElementById("run-kreise").textContent), "Puls von der Uhr");
+      l.click(); wahr(/10:00/.test(W.document.getElementById("run-linse").textContent), "Antippen: Zeit"); gleich(W.state.db.settings.runLinse, "zeit", "gemerkt");
+      W.document.querySelector('#run-kreise [data-rk="hr"]').click(); wahr(/151/.test(W.document.getElementById("run-linse").textContent) && W.document.querySelector('#run-kreise [data-rk="km"]'), "Kreis holt den Wert, Strecke rückt nach");
+      ["[data-rundark]", "[data-runpause]", "[data-runend]"].forEach(function (q) { wahr(W.document.querySelector(q + ".run-rund.hold"), q + " rund und zum Halten"); });
+      W.run.pauseAb = Date.now(); W.runAnzeige(); wahr(/Weiter|Resume/.test(W.document.querySelector("[data-runpause]").textContent), "Pause zeigt Weiter");
+      gleich(W.document.getElementById("run-zeit") !== null && W.document.getElementById("run-km") !== null, true, "Werte für Vorlesehilfen");
+    } finally { W.run = alt[0]; W.coachPuls = alt[1]; if (alt[2]) W.state.db.settings.runLinse = alt[2]; else delete W.state.db.settings.runLinse; W.save(); W.go("#home"); }
   });
   test("Run: Besonderheiten nach dem Lauf (erster, längster, schnellster Kilometer, Meilensteine)", function () {
     var s = W.state.db.settings, alt = s.runs;
@@ -2533,7 +2561,7 @@
       gleich([l[1].akt, l[0].akt, l[1].u, l[1].f.length, l[0].f.length], [1, 0, "40 min", 3, 0], "Locker gewählt, mit Werten");
       l.concat(r).forEach(function (x) { wahr(x.n && x.n.indexOf("_") < 0 && x.u, x.typ + ": Name und Vorgabe"); x.f.forEach(function (f) { wahr(f.l && (f.f === "wahl" ? f.o.length === 2 : f.hi > f.lo && f.st > 0 && (f.f === "pace" || f.v >= f.lo && f.v <= f.hi)), x.typ + "/" + f.k); }); });
       W.uhrVorgabe(false, "locker", { art: "km", km: 21 }); nah(W.runVorgabe("locker").km, 21.0975, 0.001, "Halbmarathon wie am Regler"); gleich(W.runVorgabe("locker").art, "km", "Strecke");
-      W.uhrVorgabe(false, "tempo", { km: 10, pace: 320 }); gleich([W.runTyp(), W.runVorgabe("tempo").km, W.runVorgabe("tempo").pace], ["tempo", 10, 320], "Tempo");
+      W.uhrVorgabe(false, "tempo", { km: 10, pace: 320 }); gleich([W.runTyp(), W.runVorgabe("tempo").km, W.runVorgabe("tempo").pace], ["tempo", undefined, 320], "Tempo ohne Strecke");
       W.uhrVorgabe(false, "gehen", { art: "gehlauf", lauf: 120, geh: 60 }); gleich([W.runIvEinst().an, W.runIvEinst().lauf, W.runIvEinst().geh], [true, 120, 60], "Geh-Lauf");
       W.uhrVorgabe(false, "intervall", { n: 99, wert: 800, quatsch: 1 }); wahr(W.runVorgabe("intervall").n <= 30 && W.runVorgabe("intervall").quatsch === undefined, "Grenzen");
       W.uhrVorgabe(true, "intervall", { n: 7, wert: 90 }); gleich([W.radTyp(), W.radVorgabe("intervall").n, W.radVorgabe("intervall").wert], ["intervall", 7, 90], "Bike");
@@ -2954,11 +2982,11 @@
       var u = W.uhrDaten().laufFavs; gleich([u.length, u[0].rad, u[0].typ, u[0].u], [2, 1, "lang", "90 min"], "Uhr: Favoriten"); wahr(u[0].f.some(function (x) { return x.k === "min" && x.v === 90; }) && !u[1].f.length, "mit Feldern");
       var p = W.programmNeu(); W.go("#koerper"); W.openProgrammWahl(p, function () {}); root.querySelector('[data-pgrub="run"]').click(); gleich(root.querySelectorAll("[data-pgpick^='lsneu:']").length, W.RUN_TYPEN.length - 1, "alle Laufarten"); root.querySelector('[data-pgpick="lsneu:tempo"]').click();
       W.openProgrammWahl(p, function () {}); root.querySelector('[data-pgrub="bike"]').click(); root.querySelector('[data-pgpick="' + s.favs[0] + '"]').click(); gleich([p.items.length, p.items.map(W.progLaufArt)], [2, ["run", "rad"]], "Lauf und Favorit im Plan"); var o = W.kalAufloesen(W.progEintrag(p.items[0])); wahr(o.ok && o.name === W.t("rt_tempo") && /5:30/.test(o.sub), o.sub);
-      s.runVorgabe.tempo = { km: 10, pace: 300 }; wahr(/5:30/.test(W.kalAufloesen(W.progEintrag(p.items[0])).sub), "Plan behält seine Werte"); s.favs = []; W.laufSetupAufraeumen(); gleich(s.laufSetups.length, 2, "Plan hält das Setup, der Rest fällt weg");
+      s.runVorgabe.tempo = { pace: 300 }; wahr(/5:30/.test(W.kalAufloesen(W.progEintrag(p.items[0])).sub), "Plan behält seine Werte"); s.favs = []; W.laufSetupAufraeumen(); gleich(s.laufSetups.length, 2, "Plan hält das Setup, der Rest fällt weg");
       gleich(W.progHaupt(p), p.items, "Hauptteile"); W.programmStarten(p, 0); gleich([W.navTop(), W.runTyp(), W.runVorgabe("tempo").pace], ["#run", "tempo", 330], "Start aus dem Plan"); wahr(W.programmKontextFuer("run"), "gehört zum Plan");
-      var tag = W.kalTagKey(Date.now()), e = W.kalHinzu(tag, { art: "programm", ref: p.id }); e.prog = { id: p.id, i: 0 }; W.save(); var lt = W.uhrDaten().laufTermine; gleich([lt.length, lt[0].id, lt[0].typ, lt[0].w.km, lt[0].w.pace], [1, e.id, "tempo", 5, 330], "Uhr: Termin mit Werten");
+      var tag = W.kalTagKey(Date.now()), e = W.kalHinzu(tag, { art: "programm", ref: p.id }); e.prog = { id: p.id, i: 0 }; W.save(); var lt = W.uhrDaten().laufTermine; gleich([lt.length, lt[0].id, lt[0].typ, lt[0].w.km, lt[0].w.pace], [1, e.id, "tempo", undefined, 330], "Uhr: Termin mit Werten");
       s.runs = [{ id: "r1", at: Date.now(), dur: 1800000, dist: 7000, pts: [], splits: [] }]; W.state.db.history = [{ at: Date.now(), dur: 1800, ex: [], b: "run" }]; wahr(W.kalStatus(tag)[e.id], "ein Lauf hakt den Plan-Tag ab");
-      var datei = null; W.dateiTeilenBloc = function (a, n, j) { datei = JSON.parse(JSON.stringify(j)); }; W.programmTeilen(p); gleich(datei.i.length, 2, "geht beim Teilen mit"); gleich(W.laufSetupSauber(datei.i[0].l).v, { km: 5, pace: 330 }, "unverändert"); gleich([W.laufSetupSauber({ typ: "quatsch" }), W.laufSetupSauber({ rad: 1, typ: "lang", v: { art: "min", min: 99999 } }).v.min], [null, 480], "geprüft");
+      var datei = null; W.dateiTeilenBloc = function (a, n, j) { datei = JSON.parse(JSON.stringify(j)); }; W.programmTeilen(p); gleich(datei.i.length, 2, "geht beim Teilen mit"); gleich(W.laufSetupSauber(datei.i[0].l).v, { pace: 330 }, "unverändert"); gleich([W.laufSetupSauber({ typ: "quatsch" }), W.laufSetupSauber({ rad: 1, typ: "lang", v: { art: "min", min: 99999 } }).v.min], [null, 480], "geprüft");
       s.runTyp = "gehen"; s.runIv = { an: true, lauf: 120, geh: 45 }; var g = W.laufSetupHolen(W.laufSetupJetzt(false, "gehen")); s.runIv = { an: false, lauf: 60, geh: 60 }; W.laufSetupAnwenden(g); gleich([s.runIv, W.runVorgabe("gehen").art], [{ an: true, lauf: 120, geh: 45 }, "gehlauf"], "Geh-Lauf"); W.laufSetupAnwenden(W.laufSetupHolen({ rad: false, typ: "frei", v: {} })); gleich([W.runTyp(), s.runIv.an], ["frei", false], "Frei");
       p.items.push("ls:weg"); gleich([W.kalAufloesen(W.progEintrag("ls:weg")).ok, W.progLaufArt("ls:weg")], [false, ""], "gelöschtes Setup");
     } finally { root.innerHTML = ""; W.dateiTeilenBloc = blocAlt; W.showToast = toastAlt; W.run = runAlt[0]; W.runVor = runAlt[1]; W.progKontext = runAlt[2]; W.runGeplant = null; W.state.db = dbAlt; W.save(); W.go("#home"); }

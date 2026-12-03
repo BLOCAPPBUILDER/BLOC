@@ -1,6 +1,6 @@
 # Garmin-Fassung der BLOC-Uhr-App (Start: Dienstag, 2026-12-01)
 
-Vorlage ist die Wear-OS-App **0.19** (`android/wear`, Web-Fassung 2026-12-01-5; Test 19 und Test 20 behoben). Sie wird während des Garmin-Baus nicht umgebaut; Änderungen kommen immer in beide.
+Vorlage ist die Wear-OS-App **0.20** (`android/wear`, Web-Fassung 2026-12-03-1; Test 19 und Test 20 behoben). Sie wird während des Garmin-Baus nicht umgebaut; Änderungen kommen immer in beide.
 Was „1:1“ heißt: gleiche Screens, Abläufe, Texte, Regeln und Auswertung. Unterschiede nur dort, wo Garmin es erzwingt (Liste unten).
 
 ## Vorgehen

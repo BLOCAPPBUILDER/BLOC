@@ -114,6 +114,7 @@ class LaufBildschirm extends Bildschirm {
     }
 
     private void melde(String text, int art) {
+        if (art == 8) { if (text.isEmpty()) uhr.activity.ton("work"); else uhr.activity.sprich(text, true); return; }   // Ansage je Kilometer (leer = nur ein Ton)
         uhr.activity.ton(art == 3 ? "work" : art == 0 || art == 5 ? "tick" : art == 2 ? "tick" : "rest");
         if (art == 5) { uhr.activity.vibriere(30); return; }
         if (art == 6) { pause = gps != null && gps.pausiert(); uhr.activity.vibriere(120); uhr.hinweis(text); return; }
@@ -460,6 +461,7 @@ class LaufBildschirm extends Bildschirm {
             JSONObject o = gps.paket();
             String k = gps.km(), sch = GpsLauf.schnitt(rad, gps.dist, gps.zeit());
             long ms = gps.zeit();
+            if (o != null && Daten.ansageJe > 0) uhr.activity.sprich(gps.schluss(), true);   // Gesamtwerte zum Schluss
             gps.ende();
             fertig = true;
             if (o == null) { GpsLauf.verwerfen(uhr.activity); uhr.hinweis(Texte.s("Zu kurz · nicht gespeichert", "Too short · not saved"), 3000); }

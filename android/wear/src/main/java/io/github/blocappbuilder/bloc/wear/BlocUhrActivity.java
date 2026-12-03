@@ -153,6 +153,7 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
 
     @Override
     protected void onDestroy() {
+        if (tts != null) { tts.shutdown(); tts = null; }
         abmelden();
         takt.removeCallbacks(unsichtbar);
         TrainingDienst.beenden(this);
@@ -265,6 +266,25 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
     android.media.AudioManager audio() { return (android.media.AudioManager) getSystemService(AUDIO_SERVICE); }
 
     /** Signalton eines Trainings, das nur auf der Uhr läuft (work, rest, prep, done, tick): je nach Einstellung Uhr oder Handy und Box */
+    /** Ansage eines Laufs, den die Uhr allein misst: je nach Einstellung über das Handy (Kopfhörer, Box) oder den Lautsprecher der Uhr */
+    private android.speech.tts.TextToSpeech tts;
+    private boolean ttsBereit = false;
+    void sprich(String text, boolean anhaengen) {
+        if (text == null || text.isEmpty() || Einst.ton.equals("aus")) return;
+        if (tonAmHandy()) { anHandy("/bloc/ton/sprache", (Texte.en ? "en|" : "de|") + text); return; }
+        if (!Einst.ton.equals("uhr")) return;
+        if (tts == null) {
+            tts = new android.speech.tts.TextToSpeech(getApplicationContext(), s -> runOnUiThread(() -> { ttsBereit = s == android.speech.tts.TextToSpeech.SUCCESS; if (ttsBereit) sprich(text, anhaengen); }));
+            return;
+        }
+        if (!ttsBereit) return;
+        try {
+            tts.setLanguage(Texte.en ? java.util.Locale.UK : java.util.Locale.GERMANY);
+            tts.setSpeechRate(1f);
+            tts.speak(text, anhaengen ? android.speech.tts.TextToSpeech.QUEUE_ADD : android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "bloc" + System.currentTimeMillis());
+        } catch (Exception ignored) { }
+    }
+
     boolean tonAmHandy() { return Einst.ton.equals("handy") && ansicht.daten.ton && ansicht.daten.vomHandy; }
     void ton(String art) {
         if (Einst.ton.equals("uhr")) Ton.spiele(art);

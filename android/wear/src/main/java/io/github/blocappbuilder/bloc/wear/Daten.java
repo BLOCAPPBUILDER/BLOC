@@ -184,6 +184,9 @@ final class Daten {
     boolean vomHandy = false;
     /** Sprache der App auf dem Handy („de“ oder „en“), leer bei älterer Handy-App */
     String lang = "";
+    /** Ansagen wie auf dem Handy (alle je km; was: km, pace, schnitt, zeit, kcal, hm, puls); je 0 = aus. Gilt für Läufe, die die Uhr allein misst */
+    static int ansageJe = 0;
+    static final java.util.Set<String> ansageWas = new java.util.HashSet<>();
 
     // ---------- vom Handy ----------
     static Daten ausJson(String text) {
@@ -195,6 +198,13 @@ final class Daten {
             d.lang = o.optString("lang");
             d.grenze = o.optInt("grenze", 0);
             d.ton = o.optInt("ton", 1) == 1;
+            JSONObject an = o.optJSONObject("ansage");
+            if (an != null) {
+                ansageJe = Math.max(0, an.optInt("je", 0));
+                ansageWas.clear();
+                JSONArray w = an.optJSONArray("was");
+                if (w != null) for (int i = 0; i < w.length(); i++) ansageWas.add(w.optString(i));
+            }
             JSONObject p = o.optJSONObject("programm");
             if (p != null) {
                 d.programmName = p.optString("name");

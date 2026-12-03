@@ -23,6 +23,7 @@ import java.util.Map;
  * Töne und Lautstärke für die BLOC-Uhr-App: läuft ein Timer nur auf der Uhr, spielt das Handy die Signaltöne – über den Lautsprecher, die Box oder den Kopfhörer,
  * die gerade verbunden sind. Funktioniert auch, wenn BLOC auf dem Handy nicht offen ist (Play-Dienste wecken den Dienst). Musik läuft weiter (kein Audio-Fokus).
  *  - /bloc/ton       „plan|Uhrzeit der Uhr|tick@Zeit|…“ = Töne zu diesen Zeiten (Countdown), „stopp“ = Plan weg; sonst Art: work, rest, blockrest, prep, done, tick (Klänge der App aus dem Cache, sonst ein einfacher Ton); „bereit“ lädt nur vor
+ *  - /bloc/ton/sprache „de|Text“ = Ansage eines Laufs, den die Uhr allein misst (Sprecher)
  *  - /bloc/ton/laut  „?“ = Stand melden, „+1“ / „-1“ = Medienlautstärke ändern; Antwort /bloc/ton/stand „Stufe|Höchstwert|Ausgabe“
  * Nimmt nur Nachrichten der eigenen App an (gleiche Kennung und Signatur); gespeichert wird nichts.
  */
@@ -38,6 +39,14 @@ public class UhrTonService extends WearableListenerService {
     @Override
     public void onMessageReceived(MessageEvent e) {
         String text = new String(e.getData(), StandardCharsets.UTF_8);
+        if ("/bloc/ton/sprache".equals(e.getPath())) {   // Ansage eines Laufs, den die Uhr allein misst: „de|Text“
+            int k = text.indexOf('|');
+            if (k < 1 || text.length() > 600) return;
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            if (pm != null) pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bloc:uhrsprache").acquire(20000);
+            Sprecher.sag(getApplicationContext(), text.substring(k + 1), !text.startsWith("en"), true, null);
+            return;
+        }
         if ("/bloc/ton".equals(e.getPath())) {
             if (text.startsWith("plan|")) { planen(text); return; }
             if (text.equals("stopp")) { haupt.removeCallbacksAndMessages(PLAN); return; }

@@ -1,0 +1,213 @@
+package io.github.blocappbuilder.bloc;
+
+import android.content.Context;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
+import android.media.MediaPlayer;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Ansagen bei Lauf und Fahrt mit der Sprachausgabe von Android: für BLOC selbst (BlocSprachePlugin) und für die Uhr, wenn sie allein misst (UhrTonService).
+ * Spricht auch, wenn BLOC nicht vorne oder das Display dunkel ist. Musik anderer Apps wird währenddessen nur leiser.
+ * Die Ansage entsteht erst vollständig als Datei im Zwischenspeicher und wird dann wie Musik abgespielt (danach gelöscht). Direkt gesprochen klang sie über
+ * Bluetooth-Kopfhörer verzerrt und zu schnell: die Stimme kam stückweise, während das Handy bei dunklem Display bremst und der Kopfhörer gerade aufwacht.
+ * Alles läuft auf dem Haupt-Thread.
+ */
+final class Sprecher {
+    interface Antwort { void ok(); void fehler(String grund); }
+
+    private static final Handler haupt = new Handler(Looper.getMainLooper());
+    private static Context app;
+    private static TextToSpeech tts;
+    private static boolean fertig = false;
+    private static final List<Runnable> wartend = new ArrayList<>();
+    private static int nr = 0;
+    /** Was noch kommt, in der Reihenfolge der Ansagen: Kennung -> Auftrag */
+    private static final Map<String, Auftrag> offen = new LinkedHashMap<>();
+    private static MediaPlayer spieler;
+    private static AudioFocusRequest fokus;
+
+    private static final class Auftrag { final String text; final File datei; boolean da = false, direkt = false; Auftrag(String t, File d) { text = t; datei = d; } }
+
+    private Sprecher() { }
+
+    /** Schon vorher wecken, damit die erste Ansage pünktlich kommt */
+    static void bereit(Context c) { haupt.post(() -> wecken(c)); }
+
+    /** anhaengen = nach der laufenden Ansage, sonst wird sie abgebrochen */
+    static void sag(Context c, String text, boolean de, boolean anhaengen, Antwort a) {
+        haupt.post(() -> {
+            wecken(c);
+            Runnable los = () -> reden(text, de, anhaengen, a);
+            if (fertig) los.run(); else wartend.add(los);
+        });
+    }
+
+    /** Sofort Ruhe */
+    static void still() {
+        haupt.post(() -> {
+            wartend.clear();
+            leeren();
+            fokusWeg();
+        });
+    }
+
+    private static void wecken(Context c) {
+        if (app == null) app = c.getApplicationContext();
+        if (tts != null) return;
+        fertig = false;
+        tts = new TextToSpeech(app, status -> haupt.post(() -> {
+            List<Runnable> l = new ArrayList<>(wartend);
+            wartend.clear();
+            if (status != TextToSpeech.SUCCESS || tts == null) {
+                if (tts != null) { tts.shutdown(); tts = null; }   // beim nächsten Mal neu versuchen
+                fertig = false;
+                for (Runnable r : l) r.run();   // reden() meldet dann den Fehler
+                return;
+            }
+            tts.setAudioAttributes(attribute());
+            tts.setSpeechRate(1f);   // sonst gilt die Geschwindigkeit, die am Handy für Vorlesehilfen eingestellt ist
+            tts.setPitch(1f);
+            tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                @Override public void onStart(String id) { }
+                @Override public void onDone(String id) { haupt.post(() -> fertigGestellt(id)); }
+                @Override public void onError(String id) { haupt.post(() -> misslungen(id)); }
+                @Override public void onStop(String id, boolean unterbrochen) { haupt.post(() -> { Auftrag a = offen.get(id); if (a != null) weg(id, a); weiter(); }); }
+            });
+            fertig = true;
+            for (Runnable r : l) r.run();
+        }));
+    }
+
+    private static AudioAttributes attribute() {
+        return new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
+    }
+
+    private static void fokusHolen() {
+        AudioManager am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
+        if (am == null) return;
+        if (Build.VERSION.SDK_INT >= 26) {
+            if (fokus == null) fokus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attribute()).build();
+            am.requestAudioFocus(fokus);
+        } else am.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK);
+    }
+
+    private static void fokusWeg() {
+        if (app == null) return;
+        AudioManager am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
+        if (am == null) return;
+        if (Build.VERSION.SDK_INT >= 26) { if (fokus != null) am.abandonAudioFocusRequest(fokus); }
+        else am.abandonAudioFocus(null);
+    }
+
+    /** Keine Stimme, die den Text ins Internet schickt: eine auf dem Gerät nehmen */
+    private static void offline(Locale l) {
+        try {
+            android.speech.tts.Voice v = tts.getVoice();
+            if (v == null || !v.isNetworkConnectionRequired()) return;
+            for (android.speech.tts.Voice x : tts.getVoices()) {
+                if (!x.isNetworkConnectionRequired() && x.getLocale().getLanguage().equals(l.getLanguage()) && !x.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) { tts.setVoice(x); return; }
+            }
+        } catch (Exception ignored) { }
+    }
+
+    private static void reden(String text, boolean de, boolean anhaengen, Antwort antwort) {
+        if (text == null || text.trim().isEmpty()) { if (antwort != null) antwort.ok(); return; }
+        if (tts == null || !fertig) { if (antwort != null) antwort.fehler("keine Sprachausgabe"); return; }
+        Locale l = de ? Locale.GERMANY : Locale.UK;
+        try {
+            if (tts.setLanguage(l) < TextToSpeech.LANG_AVAILABLE) { if (antwort != null) antwort.fehler("Sprache fehlt"); return; }
+            offline(l);
+            fokusHolen();
+            if (!anhaengen) leeren();
+            Stille.fuer(12000);   // Bluetooth-Kopfhörer wecken, während die Stimme entsteht
+            String id = "bloc" + (++nr);
+            Auftrag a = new Auftrag(text, new File(app.getCacheDir(), "ansage-" + nr + ".wav"));
+            offen.put(id, a);
+            int erg = tts.synthesizeToFile(text, new Bundle(), a.datei, id);
+            if (erg != TextToSpeech.SUCCESS) { a.direkt = true; erg = tts.speak(text, TextToSpeech.QUEUE_ADD, new Bundle(), id); }
+            if (erg == TextToSpeech.SUCCESS) { if (antwort != null) antwort.ok(); return; }
+            weg(id, a);
+        } catch (Exception ignored) { }
+        fokusWeg();
+        if (tts != null) { tts.shutdown(); tts = null; fertig = false; }   // Dienst der Sprachausgabe weg: nächstes Mal neu verbinden
+        if (antwort != null) antwort.fehler("Ansage nicht möglich");
+    }
+
+    private static void weg(String id, Auftrag a) {
+        offen.remove(id);
+        try { a.datei.delete(); } catch (Exception ignored) { }
+    }
+
+    /** Datei fertig (oder direkt gesprochen zu Ende) */
+    private static void fertigGestellt(String id) {
+        Auftrag a = offen.get(id);
+        if (a == null) return;
+        if (a.direkt) weg(id, a); else a.da = true;
+        weiter();
+    }
+
+    /** Keine Datei möglich: diese eine Ansage direkt sprechen */
+    private static void misslungen(String id) {
+        Auftrag a = offen.get(id);
+        if (a == null) return;
+        if (!a.direkt && tts != null) {
+            a.direkt = true;
+            if (tts.speak(a.text, TextToSpeech.QUEUE_ADD, new Bundle(), id) == TextToSpeech.SUCCESS) return;
+        }
+        weg(id, a);
+        weiter();
+    }
+
+    /** Die vorderste Ansage abspielen, sobald sie fertig ist; ist nichts mehr da, darf die Musik wieder lauter */
+    private static void weiter() {
+        if (spieler != null) return;
+        if (offen.isEmpty()) { fokusWeg(); return; }
+        Map.Entry<String, Auftrag> e = offen.entrySet().iterator().next();
+        String id = e.getKey();
+        Auftrag a = e.getValue();
+        if (!a.da) return;
+        MediaPlayer m = new MediaPlayer();
+        spieler = m;
+        try {
+            m.setAudioAttributes(attribute());
+            m.setWakeMode(app, PowerManager.PARTIAL_WAKE_LOCK);   // bei dunklem Display nicht stocken
+            m.setDataSource(a.datei.getAbsolutePath());
+            m.setOnCompletionListener(x -> { if (spieler == x) { spielerWeg(); weg(id, a); weiter(); } });
+            m.setOnErrorListener((x, w, n) -> { if (spieler == x) { spielerWeg(); a.da = false; misslungen(id); } return true; });
+            m.setOnPreparedListener(x -> haupt.postDelayed(() -> { if (spieler == x) try { x.start(); } catch (Exception ex) { spielerWeg(); weg(id, a); weiter(); } }, 250));   // der Kopfhörer ist durch Stille schon wach
+            m.prepareAsync();
+        } catch (Exception ex) { spielerWeg(); a.da = false; misslungen(id); }
+    }
+
+    private static void spielerWeg() {
+        MediaPlayer m = spieler;
+        spieler = null;
+        if (m == null) return;
+        try { m.stop(); } catch (Exception ignored) { }
+        m.release();
+    }
+
+    /** Alles abbrechen: laufende und wartende Ansagen */
+    private static void leeren() {
+        Map<String, Auftrag> l = new LinkedHashMap<>(offen);
+        offen.clear();
+        for (Auftrag a : l.values()) try { a.datei.delete(); } catch (Exception ignored) { }
+        if (tts != null && fertig) tts.stop();
+        spielerWeg();
+    }
+}
