@@ -293,7 +293,7 @@ function abEnde(r){   // beim Beenden: der angefangene Abschnitt gehört dazu
   if(abAkt(r) && (tm - r.ab.t0 > 5000 || r.dist - r.ab.d0 > 20)) abZu(r, r.dist, Math.max(tm, r.ab.t0), { teil:1 });
   return r.ab.log;
 }
-function abLiveHTML(){ return '<div class="ab-live" id="ab-live"><div class="ab-kopf" id="ab-kopf"></div><div class="ab-gross" id="ab-gross"></div><div class="ab-unter" id="ab-unter"></div><div class="ab-balken" id="ab-balken"></div><div class="ab-gps" id="ab-gps" hidden></div><button type="button" class="btn btn-secondary" data-abweiter>'+esc(t("ivWeiter"))+'</button></div>'; }
+function abLiveHTML(ring){ return '<div class="ab-live'+(ring ? ' mit-ring' : '')+'" id="ab-live"><div class="ab-kopf" id="ab-kopf"></div><div class="ab-gross" id="ab-gross"></div><div class="ab-unter" id="ab-unter"></div><div class="ab-balken" id="ab-balken"></div><div class="ab-gps" id="ab-gps" hidden></div>'+(ring ? '' : '<button type="button" class="btn btn-secondary" data-abweiter>'+esc(t("ivWeiter"))+'</button>')+'</div>'; }   // ring: Live-Seite mit Linse, „Nächster Abschnitt“ steht dort unter den Kreisen
 function abAnzeige(r){
   if(!r || !r.ab) return;
   var c = abAkt(r), b = r.ab;
