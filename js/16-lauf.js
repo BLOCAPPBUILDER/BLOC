@@ -847,7 +847,7 @@ function runAnzeige(){
   setze("run-dg", r.pauseAb ? t(r.auto ? "runAutoPausiert" : "runPaused") : "");   // abgedunkelt sieht man sonst nicht, dass die Zeit steht
   var pb = app.querySelector("[data-runpause]");
   if(pb){ var pt = t(r.pauseAb ? "runResume" : "runPause"), pc = pb.parentNode.querySelector(".rr-cap"), ps = pb.querySelector(".rr-text");
-    if(ps && ps.textContent !== pt){ ps.textContent = pt; if(pc) pc.textContent = pt; pb.querySelector(".rr-ico").innerHTML = svgIcon(r.pauseAb ? P_PLAY : RR_PAUSE); pb.classList.toggle("pausiert", !!r.pauseAb); } }
+    if(ps && ps.textContent !== pt){ ps.textContent = pt; if(pc) pc.textContent = pt+" · 2 s"; pb.querySelector(".rr-ico").innerHTML = svgIcon(r.pauseAb ? P_PLAY : RR_PAUSE); pb.classList.toggle("pausiert", !!r.pauseAb); } }
   runIvTick(); abTick(r); abAnzeige(r);
   var gz = document.getElementById("run-gps");
   if(gz) gz.className = "run-gps " + (r.pauseAb ? "pause" : r.fehler ? "aus" : r.gps == null ? "suche" : r.gps <= 15 ? "gut" : "mittel");
@@ -1150,7 +1150,7 @@ function renderRunLive(){
     '<div class="run-karte-wrap"><div id="run-karte" class="run-karte" data-n="-1"></div>'+runKarteKnopfHTML()+'</div>'+
     '<div class="run-knoepfe rund">'+
       '<div class="kn"><button type="button" class="run-rund run-dunkelbtn" data-rundark aria-label="'+esc(t("runDark"))+'">'+svgIcon(ICON_MOON)+'</button><span>'+esc(t("rkDunkel"))+'</span></div>'+
-      '<div class="kn"><button type="button" class="run-rund haupt" data-runpause><span class="rr-ico" aria-hidden="true">'+svgIcon(r.pauseAb ? P_PLAY : RR_PAUSE)+'</span><span class="sr-only rr-text">'+esc(t(r.pauseAb ? "runResume" : "runPause"))+'</span></button><span class="rr-cap">'+esc(t(r.pauseAb ? "runResume" : "runPause"))+'</span></div>'+
+      '<div class="kn"><button type="button" class="run-rund haupt" data-runpause><span class="rr-ico" aria-hidden="true">'+svgIcon(r.pauseAb ? P_PLAY : RR_PAUSE)+'</span><span class="sr-only rr-text">'+esc(t(r.pauseAb ? "runResume" : "runPause"))+'</span></button><span class="rr-cap">'+esc(t(r.pauseAb ? "runResume" : "runPause")+" · 2 s")+'</span></div>'+
       '<div class="kn"><button type="button" class="run-rund ende run-ende" data-runend aria-label="'+esc(t("runEnd"))+'">'+svgIcon(RR_STOPP)+'</button><span>'+esc(t("rkEnde"))+'</span></div></div>'+
     '<div class="tm-hint run-haltehint">'+esc(t("runHaltenHint"))+'</div>'+
     '</div>' +

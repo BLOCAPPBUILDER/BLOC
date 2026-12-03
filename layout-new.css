@@ -2136,7 +2136,7 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 .run-ans-chips{ margin:6px 0 10px; }
 /* Lauf live (Entwurf UX 2026-12): Glas-Linse wie auf der Uhr, runde Werte, runde Halte-Knöpfe; die Karte bleibt eckig */
 .sr-only{ position:absolute !important; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
-.run-weiss:has(#run-linse){ display:flex; flex-direction:column; align-items:center; --linse:min(64vw, 240px); }
+.run-weiss:has(#run-linse){ display:flex; flex-direction:column; align-items:center; --linse:max(188px, min(64vw, 32vh, 272px)); }
 .run-weiss:has(#run-linse) > *{ align-self:stretch; } .run-weiss:has(#run-linse) > .run-gps, .run-weiss:has(#run-linse) > .run-linse, .run-weiss:has(#run-linse) > .run-iv, .run-weiss:has(#run-linse) > .run-ziel{ align-self:center; }
 .run-weiss .run-gps{ margin:0 0 10px; }
 .run-linse{ width:var(--linse); height:var(--linse); flex:none; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; color:#fff; font:inherit; border:1px solid rgba(255,255,255,.22); -webkit-backdrop-filter:blur(14px) saturate(140%); backdrop-filter:blur(14px) saturate(140%);
@@ -2172,3 +2172,6 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 :root[data-layout="new"] details.run-klapp > summary{ padding-right:22px; } :root[data-layout="new"] details.run-klapp::after{ content:""; position:absolute; top:14px; right:14px; border:6px solid transparent; border-top:7px solid currentColor; border-bottom:0; opacity:.75; pointer-events:none; transition:transform .2s; }
 :root[data-layout="new"] details.run-klapp[open]::after{ transform:rotate(180deg); }
 :root[data-layout="new"] .run-weiss .run-knoepfe .run-rund.run-ende{ border-radius:50%; border:1px solid rgba(255,138,122,.65); min-height:0; margin:0; font-size:inherit; background:rgba(255,255,255,.06); color:#ff8a7a; }
+/* Spezifikation UX: wenig Höhe oder Intervall-Anzeige: kleinere Linse */
+.run-weiss:has(#run-linse):has(.ab-live), .run-weiss:has(#run-linse):has(.run-iv){ --linse:max(150px, min(48vw, 22vh)); }
+@media (max-height:700px){ .run-weiss:has(#run-linse){ --linse:max(170px, min(58vw, 28vh)); } .run-kreise{ margin-top:12px; } :root[data-layout="new"] .run-weiss:has(#run-linse) .run-karte{ margin:10px 0; } }
