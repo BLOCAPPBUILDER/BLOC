@@ -275,10 +275,10 @@ Einstellungen (`ton` handy|uhr|aus, `vib` 0–2, `display`, `gps` auto|uhr, `aut
 - **Display:** AMOLED nah am Glas-Look; MIP mit wenigen Farben und ohne weiche Transparenz: flach, kontrastreich, ohne Foto. Raster 192 bleibt, wird auf 208–454 px skaliert.
 - **Tasten statt Touch** (viele Modelle; Belegung ist ein Vorschlag, im Entwurf mit Kevin festlegen): START = Mitte (Haken/Play/Pause), BACK = X bzw. Zurück, UP/DOWN = Krone (scrollen, Werte ändern), LIGHT/langes UP = Linse (Wert wechseln, ändern), langes DOWN = Pfeil rechts (überspringen, nächste Übung). „Stopp halten“ = START lange halten. Auf Touch-Modellen gilt zusätzlich alles aus Abschnitt 3.
 - **Speicher:** je Modell eigene Grenze; Figuren als fertige Punktlisten statt SVG, nur sichtbare Karten im Speicher; auf schwachen Modellen unbewegt oder nur die ersten drei.
-- **Öffnen vom Handy:** voraussichtlich mit Rückfrage auf der Uhr, nicht still (im Machbarkeitstest prüfen).
+- **Öffnen vom Handy:** geht über `openApplication` (Connect IQ Mobile SDK) und immer mit Rückfrage auf der Uhr, nie still. Im Test öffnet das Handy beim Start einmal; später nur beim Trainingsstart auf dem Handy.
 - **Voraussetzung:** Garmin Connect auf dem Handy.
 - **Weiterlaufen:** Apps können beim Abnehmen der Uhr beendet werden; deshalb Sicherung nach jedem Punkt Pflicht (Abschnitt 9.5).
-- **Sprachausgabe:** Connect IQ bietet voraussichtlich keine Sprachausgabe auf der Uhr (im Machbarkeitstest prüfen); „Ton: Uhr“ heißt dort nur Töne, Ansagen immer übers Handy.
+- **Sprachausgabe (geprüft 2026-12-05, SDK 9.3):** Uhr-Apps können nicht sprechen. `ActivityPrompts` (ab API 5.2) gilt nur für Datenfelder und übernimmt die Ansagen der Garmin-Aktivität, nicht für eigene Texte. Daher: Uhr schickt `{art:"sag", text}` ans Handy, `BlocGarminPlugin` spricht mit `Sprecher` (wie Wear „Ton: Handy“). „Ton: Uhr“ heißt auf Garmin nur Töne und Vibration (`Attention.playTone`, `vibrate`).
 - **Nicht 1:1 möglich:** Schriftart, genaue Animation, Touch-Gesten auf Tasten-Modellen.
 
 ---
@@ -293,7 +293,7 @@ Einstellungen (`ton` handy|uhr|aus, `vib` 0–2, `display`, `gps` auto|uhr, `aut
   4. Instinct (halbrund mit Fenster, einfarbig) – eigenes, sehr schlichtes Layout.
 - **Bedienung:** Tasten funktionieren auf allen Modellen; Touch kommt dazu, wo es ihn gibt.
 - **Fähigkeiten statt Modellnamen:** Die App fragt ab, was die Uhr kann (Touch, Farben, Speicher, API-Stufe), und schaltet danach Figuren, Animationen und Foto zu oder ab.
-- **Untergrenze:** Eine Mindest-API-Stufe legt fest, welche alten Modelle wegfallen (Vorschlag nach dem Machbarkeitstest; sehr alte wie Forerunner 735XT mit Stufe 2.4 fallen sicher heraus).
+- **Untergrenze (Vorschlag nach Speicherprüfung 2026-12-05):** maßgeblich ist der App-Speicher, nicht nur die API-Stufe. Von 176 Modellprofilen haben 142 mindestens 768 KB (alle neueren seit etwa 2020, auch Kevins fēnix 5S Plus mit 1280 KB) – dort läuft die volle App. 19 Modelle haben 128 KB (fēnix 5/5S/6/6S, Forerunner 245/645/935, vívoactive 3, Venu Sq 1), 5 Instinct-2-Modelle 96 KB, 9 sehr alte 64 KB. Die volle App mit Figuren wird dort voraussichtlich nicht passen; Vorschlag: Untergrenze 768 KB, kleinere Modelle später höchstens als „schlanke“ Fassung ohne Figuren. Endgültig, sobald die echte App gemessen ist.
 - **Testen:** jede Gruppe im Simulator (er hat alle Modelle), am echten Gerät die Venu 2S und Kevins fēnix 5S Plus (240 × 240, einfaches Display, API 3.3, 1280 KB).
 
 ## 13. Abnahme (Gegenprobe Wear ↔ Garmin)
