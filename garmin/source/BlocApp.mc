@@ -3,6 +3,8 @@
 import Toybox.Application;
 import Toybox.Communications;
 import Toybox.Lang;
+import Toybox.Position;
+import Toybox.Sensor;
 import Toybox.WatchUi;
 
 class BlocApp extends Application.AppBase {
@@ -14,6 +16,24 @@ class BlocApp extends Application.AppBase {
 
     function onStart(state as Dictionary?) as Void {
         Communications.registerForPhoneAppMessages(method(:vomHandy));   // Nachrichten der BLOC-App auf dem Handy (über Garmin Connect)
+        Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE]);             // Puls vom Handgelenk (Machbarkeit)
+        Sensor.enableSensorEvents(method(:sensor));
+        Position.enableLocationEvents(Position.LOCATION_CONTINUOUS, method(:ort));   // GPS (Machbarkeit)
+    }
+
+    function onStop(state as Dictionary?) as Void {
+        Position.enableLocationEvents(Position.LOCATION_DISABLE, method(:ort));
+        Sensor.enableSensorEvents(null);
+    }
+
+    function sensor(info as Sensor.Info) as Void {
+        if (ansicht != null) { (ansicht as BlocView).puls = info.heartRate; }
+        WatchUi.requestUpdate();
+    }
+
+    function ort(info as Position.Info) as Void {
+        if (ansicht != null) { (ansicht as BlocView).gps = info.accuracy; }
+        WatchUi.requestUpdate();
     }
 
     function vomHandy(msg as Communications.PhoneAppMessage) as Void {

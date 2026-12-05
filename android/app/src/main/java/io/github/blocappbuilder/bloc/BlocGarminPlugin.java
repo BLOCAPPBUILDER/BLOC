@@ -65,13 +65,30 @@ public class BlocGarminPlugin extends Plugin {
                     notifyListeners("garminNachricht", o);
                 });
                 ciq.registerForAppEvents(d, app, (dev, a, nachricht, st) -> {
+                    Object inhalt = nachricht == null || nachricht.isEmpty() ? null : nachricht.get(0);
+                    if (inhalt instanceof Map && "sag".equals(String.valueOf(((Map<?, ?>) inhalt).get("art")))) {   // Ansage: die Uhr kann nicht sprechen, das Handy spricht
+                        Sprecher.sag(getContext(), String.valueOf(((Map<?, ?>) inhalt).get("text")), true, false, null);
+                    }
                     JSObject o = new JSObject();
                     o.put("art", "nachricht"); o.put("name", dev.getFriendlyName()); o.put("status", String.valueOf(st));
                     o.put("text", nachricht == null || nachricht.isEmpty() ? "" : String.valueOf(nachricht.get(0)));
                     notifyListeners("garminNachricht", o);
                     antworten(dev, "Handy hat es: " + new SimpleDateFormat("HH:mm:ss", Locale.GERMANY).format(new Date()));
                 });
+                if (!oeffnenProbiert) oeffnen(d);
             }
+        } catch (Throwable t) { fehler = t.getClass().getSimpleName(); }
+    }
+
+    /** Machbarkeitstest: einmal je Start der Handy-App BLOC auf der Uhr öffnen (die Uhr fragt nach). Später nur beim Trainingsstart. */
+    private static boolean oeffnenProbiert = false;
+    private void oeffnen(IQDevice d) {
+        oeffnenProbiert = true;
+        try {
+            ciq.openApplication(d, app, (dev, a, st) -> {
+                JSObject o = new JSObject(); o.put("art", "oeffnen"); o.put("name", dev.getFriendlyName()); o.put("status", String.valueOf(st));
+                notifyListeners("garminNachricht", o, true);
+            });
         } catch (Throwable t) { fehler = t.getClass().getSimpleName(); }
     }
 

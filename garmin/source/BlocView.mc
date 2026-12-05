@@ -2,6 +2,7 @@
 // Zeigt den BLOC-Rahmen (Marke, Außenbogen, Glas-Linse, drei Knöpfe) und was die Uhr kann.
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Position;
 import Toybox.System;
 import Toybox.WatchUi;
 
@@ -10,6 +11,8 @@ class BlocView extends WatchUi.View {
     const WEISS = 0xFFFFFF;
     var eingabe as String = "–";
     var handy as String = "START drücken";
+    var puls as Number or Null = null;
+    var gps as Number or Null = null;
     hidden var s as Float = 1.0f, ox as Float = 0.0f, oy as Float = 0.0f;
 
     function initialize() {
@@ -64,8 +67,9 @@ class BlocView extends WatchUi.View {
         var touch = ein.isTouchScreen ? "Touch" : "Tasten";
         var api = ein.monkeyVersion;
         dc.setColor(0xC8CCD0, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x(96), y(92), Graphics.FONT_XTINY, touch + " · API " + api[0] + "." + api[1], Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(x(96), y(106), Graphics.FONT_XTINY, (st.usedMemory / 1024) + "/" + (st.totalMemory / 1024) + " KB", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(x(96), y(92), Graphics.FONT_XTINY, touch + " · API " + api[0] + "." + api[1] + " · " + (st.usedMemory / 1024) + " KB", Graphics.TEXT_JUSTIFY_CENTER);
+        var g = gps == null || gps == Position.QUALITY_NOT_AVAILABLE ? "aus" : gps == Position.QUALITY_LAST_KNOWN ? "alt" : gps == Position.QUALITY_POOR ? "sucht" : gps == Position.QUALITY_USABLE ? "ok" : "gut";
+        dc.drawText(x(96), y(106), Graphics.FONT_XTINY, "Puls " + (puls == null ? "–" : puls.toString()) + " · GPS " + g, Graphics.TEXT_JUSTIFY_CENTER);
         dc.setColor(ORANGE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x(96), y(120), Graphics.FONT_XTINY, eingabe, Graphics.TEXT_JUSTIFY_CENTER);
         dc.setColor(WEISS, Graphics.COLOR_TRANSPARENT);

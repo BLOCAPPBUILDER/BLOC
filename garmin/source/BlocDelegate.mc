@@ -1,4 +1,5 @@
 // Eingaben sichtbar machen: welche Taste, welches Tippen kommt an (für die Tastenbelegung in docs/GARMIN-PLAN.md, Abschnitt 12)
+import Toybox.Attention;
 import Toybox.Communications;
 import Toybox.Lang;
 import Toybox.WatchUi;
@@ -25,8 +26,20 @@ class BlocDelegate extends WatchUi.BehaviorDelegate {
         Communications.transmit({"art" => "hallo", "taste" => "START"}, null, new BlocSenden(ansicht));
         return zeige("START / Mitte");
     }
-    function onNextPage() as Boolean { zurueckSchon = false; return zeige("RUNTER"); }
-    function onPreviousPage() as Boolean { zurueckSchon = false; return zeige("HOCH"); }
+    // RUNTER: Ansage übers Handy (die Uhr kann nicht sprechen)
+    function onNextPage() as Boolean {
+        zurueckSchon = false;
+        ansicht.handy = "sende Ansage …";
+        Communications.transmit({"art" => "sag", "text" => "Kilometer eins. Tempo fünf Minuten dreißig."}, null, new BlocSenden(ansicht));
+        return zeige("RUNTER = Ansage");
+    }
+    // HOCH: Ton und Vibration der Uhr
+    function onPreviousPage() as Boolean {
+        zurueckSchon = false;
+        if (Attention has :playTone) { Attention.playTone(Attention.TONE_LOUD_BEEP); }
+        if (Attention has :vibrate) { Attention.vibrate([new Attention.VibeProfile(80, 400)]); }
+        return zeige("HOCH = Ton");
+    }
     function onMenu() as Boolean { zurueckSchon = false; return zeige("MENÜ (lang)"); }
 
     // Zurück: einmal anzeigen, beim zweiten Mal die App verlassen
