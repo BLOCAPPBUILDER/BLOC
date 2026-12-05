@@ -1,0 +1,125 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BLOC auf Garmin-Uhren mit Tasten – Entwurf</title>
+<style>
+body{margin:0;background:#111316;color:#eee;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:24px 16px 48px}
+main{max-width:1080px;margin:0 auto}h1{font-size:22px;margin:0 0 6px}p.lead{color:#b9bcc2;font-size:14.5px;line-height:1.5;margin:0 0 20px;max-width:80ch}
+h2{font-size:15px;color:#ff6b47;letter-spacing:.06em;text-transform:uppercase;margin:26px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:22px 18px}
+figure{margin:0;background:#181b1f;border:1px solid #262a30;border-radius:16px;padding:12px 8px 14px;text-align:center}
+figure svg{width:100%;max-width:330px;height:auto;display:block;margin:0 auto}
+figcaption{font-size:13px;color:#c9ccd1;margin-top:4px}figcaption b{color:#fff}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin-top:6px}th,td{border-bottom:1px solid #2a2e34;padding:7px 8px;text-align:left;vertical-align:top}th{color:#9aa0a8;font-weight:600}
+td.k{white-space:nowrap;color:#fff;font-weight:600}.gr{display:inline-block;min-width:22px;text-align:center;border-radius:6px;padding:1px 6px;font-weight:700;color:#111;margin-right:6px}
+.ga{background:#9fd3ff}.gb{background:#ffb08f}.gc{background:#ffd479}.klein{color:#9aa0a8;font-size:12.5px}
+ul{color:#c9ccd1;font-size:14px;line-height:1.55;padding-left:20px;margin:6px 0}
+</style><main>
+<h1>BLOC auf Garmin-Uhren mit Tasten – Entwurf</h1>
+<p class="lead">So sieht die BLOC-Uhr-App auf Uhren aus, die man mit Tasten bedient (hier wie Kevins fēnix 5S Plus: 240 × 240, MIP-Display). Die drei runden Knöpfe der Wear-App unten fallen weg. Stattdessen sitzt am Rand neben jeder echten Taste eine kleine Marke mit dem Symbol, das diese Taste gerade auslöst. Inhalt, Linse, Bogen und Werte bleiben wie auf der Pixel Watch. Außen steht zum Lesen, was die Taste macht – auf der Uhr selbst gibt es nur die Marken.</p>
+
+<h2>Grundregel: immer gleich belegt</h2>
+<table><tr><th>Taste</th><th>Was sie macht</th><th>Wear-Gegenstück</th></tr>
+<tr><td class="k">START (rechts oben)</td><td>Hauptaktion: Haken, Play, Pause, Öffnen</td><td>großer Knopf Mitte</td></tr>
+<tr><td class="k">BACK (rechts unten)</td><td>X bzw. Zurück; im Training zweimal = abbrechen</td><td>Knopf links (X) und Zurück-Wischen</td></tr>
+<tr><td class="k">DOWN (links unten)</td><td>Weiter: nächste Übung, überspringen; im Lauf <b>halten</b> = speichern; in Listen runter; beim Ändern −</td><td>Knopf rechts (Pfeil, Stopp halten)</td></tr>
+<tr><td class="k">UP (links Mitte)</td><td>Linse: Wert wechseln, ändern; in Listen hoch; beim Ändern +</td><td>Tippen auf die Linse, Krone</td></tr>
+<tr><td class="k">LIGHT (links oben)</td><td>bleibt Licht (Garmin-System), BLOC nutzt sie nicht</td><td>–</td></tr></table>
+<p class="klein">X und Pfeil tauschen dabei die Seite (Wear: X links, Pfeil rechts). Das folgt der Garmin-Gewohnheit: rechts unten ist bei Garmin immer „Zurück“.</p>
+
+<h2>Die Bildschirme</h2>
+<div class="grid" id="grid"></div>
+
+<h2>Welche Uhr gehört in welche Gruppe?</h2>
+<p class="lead" style="margin-bottom:8px">Ausgewertet aus allen 147 Garmin-Uhrprofilen des SDK (Touch ja/nein, Zahl der Tasten, Speicher). Nur Modelle mit genug Speicher für die volle App (ab 768 KB) sind aufgezählt.</p>
+<table>
+<tr><th style="width:34%">Gruppe</th><th>Modelle (Auswahl)</th></tr>
+<tr><td><span class="gr ga">A</span><b>Touch zuerst</b>, 2 Tasten<br><span class="klein">31 Modelle · Layout wie Wear mit Knöpfen auf dem Display</span></td><td>Venu, Venu 2/2S/2 Plus, Venu 3/3S, Venu 4, Venu X1, Venu Sq 2 (eckig), vívoactive 4/4S/5/6, vívoactive 3 Music, D2 Air, Approach S50/S62/S70/S72</td></tr>
+<tr><td><span class="gr gb">B</span><b>Touch und 5 Tasten</b><br><span class="klein">49 Modelle · Tasten-Layout wie hier, Touch zusätzlich (Garmin schaltet Touch im Training oft ab)</span></td><td>fēnix 7/7S/7X (auch Pro), fēnix 8, fēnix 9, fēnix E, epix (Gen 2) und epix Pro, Forerunner 165/170/265/570/955/965/970/70, Enduro 3/4, MARQ Gen 2/3, D2 Mach, Descent G2/Mk3</td></tr>
+<tr><td><span class="gr gc">C</span><b>Nur Tasten</b><br><span class="klein">32 Modelle · Tasten-Layout wie hier</span></td><td><b>fēnix 5S Plus</b>, fēnix 5 Plus/5X Plus, fēnix 6 Pro/6S Pro/6X Pro, Forerunner 245 Music, 255 Music, 645 Music, 745, 945, MARQ (Gen 1), Instinct 3 AMOLED, Instinct Crossover AMOLED, Descent Mk2</td></tr>
+<tr><td><span class="klein">Zu wenig Speicher (unter 768 KB)</span></td><td class="klein">fēnix 5/5S/6/6S (ohne Pro), Forerunner 245/255/55/935/735XT, Instinct 2/2S/2X/E/3 Solar, vívoactive 3, Venu Sq (1) – vorerst nicht dabei</td></tr>
+</table>
+<ul><li><b>Damit deckt das Tasten-Layout 81 von 112 Modellen ab</b> (Gruppe B und C), das Touch-Layout die übrigen 31.</li>
+<li>Die App fragt beim Start ab, was die Uhr kann, und wählt das Layout selbst – es gibt keine Liste von Modellnamen im Code.</li>
+<li>Instinct 3 AMOLED ist rund mit Fenster oben rechts; dafür kommt später eine kleine Anpassung.</li></ul>
+</main>
+<script>
+const OR="#FF6B47",W="#FFFFFF",BG="#10161B",LENS="#29323A",GR="#3A4046";
+const P=(r,a)=>[96+r*Math.sin(a*Math.PI/180),96-r*Math.cos(a*Math.PI/180)];
+function arc(r,a0,a1,sw,c){const[x0,y0]=P(r,a0),[x1,y1]=P(r,a1);return `<path d="M${x0} ${y0}A${r} ${r} 0 ${(a1-a0)>180?1:0} 1 ${x1} ${y1}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round"/>`}
+function t(x,y,s,txt,o={}){return `<text x="${x}" y="${y}" font-size="${s}" fill="${o.c||W}" font-weight="${o.w||700}" text-anchor="${o.a||"middle"}" letter-spacing="${o.ls||0}" opacity="${o.op||1}" font-family="system-ui,Segoe UI,Roboto,sans-serif">${txt}</text>`}
+// Symbole im 24er-Raster, skaliert
+const SYM={
+ haken:'<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+ pause:'<rect x="6" y="5" width="4" height="14" rx="1" fill="C"/><rect x="14" y="5" width="4" height="14" rx="1" fill="C"/>',
+ play:'<path d="M8 5l11 7-11 7z" fill="C"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18" stroke="C" stroke-width="3" stroke-linecap="round"/>',
+ zurueck:'<path d="M15 5l-7 7 7 7" fill="none" stroke="C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+ weiter:'<path d="M5 5l10 7-10 7z" fill="C"/><rect x="16" y="5" width="3.5" height="14" rx="1" fill="C"/>',
+ hoch:'<path d="M5 15l7-7 7 7" fill="none" stroke="C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+ runter:'<path d="M5 9l7 7 7-7" fill="none" stroke="C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+ plus:'<path d="M12 5v14M5 12h14" stroke="C" stroke-width="3.2" stroke-linecap="round"/>',
+ minus:'<path d="M5 12h14" stroke="C" stroke-width="3.2" stroke-linecap="round"/>',
+ stift:'<path d="M5 19l1-4L16 5l3 3L9 18z" fill="none" stroke="C" stroke-width="2.4" stroke-linejoin="round"/>',
+ wechsel:'<path d="M5 9h12l-3-3M19 15H7l3 3" fill="none" stroke="C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+ stopp:'<rect x="6" y="6" width="12" height="12" rx="2" fill="C"/>',
+ muell:'<path d="M6 8h12M9 8V5.5h6V8M7.5 8l1 11h7l1-11" fill="none" stroke="C" stroke-width="2.3" stroke-linejoin="round"/>'
+};
+function sym(n,cx,cy,size,c){return `<g transform="translate(${cx-size/2} ${cy-size/2}) scale(${size/24})">${SYM[n].replace(/C/g,c)}</g>`}
+// Tasten der fēnix: Winkel am Gehäuse (0° oben, im Uhrzeigersinn)
+const TASTEN={START:60,BACK:120,DOWN:240,UP:270,LIGHT:300};
+function marke(k,s,haupt,halten){ // Marke am Rand: Kerbe außen + Symbolchip innen
+  const a=TASTEN[k],c=haupt?OR:W;let g=arc(94.5,a-7,a+7,3.2,c);
+  const[x,y]=P(81,a);g+=`<circle cx="${x}" cy="${y}" r="9.2" fill="${haupt?OR:"#2B3238"}" stroke="${BG}" stroke-width="2"/>`;
+  g+=sym(s,x,y,11,haupt?"#1C1C1E":W);
+  if(halten){g+=`<circle cx="${x}" cy="${y}" r="11.6" fill="none" stroke="${OR}" stroke-width="1.3" stroke-dasharray="3 2"/>`}
+  return g}
+function linse(cy,akt){return `<circle cx="96" cy="${cy}" r="40" fill="${akt?"#3A2A26":LENS}"/><circle cx="96" cy="${cy}" r="40" fill="none" stroke="${akt?OR:"#7E868D"}" stroke-width="${akt?1.4:.8}"/>`}
+function kreise(n,akt,fertig){let g="";for(let k=0;k<n;k++){const a=180-(k-(n-1)/2)*6.2,[x,y]=P(84,a);g+=`<circle cx="${x}" cy="${y}" r="2.3" fill="${k===akt?OR:k<fertig?W:"#55606A"}"/>`}return g}
+function bild(inhalt,marken,aussen){
+  // Gehäuse mit echten Tasten, dann Display (Kreis), dann Beschriftung außen
+  let g=`<svg viewBox="-110 -34 412 260" xmlns="http://www.w3.org/2000/svg">`;
+  for(const k in TASTEN){const a=TASTEN[k],[x,y]=P(117,a);const m=marken.find(m=>m.k===k);
+    g+=`<g transform="rotate(${a} ${x} ${y})"><rect x="${x-9}" y="${y-6}" width="18" height="12" rx="4" fill="${m?(m.haupt?"#c9553b":"#5b6168"):"#33373c"}"/></g>`}
+  g+=`<circle cx="96" cy="96" r="114" fill="#1b1d20" stroke="#3b3f45" stroke-width="3"/><circle cx="96" cy="96" r="103" fill="#0b0d0f"/>`;
+  for(let i=0;i<60;i+=5){const[x0,y0]=P(108,i*6),[x1,y1]=P(111.5,i*6);g+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#666" stroke-width="1"/>`}
+  g+=`<clipPath id="c${bild.n}"><circle cx="96" cy="96" r="96"/></clipPath><g clip-path="url(#c${bild.n++})"><rect width="192" height="192" fill="${BG}"/>${inhalt}${marken.map(m=>marke(m.k,m.s,m.haupt,m.halten)).join("")}</g>`;
+  for(const m of marken){const a=TASTEN[m.k],[x,y]=P(132,a),links=a>180;
+    g+=t(x+(links?-4:4),y-2,9.5,m.k,{a:links?"end":"start",c:m.haupt?OR:"#cfd3d8",w:800,ls:.5});
+    g+=t(x+(links?-4:4),y+10,9.5,m.txt,{a:links?"end":"start",c:"#e9ebee",w:500})}
+  return g+`</svg>`}
+bild.n=0;
+const kopf=(name,uhr)=>t(97.4,22,8.5,"BLOC",{c:OR,w:900,ls:2.9})+(name?t(96,37,10,name,{w:700}):"")+(uhr?t(96,34,7,uhr,{c:"#c8ccd0",w:600,ls:1}):"");
+const seite=(x,wert,label,a)=>t(x,95,13,wert,{w:800,a})+t(x,106,5.6,label,{c:"#a9afb5",w:600,ls:1,a});
+const S=[];
+// 1 Menü
+S.push({titel:"Menü (Start)",info:"Liste wie auf Wear, scrollen mit UP/DOWN, Eintrag in der Mitte ist gewählt.",svg:bild(
+ kopf("",  "16:40")+
+ `<rect x="42" y="46" width="108" height="28" rx="14" fill="#20272D" opacity=".55"/>`+t(96,64,9,"Favoriten",{op:.55})+
+ `<rect x="28" y="78" width="142" height="44" rx="22" fill="#2A3339" stroke="${OR}" stroke-width="1.2"/><circle cx="49" cy="100" r="15" fill="${OR}"/>`+sym("play",50,100,14,"#1C1C1E")+
+ t(70,97,11.5,"Play",{a:"start",w:800})+t(70,109,7.5,"Heute: Push &amp; Run",{a:"start",c:"#c8ccd0",w:500})+
+ `<rect x="42" y="126" width="108" height="28" rx="14" fill="#20272D" opacity=".55"/>`+t(96,144,9,"Workout",{op:.55}),
+ [{k:"START",s:"haken",haupt:1,txt:"öffnen"},{k:"BACK",s:"zurueck",txt:"zurück / raus"},{k:"UP",s:"hoch",txt:"hoch"},{k:"DOWN",s:"runter",txt:"runter"}])});
+// 2 Timer
+S.push({titel:"Timer – Arbeit",info:"Bogen = Restzeit. Übungs-Kreise wandern nach unten in die Mitte, wo früher die Knöpfe waren.",svg:bild(
+ arc(88,-120,120,2.2,GR)+arc(88,-120,30,2.6,W)+kopf("Kniebeuge")+linse(82)+t(96,76,8,"LOS!",{c:OR,w:800,ls:1.5})+t(96,101,27,"0:32",{w:800})+
+ seite(43,"2/8","RUNDE")+seite(150,"128","PULS · Z3")+kreise(8,2,2),
+ [{k:"START",s:"pause",haupt:1,txt:"Pause"},{k:"BACK",s:"x",txt:"2× = abbrechen"},{k:"DOWN",s:"weiter",txt:"überspringen"}])});
+// 3 Satz
+S.push({titel:"Satz für Satz",info:"START trägt den Satz ein. UP öffnet das Ändern (statt auf die Linse tippen).",svg:bild(
+ arc(88,-120,120,2.2,GR)+arc(88,-120,-40,2.6,W)+kopf("Bankdrücken")+linse(82)+t(96,73,7,"SATZ 2",{c:"#c8ccd0",w:700,ls:1.2})+t(96,96,17,"10 × 60",{w:800})+t(96,108,7,"kg",{c:"#c8ccd0",w:600})+
+ seite(43,"2/3","SATZ")+seite(150,"112","PULS · Z2")+kreise(6,1,1),
+ [{k:"START",s:"haken",haupt:1,txt:"Satz eintragen"},{k:"BACK",s:"x",txt:"2× = abbrechen"},{k:"DOWN",s:"weiter",txt:"nächste Übung"},{k:"UP",s:"stift",txt:"ändern"}])});
+// 4 Ändern
+S.push({titel:"Satz ändern – Gewicht",info:"UP/DOWN ändern den Wert, START geht zum nächsten Feld (Wdh.) und dann fertig.",svg:bild(
+ arc(88,-120,120,2.2,GR)+arc(88,-120,-40,2.6,W)+kopf("Bankdrücken")+linse(82,1)+t(96,70,6.2,"GEWICHT",{c:OR,w:800,ls:1.3})+t(96,98,24,"62,5",{w:800})+t(96,110,7,"kg · vorher 60",{c:"#c8ccd0",w:500}),
+ [{k:"UP",s:"plus",txt:"+ 2,5 kg"},{k:"DOWN",s:"minus",txt:"− 2,5 kg"},{k:"START",s:"haken",haupt:1,txt:"weiter zu Wdh."},{k:"BACK",s:"x",txt:"zurück"}])});
+// 5 Run live
+S.push({titel:"Run / Bike live",info:"UP wechselt die Mitte (Pace → Puls → km → Zeit → Karte). DOWN halten 1,2 s = speichern; der Ring zeigt das Halten.",svg:bild(
+ arc(88,-120,120,2.2,GR)+arc(88,-120,10,2.6,W)+[-72,-24,24,72].map(a=>{const[x0,y0]=P(84,a),[x1,y1]=P(80.5,a);return `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#ffffff" stroke-opacity=".5" stroke-width="1.2"/>`}).join("")+
+ kopf("Lockerer Lauf")+linse(82)+t(96,72,6,"PACE",{c:"#c8ccd0",w:700,ls:1.3})+t(96,99,27,"5:28",{w:800})+t(96,110,7,"/km",{c:"#c8ccd0",w:500})+
+ seite(43,"4,21","KM")+seite(150,"152","PULS · Z3")+t(96,141,6,"ZEIT",{c:"#a9afb5",w:600,ls:1})+t(96,155,11,"24:10",{w:800}),
+ [{k:"UP",s:"wechsel",txt:"Wert wechseln"},{k:"START",s:"pause",haupt:1,txt:"Pause / weiter"},{k:"BACK",s:"x",txt:"beenden …"},{k:"DOWN",s:"stopp",halten:1,txt:"halten = speichern"}])});
+// 6 Lauf beenden?
+S.push({titel:"Lauf beenden?",info:"Kommt nach BACK im Lauf. Verwerfen nur mit Halten, damit nichts aus Versehen weg ist.",svg:bild(
+ arc(88,-120,120,2.2,GR)+arc(88,-120,10,2.6,W)+kopf("Lockerer Lauf")+linse(82,1)+t(96,70,6.2,"LAUF BEENDEN?",{c:OR,w:800,ls:1.1})+t(96,95,17,"3,42 km",{w:800})+t(96,108,8,"20:00",{c:"#c8ccd0",w:600}),
+ [{k:"START",s:"haken",haupt:1,txt:"speichern"},{k:"DOWN",s:"muell",halten:1,txt:"halten = verwerfen"},{k:"BACK",s:"play",txt:"weiter laufen"}])});
+document.getElementById("grid").innerHTML=S.map((s,i)=>`<figure>${s.svg}<figcaption><b>${i+1}. ${s.titel}</b><br>${s.info}</figcaption></figure>`).join("");
+</script></html>

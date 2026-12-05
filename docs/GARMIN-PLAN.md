@@ -273,7 +273,14 @@ Einstellungen (`ton` handy|uhr|aus, `vib` 0–2, `display`, `gps` auto|uhr, `aut
 
 ## 12. Was Garmin anders erzwingt (ehrlich einplanen)
 - **Display:** AMOLED nah am Glas-Look; MIP mit wenigen Farben und ohne weiche Transparenz: flach, kontrastreich, ohne Foto. Raster 192 bleibt, wird auf 208–454 px skaliert.
-- **Tasten statt Touch** (viele Modelle; Belegung ist ein Vorschlag, im Entwurf mit Kevin festlegen): START = Mitte (Haken/Play/Pause), BACK = X bzw. Zurück, UP/DOWN = Krone (scrollen, Werte ändern), LIGHT/langes UP = Linse (Wert wechseln, ändern), langes DOWN = Pfeil rechts (überspringen, nächste Übung). „Stopp halten“ = START lange halten. Auf Touch-Modellen gilt zusätzlich alles aus Abschnitt 3.
+- **Tasten statt Touch** (Entwurf `docs/Garmin-Tasten-Entwurf.html`, von Kevin am 2026-12-05 freigegeben: „Sieht super aus“): Die drei Knöpfe unten entfallen; neben jeder echten Taste sitzt am Rand eine Marke (Kerbe r 94,5, ±7°, plus Symbolchip r 9 auf r 81) mit dem Symbol der aktuellen Aktion, Hauptaktion orange. Belegung überall gleich:
+  - **START** (rechts oben, 60°) = Hauptknopf Mitte: Haken, Play, Pause, Öffnen, Speichern.
+  - **BACK** (rechts unten, 120°) = X bzw. Zurück; im Training zweimal = abbrechen; im Lauf → „Lauf beenden?“; dort BACK = weiter laufen.
+  - **DOWN** (links unten, 240°) = Knopf rechts der Wear-App: nächste Übung, überspringen, Satzpause beenden; im Lauf **halten 1,2 s = speichern** (Ring um den Chip); in „Lauf beenden?“ halten = verwerfen; in Listen runter; beim Ändern −.
+  - **UP** (links Mitte, 270°) = Tippen auf die Linse: Wert wechseln, Satz ändern, Korrigieren; in Listen hoch; beim Ändern +. Beim Ändern geht START zum nächsten Feld, dann fertig.
+  - **LIGHT** bleibt Licht (System). Langes UP bleibt Garmin-Menü.
+  - X und Pfeil tauschen damit die Seite gegenüber Wear (Garmin-Gewohnheit: rechts unten = Zurück). Übungs-Kreise sitzen unten mittig (um 180°, Abstand 6,2°) statt rechts unten. Seitenwerte bei x 43 und 150. Menü-Pillen schmaler (Mitte 142, Rand 108), damit die Chips frei bleiben. Touch-Sperre entfällt.
+  - Auf Touch-Modellen der Gruppe A bleibt alles aus Abschnitt 3 mit Knöpfen auf dem Display.
 - **Speicher:** je Modell eigene Grenze; Figuren als fertige Punktlisten statt SVG, nur sichtbare Karten im Speicher; auf schwachen Modellen unbewegt oder nur die ersten drei.
 - **Öffnen vom Handy:** geht über `openApplication` (Connect IQ Mobile SDK) und immer mit Rückfrage auf der Uhr, nie still. Im Test öffnet das Handy beim Start einmal; später nur beim Trainingsstart auf dem Handy.
 - **Voraussetzung:** Garmin Connect auf dem Handy.
@@ -286,7 +293,12 @@ Einstellungen (`ton` handy|uhr|aus, `vib` 0–2, `display`, `gps` auto|uhr, `aut
 ## 12a. Viele Garmin-Modelle mit einem Code (Kevin 2026-12-05: „auf möglichst allen gängigen Uhren“)
 - **Eine App, ein Code.** Logik, Nachrichten, Messung und Texte gibt es nur einmal. Je Gerätegruppe kommen nur Layout-Werte und Grafiken dazu (Connect-IQ-Ressourcen je Form, Auflösung und Gerät).
 - **Raster bleibt:** alles in 192er-Einheiten, skaliert auf die kürzere Seite (wie Wear). Neue Modelle derselben Gruppe brauchen damit keine Arbeit.
-- **Gruppen, in dieser Reihenfolge:**
+- **Einteilung nach Bedienung** (ausgewertet aus 147 Uhrprofilen des SDK 9.3, nur Modelle ab 768 KB App-Speicher):
+  - **A – Touch zuerst, 2 Tasten** (31): Venu, Venu 2/2S/2 Plus/3/3S/4/X1, Venu Sq 2, vívoactive 3 Music/4/4S/5/6, D2 Air, Approach S50/S62/S70/S72 → Knöpfe auf dem Display wie Wear.
+  - **B – Touch und 5 Tasten** (49): fēnix 7/8/9/E, epix (Gen 2)/Pro, Forerunner 70/165/170/265/570/955/965/970, Enduro 3/4, MARQ Gen 2/3, D2 Mach, Descent G2/Mk3 → Tasten-Layout, Touch zusätzlich (Garmin schaltet Touch im Training oft ab).
+  - **C – nur Tasten** (32): fēnix 5 Plus/5S Plus/5X Plus, fēnix 6 Pro/6S Pro/6X Pro, Forerunner 245 Music/255 Music/645 Music/745/945, MARQ Gen 1, Instinct 3 AMOLED, Instinct Crossover AMOLED, Descent Mk2 → Tasten-Layout.
+  - Das Tasten-Layout deckt damit 81 von 112 Modellen ab. Die App wählt es nach Fähigkeit (Touch, Zahl der Tasten), nicht nach Modellnamen.
+- **Gruppen nach Display, in dieser Reihenfolge:**
   1. Rund, AMOLED, Touch und Tasten (Venu 2/3/4, Forerunner 165/265/965, epix, fēnix 8 AMOLED) – Vorlage, Testuhr Venu 2S.
   2. Rund, MIP, nur Tasten (fēnix 6/7, Forerunner 255/955, Enduro) – flache Farben, kein Foto, gleiche Anordnung.
   3. Eckig (Venu Sq) – eigenes Layout: Leisten statt Bögen, Knöpfe in einer Reihe.
@@ -312,10 +324,10 @@ Gleiche Testdaten (`uhr20.json`, `uhr24.json` im Emulator-Test) auf beiden Uhren
 ---
 
 ## 14. Offene Entscheidungen (vor dem Start mit Kevin)
-1. Welche Garmin hat Kevin zum Testen, welche Modelle zuerst? (Vorschlag: ein AMOLED-Modell mit Touch und Tasten, dann MIP)
+1. ~~Testgerät~~ erledigt: fēnix 5S Plus (Gruppe C), später Venu 2S (Gruppe A); Tasten-Layout zuerst, weil es 81 von 112 Modellen abdeckt.
 2. Soll die Garmin den Lauf zusätzlich als Garmin-Aktivität aufzeichnen? Dann landet er auch in Garmin Connect, also bei einem fremden Konto. (Vorschlag: aus, als Schalter)
 3. Puls für die Auswertung: weiter über Health Connect oder direkt von der Garmin (eigene Einwilligung)? (Vorschlag: wie bisher)
-4. SDK-Download und Kevins Entwicklerkonto (erst mit OK).
+4. ~~SDK und Entwicklerkonto~~ erledigt (2026-12-05).
 
 ## Grundsätze
 Ohne BLOC-Konto, kein Server. Texte DE/EN aus derselben Quelle. Datenschutz und Lizenzseite um Garmin ergänzen. Namen und Logos von Garmin nur beschreibend nennen.
