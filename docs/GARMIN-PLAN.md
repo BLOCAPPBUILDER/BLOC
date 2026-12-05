@@ -11,6 +11,7 @@ Inhalt: 1 Vorgehen · 2 Grundraster und Look · 3 Bedienung · 4 Rahmen (immer a
 ## 1. Vorgehen
 1. **Werkzeug** (nur mit Kevins OK laden): Connect-IQ-SDK-Manager, SDK, Simulator, VS-Code-Erweiterung. Entwicklerschlüssel lokal erzeugen, nie ins Repo. Kevin braucht ein Garmin-Entwicklerkonto (legt er selbst an).
 2. **Machbarkeit zuerst** (halber Tag): leere App im Simulator, Nachricht Handy ↔ Uhr in beide Richtungen, Speicher je Modell, Öffnen der App vom Handy, Sprachausgabe über das Handy.
+   - **Stand 2026-12-05 (fēnix 5S Plus, echt):** App läuft (9 von 1275 KB). Nachricht Uhr → Handy → Uhr klappt über Garmin Connect, ohne Konto/Server: START auf der Uhr, BLOC-Handy (`BlocGarminPlugin`, Connect IQ Mobile SDK 2.4.0) antwortet, Uhr zeigt „Handy: 16:27:49“. Seitenladen per USB: alte BLOC.prg erst löschen, dann kopieren, Kabel abziehen. Offen: Öffnen der App vom Handy, Sprachausgabe, Speicher auf kleinen Modellen.
 3. **Entwurf als HTML**: AMOLED rund, MIP rund, Modelle nur mit Tasten. Kevin gibt frei.
 4. **Handy: ein Vertrag, zwei Wege.** `js/26-uhr.js` bleibt die einzige Logik. Das native Plugin (`BlocUhrPlugin`) bekommt neben Wear (Data Layer) einen Garmin-Weg (Connect IQ Mobile SDK). Inhalte der Nachrichten bleiben gleich (Abschnitt 11).
 5. **Uhr bauen in dieser Reihenfolge:** Zeichner und Menü → Timer → Satz für Satz → Run/Bike mit Handy → Run/Bike mit eigenem GPS (inkl. Ersatz, Sicherung, Ansagen) → Einstellungen, Sperre, Abschluss.
