@@ -282,6 +282,19 @@ Einstellungen (`ton` handy|uhr|aus, `vib` 0–2, `display`, `gps` auto|uhr, `aut
 
 ---
 
+## 12a. Viele Garmin-Modelle mit einem Code (Kevin 2026-12-05: „auf möglichst allen gängigen Uhren“)
+- **Eine App, ein Code.** Logik, Nachrichten, Messung und Texte gibt es nur einmal. Je Gerätegruppe kommen nur Layout-Werte und Grafiken dazu (Connect-IQ-Ressourcen je Form, Auflösung und Gerät).
+- **Raster bleibt:** alles in 192er-Einheiten, skaliert auf die kürzere Seite (wie Wear). Neue Modelle derselben Gruppe brauchen damit keine Arbeit.
+- **Gruppen, in dieser Reihenfolge:**
+  1. Rund, AMOLED, Touch und Tasten (Venu 2/3/4, Forerunner 165/265/965, epix, fēnix 8 AMOLED) – Vorlage, Testuhr Venu 2S.
+  2. Rund, MIP, nur Tasten (fēnix 6/7, Forerunner 255/955, Enduro) – flache Farben, kein Foto, gleiche Anordnung.
+  3. Eckig (Venu Sq) – eigenes Layout: Leisten statt Bögen, Knöpfe in einer Reihe.
+  4. Instinct (halbrund mit Fenster, einfarbig) – eigenes, sehr schlichtes Layout.
+- **Bedienung:** Tasten funktionieren auf allen Modellen; Touch kommt dazu, wo es ihn gibt.
+- **Fähigkeiten statt Modellnamen:** Die App fragt ab, was die Uhr kann (Touch, Farben, Speicher, API-Stufe), und schaltet danach Figuren, Animationen und Foto zu oder ab.
+- **Untergrenze:** Eine Mindest-API-Stufe legt fest, welche alten Modelle wegfallen (Vorschlag nach dem Machbarkeitstest; sehr alte wie Forerunner 735XT mit Stufe 2.4 fallen sicher heraus).
+- **Testen:** jede Gruppe im Simulator (er hat alle Modelle), am echten Gerät die Venu 2S und die fēnix 5S.
+
 ## 13. Abnahme (Gegenprobe Wear ↔ Garmin)
 Gleiche Testdaten (`uhr20.json`, `uhr24.json` im Emulator-Test) auf beiden Uhren laden, dann je Fall Bild neben Bild:
 1. Menü: Start, Favoriten mit Lauf-Setups, Katalog mit Rubriken, Zurück an dieselbe Stelle, nach Training zurück ins letzte Menü.
