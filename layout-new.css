@@ -2153,14 +2153,14 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 :root[data-layout="new"] .run-weiss:has(#run-linse) .run-karte{ height:min(26vh, 220px); margin:14px 0; }
 :root[data-layout="new"] .run-weiss .run-knoepfe.rund{ display:flex; gap:28px; align-items:flex-start; justify-content:center; margin-top:4px; }
 .run-knoepfe.rund .kn{ display:flex; flex-direction:column; align-items:center; gap:6px; font-size:11px; color:rgba(255,255,255,.85); }
-.run-rund{ --p:0%; position:relative; width:64px; height:64px; border-radius:50%; display:grid; place-items:center; cursor:pointer; touch-action:none; user-select:none; -webkit-user-select:none; color:#fff; padding:0;
+.run-rund{ --halt-p:0%; position:relative; width:64px; height:64px; border-radius:50%; display:grid; place-items:center; cursor:pointer; touch-action:none; user-select:none; -webkit-user-select:none; color:#fff; padding:0;
   background:rgba(255,255,255,.13); border:1px solid rgba(255,255,255,.22); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
 .run-rund svg{ width:24px; height:24px; } .run-rund.haupt{ width:84px; height:84px; margin-top:-10px; background:#ff5a36; border:0; box-shadow:0 10px 28px rgba(255,90,54,.4); } .run-rund.haupt svg{ width:32px; height:32px; }
 .run-rund.ende{ border-color:rgba(255,138,122,.65); color:#ff8a7a; background:rgba(255,255,255,.06); }
-@property --p{ syntax:"<percentage>"; inherits:false; initial-value:0%; }
-.run-knoepfe .run-rund.hold{ overflow:visible; } .run-knoepfe .run-rund.hold::after{ content:""; position:absolute; inset:-6px; width:auto; opacity:1; border-radius:50%; background:conic-gradient(#fff var(--p), transparent 0);
+@property --halt-p{ syntax:"<percentage>"; inherits:false; initial-value:0%; }
+.run-knoepfe .run-rund.hold{ overflow:visible; } .run-knoepfe .run-rund.hold::after{ content:""; position:absolute; inset:-6px; width:auto; opacity:1; border-radius:50%; background:conic-gradient(#fff var(--halt-p), transparent 0);
   -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); mask:radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); }
-.run-knoepfe .run-rund.hold.halten::after{ --p:100%; width:auto; transition:--p var(--halt, 2000ms) linear; }
+.run-knoepfe .run-rund.hold.halten::after{ --halt-p:100%; width:auto; transition:--halt-p var(--halt, 2000ms) linear; }
 @media (max-width:340px){ .run-weiss:has(#run-linse){ --linse:196px; } .run-knoepfe.rund{ gap:18px; } }
 /* Ansagen: Haken zum Abhaken */
 .ans-chips{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0 10px; }

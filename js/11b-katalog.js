@@ -311,9 +311,7 @@ function renderKatalogBaukasten(){
       '<span class="bk-wuerfel" aria-hidden="true"><svg viewBox="0 0 100 100"><rect x="8" y="8" width="84" height="84" rx="20"/><circle cx="30" cy="30" r="7"/><circle cx="70" cy="30" r="7"/><circle cx="50" cy="50" r="7"/><circle cx="30" cy="70" r="7"/><circle cx="70" cy="70" r="7"/></svg></span>'+
       '<span class="bk-pfeil">'+ICON_CHEV+'</span></button>'+
     '<button type="button" class="bau-karte" data-bauselber><span class="bk-ico">'+ICON_PLUS+'</span><span class="bk-t"><b>'+esc(t("bauSelber"))+'</b><small>'+esc(t("bauSelberSub"))+'</small></span><span class="bk-pfeil">'+ICON_CHEV+'</span></button>'+
-    '<div class="bau-schritt">'+esc(t("bauWochen"))+'</div>'+
-    '<button type="button" class="bau-karte" data-bauplanassi><span class="bk-ico">'+svgIcon(HOME_ICON.plan)+'</span><span class="bk-t"><b>'+esc(t("planLassen"))+'</b><small>'+esc(t("planLassenSub"))+'</small></span><span class="bk-pfeil">'+ICON_CHEV+'</span></button>'+
-    '<button type="button" class="bau-karte" data-bauplanselbst><span class="bk-ico">'+ICON_PLUS+'</span><span class="bk-t"><b>'+esc(t("planSelbst"))+'</b><small>'+esc(t("planSelbstSub"))+'</small></span><span class="bk-pfeil">'+ICON_CHEV+'</span></button>'+
+    // „Für mehrere Wochen“ (Plan erstellen lassen · Plan selbst bauen) steht nur noch in der Trainingsplan-Kachel (2026-12-05, Doppelung)
     '<div class="bau-schritt">'+esc(t("bauMehr"))+'</div>'+
     '<button type="button" class="bau-karte" data-baukatalog><span class="bk-ico">'+svgIcon(HOME_ICON.katalog)+'</span><span class="bk-t"><b>'+esc(t("bauKatalog"))+'</b><small>'+esc(t("bauKatalogSub"))+'</small></span><span class="bk-pfeil">'+ICON_CHEV+'</span></button>'+
     '<button type="button" class="bau-karte bau-eigen" data-baueigen><span class="bk-ico">'+ICON_PLUS+'</span><span class="bk-t"><b>'+esc(t("bauEigene"))+'</b><small>'+esc(t("bauEigeneSub"))+'</small></span><span class="bk-pfeil">'+ICON_CHEV+'</span></button>'+
@@ -326,8 +324,6 @@ function renderKatalogBaukasten(){
   // „Selber bauen“ fragt nichts mehr nach: die Art (Schritt 1) steht schon, es geht gleich in die Übungsauswahl (Trainingsart, Ausrüstung und Muskel im Filter) -
   // Workout mit Timer oder Plan mit Sätzen, Gewicht und Pausen
   app.querySelector("[data-bauselber]").addEventListener("click", bauWahlOeffnen);
-  app.querySelector("[data-bauplanassi]").addEventListener("click", function(){ paOeffnen(null, null); });
-  app.querySelector("[data-bauplanselbst]").addEventListener("click", function(){ go("#koerper"); });
 }
 
 /* ---------- Übungskatalog (dritte Abteilung des Katalogs; #uebungskatalog führt dorthin) ---------- */

@@ -14,7 +14,7 @@ var PAT = {
     frageVon:"Frage {n} von {m}", uebersicht:"Übersicht", aendern:"ändern", erstellt:"Dein Plan ist fertig", erstelltSub:"Er liegt im Kalender.",
     ansehen:"Ansehen", ausKalender:"Aus Kalender nehmen", ausKalenderOk:"Plan aus dem Kalender genommen: {n} Termine entfernt", inKalenderOk:"{n} Termine im Kalender", inKalenderOk2:"{n} Termine im Kalender",
     angepasst:"Plan angepasst", planAnpassen:"Plan anpassen", planKalAus:"Ganzen Plan aus dem Kalender nehmen", planKalEin:"Ganzen Plan in den Kalender übertragen", planWeg:"Ganzen Plan löschen",
-    planWegQ:"Ganzen Plan löschen?", planWegT:"Alle Trainings des Plans mit ihren BLOCs und Terminen.", abbruchQ:"Abbrechen?", abbruchT:"Deine Antworten gehen verloren.", verwerfen:"Abbrechen", weiterMachen:"Weitermachen",
+    planWegQ:"Ganzen Plan löschen?", planWegT:"Alle Trainings des Plans mit ihren BLOCs und Terminen.", abbruchQ:"Abbrechen?", abbruchT:"Deine Antworten gehen verloren.", verwerfen:"Verwerfen", weiterMachen:"Weitermachen",
     eintrag:"Plan erstellen lassen", eintragSub:"Ein paar Fragen, dann baut BLOC deinen Plan aus Trainings und legt ihn in den Kalender",
     q_ziele:"Was sind deine Ziele?", h_ziele:"Mehrere möglich. Das erste, das du antippst, ist dein Hauptziel.",
     q_fokus:"Welche Muskeln sollen mehr Aufmerksamkeit bekommen?", h_fokus:"Optional. Tippe auf die Figur oder die Gruppen, mehrere möglich. Der Plan bleibt ausgewogen, diese Muskeln bekommen etwas mehr Gewicht.",
@@ -73,7 +73,7 @@ var PAT = {
     frageVon:"Question {n} of {m}", uebersicht:"Overview", aendern:"change", erstellt:"Your plan is ready", erstelltSub:"It is in your calendar.",
     ansehen:"View", ausKalender:"Remove from calendar", ausKalenderOk:"Plan removed from the calendar: {n} sessions", inKalenderOk:"{n} sessions in the calendar", inKalenderOk2:"{n} sessions in the calendar",
     angepasst:"Plan updated", planAnpassen:"Adjust plan", planKalAus:"Remove whole plan from calendar", planKalEin:"Add whole plan to calendar", planWeg:"Delete whole plan",
-    planWegQ:"Delete whole plan?", planWegT:"All sessions of the plan with their BLOCs and dates.", abbruchQ:"Cancel?", abbruchT:"Your answers will be lost.", verwerfen:"Cancel", weiterMachen:"Keep going",
+    planWegQ:"Delete whole plan?", planWegT:"All sessions of the plan with their BLOCs and dates.", abbruchQ:"Cancel?", abbruchT:"Your answers will be lost.", verwerfen:"Discard", weiterMachen:"Keep going",
     eintrag:"Have a plan created", eintragSub:"A few questions, then BLOC builds your plan from sessions and puts it in the calendar",
     q_ziele:"What are your goals?", h_ziele:"Several possible. The first one you tap is your main goal.",
     q_fokus:"Which muscles should get more attention?", h_fokus:"Optional. Tap the figure or the groups, several possible. The plan stays balanced; these muscles get a bit more weight.",
@@ -1191,7 +1191,7 @@ function paBinden(s, idx, steps){
   function abbrechen(){
     var begonnen = a.ziele.length || a.tage.length || a.train.length;
     if(!begonnen || paEdit) return schliessen();
-    confirmSheet(pt("abbruchQ"), pt("abbruchT"), pt("verwerfen"), schliessen, paZeichnen);   // doch nicht: die Antworten bleiben
+    confirmSheet(pt("abbruchQ"), pt("abbruchT"), pt("verwerfen"), schliessen, paZeichnen, pt("weiterMachen"));   // doch nicht: die Antworten bleiben
   }
   paRoot.querySelector("[data-pa-x]").addEventListener("click", abbrechen);
   paRoot.querySelector(".pa-overlay").addEventListener("click", function(e){ if(e.target.classList.contains("pa-overlay")) abbrechen(); });
