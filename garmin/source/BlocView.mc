@@ -9,6 +9,7 @@ class BlocView extends WatchUi.View {
     const ORANGE = 0xFF6B47;
     const WEISS = 0xFFFFFF;
     var eingabe as String = "–";
+    var handy as String = "START = Hallo ans Handy";
     hidden var s as Float = 1.0f, ox as Float = 0.0f, oy as Float = 0.0f;
 
     function initialize() {
@@ -66,7 +67,9 @@ class BlocView extends WatchUi.View {
         dc.drawText(x(96), y(96), Graphics.FONT_XTINY, touch + " · API " + api[0] + "." + api[1], Graphics.TEXT_JUSTIFY_CENTER);
         dc.drawText(x(96), y(110), Graphics.FONT_XTINY, (st.usedMemory / 1024) + "/" + (st.totalMemory / 1024) + " KB", Graphics.TEXT_JUSTIFY_CENTER);
         dc.setColor(ORANGE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x(96), y(124), Graphics.FONT_XTINY, eingabe, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(x(96), y(122), Graphics.FONT_XTINY, eingabe, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.setColor(WEISS, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x(96), y(134), Graphics.FONT_XTINY, handy, Graphics.TEXT_JUSTIFY_CENTER);
 
         knopf(dc, 45, 147, false);
         knopf(dc, 147, 147, false);

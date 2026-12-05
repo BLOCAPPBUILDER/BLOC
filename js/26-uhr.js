@@ -951,5 +951,11 @@ if(IST_NATIV){
     pl.addListener("uhrBefehl", function(d){ uhrBefehl(d && d.befehl); });
     pl.addListener("uhrLauf", function(){ uhrLaeufeHolen(); });
     pl.addListener("uhrSatz", function(){ uhrSaetzeAbholen(); });   // neue Sätze, während die App offen ist
+    var gp = nativPlugin("BlocGarmin");   // Garmin-Uhren, Machbarkeitstest: was von der Uhr kommt, steht kurz unten
+    if(gp && typeof gp.addListener === "function") gp.addListener("garminNachricht", function(d){
+      if(!d) return;
+      if(d.art === "nachricht") showToast("Garmin: "+(d.text || "Nachricht")+" ✓");
+      else if(d.art === "gesendet") showToast("An die Garmin: "+(d.status === "SUCCESS" ? "angekommen ✓" : d.status));
+    });
   })();
 }

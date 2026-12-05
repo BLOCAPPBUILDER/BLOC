@@ -115,6 +115,8 @@
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
+        <!-- Garmin Connect: darüber spricht BLOC mit Garmin-Uhren (BlocGarminPlugin) -->
+        <package android:name="com.garmin.android.apps.connectmobile" />
         <!-- Sprachausgabe für die Ansagen (BlocSprachePlugin): ab Android 11 sonst nicht auffindbar -->
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />

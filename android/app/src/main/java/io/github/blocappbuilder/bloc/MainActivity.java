@@ -15,7 +15,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BlocDateiPlugin.class);   // vor super.onCreate: BLOC-Dateien von außen (.bloc antippen)
         registerPlugin(BlocTimerPlugin.class);
         registerPlugin(BlocSprachePlugin.class); // Ansagen bei Lauf und Fahrt, auch bei dunklem Display
-        registerPlugin(BlocUhrPlugin.class);     // BLOC-Uhr-App (Wear OS): Daten zur Uhr, Sätze zurück
+        registerPlugin(BlocUhrPlugin.class);
+        registerPlugin(BlocGarminPlugin.class);   // Garmin-Uhren (Connect IQ) über Garmin Connect     // BLOC-Uhr-App (Wear OS): Daten zur Uhr, Sätze zurück
         registerPlugin(BlocPulsPlugin.class);    // Puls aus Health Connect (Uhr), nur lesen   // Timer-Anzeige in der Benachrichtigungsleiste, hält den Timer im Hintergrund am Laufen
         super.onCreate(savedInstanceState);
         // Schriftgröße wie in der Web-App: der WebView folgt sonst der Schriftgröße des Systems und macht alle Texte größer

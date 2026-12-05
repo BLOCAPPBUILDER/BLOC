@@ -1,4 +1,5 @@
 // Eingaben sichtbar machen: welche Taste, welches Tippen kommt an (für die Tastenbelegung in docs/GARMIN-PLAN.md, Abschnitt 12)
+import Toybox.Communications;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
@@ -17,7 +18,13 @@ class BlocDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
-    function onSelect() as Boolean { zurueckSchon = false; return zeige("START / Mitte"); }
+    // START: Hallo ans Handy (Machbarkeit der Verbindung); die Antwort zeigt BlocApp.vomHandy
+    function onSelect() as Boolean {
+        zurueckSchon = false;
+        ansicht.handy = "sende …";
+        Communications.transmit({"art" => "hallo", "taste" => "START"}, null, new BlocSenden(ansicht));
+        return zeige("START / Mitte");
+    }
     function onNextPage() as Boolean { zurueckSchon = false; return zeige("RUNTER"); }
     function onPreviousPage() as Boolean { zurueckSchon = false; return zeige("HOCH"); }
     function onMenu() as Boolean { zurueckSchon = false; return zeige("MENÜ (lang)"); }
@@ -40,4 +47,12 @@ class BlocDelegate extends WatchUi.BehaviorDelegate {
         zurueckSchon = false;
         return zeige(d == WatchUi.SWIPE_LEFT ? "Wischen links" : d == WatchUi.SWIPE_RIGHT ? "Wischen rechts" : d == WatchUi.SWIPE_UP ? "Wischen hoch" : "Wischen runter");
     }
+}
+
+// Ergebnis des Sendens anzeigen
+class BlocSenden extends Communications.ConnectionListener {
+    hidden var ansicht as BlocView;
+    function initialize(v as BlocView) { ConnectionListener.initialize(); ansicht = v; }
+    function onComplete() as Void { ansicht.handy = "gesendet, warte …"; WatchUi.requestUpdate(); }
+    function onError() as Void { ansicht.handy = "Senden fehlgeschlagen"; WatchUi.requestUpdate(); }
 }
