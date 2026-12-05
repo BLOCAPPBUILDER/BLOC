@@ -236,6 +236,14 @@ Bogen läuft in 0,9 s orange voll. Kopf „Lauf geschafft“/„Fahrt geschafft�
 
 ## 11. Daten und Nachrichten
 
+### 11.0 Garmin: Verzeichnis statt ganzer Daten (gebaut 2026-12-05)
+Die Wear-Daten sind rund 1 MB (Schritte aller Katalog-Workouts, Figuren als SVG) – zu viel für Garmin. Das Handy schickt der Garmin deshalb nur ein **Verzeichnis** (`garminIndex()` in `js/26-uhr.js`, etwa 17 KB), über `BlocGarmin.daten({json})` → Garmin Connect → Uhr als `{art:"index", d:{…}}`:
+- Eintrag `e = [id, Name, Info, "s"|"t"]` (Sätze/Timer). `fav, wb, mb, tm` = Listen von `e`; `wk, mk` = Katalog `[[Rubrik, [e …]] …]`.
+- `p = {n, i, tag, h:e, t:[e (Name „1 · …“)], tm:[[tag, e]]}` (Programm, heute, Tage, nächste Termine); `lauf, rad, lfav, lt, ansage, lang, hfmax, grenze, ton, tag` wie unten.
+- Die Uhr speichert es (`Storage`: idx, wk, mk getrennt, je Wert höchstens 32 KB) und zeigt das Menü auch ohne Handy. Ohne Handy-Daten: Beispieldaten aus `resources/jsondata/beispiel.json` („BEISPIELDATEN“).
+- Uhr → Handy `{art:"stand"}` beim Öffnen: Handy schickt das Verzeichnis sofort. Ein Workout selbst (Schritte, Figuren als Punktlisten) holt die Uhr erst beim Start (nächster Bauschritt).
+- Bauen: `monkeybrains.jar -l 0` (Typprüfung aus), Bedienungsgruppe je Gerät über `resources-<gerät>/strings/layout.xml` (`touch` für Gruppe A, sonst `tasten`).
+
 ### 11.1 Handy → Uhr: Daten (`uhrDaten()` in `js/26-uhr.js`, `Daten.ausJson`)
 | Feld | Inhalt |
 |---|---|
