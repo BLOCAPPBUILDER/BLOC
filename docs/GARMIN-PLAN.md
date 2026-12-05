@@ -323,10 +323,10 @@ Gleiche Testdaten (`uhr20.json`, `uhr24.json` im Emulator-Test) auf beiden Uhren
 
 ---
 
-## 14. Offene Entscheidungen (vor dem Start mit Kevin)
+## 14. Entscheidungen (alle getroffen, 2026-12-05)
 1. ~~Testgerät~~ erledigt: fēnix 5S Plus (Gruppe C), später Venu 2S (Gruppe A); Tasten-Layout zuerst, weil es 81 von 112 Modellen abdeckt.
-2. Soll die Garmin den Lauf zusätzlich als Garmin-Aktivität aufzeichnen? Dann landet er auch in Garmin Connect, also bei einem fremden Konto. (Vorschlag: aus, als Schalter)
-3. Puls für die Auswertung: weiter über Health Connect oder direkt von der Garmin (eigene Einwilligung)? (Vorschlag: wie bisher)
+2. **Entschieden 2026-12-05 (Kevin: „Ja, so übernehmen“): Garmin-Aktivität standardmäßig aus**, als Schalter in den Uhr-Einstellungen („Auch in Garmin Connect speichern“, Hinweis: dann liegt der Lauf auch bei Garmin). BLOC speichert immer selbst.
+3. **Entschieden 2026-12-05: Puls für die Auswertung weiter über Health Connect.** Im Training kommt der Puls direkt von der Uhr mit dem Lauf bzw. den Sätzen (geprüft). Außerhalb des Trainings liest BLOC wie bisher Health Connect; Garmin Connect schreibt dorthin nur in eine Richtung und nicht alles (laut Google u. a. kein HRV, SpO2, teils kein Puls außerhalb von Aktivitäten; bei manchen Nutzern fehlt der Schalter). Daher: kein Fehler, wenn dort nichts von Garmin kommt; Hinweis im Uhr-Bereich, wie man Garmin Connect mit Health Connect verbindet.
 4. ~~SDK und Entwicklerkonto~~ erledigt (2026-12-05).
 
 ## Grundsätze
