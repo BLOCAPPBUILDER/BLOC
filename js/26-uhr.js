@@ -272,15 +272,60 @@ function uhrSync(sofort){
   uhrSyncTimer = setTimeout(function(){
     var pl = nativPlugin("BlocUhr");
     if(!pl) return;
-    var json;
+    var json, d = null;
     uhrBautGerade = true;
-    try{ json = JSON.stringify(uhrDaten()); }catch(e){ json = ""; }
+    try{ d = uhrDaten(); json = JSON.stringify(d); }catch(e){ json = ""; }
     uhrBautGerade = false;
     if(!json) return;
+    garminSync(d, false);
     if(json === uhrLetztesJson) return;
     uhrLetztesJson = json;
     pl.senden({ json:json }).catch(function(){ uhrLetztesJson = ""; });
   }, sofort ? 300 : 3000);
+}
+
+/* ---------- Garmin (Connect IQ) ----------
+   Die Garmin bekommt nicht die ganzen Uhr-Daten (rund 1 MB mit Schritten und Figuren), sondern ein Verzeichnis fürs Menü (etwa 17 KB):
+   Eintrag e = [id, Name, Info, "s" (Sätze) | "t" (Timer)]; Katalog als [[Rubrik, [e …]] …]. Ein Workout holt sich die Uhr erst beim Start (Befehl „w:id“).
+   Weg: BlocGarminPlugin → Garmin Connect → Uhr, ohne Konto und Server. docs/GARMIN-PLAN.md, Abschnitt 11. */
+var garminLetztesJson = "";
+function garminEintrag(w){ return w ? [String(w.id), String(w.name || ""), String(w.info || ""), w.art === "saetze" ? "s" : "t"] : null; }
+function garminRubriken(l){
+  var pos = {}, r = [];
+  l.forEach(function(w){ if(!(w.g in pos)){ pos[w.g] = r.length; r.push([w.g, []]); } r[pos[w.g]][1].push(garminEintrag(w)); });
+  return r;
+}
+function garminIndex(d){
+  var x = { v:1, lang:d.lang, hfmax:d.hfmax, grenze:d.grenze, ton:d.ton, tag:kalTagKey(Date.now()),
+    fav:d.favoriten.map(garminEintrag), wb:d.workout.blocs.map(garminEintrag), wk:garminRubriken(d.workout.katalog),
+    mb:d.mobility.blocs.map(garminEintrag), mk:garminRubriken(d.mobility.katalog), tm:d.timer.map(garminEintrag),
+    lauf:d.lauf, rad:d.rad, lfav:d.laufFavs, lt:d.laufTermine, ansage:d.ansage };
+  if(d.programm){
+    var p = d.programm, vorrat = {};
+    (p.vorrat || []).forEach(function(w){ vorrat[w.id] = w; });
+    x.p = { n:p.name, i:p.info || "", tag:p.tag, h:garminEintrag(p.heute),
+      t:(p.tage || []).map(function(t){ var e = garminEintrag(t.w); if(e){ e[1] = t.name; e[2] = t.info || e[2]; } return e; }).filter(Boolean),
+      tm:(p.termine || []).map(function(t){ var w = vorrat[t.id] || (p.heute && p.heute.id === t.id ? p.heute : null); return w ? [t.tag, garminEintrag(w)] : null; }).filter(Boolean) };
+  }
+  return x;
+}
+/* An die Garmin schicken, wenn sich etwas geändert hat (oder die Uhr fragt: sofort = true) */
+function garminSync(d, sofort){
+  var gp = IST_NATIV && nativPlugin("BlocGarmin");
+  if(!gp || typeof gp.daten !== "function") return;
+  try{
+    if(!d){ uhrBautGerade = true; try{ d = uhrDaten(); } finally { uhrBautGerade = false; } }
+    var json = JSON.stringify({ art:"index", d:garminIndex(d) });
+    if(!sofort && json === garminLetztesJson) return;
+    garminLetztesJson = json;
+    gp.daten({ json:json }).catch(function(){ garminLetztesJson = ""; });
+  }catch(e){}
+}
+/* Nachricht der Garmin: { art:"stand" } = Verzeichnis schicken; { art:"hallo" } = Test */
+function garminVonUhr(o){
+  if(!o || typeof o !== "object") return;
+  if(o.art === "stand") garminSync(null, true);
+  else if(o.art === "hallo") showToast(t("garminHallo"));
 }
 
 /* ---------- Sätze von der Uhr (Test 17, A) ----------
@@ -953,10 +998,8 @@ if(IST_NATIV){
     pl.addListener("uhrSatz", function(){ uhrSaetzeAbholen(); });   // neue Sätze, während die App offen ist
     var gp = nativPlugin("BlocGarmin");   // Garmin-Uhren, Machbarkeitstest: was von der Uhr kommt, steht kurz unten
     if(gp && typeof gp.addListener === "function") gp.addListener("garminNachricht", function(d){
-      if(!d) return;
-      if(d.art === "nachricht") showToast("Garmin: "+(d.text || "Nachricht")+" ✓");
-      else if(d.art === "oeffnen") showToast("Garmin öffnen: "+({ PROMPT_SHOWN_ON_DEVICE:"Uhr fragt nach ✓", APP_IS_ALREADY_RUNNING:"läuft schon ✓", APP_IS_NOT_INSTALLED:"nicht auf der Uhr", PROMPT_NOT_SHOWN_ON_DEVICE:"Uhr hat nicht gefragt" }[d.status] || d.status));
-      else if(d.art === "gesendet") showToast("An die Garmin: "+(d.status === "SUCCESS" ? "angekommen ✓" : d.status));
+      if(d && d.art === "nachricht") garminVonUhr(d.daten);
+      else if(d && d.art === "status" && d.status === "CONNECTED") garminSync(null, true);   // Uhr wieder in Reichweite: Stand schicken
     });
   })();
 }

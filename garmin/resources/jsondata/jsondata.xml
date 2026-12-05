@@ -1,0 +1,4 @@
+<resources>
+    <!-- Beispieldaten, solange das Handy noch nichts geschickt hat (wie „BEISPIELDATEN“ auf Wear) -->
+    <jsonData id="Beispiel" filename="beispiel.json"/>
+</resources>

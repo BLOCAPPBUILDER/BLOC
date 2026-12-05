@@ -1,3 +1,5 @@
 <strings>
     <string id="AppName">BLOC</string>
+    <!-- Bedienung: tasten (Gruppe B/C, Marken neben den echten Tasten) oder touch (Gruppe A, Knöpfe auf dem Display); je Gerät in resources-<gerät> -->
+    <string id="Layout">tasten</string>
 </strings>

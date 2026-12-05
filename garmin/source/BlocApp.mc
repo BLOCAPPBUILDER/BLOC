@@ -1,53 +1,89 @@
-// BLOC für Garmin (Connect IQ) – Machbarkeitstest, Stand 2026-12-05.
-// Vorlage ist die Wear-OS-App (android/wear); Spezifikation: docs/GARMIN-PLAN.md.
+// BLOC für Garmin (Connect IQ). Vorlage: Wear-App 0.20 (android/wear), Spezifikation: docs/GARMIN-PLAN.md.
+// Daten kommen als Verzeichnis vom Handy (js/26-uhr.js garminIndex → BlocGarminPlugin) und bleiben auf der Uhr gespeichert.
 import Toybox.Application;
 import Toybox.Communications;
 import Toybox.Lang;
-import Toybox.Position;
-import Toybox.Sensor;
 import Toybox.WatchUi;
 
-class BlocApp extends Application.AppBase {
-    var ansicht as BlocView or Null;
+var gIdx = null;      // Verzeichnis vom Handy (Dictionary) oder null
+var gEinst = null;    // Einstellungen der Uhr
+var gTasten = true;   // Bedienung mit Marken neben den Tasten (Gruppe B/C) statt Knöpfen auf dem Display (Gruppe A)
+var gStand = 0;       // zählt hoch, wenn neue Daten da sind
 
+// Text in der Sprache der App
+function T(de, en) {
+    return (gIdx != null && "en".equals(gIdx["lang"])) ? en : de;
+}
+
+class BlocApp extends Application.AppBase {
     function initialize() {
         AppBase.initialize();
     }
 
-    function onStart(state as Dictionary?) as Void {
-        Communications.registerForPhoneAppMessages(method(:vomHandy));   // Nachrichten der BLOC-App auf dem Handy (über Garmin Connect)
-        Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE]);             // Puls vom Handgelenk (Machbarkeit)
-        Sensor.enableSensorEvents(method(:sensor));
-        Position.enableLocationEvents(Position.LOCATION_CONTINUOUS, method(:ort));   // GPS (Machbarkeit)
+    function onStart(state) {
+        gTasten = !"touch".equals(WatchUi.loadResource(Rez.Strings.Layout));
+        try {
+            gIdx = Application.Storage.getValue("idx");
+            if (gIdx != null) {
+                gIdx["wk"] = Application.Storage.getValue("wk");
+                gIdx["mk"] = Application.Storage.getValue("mk");
+            }
+        } catch (e) { gIdx = null; }
+        if (gIdx == null) { gIdx = WatchUi.loadResource(Rez.JsonData.Beispiel); }   // bis das Handy etwas schickt
+        gEinst = Application.Storage.getValue("einst");
+        if (!(gEinst instanceof Dictionary)) {
+            gEinst = {"ton" => "handy", "vib" => 1, "gps" => "auto", "ap" => true, "akt" => false};
+        }
+        Communications.registerForPhoneAppMessages(method(:vomHandy));
+        Handy.senden({"art" => "stand"});   // das Handy schickt den aktuellen Stand, falls BLOC dort läuft
     }
 
-    function onStop(state as Dictionary?) as Void {
-        Position.enableLocationEvents(Position.LOCATION_DISABLE, method(:ort));
-        Sensor.enableSensorEvents(null);
+    function vomHandy(msg) {
+        var d = msg.data;
+        if (!(d instanceof Dictionary)) { return; }
+        var art = d["art"];
+        if ("index".equals(art) && d["d"] instanceof Dictionary) {
+            gIdx = d["d"];
+            speichern(gIdx);
+            gStand++;
+            WatchUi.requestUpdate();
+        } else if ("text".equals(art) && d["text"] != null) {
+            Hinweis.zeige(d["text"].toString());
+        }
     }
 
-    function sensor(info as Sensor.Info) as Void {
-        if (ansicht != null) { (ansicht as BlocView).puls = info.heartRate; }
-        WatchUi.requestUpdate();
+    // Katalog getrennt ablegen: jeder Wert im Speicher darf höchstens 32 KB groß sein
+    hidden function speichern(x) {
+        try {
+            var rest = {}, k = x.keys();
+            for (var i = 0; i < k.size(); i++) {
+                if (!"wk".equals(k[i]) && !"mk".equals(k[i])) { rest[k[i]] = x[k[i]]; }
+            }
+            Application.Storage.setValue("idx", rest);
+            Application.Storage.setValue("wk", x["wk"]);
+            Application.Storage.setValue("mk", x["mk"]);
+        } catch (e) { }
     }
 
-    function ort(info as Position.Info) as Void {
-        if (ansicht != null) { (ansicht as BlocView).gps = info.accuracy; }
-        WatchUi.requestUpdate();
+    function getInitialView() {
+        var v = new MenueView();
+        return [v, new MenueDelegate(v)];
     }
+}
 
-    function vomHandy(msg as Communications.PhoneAppMessage) as Void {
-        var d = msg.data, t = "Nachricht vom Handy";
-        if (d instanceof Dictionary && d["text"] != null) { t = d["text"].toString(); }
-        else if (d != null) { t = d.toString(); }
-        if (t.find("Handy hat es: ") == 0) { t = "Handy: " + t.substring(14, t.length()); }   // kurz, passt auf kleine runde Uhren
-        if (ansicht != null) { (ansicht as BlocView).handy = t; }
-        WatchUi.requestUpdate();
-    }
+function einstSichern() {
+    try { Application.Storage.setValue("einst", gEinst); } catch (e) { }
+}
 
-    function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
-        var v = new BlocView();
-        ansicht = v;
-        return [v, new BlocDelegate(v)];
+// Nachrichten ans Handy; scheitert leise, wenn es nicht erreichbar ist
+module Handy {
+    function senden(d) {
+        try { Communications.transmit(d, null, new HandyHoerer()); } catch (e) { }
     }
+}
+
+class HandyHoerer extends Communications.ConnectionListener {
+    function initialize() { ConnectionListener.initialize(); }
+    function onComplete() { }
+    function onError() { }
 }

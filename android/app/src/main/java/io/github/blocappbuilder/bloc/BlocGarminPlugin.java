@@ -13,7 +13,11 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -22,10 +26,11 @@ import java.util.Map;
 
 /**
  * Verbindung zur BLOC-App auf Garmin-Uhren (Connect IQ) über die Garmin-Connect-App auf dem Handy (Bluetooth), ohne BLOC-Konto und ohne Server.
- * Machbarkeitstest (2026-12-05): Nachrichten der Uhr kommen als Ereignis „garminNachricht“ an die App, das Handy antwortet sofort mit Uhrzeit.
- * Später derselbe Vertrag wie bei Wear (docs/GARMIN-PLAN.md, Abschnitt 11), nur über diesen Weg.
+ * Nachrichten der Uhr kommen als Ereignis „garminNachricht“ { art:"nachricht", daten:{…} } an die App (js/26-uhr.js, garminVonUhr);
+ * { art:"sag", text } spricht das Handy sofort (die Garmin kann nicht sprechen). docs/GARMIN-PLAN.md, Abschnitt 11.
  *  - status(): { bereit, fehler, geraete:[{ name, id, status }] }
- *  - senden({ text }): an die BLOC-App auf allen verbundenen Garmin-Uhren
+ *  - daten({ json }): JSON-Objekt an die BLOC-App auf allen bekannten Garmin-Uhren (Verzeichnis, Workouts, Befehle)
+ *  - senden({ text }): Text an die Uhr (Test)
  */
 @CapacitorPlugin(name = "BlocGarmin")
 public class BlocGarminPlugin extends Plugin {
@@ -71,23 +76,47 @@ public class BlocGarminPlugin extends Plugin {
                     }
                     JSObject o = new JSObject();
                     o.put("art", "nachricht"); o.put("name", dev.getFriendlyName()); o.put("status", String.valueOf(st));
-                    o.put("text", nachricht == null || nachricht.isEmpty() ? "" : String.valueOf(nachricht.get(0)));
-                    notifyListeners("garminNachricht", o);
-                    antworten(dev, "Handy hat es: " + new SimpleDateFormat("HH:mm:ss", Locale.GERMANY).format(new Date()));
+                    try { if (inhalt instanceof Map) o.put("daten", new JSObject(new JSONObject((Map<?, ?>) inhalt).toString())); } catch (Throwable ignored) { }
+                    notifyListeners("garminNachricht", o, true);
+                    if (inhalt instanceof Map && "hallo".equals(String.valueOf(((Map<?, ?>) inhalt).get("art"))))
+                        antworten(dev, "Handy: " + new SimpleDateFormat("HH:mm:ss", Locale.GERMANY).format(new Date()));
                 });
-                if (!oeffnenProbiert) oeffnen(d);
             }
         } catch (Throwable t) { fehler = t.getClass().getSimpleName(); }
     }
 
-    /** Machbarkeitstest: einmal je Start der Handy-App BLOC auf der Uhr öffnen (die Uhr fragt nach). Später nur beim Trainingsstart. */
-    private static boolean oeffnenProbiert = false;
+    /** BLOC auf der Uhr öffnen (die Uhr fragt nach); für den Trainingsstart auf dem Handy */
     private void oeffnen(IQDevice d) {
-        oeffnenProbiert = true;
         try {
             ciq.openApplication(d, app, (dev, a, st) -> {
                 JSObject o = new JSObject(); o.put("art", "oeffnen"); o.put("name", dev.getFriendlyName()); o.put("status", String.valueOf(st));
-                notifyListeners("garminNachricht", o, true);
+                notifyListeners("garminNachricht", o);
+            });
+        } catch (Throwable t) { fehler = t.getClass().getSimpleName(); }
+    }
+
+    /** JSON in Map/List/String/Zahl/Boolean umwandeln: so versteht es Connect IQ (Monkey C hat keinen JSON-Leser) */
+    static Object wandle(Object v) throws Exception {
+        if (v instanceof JSONObject) {
+            JSONObject j = (JSONObject) v; Map<String, Object> m = new HashMap<>();
+            for (java.util.Iterator<String> it = j.keys(); it.hasNext(); ) { String k = it.next(); m.put(k, wandle(j.get(k))); }
+            return m;
+        }
+        if (v instanceof JSONArray) {
+            JSONArray a = (JSONArray) v; List<Object> l = new ArrayList<>();
+            for (int i = 0; i < a.length(); i++) l.add(wandle(a.get(i)));
+            return l;
+        }
+        if (v == JSONObject.NULL) return null;
+        if (v instanceof Long && (Long) v <= Integer.MAX_VALUE && (Long) v >= Integer.MIN_VALUE) return ((Long) v).intValue();
+        if (v instanceof Double) return ((Double) v).floatValue();
+        return v;
+    }
+
+    private void schicke(IQDevice dev, Object nachricht) {
+        try {
+            ciq.sendMessage(dev, app, nachricht, (d, a, st) -> {
+                if (st != ConnectIQ.IQMessageStatus.SUCCESS) { JSObject o = new JSObject(); o.put("art", "fehler"); o.put("status", String.valueOf(st)); notifyListeners("garminNachricht", o); }
             });
         } catch (Throwable t) { fehler = t.getClass().getSimpleName(); }
     }
@@ -118,6 +147,27 @@ public class BlocGarminPlugin extends Plugin {
             } catch (Throwable t) { r.put("fehler", t.getClass().getSimpleName()); }
             r.put("geraete", g);
             call.resolve(r);
+        });
+    }
+
+    @PluginMethod
+    public void daten(PluginCall call) {
+        String json = call.getString("json", "");
+        haupt.post(() -> {
+            try {
+                if (!bereit) { call.reject("nicht bereit: " + fehler); return; }
+                Object m = wandle(new JSONObject(json));
+                for (IQDevice d : ciq.getKnownDevices()) schicke(d, m);
+                call.resolve();
+            } catch (Throwable t) { call.reject(t.getClass().getSimpleName()); }
+        });
+    }
+
+    @PluginMethod
+    public void oeffnen(PluginCall call) {
+        haupt.post(() -> {
+            try { if (bereit) for (IQDevice d : ciq.getKnownDevices()) oeffnen(d); call.resolve(); }
+            catch (Throwable t) { call.reject(t.getClass().getSimpleName()); }
         });
     }
 
