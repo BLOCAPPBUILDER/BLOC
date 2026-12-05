@@ -8,6 +8,7 @@
             <iq:product id="fenix7"/>
             <iq:product id="venusq2"/>
             <iq:product id="fenix5s"/>
+            <iq:product id="fenix5splus"/>
         </iq:products>
         <iq:permissions>
             <iq:uses-permission id="Communications"/>

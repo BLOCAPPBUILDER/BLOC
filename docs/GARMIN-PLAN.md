@@ -293,7 +293,7 @@ Einstellungen (`ton` handy|uhr|aus, `vib` 0–2, `display`, `gps` auto|uhr, `aut
 - **Bedienung:** Tasten funktionieren auf allen Modellen; Touch kommt dazu, wo es ihn gibt.
 - **Fähigkeiten statt Modellnamen:** Die App fragt ab, was die Uhr kann (Touch, Farben, Speicher, API-Stufe), und schaltet danach Figuren, Animationen und Foto zu oder ab.
 - **Untergrenze:** Eine Mindest-API-Stufe legt fest, welche alten Modelle wegfallen (Vorschlag nach dem Machbarkeitstest; sehr alte wie Forerunner 735XT mit Stufe 2.4 fallen sicher heraus).
-- **Testen:** jede Gruppe im Simulator (er hat alle Modelle), am echten Gerät die Venu 2S und die fēnix 5S.
+- **Testen:** jede Gruppe im Simulator (er hat alle Modelle), am echten Gerät die Venu 2S und Kevins fēnix 5S Plus (240 × 240, einfaches Display, API 3.3, 1280 KB).
 
 ## 13. Abnahme (Gegenprobe Wear ↔ Garmin)
 Gleiche Testdaten (`uhr20.json`, `uhr24.json` im Emulator-Test) auf beiden Uhren laden, dann je Fall Bild neben Bild:
