@@ -53,6 +53,6 @@ class BlocDelegate extends WatchUi.BehaviorDelegate {
 class BlocSenden extends Communications.ConnectionListener {
     hidden var ansicht as BlocView;
     function initialize(v as BlocView) { ConnectionListener.initialize(); ansicht = v; }
-    function onComplete() as Void { ansicht.handy = "gesendet, warte …"; WatchUi.requestUpdate(); }
-    function onError() as Void { ansicht.handy = "Senden fehlgeschlagen"; WatchUi.requestUpdate(); }
+    function onComplete() as Void { ansicht.handy = "gesendet …"; WatchUi.requestUpdate(); }
+    function onError() as Void { ansicht.handy = "Fehler beim Senden"; WatchUi.requestUpdate(); }
 }

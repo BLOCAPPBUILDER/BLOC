@@ -20,6 +20,7 @@ class BlocApp extends Application.AppBase {
         var d = msg.data, t = "Nachricht vom Handy";
         if (d instanceof Dictionary && d["text"] != null) { t = d["text"].toString(); }
         else if (d != null) { t = d.toString(); }
+        if (t.find("Handy hat es: ") == 0) { t = "Handy: " + t.substring(14, t.length()); }   // kurz, passt auf kleine runde Uhren
         if (ansicht != null) { (ansicht as BlocView).handy = t; }
         WatchUi.requestUpdate();
     }

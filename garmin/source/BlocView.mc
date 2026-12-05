@@ -9,7 +9,7 @@ class BlocView extends WatchUi.View {
     const ORANGE = 0xFF6B47;
     const WEISS = 0xFFFFFF;
     var eingabe as String = "–";
-    var handy as String = "START = Hallo ans Handy";
+    var handy as String = "START drücken";
     hidden var s as Float = 1.0f, ox as Float = 0.0f, oy as Float = 0.0f;
 
     function initialize() {
@@ -30,7 +30,7 @@ class BlocView extends WatchUi.View {
 
     hidden function knopf(dc as Graphics.Dc, cx as Numeric, cy as Numeric, haupt as Boolean) as Void {
         dc.setColor(haupt ? WEISS : 0x3A4046, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(x(cx), y(cy), r(18));
+        dc.fillCircle(x(cx), y(cy), r(haupt ? 9 : 18));
         if (!haupt) {
             dc.setColor(0x70767C, Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(1);
@@ -64,15 +64,14 @@ class BlocView extends WatchUi.View {
         var touch = ein.isTouchScreen ? "Touch" : "Tasten";
         var api = ein.monkeyVersion;
         dc.setColor(0xC8CCD0, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x(96), y(96), Graphics.FONT_XTINY, touch + " · API " + api[0] + "." + api[1], Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(x(96), y(110), Graphics.FONT_XTINY, (st.usedMemory / 1024) + "/" + (st.totalMemory / 1024) + " KB", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(x(96), y(92), Graphics.FONT_XTINY, touch + " · API " + api[0] + "." + api[1], Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(x(96), y(106), Graphics.FONT_XTINY, (st.usedMemory / 1024) + "/" + (st.totalMemory / 1024) + " KB", Graphics.TEXT_JUSTIFY_CENTER);
         dc.setColor(ORANGE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x(96), y(122), Graphics.FONT_XTINY, eingabe, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(x(96), y(120), Graphics.FONT_XTINY, eingabe, Graphics.TEXT_JUSTIFY_CENTER);
         dc.setColor(WEISS, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x(96), y(134), Graphics.FONT_XTINY, handy, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(x(96), y(136), Graphics.FONT_XTINY, handy, Graphics.TEXT_JUSTIFY_CENTER);
 
-        knopf(dc, 45, 147, false);
-        knopf(dc, 147, 147, false);
-        knopf(dc, 96, 160, true);
+        // Testbild: nur der Hauptknopf, klein, damit die Statuszeilen frei bleiben
+        knopf(dc, 96, 172, true);
     }
 }
