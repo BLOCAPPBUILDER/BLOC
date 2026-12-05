@@ -955,6 +955,7 @@ if(IST_NATIV){
     if(gp && typeof gp.addListener === "function") gp.addListener("garminNachricht", function(d){
       if(!d) return;
       if(d.art === "nachricht") showToast("Garmin: "+(d.text || "Nachricht")+" ✓");
+      else if(d.art === "oeffnen") showToast("Garmin öffnen: "+({ PROMPT_SHOWN_ON_DEVICE:"Uhr fragt nach ✓", APP_IS_ALREADY_RUNNING:"läuft schon ✓", APP_IS_NOT_INSTALLED:"nicht auf der Uhr", PROMPT_NOT_SHOWN_ON_DEVICE:"Uhr hat nicht gefragt" }[d.status] || d.status));
       else if(d.art === "gesendet") showToast("An die Garmin: "+(d.status === "SUCCESS" ? "angekommen ✓" : d.status));
     });
   })();
