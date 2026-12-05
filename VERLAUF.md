@@ -3,6 +3,13 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-05 · Workout-Builder, Figuren leuchten wieder, Abbrechen-Dialog (Fassung 2026-12-05-1)
+
+- **Figuren:** `@property --p` (Haltering der Lauf-Knöpfe, seit 2026-12-03) galt für die ganze App und vererbte nicht; die Körperfiguren (`.kk .z`, Leuchtwert `--p`) blieben grau, der Ring in der Statistik leer. Heißt jetzt `--halt-p`.
+- **Workout heißt Workout-Builder** (Kachel und Seitentitel, `katalog`, `tileWorkout`).
+- **Baukasten ohne „Für mehrere Wochen“:** Plan erstellen lassen und Plan selbst bauen stehen nur noch in der Trainingsplan-Kachel (Doppelung).
+- **Plan-Assistent abbrechen:** Der Dialog hatte zweimal „Abbrechen“. Jetzt „Weitermachen“ · „Verwerfen“.
+
 ## 2026-12-03 · Lauf live mit Glas-Linse, Ansagen zum Abhaken, Schluss-Ansage, Höhenprofil (Fassung 2026-12-03-1, Uhr 0.20)
 
 - **Live-Seite (Entwurf UX):** Glas-Linse wie auf der Uhr, Antippen wechselt Strecke, Zeit, Ø Pace, Pace, Puls, kcal, Höhe (`runLinseNeu`, `settings.runLinse`). Darunter vier runde Kreise (Zeit, Ø Pace, Pace, Puls; der Wert der Linse wird durch Strecke ersetzt), ein Tipp holt den Wert in die Linse. Karte bleibt eckig. Dunkel, Pause, Ende als runde Knöpfe mit Ring beim Halten (2 s, Ende 1 s). Puls kommt von der Uhr (`runPulsJetzt`).
