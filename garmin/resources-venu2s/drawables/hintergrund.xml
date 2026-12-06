@@ -1,0 +1,6 @@
+<drawables>
+    <!-- Hintergrund wie Wear (bg_lauf). Im Menü dunkler wie Wear (Bild mit Deckkraft 0x96) – fertig abgedunkelt,
+         weil nicht jede AMOLED-Uhr halbdurchsichtig zeichnen kann (Venu 2S, FR 165). Nur AMOLED-Uhren. -->
+    <bitmap id="Hintergrund" filename="hintergrund.png" dithering="none"/>
+    <bitmap id="HintergrundMenue" filename="hintergrund_menue.png" dithering="none"/>
+</drawables>

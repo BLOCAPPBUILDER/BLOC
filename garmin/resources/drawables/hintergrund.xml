@@ -1,0 +1,5 @@
+<drawables>
+    <!-- Platzhalter (1 Pixel): MIP-Uhren zeichnen kein Hintergrundbild; die AMOLED-Ordner (resources-venu2 …) ersetzen beide -->
+    <bitmap id="Hintergrund" filename="leer.png"/>
+    <bitmap id="HintergrundMenue" filename="leer.png"/>
+</drawables>

@@ -284,20 +284,34 @@ class MenueView extends WatchUi.View {
     function onUpdate(dc) {
         if (stand != gStand) { neuAufbauen(); }
         R.setzen(dc);
-        dc.setColor(R.GRUND, R.GRUND);
-        dc.clear();
+        R.grund(dc, true);
         var w = dc.getWidth();
-        dc.setClip(0, R.y(40), w, R.y(168) - R.y(40));
-        for (var i = 0; i < liste.size(); i++) {
-            var cy = 96 + mitten[i] - pos;
-            if (cy > 10 && cy < 182) { eintrag(dc, liste[i], cy); }
+        if (R.glas) {   // wie MenueBildschirm (Wear): alles unter der Kopfzeile, Einträge schrumpfen und blenden nach außen aus
+            dc.setClip(0, R.y(34), w, dc.getHeight() - R.y(34));
+            for (var i = 0; i < liste.size(); i++) {
+                var cy = 96 + mitten[i] - pos;
+                if (cy < -30 || cy > 222) { continue; }
+                var d = (cy - 96).abs() / 192.0;
+                var sk = 1 - d * 0.55, al = 1 - d * 0.9;
+                if (sk < 0.72) { sk = 0.72; }
+                if (al > 1) { al = 1.0; }
+                if (cy < 60) { var k = (cy - 14) / 46.0; al *= k < 0 ? 0 : k; }
+                if (cy > 162) { var k2 = (192 - cy) / 30.0; al *= k2 < 0 ? 0 : k2; }
+                if (al > 0.02) { eintragGlas(dc, liste[i], cy, sk, al); }
+            }
+        } else {
+            dc.setClip(0, R.y(40), w, R.y(168) - R.y(40));
+            for (var i = 0; i < liste.size(); i++) {
+                var cy = 96 + mitten[i] - pos;
+                if (cy > 10 && cy < 182) { eintrag(dc, liste[i], cy); }
+            }
         }
         dc.clearClip();
 
         R.marke(dc, 15);
         if ("".equals(kopf)) { R.text(dc, 96, 29, Graphics.FONT_XTINY, R.uhrzeit(), R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER); }
         else { R.text(dc, 96, 29, Graphics.FONT_XTINY, R.kuerzen(dc, kopf, Graphics.FONT_XTINY, 100), 0xE6E6E6, Graphics.TEXT_JUSTIFY_CENTER); }
-        if (gIdx == null || gIdx["beispiel"] != null) { R.text(dc, 96, 177, Graphics.FONT_XTINY, T("BEISPIEL", "SAMPLE"), R.BLASS, Graphics.TEXT_JUSTIFY_CENTER); }
+        if (gIdx == null || gIdx["beispiel"] != null) { R.text(dc, 96, R.glas ? 183 : 177, Graphics.FONT_XTINY, T("BEISPIEL", "SAMPLE"), R.BLASS, Graphics.TEXT_JUSTIFY_CENTER); }
 
         Tasten.marken(dc, seite.equals("start")
             ? [[:start, :haken, true], [:up, null, false], [:down, null, false]]
@@ -335,6 +349,30 @@ class MenueView extends WatchUi.View {
         R.text(dc, tx, cy - 7, ft, R.kuerzen(dc, e[0], ft, maxB), R.WEISS, Graphics.TEXT_JUSTIFY_LEFT);
         if (e[1] != null && !"".equals(e[1])) {
             R.text(dc, tx, cy + 8.5, Graphics.FONT_XTINY, R.kuerzen(dc, e[1], Graphics.FONT_XTINY, maxB), R.NEBEN, Graphics.TEXT_JUSTIFY_LEFT);
+        }
+    }
+
+    // AMOLED: Eintrag wie MenueBildschirm.eintrag (Wear) – Glas-Pille 164 breit, Symbol im Glas-Punkt, Name und Angaben, um sk verkleinert
+    hidden function eintragGlas(dc, e, cy, sk, al) {
+        var b = (e[4] == 2 ? 96.0 : 164.0) * sk, h = hoehe(e) * sk;
+        var x0 = 96 - b / 2;
+        R.glasPille(dc, x0, cy - h / 2, b, h, e[4] == 1, al);
+        if (e[4] == 2) { R.text(dc, 96, cy, R.schrift(9.5 * sk, false), e[0], R.matt(R.WEISS, al), Graphics.TEXT_JUSTIFY_CENTER); return; }
+        var tx = x0 + 14 * sk;
+        if (e[2] != null) {
+            var ir = 19 * sk, ix = x0 + (7 + 19) * sk;
+            if (e[3]) { R.kreis(dc, ix, cy, ir, R.matt(R.ORANGE, al)); }
+            else { R.glasPunkt(dc, ix, cy, ir, 0x2E * al, 0xFFFFFF); }
+            S.zeichne(dc, e[2], ix, cy, ir, R.matt(R.WEISS, al));
+            tx = ix + ir + 8 * sk;
+        }
+        var maxB = x0 + b - 12 * sk - tx;
+        var ft = passend(dc, e[0], (e[4] == 1 ? 10 : 12.5) * sk, maxB);
+        var zwei = e[1] != null && !"".equals(e[1]);
+        R.text(dc, tx, zwei ? cy - 7 * sk : cy, ft, R.kuerzen(dc, e[0], ft, maxB), R.matt(R.WEISS, al), Graphics.TEXT_JUSTIFY_LEFT);
+        if (zwei) {
+            var fu = R.schrift(8 * sk, false);
+            R.text(dc, tx, cy + 9 * sk, fu, R.kuerzen(dc, e[1], fu, maxB), R.matt(0xB8B8B8, al), Graphics.TEXT_JUSTIFY_LEFT);
         }
     }
 

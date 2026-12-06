@@ -4,6 +4,7 @@ import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
 import Toybox.System;
+import Toybox.WatchUi;
 
 module R {
     // Farben: AMOLED/LCD wie Wear; MIP (64 Farben, 2 Bit je Kanal) nur Werte aus 00/55/AA/FF, sonst werden Grautöne türkis
@@ -11,9 +12,12 @@ module R {
     var PILLE = 0x262E34, PILLE_MITTE = 0x2E3840, RAND = 0x59626B, NEBEN = 0xB8BCC0, BLASS = 0x7E868D, BOGEN_GRUND = 0x3A4046;
     var KREIS = 0x3A4248, GRAU = 0xA9AEB3, CHIP = 0x2B3238;
     var mip = false;
+    var glas = false;    // AMOLED mit Alpha-Farben: Look wie Wear (Hintergrundbild, Glas-Pillen, Ausblenden)
+    var bild = null;
 
     function farben(istMip) {
         mip = istMip;
+        glas = !istMip && (Graphics has :createColor);   // AMOLED (Display-Wert in den Geräte-Ordnern)
         if (!istMip) { return; }
         ORANGE = 0xFF5500; TINTE = 0x000000; GRUND = 0x000000;
         PILLE = 0x000000; PILLE_MITTE = 0x555555; RAND = 0x555555; NEBEN = 0xAAAAAA; BLASS = 0xAAAAAA; BOGEN_GRUND = 0x555555;
@@ -102,6 +106,57 @@ module R {
             dc.setPenWidth(1);
             dc.drawRoundedRectangle(x(x0), y(y0), r(b), r(h), rr);
         }
+    }
+
+    // ---------- Wear-Look (nur wenn glas) ----------
+    // Farbe mit Deckkraft a (0–255)
+    function argb(a, rgb) {
+        var al = a.toNumber(); if (al < 0) { al = 0; } if (al > 255) { al = 255; }
+        return Graphics.createColor(al, (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
+    }
+    // Farbe zum Dunklen hin abschwächen (Text blendet beim Blättern aus wie auf Wear)
+    function matt(rgb, al) {
+        if (al >= 1) { return rgb; }
+        var r0 = ((rgb >> 16) & 0xFF) * al, g0 = ((rgb >> 8) & 0xFF) * al, b0 = (rgb & 0xFF) * al;
+        return (r0.toNumber() << 16) | (g0.toNumber() << 8) | b0.toNumber();
+    }
+
+    // Grund: schwarz, auf AMOLED das Wear-Bild (bg_lauf); im Menü das fertig abgedunkelte (wie Wear: Bild mit Deckkraft 0x96)
+    var bildMenue = false;
+    function grund(dc, menue) {
+        dc.setColor(GRUND, GRUND);
+        dc.clear();
+        if (!glas) { return; }
+        if (bild == null || bildMenue != menue) {
+            bild = null;   // nur ein Bild im Speicher
+            bild = WatchUi.loadResource(menue ? Rez.Drawables.HintergrundMenue : Rez.Drawables.Hintergrund);
+            bildMenue = menue;
+        }
+        dc.drawBitmap(0, 0, bild);
+    }
+
+    // Glas-Pille wie Zeichner.glasPille: Schatten, helle Fläche (dunkler = Info), feiner heller Rand; al = Ausblenden.
+    // Uhren ohne Halbdurchsicht (Venu 2S, FR 165): nur der Rand in der Mischfarbe, das Bild bleibt sichtbar.
+    function glasPille(dc, x0, y0, b, h, dunkler, al) {
+        var rr = r(h / 2.0 > 26 ? 26 : h / 2.0);
+        if (dc has :setFill) {
+            dc.setFill(argb(0x22 * al, 0x000000));
+            dc.fillRoundedRectangle(x(x0), y(y0 + 1.5), r(b), r(h), rr);
+            dc.setFill(argb((dunkler ? 0x14 : 0x22) * al, 0xFFFFFF));
+            dc.fillRoundedRectangle(x(x0), y(y0), r(b), r(h), rr);
+            dc.setStroke(argb(0x52 * al, 0xFFFFFF));
+        } else {
+            dc.setColor(matt(0x5C6166, al), Graphics.COLOR_TRANSPARENT);
+        }
+        dc.setPenWidth(1);
+        dc.drawRoundedRectangle(x(x0), y(y0), r(b), r(h), rr);
+    }
+
+    // Glas-Punkt (Symbol-Hintergrund, auf Wear Weiß mit Deckkraft a)
+    function glasPunkt(dc, cx, cy, rad, a, rgb) {
+        if (dc has :setFill) { dc.setFill(argb(a, rgb)); }
+        else { dc.setColor(matt(rgb, a / 255.0 * 1.15), Graphics.COLOR_TRANSPARENT); }
+        dc.fillCircle(x(cx), y(cy), r(rad));
     }
 
     // Marke „B L O C“ oben
