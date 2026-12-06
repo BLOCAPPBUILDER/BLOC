@@ -321,10 +321,79 @@ function garminSync(d, sofort){
     gp.daten({ json:json }).catch(function(){ garminLetztesJson = ""; });
   }catch(e){}
 }
-/* Nachricht der Garmin: { art:"stand" } = Verzeichnis schicken; { art:"hallo" } = Test */
+/* Strichfigur für die Garmin (Monkey C liest kein SVG): je Teil [0 = Linie | 1 = Kreis, Dicke·10, Deckkraft·100, Zahlen·10 …]
+   Linie: x,y,x,y …; Kreis: cx,cy,r. Gleiche Regeln wie Figur.java der Wear-Uhr (lb blass, tr/br/nk/ip Dicken, Masken weg, nur gerade Linien). */
+function garminPose(svg){
+  if(!svg) return null;
+  var out = [], s = String(svg).replace(/<mask[\s\S]*?<\/mask>/g, ""), re = /<(path|circle)([^>]*)\/>/g, m;
+  function z(v){ return Math.round((+v || 0) * 10); }
+  while((m = re.exec(s))){
+    var at = {}, ra = /([a-z-]+)="([^"]*)"/g, a;
+    while((a = ra.exec(m[2]))) at[a[1]] = a[2];
+    var kl = at["class"] || "", dicke = 5.2, deck = 1;
+    if(kl.indexOf("lb") > -1) deck = 0.55;
+    if(kl.indexOf("tr") > -1) dicke = 8.4;
+    if(kl.indexOf("br") > -1) dicke = 11;
+    if(kl.indexOf("nk") > -1) dicke = 4.4;
+    if(kl.indexOf("ip") > -1){ dicke = 3.4; deck = 0.75; }
+    if(m[1] === "circle"){ out.push([1, 0, Math.round(deck*100), z(at.cx), z(at.cy), z(at.r)]); continue; }
+    garminLinien(at.d).forEach(function(l){ if(l.length >= 4) out.push([0, Math.round(dicke*10), Math.round(deck*100)].concat(l)); });
+  }
+  return out;
+}
+/* Pfad (M, L, H, V, auch relativ) in Linienzüge; jedes M beginnt einen neuen */
+function garminLinien(d){
+  var tok = String(d || "").match(/[A-Za-z]|-?[0-9]*\.?[0-9]+(?:e-?[0-9]+)?/g) || [], l = [], cur = null, cmd = "M", x = 0, y = 0, i = 0;
+  function n(k){ return parseFloat(tok[k]); }
+  function punkt(){ cur.push(Math.round(x*10), Math.round(y*10)); }
+  while(i < tok.length){
+    var t = tok[i];
+    if(/[A-Za-z]/.test(t)){ cmd = t; i++; continue; }
+    var paar = "MLml".indexOf(cmd) > -1;
+    if(paar && (i + 1 >= tok.length || /[A-Za-z]/.test(tok[i+1]))){ i++; continue; }
+    if(cmd === "M" || cmd === "m"){ x = cmd === "M" ? n(i) : x + n(i); y = cmd === "M" ? n(i+1) : y + n(i+1); cur = []; l.push(cur); punkt(); i += 2; cmd = cmd === "M" ? "L" : "l"; continue; }
+    if(!cur){ cur = []; l.push(cur); punkt(); }
+    if(cmd === "L"){ x = n(i); y = n(i+1); i += 2; }
+    else if(cmd === "l"){ x += n(i); y += n(i+1); i += 2; }
+    else if(cmd === "H"){ x = n(i); i++; }
+    else if(cmd === "h"){ x += n(i); i++; }
+    else if(cmd === "V"){ y = n(i); i++; }
+    else if(cmd === "v"){ y += n(i); i++; }
+    else { i++; continue; }
+    punkt();
+  }
+  return l;
+}
+/* Ein Workout für die Garmin, wenn sie es startet ({ art:"w", id }): wie für Wear, Timer-Schritte als Listen [ph, d, Name, Figur, Block, Runde, Runden], Figuren als Punktlisten */
+function garminWorkout(ref){
+  var fig = {}, w = null, alt = uhrBautGerade;
+  uhrBautGerade = true;
+  try{ w = uhrWorkout(String(ref), fig); }catch(e){ w = null; } finally { uhrBautGerade = alt; }
+  if(!w) return { art:"workout", id:String(ref), fehlt:1 };
+  if(w.schritte){ w.s = w.schritte.map(function(s){ return [s.ph, s.d, s.name, s.fig, s.block, s.r, s.n]; }); delete w.schritte; }
+  var f = {};
+  Object.keys(fig).forEach(function(id){ if(ILLU_POSES[id] && ILLU[id]) f[id] = [garminPose(ILLU[id][0]), garminPose(ILLU[id][1])]; });
+  return { art:"workout", id:String(ref), w:w, fig:f };
+}
+function garminSenden(o){
+  var gp = IST_NATIV && nativPlugin("BlocGarmin");
+  if(gp && typeof gp.daten === "function") return gp.daten({ json:JSON.stringify(o) }).catch(function(){});
+}
+/* Einträge der Garmin (Sätze, „fertig“, „verwerfen“, Vorschlag, Timer – dieselben Objekte wie von Wear) übernehmen; danach bestätigen, erst dann löscht die Uhr sie */
+function garminEintraege(l){
+  l = (Array.isArray(l) ? l : []).filter(function(x){ return x && x.k && x.o && typeof x.o === "object"; });
+  if(!l.length) return;
+  var texte = l.map(function(x){ return x.o; }), erg = uhrUebernehmen(texte);
+  if(save() === false) return;   // Speicher voll: auf der Uhr liegen lassen
+  uhrNachUebernahme(texte, erg);
+  garminSenden({ art:"ok", k:l.map(function(x){ return String(x.k); }) });
+}
+/* Nachricht der Garmin: stand = Verzeichnis schicken; w = ein Workout; ein = Einträge; hallo = Test */
 function garminVonUhr(o){
   if(!o || typeof o !== "object") return;
   if(o.art === "stand") garminSync(null, true);
+  else if(o.art === "w" && o.id) garminSenden(garminWorkout(o.id));
+  else if(o.art === "ein") garminEintraege(o.l);
   else if(o.art === "hallo") showToast(t("garminHallo"));
 }
 
@@ -621,8 +690,14 @@ function uhrSaetzeAbholen(){
   return pl.abholen().then(function(r){
     var l = (r && r.saetze) || [], uris = (r && r.uris) || [], erg = uhrUebernehmen(l);
     if(save() === false) return erg;   // Speicher voll: auf der Uhr liegen lassen
-    if(erg.n || erg.korrigiert || erg.verworfen || erg.tipp) uhrSatzSeite(l);
     if(l.length && typeof pl.bestaetigen === "function") pl.bestaetigen({ eintraege:l.map(function(j, i){ return { uri:uris[i] || "", json:j }; }) }).catch(function(){});
+    uhrNachUebernahme(l, erg);
+    return erg;
+  }).catch(function(e){ console.error("BLOC: Sätze von der Uhr", e); return null; });
+}
+/* Nach dem Übernehmen (Wear und Garmin): Satz-Seite, Meldung, Startseite neu, Rückfragen */
+function uhrNachUebernahme(l, erg){
+    if(erg.n || erg.korrigiert || erg.verworfen || erg.tipp) uhrSatzSeite(l);
     if(erg.trainings.length){ var x = erg.trainings[erg.trainings.length-1]; showToast(t("uhrTraining", { n:x.name || t("trFrei"), d:kalTagText(x.tag) })); }
     else if(erg.n) showToast(erg.n === 1 ? t("uhrSaetze1") : t("uhrSaetze", { n:erg.n }));
     else if(erg.timer) showToast(t("uhrTimerDa"));
@@ -633,8 +708,6 @@ function uhrSaetzeAbholen(){
       if(["home", "kalender", "stats"].indexOf(seite) > -1 && !(ov && ov.innerHTML)){ var y = window.scrollY; render(); window.scrollTo(0, y); }
     }
     if(!uhrTerminFragen()) kalTimerFragen();
-    return erg;
-  }).catch(function(e){ console.error("BLOC: Sätze von der Uhr", e); return null; });
 }
 
 if(IST_NATIV){
