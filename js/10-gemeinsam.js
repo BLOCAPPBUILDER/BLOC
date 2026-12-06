@@ -401,17 +401,21 @@ function favSymbol(e){
   var th = { brust:"brust", ruecken:"ruecken", schulter:"schulter", arme:"arme", core:"bauch", beine:"beine" }[e.thema];
   return th ? katIcon(th) : (e.cls === "st" || e.ort === "studio" ? KAT_ICON_STUDIO : HOME_ICON.timer);
 }
-/* Foto eines Favoriten (2026-12-06): dasselbe Bild wie die Kachel des Bereichs auf Tools (Workout, Mobility & Stretch, Timer, Run, Bike, Trainingsplan),
-   damit Favorit und Bereich gleich aussehen. Rückgabe [Pfad, Bildausschnitt, Bereich auf Tools (gleiche Bildbearbeitung)] */
+/* Foto eines Favoriten (2026-12-06): je Bereich ein Pool aus dem bisherigen Bild (wie auf Tools bzw. der Trainingsart-Karte) und neuen Pexels-Fotos (quellen.html).
+   Jeder Favorit hat sein festes Bild aus dem Pool (aus dem Schlüssel); gleiche Nachbarn verhindert favItemsHTML.
+   Rückgabe [Pfad, Bildausschnitt, Bereich auf Tools (gleiche Bildbearbeitung), Pool] */
+function favFotoPool(e){
+  if(e.cls === "ti") return [FAV_FOTOS.ti, "intervall"];
+  if(e.cls === "ws") return [FAV_FOTOS.ws, "warm"];
+  if(e.cls === "ru") return [FAV_FOTOS.ru, "run"];
+  if(e.cls === "bi") return [FAV_FOTOS.bi, "bike"];
+  if(e.cls === "st" && !e.exs) return [["img/neu-h-hanteln-orange.jpg"], "plan"];   // Trainingsplan aus der Arena
+  return [FAV_FOTOS[favTrainArt(e)], "katalog"];   // Workout (BLOCs, eigene Workouts, Studio-Pläne): nach Trainingsart
+}
+function favFotoPos(pfad){ return pfad === "img/neu-h-hanteln-orange.jpg" ? "50% 74%" : (fotoFokus(pfad) || "50% 50%"); }
 function favFoto(e){
-  var f = bereichFotosNeu();
-  if(e.cls === "ti") return [f.intervall, fotoFokus(f.intervall) || "50% 50%", "intervall"];
-  if(e.cls === "ws") return [f.warm, fotoFokus(f.warm) || "50% 50%", "warm"];
-  if(e.cls === "ru") return [f.run, fotoFokus(f.run) || "50% 50%", "run"];
-  if(e.cls === "bi") return [f.bike, fotoFokus(f.bike) || "50% 50%", "bike"];
-  if(e.cls === "st" && !e.exs) return ["img/neu-h-hanteln-orange.jpg", "50% 74%", "plan"];   // Trainingsplan aus der Arena
-  var pool = FAV_ART_FOTOS[favTrainArt(e)];   // Workout (BLOCs, eigene Workouts, Studio-Pläne): Bild passend zur Trainingsart
-  return [pool[0], fotoFokus(pool[0]) || "50% 50%", "katalog"];
+  var pp = favFotoPool(e), pool = pp[0], pfad = pool[fotoHash(e.key) % pool.length];
+  return [pfad, favFotoPos(pfad), pp[1], pool];
 }
 /* Trainingsart eines Workout-Favoriten aus seinen Übungen (Dehnübungen zählen nicht):
    nur Fitnessstudio = "studio", nur Calisthenic-Park = "cali", nur Körpergewicht = "body", Studio und Park zusammen = "misch".
@@ -425,13 +429,16 @@ function favTrainArt(e){
   });
   return studio && cali ? "misch" : studio ? "studio" : cali ? "cali" : body ? "body" : "misch";
 }
-/* Fotos je Trainingsart (2026-12-06): zuerst das Bild der Trainingsart-Karte, dahinter ein passendes Ausweichbild.
-   Stünden zwei gleiche nebeneinander, nimmt der zweite das Ausweichbild seiner Art (favItemsHTML). Misch-BLOC: Bild der Workout-Kachel auf Tools. */
-var FAV_ART_FOTOS = {
-  studio:["img/ort-fitnessstudio.jpg", "img/neu-p-frau-kniebeuge.jpg"],
-  cali:["img/ort-freiluft.jpg", "img/neu-freiluft.jpg"],
-  body:["img/neu-h-brust-2.jpg", "img/neu-freiluft.jpg"],
-  misch:["img/neu-p-frau-kniebeuge.jpg", "img/ort-fitnessstudio.jpg"]
+/* Foto-Pools je Bereich bzw. Trainingsart (2026-12-06): bisherige Bilder bleiben, neue Pexels-Fotos (img/fav-*.jpg, Kevins Auswahl) kommen dazu */
+var FAV_FOTOS = {
+  ti:["img/neu-p-dehnung-silhouette.jpg", "img/fav-timer-1.jpg", "img/fav-timer-2.jpg", "img/fav-timer-3.jpg"],
+  ws:["img/neu-p-mobility-sitz.jpg", "img/fav-mobility-1.jpg", "img/fav-mobility-2.jpg"],
+  ru:["img/bereich-run.jpg", "img/fav-run-1.jpg"],
+  bi:["img/bereich-bike.jpg", "img/fav-bike-1.jpg"],
+  studio:["img/ort-fitnessstudio.jpg", "img/neu-p-frau-kniebeuge.jpg", "img/fav-studio-1.jpg", "img/fav-studio-2.jpg"],
+  cali:["img/ort-freiluft.jpg", "img/neu-freiluft.jpg", "img/fav-cali-1.jpg"],
+  body:["img/neu-h-brust-2.jpg", "img/fav-body-1.jpg", "img/fav-body-2.jpg"],
+  misch:["img/neu-p-frau-kniebeuge.jpg", "img/ort-fitnessstudio.jpg", "img/fav-misch-1.jpg", "img/fav-misch-2.jpg"]
 };
 function favItemsHTML(){
   var list = favEntries();
@@ -441,9 +448,9 @@ function favItemsHTML(){
   var vorher = "";
   return '<div class="fav-reihe">'+shown.map(function(e){
     var fo = favFoto(e), pfad = fo[0];
-    if(fo[2] === "katalog" && e.exs !== undefined && pfad === vorher){   // nie zweimal dasselbe Workout-Foto nebeneinander: Ausweichbild derselben Trainingsart
-      pfad = FAV_ART_FOTOS[favTrainArt(e)][1];
-      fo = [pfad, fotoFokus(pfad) || "50% 50%", "katalog"];
+    if(pfad === vorher && fo[3].length > 1){   // nie zweimal dasselbe Foto direkt nebeneinander (auch über Bereiche hinweg): nächstes Bild aus dem eigenen Pool
+      pfad = fo[3][(fo[3].indexOf(pfad) + 1) % fo[3].length];
+      fo = [pfad, favFotoPos(pfad), fo[2], fo[3]];
     }
     vorher = pfad;
     return '<div class="tk fav-tk" data-tool="'+fo[2]+'" data-favkey="'+esc(e.key)+'" data-favname="'+esc(e.name)+'" role="button" tabindex="0" '+(e.cover ? 'data-favgo="'+e.cover+'"' : 'data-favstart="'+e.go+'"')+
