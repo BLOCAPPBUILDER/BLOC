@@ -2183,3 +2183,19 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 .ab-live.mit-ring{ margin:0 0 4px; } .ab-live.mit-ring .ab-gross, .ab-live.mit-ring .ab-unter, .ab-live.mit-ring .ab-balken{ display:none; } .ab-live.mit-ring .ab-kopf{ font-size:15px; font-weight:700; }
 .iv-weiter{ align-self:stretch; min-height:48px; border-radius:999px; margin-top:12px; font:inherit; font-weight:700; font-size:14px; color:#fff; background:rgba(255,255,255,.13); border:1px solid rgba(255,255,255,.22); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); cursor:pointer; position:relative; overflow:hidden; }
 .iv-weiter[hidden]{ display:none; }
+
+/* ---------- Heute „A1“ (2026-12-06, Entwurf heute-varianten-A): Foto-Bühne höher, Gruß groß wie die Titel auf Tools, Meine Woche als Glas-Leiste im auslaufenden Foto;
+   Favoriten als Fotokacheln wie auf Tools in einer Reihe zum Wischen (js favItemsHTML, Bild nach Bereich bzw. Trainingsart).
+   Hintergrund bleibt der gemeinsame .glas-bg wie auf Tools und Fortschritt. ---------- */
+:root[data-layout="new"] .kopf-neu{ min-height:clamp(290px, 44vh, 390px); padding-bottom:clamp(84px, 11vh, 100px); }
+:root[data-layout="new"] .kn-gruss b{ font-size:clamp(34px, 5vh, 42px); font-weight:900; line-height:1.02; letter-spacing:-.02em; }
+:root[data-layout="new"] .woche-neu{ margin:clamp(-92px, -10vh, -76px) 0 clamp(10px, 2vh, 18px); }
+:root[data-layout="new"][data-glas] .woche-neu .woche{ background:rgba(25,30,37,.55); border:1px solid rgba(255,255,255,.14); box-shadow:none;
+  -webkit-backdrop-filter:blur(16px) saturate(140%); backdrop-filter:blur(16px) saturate(140%); }
+:root[data-layout="new"] .fav-reihe{ display:flex; gap:10px; overflow-x:auto; margin:0 -16px 8px; padding:0 16px 4px; scrollbar-width:none; scroll-snap-type:x proximity; scroll-padding-left:16px; }
+:root[data-layout="new"] .fav-reihe::-webkit-scrollbar{ display:none; }
+:root[data-layout="new"] .fav-reihe .tk{ flex:none; width:clamp(128px, 37vw, 150px); min-height:0; height:clamp(160px, 23vh, 186px); scroll-snap-align:start; }
+:root[data-layout="new"] .fav-reihe .tk .tk-text b{ font-size:16px; }
+:root[data-layout="new"] .fav-stern{ position:absolute; top:16px; left:14px; width:16px; height:16px; color:#fff; display:flex; filter:drop-shadow(0 0 3px rgba(0,0,0,.75)) drop-shadow(0 1px 6px rgba(0,0,0,.5)); }
+:root[data-layout="new"] .fav-stern svg, :root[data-layout="new"] .fav-stern .ico{ width:16px; height:16px; fill:#fff; }
+:root[data-layout="new"] .fav-tk[aria-disabled]{ opacity:.5; }

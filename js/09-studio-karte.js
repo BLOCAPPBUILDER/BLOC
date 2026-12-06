@@ -1073,7 +1073,7 @@ function bindFavItems(refresh){
     el.addEventListener("keydown", function(e){ if(e.key==="Enter" || e.key===" "){ e.preventDefault(); los(); } });
   });
   // Langes Drücken auf eine Favoriten-Kachel: nach Rückfrage aus den Favoriten entfernen (wie auf Training/Heute mit langDruck)
-  app.querySelectorAll(".fav-foto[data-favkey]").forEach(function(el){
+  app.querySelectorAll("[data-favkey]").forEach(function(el){
     langDruck(el, function(){
       confirmSheet(t("favEntfernenTitel"), t("favEntfernenText", { n:el.getAttribute("data-favname") }), t("favEntfernenOk"), function(){ toggleFav(el.getAttribute("data-favkey")); refresh(); });
     });

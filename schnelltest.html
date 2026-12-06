@@ -1048,7 +1048,7 @@
       klick($(".plan-item [data-fav]"));
       await bis(function () { return daten().settings.favs.some(function (k) { return /^plan:/.test(k); }); }, 2000, "Plan-Stern gesetzt");
       await heim();
-      pruefe($$(".fav-foto").length >= 1, "Favorit fehlt auf der Startseite");
+      pruefe($$(".fav-tk").length >= 1, "Favorit fehlt auf der Startseite");
     }],
     ["Lauf-Tracker: Start, GPS-Punkte, Kilometer, Speichern, Verlauf, Löschen", async function () {
       function daten() { return JSON.parse(W.localStorage.getItem(KEY)); }
