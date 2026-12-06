@@ -172,18 +172,18 @@ function logHistory(partial){
 function wocheDaten(basis){   // basis: ein Tag der gewünschten Woche (Voreinstellung: heute)
   var d = basis ? new Date(basis) : new Date(); d.setHours(0, 0, 0, 0);
   var start = d.getTime() - ((d.getDay() + 6) % 7)*86400000;   // Montag 0:00
-  var tage = [0,0,0,0,0,0,0], n = 0, sek = 0;
+  var tage = [0,0,0,0,0,0,0], min = [0,0,0,0,0,0,0], n = 0, sek = 0;
   /* Test 7 S6: ein abgebrochenes Satz-Training (Verlaufseintrag mit studio, aber nichts gespeichert) zählt wie im Kalender nicht als Training */
   var gespeichert = {}; (typeof einheitenListe === "function" ? einheitenListe() : []).forEach(function(x){ if(x && x.tag) gespeichert[x.tag] = 1; });
   besucheAlle((state.db.history || []).filter(function(e){ return e && !(e.studio && !gespeichert[kalTagKey(e.at)]); })).forEach(function(b){   // ein Besuch = ein Training (Timer bis 60 Minuten Abstand)
     if(b.von < start) return;
     var tag = Math.floor((b.von - start)/86400000);
     if(tag > 6) return;
-    tage[tag] = 1; n++; sek += b.s;
+    tage[tag] = 1; n++; sek += b.s; min[tag] += b.s/60;
   });
   var jetzt = new Date(); jetzt.setHours(0, 0, 0, 0);
   var hi = Math.round((jetzt.getTime() - start)/86400000);
-  return { tage:tage, n:n, sek:sek, heute:hi >= 0 && hi <= 6 ? hi : -1, start:start };
+  return { tage:tage, min:min, n:n, sek:sek, heute:hi >= 0 && hi <= 6 ? hi : -1, start:start };
 }
 /* Meine Woche als Karte: Tage (gefüllt = trainiert, Ring = im Kalender geplant), Anzahl, Dauer, Geplantes. Auf der Startseite führt sie in den Kalender;
    im Kalender (opt.kal) steht dieselbe Karte oben, ein Tipp auf einen Tag springt dorthin. opt: { basis, titel, kal } */
@@ -203,10 +203,57 @@ function wocheHTML(opt){
   var tage = w.tage.map(function(an, i){
     return '<span class="wo-tag'+(an ? ' an' : '')+(plan[i] && !an ? ' plan' : '')+(i === w.heute ? ' heute' : '')+'"'+(opt.kal ? ' data-kalgoto="'+keys[i]+'" role="button" tabindex="0"' : '')+'><i></i><small>'+esc(namen[i] || "")+'</small></span>';
   }).join("");
+  if(!opt.kal && state.db.settings.stil === "ivory") return schwingenHTML(w, keys, titel, summe, geplant);
   var kopf = '<span class="wo-links"><b class="wo-titel">'+esc(titel)+'</b><span class="wo-summe">'+esc(summe)+'</span></span>';
   if(opt.kal) return '<div class="woche woche-kal">'+kopf+'<span class="wo-tage">'+tage+'</span></div>';
   return '<div class="woche woche-link" data-wocheauf="1" role="button" tabindex="0" aria-label="'+esc(titel+": "+summe+" – "+t("tabKalender"))+'">'+kopf+
     '<span class="wo-tage" aria-hidden="true">'+tage+'</span><span class="wo-chev" aria-hidden="true">&#8250;</span></div>';
+}
+/* Test-Design „Neu“: Meine Woche als Schwingen - Minuten je Tag als weiche Fläche, darunter die zwei Wochen davor; heute Geplantes gestrichelt.
+   Gleiche Daten wie die Tagespunkte (ein Besuch = ein Training), ein Tipp führt wie bisher in den Kalender. */
+function schwingenHTML(w, keys, titel, summe, geplant){
+  var namen = t("weekDays").split(" "), d2 = new Date(w.start - 4*86400000), d3 = new Date(w.start - 11*86400000);
+  var vor1 = wocheDaten(d2).min, vor2 = wocheDaten(d3).min, jetzt = w.min.slice();
+  var heuteMin = 0;
+  if(w.heute > -1 && typeof kalAn === "function") kalAn(keys[w.heute]).filter(function(e){ return !kalErledigt(e); }).forEach(function(e){
+    var sek = 0; try { sek = kalDauerOrt(e).sek; } catch(err){}
+    heuteMin += sek ? sek/60 : (e.min || 30);
+  });
+  heuteMin = Math.round(heuteMin);
+  var W = 320, H = 118, B = H - 12, maxV = Math.max(40, Math.max.apply(null, jetzt.concat(vor1, vor2, [jetzt[w.heute] + heuteMin || 0])));
+  function x(i){ return 14 + i*(W - 28)/6; }
+  function y(v){ return B - Math.min(v, maxV)/maxV*(H - 34); }
+  function kurve(p){
+    var d = "M"+p[0][0]+" "+p[0][1];
+    for(var i = 0; i < p.length - 1; i++){
+      var p0 = p[i-1] || p[i], p1 = p[i], p2 = p[i+1], p3 = p[i+2] || p2;
+      d += " C"+(p1[0]+(p2[0]-p0[0])/6).toFixed(1)+" "+Math.min(B, p1[1]+(p2[1]-p0[1])/6).toFixed(1)+","+(p2[0]-(p3[0]-p1[0])/6).toFixed(1)+" "+Math.min(B, p2[1]-(p3[1]-p1[1])/6).toFixed(1)+","+p2[0].toFixed(1)+" "+p2[1].toFixed(1);
+    }
+    return d;
+  }
+  function pkt(v){ return v.map(function(m, i){ return [x(i), y(m)]; }); }
+  function flaeche(v, fill, stroke, sw){ var k = kurve(pkt(v)); return '<path d="'+k+' L'+x(6)+' '+B+' L'+x(0)+' '+B+'Z" fill="'+fill+'"/><path d="'+k+'" fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round"/>'; }
+  var bis = w.heute > -1 ? w.heute : 6, ist = jetzt.map(function(m, i){ return i > bis ? 0 : m; });
+  var svg = '<svg class="schw-svg" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><defs>'+
+    '<linearGradient id="schwA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".5"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient>'+
+    '<linearGradient id="schwB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--schw-alt)" stop-opacity=".38"/><stop offset="1" stop-color="var(--schw-alt)" stop-opacity="0"/></linearGradient></defs>'+
+    flaeche(vor2, "url(#schwB)", "var(--schw-alt2)", 1) + flaeche(vor1, "url(#schwB)", "var(--schw-alt)", 1.3) + flaeche(ist, "url(#schwA)", "var(--accent)", 2.6);
+  if(heuteMin && w.heute > -1){
+    var b = [x(w.heute), y(ist[w.heute] + heuteMin)], a = ist[w.heute] >= 1 || !w.heute ? [x(w.heute), y(ist[w.heute])] : [x(w.heute-1), y(ist[w.heute-1])];
+    svg += '<path d="M'+a[0]+' '+a[1]+' L'+b[0]+' '+b[1]+'" stroke="var(--schw-plan)" stroke-width="2.4" stroke-dasharray="3 4" fill="none"/>'+
+      '<circle cx="'+b[0]+'" cy="'+b[1]+'" r="4.5" fill="var(--schw-punkt)" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="2 2"/>'+
+      '<text x="'+(b[0]-6)+'" y="'+(b[1]-9)+'" text-anchor="end" class="schw-t2">'+esc(t("schwHeute", { n:heuteMin }))+'</text>';
+  }
+  ist.forEach(function(m, i){ if(m >= 1 && i <= bis) svg += '<circle cx="'+x(i)+'" cy="'+y(m)+'" r="4.5" fill="var(--schw-punkt)" stroke="var(--accent)" stroke-width="2"/><text x="'+x(i)+'" y="'+(y(m)-10)+'" text-anchor="middle" class="schw-t">'+Math.round(m)+'′</text>'; });
+  svg += '</svg>';
+  var std = Math.floor(w.sek/3600), mi = Math.round((w.sek % 3600)/60);
+  var gross = w.sek >= 3600 ? std+":"+(mi < 10 ? "0" : "")+mi : String(Math.round(w.sek/60)), einh = w.sek >= 3600 ? t("schwStd") : t("schwMin");
+  var tage = namen.map(function(n, i){ return '<span'+(i === w.heute ? ' class="h"' : '')+'>'+esc(n)+'</span>'; }).join("");
+  return '<div class="woche woche-link schwingen" data-wocheauf="1" role="button" tabindex="0" aria-label="'+esc(titel+": "+summe+" – "+t("tabKalender"))+'">'+
+    '<div class="schw-kopf"><div><div class="schw-k">'+esc(titel)+'</div><div class="schw-gross">'+gross+'<small>'+esc(einh)+'</small></div></div>'+
+    '<div class="schw-stat"><div><b>'+w.n+'</b><span>'+esc(t("schwTrainings"))+'</span></div><div><b>'+geplant+'</b><span>'+esc(t("schwGeplant"))+'</span></div></div></div>'+
+    svg+'<div class="schw-tage">'+tage+'</div>'+
+    '<div class="schw-leg"><span><i class="a"></i>'+esc(t("schwDiese"))+'</span><span><i class="b"></i>'+esc(t("schwLetzte"))+'</span><span><i class="c"></i>'+esc(t("schwVorletzte"))+'</span></div></div>';
 }
 /* ============ Statistik ============
    Alles aus den lokal gespeicherten Daten, nichts verlässt das Gerät. Zeigt nur Bereiche, die im Fokus (Einstellungen) eingeschaltet sind;

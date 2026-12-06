@@ -8,6 +8,7 @@
    Fenster); erst auf der Startseite verlässt sie die App. */
 var navStack = ["#home"];
 var navGuard = false;     // liegt gerade ein Wächter-Eintrag im Verlauf?
+if("scrollRestoration" in history) history.scrollRestoration = "manual";   // Scrollstellen setzt die App selbst (navStellen); sonst springt der Browser beim eigenen history.back() an alte Stellen (Tabbar → Heute, 2026-12-06)
 var navSkipPop = 0;       // selbst ausgelöste history.back()-Aufrufe, die popstate ignorieren soll
 
 function navTop(){ return navStack[navStack.length-1]; }
@@ -188,6 +189,9 @@ function applyTheme(){
   else root.removeAttribute("data-theme");
   /* Das Aussehen ist immer Modern (das frühere Classic und die Einstellung dazu sind entfernt); das Attribut bleibt, weil layout-new.css darauf aufbaut */
   root.setAttribute("data-layout", "new");
+  /* Test-Design „Neu“ (design-ivory.css): Ivory/Glas mit Höhenlinien, in Hell und Dunkel; Aufbau und Funktionen bleiben gleich */
+  if(state.db.settings.stil === "ivory") root.setAttribute("data-stil", "ivory");
+  else root.removeAttribute("data-stil");
   /* Glas-Design (layout-new.css): im Dunkel, auch wenn „System“ gewählt ist und das Gerät dunkel läuft; Hell bleibt wie es ist */
   var systemDunkel = !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
   if(t === "dark" || (!THEME_BAR_COLORS[t] && systemDunkel)) root.setAttribute("data-glas", "1");
@@ -283,8 +287,8 @@ function tabLeiste(route){
     b.addEventListener("click", function(){
       var h = b.getAttribute("data-nav");
       if(navTop() === h) return;
-      navStellen = [];   // Leiste unten: jede Hauptseite beginnt oben (BLOC-Kopf sichtbar), keine gemerkte Scrollstelle (2026-12-06, Kevin)
       go(h);
+      navStellen[navStack.length-1] = null;   // Leiste unten: die gewählte Hauptseite beginnt oben (BLOC-Kopf sichtbar, 2026-12-06, Kevin); Zurück (Pfeil/Geste) führt weiter an die alte Stelle (Test 20 M1)
       window.scrollTo(0, 0);
     });
   });
