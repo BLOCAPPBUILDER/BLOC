@@ -1367,10 +1367,26 @@ function runKurveHTML(x, v, ab){
     flaeche = '<path class="lv-hoehe" d="'+pfad(0, n - 1, function(k){ return HH - 8 - (AA[k] - lo)/Math.max(25, hi - lo)*42; })+'L'+W+' '+HH+'L0 '+HH+'Z"/>';
   }
   var o = ab > 0 ? ab : n - 1;
-  return '<div class="card lv-kurve"><div class="lv-lese" aria-live="off">'+esc(t("lvZiehen"))+'</div><svg viewBox="0 0 '+W+' '+HH+'" tabindex="0" role="slider" aria-label="'+esc(t("lvKurve"))+'" aria-valuemin="0" aria-valuemax="'+(n - 1)+'" aria-valuenow="0" aria-valuetext="'+esc(t("lvZiehen"))+'">'+flaeche+
-    '<path class="lv-linie" d="'+pfad(0, o, py)+'"/>'+(ab > 0 ? '<path class="lv-linie ab" d="'+pfad(o, n - 1, py)+'"/>' : '')+
+  /* Pulszone als Farbe der Tempo-Linie (keine zweite Linie): locker unter 70 %, mittel 70–80 %, hart ab 80 % des Maximalpulses (Zonen 1–2, 3, 4–5 aus RUN_ZONEN).
+     Nur wenn mindestens die Hälfte des Verlaufs Puls hat; eine Lücke übernimmt bis 60 s die letzte Zone, danach grau. Ohne Puls bleibt die Linie wie bisher.
+     Die Grundlinien (.lv-linie) bleiben im SVG, weil runKurveBinden ihre Punkte für den Zeiger liest; mit Zonen sind sie unsichtbar. */
+  var hf = runHrMax(), zonen = "", legende = "";
+  if(hf && v.H.filter(function(h){ return h != null; }).length >= n*.5){
+    var zk = [], letzte = -1, alt = 99;
+    for(var k = 0; k < n; k++){
+      if(v.H[k] != null){ var q = v.H[k]/hf; letzte = q < .7 ? 1 : q < .8 ? 2 : 3; alt = 0; } else alt++;
+      zk.push(alt <= 6 ? letzte : 0);
+    }
+    for(var a0 = 0, k2 = 1; k2 <= n; k2++){
+      if(k2 === n || zk[k2] !== zk[a0]){ zonen += '<path class="lv-zone z'+Math.max(0, zk[a0])+'" d="'+pfad(a0, Math.min(k2, n - 1), py)+'"/>'; a0 = k2; }
+    }
+    if(ab > 0) zonen += '<line class="lv-ab-marke" x1="'+px(o).toFixed(1)+'" x2="'+px(o).toFixed(1)+'" y1="6" y2="'+(HH - 4)+'"/>';
+    legende = '<div class="lv-legende"><span class="z1">'+esc(t("lvZoneLeicht"))+'</span><span class="z2">'+esc(t("lvZoneMittel"))+'</span><span class="z3">'+esc(t("lvZoneHart"))+'</span><small>'+esc(t("lvZoneNach"))+'</small></div>';
+  }
+  return '<div class="card lv-kurve'+(zonen ? ' mit-zonen' : '')+'"><div class="lv-lese" aria-live="off">'+esc(t("lvZiehen"))+'</div><svg viewBox="0 0 '+W+' '+HH+'" tabindex="0" role="slider" aria-label="'+esc(t("lvKurve"))+'" aria-valuemin="0" aria-valuemax="'+(n - 1)+'" aria-valuenow="0" aria-valuetext="'+esc(t("lvZiehen"))+'">'+flaeche+
+    '<path class="lv-linie" d="'+pfad(0, o, py)+'"/>'+(ab > 0 ? '<path class="lv-linie ab" d="'+pfad(o, n - 1, py)+'"/>' : '')+zonen+
     '<g class="lv-zeiger" style="display:none"><line y1="4" y2="'+HH+'"/><circle r="5"/></g></svg>'+
-    '<div class="lv-fuss"><span>0 km</span><span>'+esc(runKm(x.dist))+' km</span></div></div>';
+    '<div class="lv-fuss"><span>0 km</span><span>'+esc(runKm(x.dist))+' km</span></div>'+legende+'</div>';
 }
 function runKurveBinden(x, v){
   var sv = app.querySelector(".lv-kurve svg");
