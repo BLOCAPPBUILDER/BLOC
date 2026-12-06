@@ -20,7 +20,7 @@ GERAETE = {
 GROESSEN = [5.5, 6.5, 8, 10, 12.5]
 MARKE = 9.5   # Wear 8,5 – auf Garmin eine Spur größer, weil die Uhren kleiner sind
 ZEILE = 1.32   # Zeilenhöhe / Em, passt zu R.schrift()
-ZEICHEN = [chr(c) for c in range(32, 127)] + list("ÄÖÜäöüß·×–—…’‘‚„“”°✓↻½€‹›«»")
+ZEICHEN = [chr(c) for c in range(32, 127)] + list("ÄÖÜäöüß·×–—…’‘‚„“”°✓↻½€‹›«»Ø±")
 
 
 def schrift(ttf, px, ziel, name, mip, zeichen=None):

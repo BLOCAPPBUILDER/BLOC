@@ -388,10 +388,39 @@ function garminEintraege(l){
   uhrNachUebernahme(texte, erg);
   garminSenden({ art:"ok", k:l.map(function(x){ return String(x.k); }) });
 }
-/* Nachricht der Garmin: stand = Verzeichnis schicken; w = ein Workout; ein = Einträge; hallo = Test */
+/* Lauf der Garmin ohne Handy, in Stücken: { art:"lt", id, i, n, f:[Punkte], kopf (Teil 0) }. Sind alle da, wird er wie ein Wear-Lauf übernommen
+   (uhrLaeufeUebernehmen) und mit { art:"lok", id } bestätigt; erst dann löscht die Uhr ihn. Fehlt ein Stück, schickt die Uhr später alles neu. */
+var garminTeile = {};
+function garminLaufTeil(o){
+  var id = String(o.id || ""), n = Math.round(+o.n) || 0, i = Math.round(+o.i);
+  if(!id || n < 1 || !(i >= 0 && i < n) || !Array.isArray(o.f)) return;
+  var x = garminTeile[id];
+  if(!x || x.n !== n || i === 0) x = garminTeile[id] = { n:n, t:{}, kopf:null };
+  if(o.kopf && typeof o.kopf === "object") x.kopf = o.kopf;
+  x.t[i] = o.f;
+  if(!x.kopf || Object.keys(x.t).length < n) return;
+  delete garminTeile[id];
+  if(run) return;   // erst die laufende Aufzeichnung zu Ende; die Uhr schickt ihn später erneut
+  var f = [];
+  for(var k = 0; k < n; k++) f = f.concat(x.t[k] || []);
+  var lauf = Object.assign({}, x.kopf, { f:f }), erg = uhrLaeufeUebernehmen([{ json:JSON.stringify(lauf), uri:id }]);
+  if(erg.fertig.indexOf(id) > -1) garminSenden({ art:"lok", id:id });
+  if(erg.neu.length){
+    var d = erg.neu[erg.neu.length-1];
+    showToast(t(d.naht ? "uhrVerbunden" : runIstRad(d) ? "uhrFahrtDa" : "uhrLaufDa", { km:runKm(d.dist) }));
+    setTimeout(function(){ uhrLaufZeigen(d); }, 1200);
+    var seite = parseHash()[0] || "home", ov = document.getElementById("overlayRoot");
+    if(["home", "kalender", "stats", "run", "bike"].indexOf(seite) > -1 && !runVor && !(ov && ov.innerHTML)){ var y = window.scrollY; render(); window.scrollTo(0, y); }
+  }
+}
+/* Nachricht der Garmin: stand = Verzeichnis schicken; w = ein Workout; ein = Einträge; b = Lauf-Befehl (wie Wear /bloc/lauf/befehl); lt = Lauf der Uhr; hallo = Test */
+var garminLaufAm = 0;
 function garminVonUhr(o){
   if(!o || typeof o !== "object") return;
-  if(o.art === "stand") garminSync(null, true);
+  garminLaufAm = Date.now();   // die Garmin-App ist offen: Live-Stand eines Laufs geht auch an sie
+  if(o.art === "stand"){ garminSync(null, true); uhrLaufSenden(); }
+  else if(o.art === "b" && typeof o.b === "string") uhrBefehl(o.b === "start" && o.o && typeof o.o === "object" ? "start:"+JSON.stringify(o.o) : o.b);
+  else if(o.art === "lt") garminLaufTeil(o);
   else if(o.art === "w" && o.id) garminSenden(garminWorkout(o.id));
   else if(o.art === "ein") garminEintraege(o.l);
   else if(o.art === "hallo") showToast(t("garminHallo"));
@@ -755,10 +784,10 @@ function uhrLaufWeg(pts){
   if(!(g > 0)) return [];
   return q.reduce(function(a, p){ a.push(Math.round((p[0] - x0)/g*1000), Math.round((p[1] - y0)/g*1000)); return a; }, []);
 }
+var garminLaufLetzt = 0, garminWegNr = 0;
 function uhrLaufSenden(ende){
   if(!IST_NATIV) return;
   var pl = nativPlugin("BlocUhr");
-  if(!pl || typeof pl.laufLive !== "function") return;
   var s = ende ? { lauf:0, gespeichert:ende === "gespeichert", kurz:ende === "kurz" ? 1 : 0 } : uhrLaufStand(), sum;
   if(!s && !uhrLaufAktiv) return;
   if(!s) s = { lauf:0 };   // auf dem Handy beendet
@@ -767,7 +796,19 @@ function uhrLaufSenden(ende){
   uhrLaufAktiv = s.lauf === 1;
   if(s.lauf === 0) setTimeout(uhrLaeufeHolen, 3000);   // während der Aufzeichnung blieb alles von der Uhr liegen
   uhrLaufLetzt = Date.now();
-  pl.laufLive({ json:JSON.stringify(s) }).catch(function(){});
+  garminLaufSenden(s);
+  if(pl && typeof pl.laufLive === "function") pl.laufLive({ json:JSON.stringify(s) }).catch(function(){});
+}
+/* Live-Stand auch an die Garmin, solange ihre BLOC-App offen ist (sie meldet sich beim Öffnen und mit jedem Befehl).
+   Bluetooth über Garmin Connect ist langsam: höchstens alle 2,5 s, die Strecke nur jedes vierte Mal. */
+function garminLaufSenden(s){
+  if(!garminLaufAm || Date.now() - garminLaufAm > 4*3600000) return;
+  if(s.lauf === 1 && !s.vor && Date.now() - garminLaufLetzt < 2500) return;
+  garminLaufLetzt = Date.now();
+  var g = Object.assign({}, s);
+  if(g.weg && (garminWegNr++ % 4)) delete g.weg;
+  if(g.coach == null) delete g.coach;
+  garminSenden({ art:"lauf", d:g });
 }
 /* Stopp der Uhr, der liegen blieb (Nachricht /bloc/satz/laufstopp-…): BLOC schlief oder war beendet. { at, weg:1 = verwerfen } */
 function uhrLaufStopp(o){

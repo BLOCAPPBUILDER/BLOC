@@ -21,8 +21,10 @@ class MenueView extends WatchUi.View {
     }
 
     function onShow() {
+        gMenueVorn = true;
         if (stand != gStand) { neuAufbauen(); }
     }
+    function onHide() { gMenueVorn = false; }
 
     // ---------- Daten ----------
     hidden function heuteTag() {
@@ -83,7 +85,7 @@ class MenueView extends WatchUi.View {
     hidden function laufarten(arten, rad) {
         var w = rad ? "rad" : "lauf";
         for (var i = 0; i < arten.size(); i++) {
-            if (arten[i]["akt"] == 1) { add(T("Starten", "Start"), arten[i]["f"].size() == 0 ? arten[i]["n"] : laufText(arten[i]), :play, true, w + ":" + i); }
+            if (arten[i]["akt"] == 1) { add(T("Starten", "Start"), Lauf.felder(arten[i]).size() == 0 ? arten[i]["n"] : laufText(arten[i]), :play, true, "x" + w + ":" + i); }
         }
         for (var i = 0; i < arten.size(); i++) { add(arten[i]["n"], arten[i]["u"], S.art(arten[i]["typ"], rad), false, w + ":" + i); }
     }
@@ -155,8 +157,8 @@ class MenueView extends WatchUi.View {
         } else if (id.equals("mblocs")) { kopf = T("MOBILITY · MEINE BLOCS", "MOBILITY · MY BLOCS"); workouts(l("mb"), :mobil, "mb"); }
         else if (id.equals("mkat")) { kopf = T("MOBILITY · KATALOG", "MOBILITY · CATALOGUE"); katalog("mkat", l("mk")); }
         else if (id.equals("timer")) { kopf = "TIMER"; workouts(l("tm"), :uhr, "tm"); }
-        else if (id.equals("run")) { kopf = "RUN"; laufarten(l("lauf"), false); if (liste.size() == 0) { add(T("Starten", "Start"), T("GPS übers Handy", "GPS via phone"), :play, true, "lauf:-1"); } }
-        else if (id.equals("bike")) { kopf = "BIKE"; laufarten(l("rad"), true); if (liste.size() == 0) { add(T("Starten", "Start"), T("GPS übers Handy", "GPS via phone"), :play, true, "rad:-1"); } }
+        else if (id.equals("run")) { kopf = "RUN"; laufarten(l("lauf"), false); if (liste.size() == 0) { add(T("Starten", "Start"), T("GPS übers Handy", "GPS via phone"), :play, true, "xlauf:-1"); } }
+        else if (id.equals("bike")) { kopf = "BIKE"; laufarten(l("rad"), true); if (liste.size() == 0) { add(T("Starten", "Start"), T("GPS übers Handy", "GPS via phone"), :play, true, "xrad:-1"); } }
         else if (id.equals("einst")) { kopf = T("EINSTELLUNGEN", "SETTINGS"); einstellungen(); }
 
         if (!id.equals("start") && !gTasten) {   // auf Tasten-Uhren ist BACK das Zurück (Kevin 2026-12-06)
@@ -252,8 +254,22 @@ class MenueView extends WatchUi.View {
             if (n != null && n < ws.size() && ws[n] != null) { Tr.starte(ws[n]); }
             return;
         }
-        // Lauf und Fahrt kommen im nächsten Bauschritt
-        Hinweis.zeige(T("Start folgt bald", "Start coming soon"));
+        // Lauf und Fahrt: „xlauf:i“ = Starten wie am Handy eingestellt, „lauf:i“ = Art wählen (mit Werten: erst einstellen), „lfav:i“, „lt“ = Termin von heute
+        if (a.equals("lt")) {
+            var lh = laufHeute();
+            if (lh != null) { Lauf.starten(lh["rad"] == 1, {"typ" => lh["typ"], "n" => lh["n"], "f" => []}, lh["w"] instanceof Dictionary ? lh["w"] : {}, lh["id"], false); }
+            return;
+        }
+        var fav = a.find("lfav:") == 0, sofort = a.find("x") == 0, r = sofort ? a.substring(1, a.length()) : a;
+        var rad = !fav && r.find("rad:") == 0, n = r.substring(r.find(":") + 1, r.length()).toNumber();
+        var arten = fav ? l("lfav") : l(rad ? "rad" : "lauf");
+        if (fav && n != null && n < arten.size()) { rad = arten[n]["rad"] == 1; }
+        var art = n != null && n >= 0 && n < arten.size() ? arten[n] : null;
+        if (art == null) { Lauf.starten(rad, null, null, null, false); return; }
+        if (sofort) { Lauf.starten(rad, art, null, null, false); return; }   // wie auf dem Handy eingestellt
+        if (Lauf.felder(art).size() == 0) { Lauf.starten(rad, art, fav ? {} : null, null, false); return; }
+        var ev = new EinstellView(rad, art);
+        WatchUi.pushView(ev, new EinstellDelegate(ev), WatchUi.SLIDE_LEFT);
     }
 
     hidden function einstellen(k) {
@@ -318,7 +334,9 @@ class MenueView extends WatchUi.View {
         R.marke(dc, 16);
         if ("".equals(kopf)) { R.text(dc, 96, 29, R.schrift(7.5, false), R.uhrzeit(), R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER); }
         else { R.text(dc, 96, 29, R.fk, R.kuerzen(dc, kopf, R.fk, 100), 0xE6E6E6, Graphics.TEXT_JUSTIFY_CENTER); }
-        if (gIdx == null || gIdx["beispiel"] != null) { R.text(dc, 96, R.glas ? 183 : 177, R.fk, T("BEISPIEL", "SAMPLE"), R.BLASS, Graphics.TEXT_JUSTIFY_CENTER); }
+        var lw = LaufPost.wartend();
+        if (lw > 0 && seite.equals("start")) { R.text(dc, 96, R.glas ? 183 : 177, R.fk, lw == 1 ? T("1 LAUF WARTET AUFS HANDY", "1 RUN WAITS FOR PHONE") : lw + T(" LÄUFE WARTEN AUFS HANDY", " RUNS WAIT FOR PHONE"), R.ORANGE, Graphics.TEXT_JUSTIFY_CENTER); }
+        else if (gIdx == null || gIdx["beispiel"] != null) { R.text(dc, 96, R.glas ? 183 : 177, R.fk, T("BEISPIEL", "SAMPLE"), R.BLASS, Graphics.TEXT_JUSTIFY_CENTER); }
 
         Tasten.marken(dc, seite.equals("start")
             ? [[:start, :haken, true], [:up, null, false], [:down, null, false]]

@@ -20,6 +20,20 @@ module Tr {
         try { Attention.vibrate([new Attention.VibeProfile(st == 2 ? 100 : 70, st == 2 ? (ms * 3 / 2) : ms)]); } catch (e) { }
     }
 
+    // Muster wie Wear (an, aus, an …): Puls zu hoch 220-120-220-120-220, zu langsam 120-100-120, Phase 300-120-150
+    function vibMuster(l) {
+        var st = gEinst["vib"];
+        if (st == 0 || !(Attention has :vibrate)) { return; }
+        var p = [];
+        for (var i = 0; i < l.size(); i++) { p.add(new Attention.VibeProfile(i % 2 == 1 ? 0 : (st == 2 ? 100 : 70), st == 2 && i % 2 == 0 ? l[i] * 3 / 2 : l[i])); }
+        try { Attention.vibrate(p); } catch (e) { }
+    }
+    // Ansage: die Garmin kann nicht sprechen – mit „Smartphone“ spricht das Handy (BlocGarminPlugin, Sprecher), sonst nur ein Ton
+    function sag(text) {
+        if ("handy".equals(gEinst["ton"]) && amHandy() && text != null && !"".equals(text)) { Handy.senden({"art" => "sag", "text" => text}); return; }
+        ton("work");
+    }
+
     // Art: work, rest, prep, done, tick. „Smartphone“: das Handy spielt die App-Klänge (über Box/Kopfhörer), ohne Handy die Uhr.
     function ton(art) {
         var t = gEinst["ton"];

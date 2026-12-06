@@ -39,6 +39,8 @@ class BlocApp extends Application.AppBase {
         Communications.registerForPhoneAppMessages(method(:vomHandy));
         Handy.senden({"art" => "stand"});   // das Handy schickt den aktuellen Stand, falls BLOC dort läuft
         Tr.schicken();                        // noch nicht bestätigte Sätze und Timer erneut
+        if (LaufPost.pruefen()) { Hinweis.zeigeLang(T("Unterbrochener Lauf gesichert", "Interrupted run saved"), 3500); }
+        LaufPost.schicken();                  // Läufe der Uhr, die noch nicht auf dem Handy sind
     }
 
     function vomHandy(msg) {
@@ -50,6 +52,13 @@ class BlocApp extends Application.AppBase {
             speichern(gIdx);
             gStand++;
             Tr.schicken();   // das Handy ist da: Wartendes übergeben
+            LaufPost.schicken();
+            WatchUi.requestUpdate();
+        } else if ("lauf".equals(art) && d["d"] instanceof Dictionary) {   // Live-Stand eines Laufs, den das Handy misst
+            if (gLauf != null) { gLauf.live(d["d"]); }
+            else if (d["d"]["lauf"] == 1 && d["d"]["vor"] == null && gMenueVorn && System.getTimer() > gLaufRuhe) { Lauf.vomHandy(d["d"]); }
+        } else if ("lok".equals(art)) {
+            LaufPost.ok(d["id"]);   // das Handy hat den Lauf der Uhr gespeichert
             WatchUi.requestUpdate();
         } else if ("workout".equals(art)) {
             Tr.workoutDa(d);
