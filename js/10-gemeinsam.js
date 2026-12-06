@@ -443,6 +443,7 @@ var FAV_FOTOS = {
 function favItemsHTML(){
   var list = favEntries();
   if(!list.length) return "";
+  if(favRondellAn(list)) return favRondellHTML(list);
   var shown = favShowAll ? list : list.slice(0, FAV_LIMIT);
   // Fotokacheln wie auf Tools in einer Reihe zum Wischen (Entwurf A1): Stern oben links, weißes Symbolfeld oben rechts, Name und Glas-Pille unten
   var vorher = "";
@@ -461,6 +462,108 @@ function favItemsHTML(){
         '<span class="tk-text"><b>'+esc(e.name)+'</b><small>'+e.sub+'</small></span></span>'+
     '</div>';
   }).join("")+'</div>';
+}
+/* Favoriten-Rondell (Design-Stil „Neu“, 2026-12-06, Kevin): alle Favoriten als Glas-Kugeln mit Symbol auf einer Bahn. Wischen dreht,
+   vorn steht der Favorit groß und scharf mit Name, nach hinten werden die Kugeln kleiner und unschärfer; so spielt die Anzahl keine Rolle.
+   Antippen vorn startet (dieselben data-fav*-Attribute wie die Kacheln, also auch langes Drücken zum Entfernen), eine Kugel weiter hinten dreht nach vorn. */
+var FAV_FARBE = { katalog:"var(--accent)", intervall:"var(--ti-color)", run:"var(--run-color, #e5573f)", bike:"var(--run-color, #e5573f)", warm:"var(--ws-color)", plan:"var(--accent)" };
+var favRondellPos = 0;   // gemerkte Drehung (Index vorn), damit die Startseite nach dem Zurückkommen gleich steht
+function favRondellAn(list){ return state.db.settings.stil === "ivory" && list.length >= 2; }
+function favRondellHTML(list){
+  return '<div class="fav-rondell" data-favrondell role="group" aria-label="'+esc(t("favorites"))+'" tabindex="0">'+
+    '<svg class="fr-bahn" aria-hidden="true"><ellipse/><ellipse class="fr-innen"/><path/></svg>'+
+    '<div class="fr-kern" aria-hidden="true"><b>'+list.length+'</b><small>'+esc(t("favorites"))+'</small></div>'+
+    list.map(function(e, i){
+      var fo = favFoto(e);
+      return '<div class="fr-sat" data-i="'+i+'" data-favkey="'+esc(e.key)+'" data-favname="'+esc(e.name)+'" role="button" tabindex="-1" '+
+          (e.cover ? 'data-favgo="'+e.cover+'"' : 'data-favstart="'+e.go+'"')+(e.ok ? '' : ' aria-disabled="true"')+' aria-label="'+esc(e.name)+'">'+
+        '<span class="fr-kugel"><i class="fr-punkt" style="background:'+(FAV_FARBE[fo[2]] || "var(--accent)")+'"></i>'+svgIcon(favSymbol(e))+'</span>'+
+        '<span class="fr-txt"><b>'+esc(e.name)+'</b><small>'+e.sub+'</small></span></div>';
+    }).join("")+
+    '<div class="fr-punkte" aria-hidden="true">'+list.map(function(){ return '<i></i>'; }).join("")+'</div>'+
+  '</div>';
+}
+function favRondellStart(){
+  var el = app.querySelector("[data-favrondell]");
+  if(!el) return;
+  var sats = [].slice.call(el.querySelectorAll(".fr-sat")), pkt = [].slice.call(el.querySelectorAll(".fr-punkte i")), N = sats.length, STEP = 2*Math.PI/N;
+  var ruhig = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var pos = ((favRondellPos % N) + N) % N, ziel = pos, lauf = 0, CY = 120, RY = 84, CX = 0, RX = 0, KUGEL = 76;
+  function vornIndex(){ return ((Math.round(pos) % N) + N) % N; }
+  function mass(){
+    var W = el.clientWidth || 360; CX = W/2; RX = Math.min(150, W*.42);
+    var sv = el.querySelector(".fr-bahn"), H = el.clientHeight || 320;
+    sv.setAttribute("viewBox", "0 0 "+W+" "+H);
+    var es = sv.querySelectorAll("ellipse");
+    [[es[0], 1], [es[1], .62]].forEach(function(z){ z[0].setAttribute("cx", CX); z[0].setAttribute("cy", CY); z[0].setAttribute("rx", RX*z[1]); z[0].setAttribute("ry", RY*z[1]); });
+    function P(a){ return (CX + Math.cos(a)*RX).toFixed(1)+" "+(CY + Math.sin(a)*RY).toFixed(1); }
+    var g = Math.min(STEP*1.4, Math.PI*.42), k = Math.min(STEP*.55, Math.PI*.2);   // oranger Bogen links und rechts neben dem vorderen Platz
+    sv.querySelector("path").setAttribute("d", "M"+P(Math.PI/2+g)+" A"+RX+" "+RY+" 0 0 0 "+P(Math.PI/2+k)+" M"+P(Math.PI/2-k)+" A"+RX+" "+RY+" 0 0 0 "+P(Math.PI/2-g));
+  }
+  function zeichne(){
+    var v = vornIndex(), ruht = Math.abs(pos - Math.round(pos)) < .08;
+    sats.forEach(function(s, i){
+      var d = ((i - pos) % N + N) % N; if(d > N/2) d -= N;        // Abstand zum vorderen Platz
+      var a = Math.PI/2 + d*STEP, x = CX + Math.cos(a)*RX, y = CY + Math.sin(a)*RY;
+      var tiefe = (Math.sin(a) + 1)/2, sc = .5 + .5*tiefe, unscharf = (1 - tiefe)*4.5;
+      s.style.transform = "translate("+x.toFixed(1)+"px,"+(y - KUGEL/2).toFixed(1)+"px) scale("+sc.toFixed(3)+")";
+      s.style.filter = unscharf > .15 ? "blur("+unscharf.toFixed(2)+"px)" : "none";
+      s.style.opacity = (Math.abs(d) > 3.2 ? 0 : Math.min(1, .35 + .65*tiefe)).toFixed(2);
+      s.style.zIndex = Math.round(tiefe*100);
+      s.style.visibility = Math.abs(d) > 3.4 ? "hidden" : "";
+      var vorn = i === v && ruht;
+      s.classList.toggle("vorn", vorn);
+      s.setAttribute("tabindex", vorn ? "0" : "-1");
+      s.setAttribute("aria-hidden", vorn ? "false" : "true");
+    });
+    pkt.forEach(function(p, i){ p.classList.toggle("an", i === v); });
+    favRondellPos = v;
+  }
+  function naechster(f){ var ok = false, id = requestAnimationFrame(function(){ ok = true; f(); }); setTimeout(function(){ if(!ok){ cancelAnimationFrame(id); f(); } }, 34); }
+  function gleite(){
+    if(ruhig){ pos = ziel; zeichne(); return; }
+    var mein = ++lauf;
+    (function schritt(){ if(mein !== lauf || !el.isConnected) return; pos += (ziel - pos)*.18; if(Math.abs(ziel - pos) < .003) pos = ziel; zeichne(); if(pos !== ziel) naechster(schritt); })();
+  }
+  function drehe(um){ ziel = Math.round(pos) + um; gleite(); }
+  /* Wischen: waagrecht dreht das Rondell, senkrecht scrollt die Seite (touch-action: pan-y) */
+  var x0 = null, p0 = 0, bewegt = false, spur = [], gezogen = 0;
+  /* Bewegen und Loslassen am Fenster (kein setPointerCapture: so bekommt die Kugel die Bewegung mit und langes Drücken bricht beim Wischen ab) */
+  el.addEventListener("pointerdown", function(e){
+    x0 = e.clientX; p0 = pos; bewegt = false; spur = [[e.clientX, Date.now()]]; lauf++;
+    window.addEventListener("pointermove", zug); window.addEventListener("pointerup", los); window.addEventListener("pointercancel", los);
+  });
+  function zug(e){
+    if(x0 === null) return;
+    var dx = e.clientX - x0;
+    if(!bewegt && Math.abs(dx) > 6){ bewegt = true; el.classList.add("zieht"); }
+    if(!bewegt) return;
+    pos = p0 - dx/95; spur.push([e.clientX, Date.now()]); if(spur.length > 5) spur.shift(); zeichne();
+  }
+  function los(){
+    window.removeEventListener("pointermove", zug); window.removeEventListener("pointerup", los); window.removeEventListener("pointercancel", los);
+    if(x0 === null) return;
+    x0 = null; el.classList.remove("zieht");
+    if(!bewegt){ if(pos !== Math.round(pos)){ ziel = Math.round(pos); gleite(); } return; }
+    gezogen = Date.now();
+    var a = spur[0], b = spur[spur.length-1], v = (b[0] - a[0]) / Math.max(16, b[1] - a[1]);   // px je ms
+    ziel = Math.round(pos - Math.max(-2, Math.min(2, v*3.2))); gleite();
+  }
+  /* Antippen: vorn startet (Klick geht an die Bindung der Kugel), weiter hinten dreht nach vorn; nach dem Wischen kein Start */
+  el.addEventListener("click", function(e){
+    var s = e.target.closest(".fr-sat");
+    if(Date.now() - gezogen < 350 || (s && !s.classList.contains("vorn"))){
+      e.stopPropagation(); e.preventDefault();
+      if(s && Date.now() - gezogen >= 350){ var d = ((+s.getAttribute("data-i") - vornIndex()) % N + N) % N; if(d > N/2) d -= N; drehe(d); }
+    }
+  }, true);
+  el.addEventListener("keydown", function(e){
+    if(e.key === "ArrowRight"){ e.preventDefault(); drehe(1); }
+    else if(e.key === "ArrowLeft"){ e.preventDefault(); drehe(-1); }
+    else if((e.key === "Enter" || e.key === " ") && e.target === el){ e.preventDefault(); var s = sats[vornIndex()]; if(s) s.click(); }
+  });
+  mass(); zeichne();
+  window.addEventListener("resize", function rs(){ if(!el.isConnected){ window.removeEventListener("resize", rs); return; } mass(); zeichne(); });
 }
 /* merkt sich, wann ein Favorit zuletzt gestartet wurde (für die Reihenfolge auf der Startseite) */
 function markFavUsed(source){

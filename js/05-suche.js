@@ -217,7 +217,7 @@ function renderHome(){
     kopfNeuHTML() +
     '<div class="woche-neu">'+wocheHTML()+'</div>'+runHeuteHTML()+heroNeuHTML()+installTipHTML()+backupTipHTML() +   // Kopf mit Foto, Woche darüber gelegt, heute geplant (die Bereiche stehen unter „Training“)
     '<div class="sec-head" data-favsek><div class="section-title">'+t("favorites")+'</div>'+
-      (nFav > FAV_LIMIT ? '<button type="button" class="sec-link" data-favall>'+(favShowAll ? t("favLess") : t("favAllShort"))+
+      (nFav > FAV_LIMIT && !favRondellAn(favEntries()) ? '<button type="button" class="sec-link" data-favall>'+(favShowAll ? t("favLess") : t("favAllShort"))+
         '<span class="sec-link-chev'+(favShowAll?' up':'')+'">'+ICON_CHEV+'</span></button>' : '')+
     '</div>'+
     (favHTML || '<div class="fav-platzhalter"><span class="fp-ico" aria-hidden="true">&#9734;</span><span>'+esc(t("favPlatz"))+'</span></div>') +
@@ -240,6 +240,7 @@ function renderHome(){
     katTabSetzen("baukasten"); go("#katalog");
   });
   bindFavItems(renderHome);
+  favRondellStart();   // Favoriten-Rondell (nur Design-Stil „Neu“)
   if(typeof paPlanEndeBinden === "function") paPlanEndeBinden(renderHome);
   bindBackupTip();
   var wl = app.querySelector(".woche-link");
