@@ -3,13 +3,14 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
-## 2026-12-06 · Design-Stil „Neu (Test)“: Ivory/Glas mit Höhenlinien, Schwingen, Fotos im BLOC-Look (Fassung 2026-12-06-11)
+## 2026-12-06 · Design-Stil „Neu (Test)“: Ivory/Glas mit Höhenlinien, Schwingen, Fotos im BLOC-Look (Fassung 2026-12-06-13)
 
 - **Einstellungen › Design-Stil:** „Bisher“ oder „Neu (Test)“ (`settings.stil = "ivory"`, Attribut `data-stil` am Wurzelelement, Stile in `design-ivory.css`). Gilt für Hell und Dunkel. Aufbau und Funktionen bleiben gleich, ebenso Figuren, Gewichte (+/−), Run und Bike mit allen Funktionen.
 - **Hell:** Ivory, Greige, Anthrazit und BLOC-Orange, Glas-Karten, Höhenlinien statt Foto-Kopf. **Dunkel:** der geblurrte Hintergrund mit hellen Höhenlinien. Timer und Satz-Training bleiben zum Lesen dunkel, bekommen aber die Linien.
 - **Schwingen als Wochenanzeige** (`schwingenHTML`): Minuten pro Tag als Kurve, diese Woche in Orange, die zwei Wochen davor überlagert, das heute Geplante gestrichelt. Antippen öffnet wie bisher den Kalender.
-- **Fotos im BLOC-Look:** In Hell kräftige Farben mit einem Hauch Wärme (in Dunkel gedämpft), mit feinen Höhenlinien (`img/hoehenlinien-foto.svg`), hellem Glasrand und Milchglas-Verlauf hinter der Schrift. Gilt für Tools-Kacheln, Favoriten, Bereichs-Fotos und den Plan-Assistenten.
+- **Fotos im BLOC-Look:** In Hell und Dunkel kräftige Farben mit einem Hauch Wärme, mit feinen Höhenlinien (`img/hoehenlinien-foto.svg`), hellem Glasrand und Milchglas-Verlauf hinter der Schrift. Gilt für Tools-Kacheln, Favoriten, Bereichs-Fotos und den Plan-Assistenten.
 - **Favoriten-Rondell** (ab 2 Favoriten, nur im Stil „Neu“; `favRondellHTML`/`favRondellStart`): alle Favoriten als Glas-Kugeln mit Symbol und Bereichs-Punkt auf einer Bahn. Wischen dreht, vorn groß und scharf mit Name, nach hinten kleiner und unscharf. Antippen vorn startet, weiter hinten dreht nach vorn, langes Drücken entfernt wie bisher, Pfeiltasten drehen. „Alle“ entfällt dort. Ruhig eingestellt: 150 px Wischweg je Kugel, Start erst ab 14 px klar waagrecht, ein schneller Wisch dreht genau eine Kugel.
+- Tabbar im Dunkel: gewählter Reiter als dezentes Glas, Schrift weiß, Symbol orange (statt heller Pille mit dunklem Symbol).
 - Kacheln: Die Schrift steht unten auf dem Foto, der Favoriten-Stern oben rechts.
 - Router: Die Tabbar beginnt oben, Zurück führt an die alte Stelle (`scrollRestoration = manual`, Test 20 M1).
 
