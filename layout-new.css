@@ -2062,6 +2062,16 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 .lv-hoehe{ fill:#fff; opacity:.13; }
 .lv-linie{ fill:none; stroke:#4fd1ad; stroke-width:2.6; stroke-linejoin:round; stroke-linecap:round; } .lv-linie.ab{ stroke:var(--accent); stroke-width:3; }
 .lv-zeiger line{ stroke:#fff; opacity:.55; } .lv-zeiger circle{ fill:#fff; }
+/* Tempo-Linie in der Farbe der Pulszone (js/16-lauf.js runKurveHTML): locker grün, mittel gelb, hart orange, ohne Puls grau */
+.lv-kurve.mit-zonen .lv-linie{ stroke:transparent; }
+.lv-zone{ fill:none; stroke-width:2.8; stroke-linejoin:round; stroke-linecap:round; }
+.lv-zone.z0{ stroke:#8a8f98; } .lv-zone.z1{ stroke:#4fd1ad; } .lv-zone.z2{ stroke:#f2c14e; } .lv-zone.z3{ stroke:var(--accent); }
+.lv-ab-marke{ stroke:currentColor; opacity:.45; stroke-dasharray:3 4; }
+.lv-legende{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin-top:6px; font-size:12px; color:var(--text-dim); }
+.lv-legende span{ display:inline-flex; align-items:center; gap:5px; color:var(--text); }
+.lv-legende span::before{ content:""; width:14px; height:3px; border-radius:2px; background:currentColor; }
+.lv-legende .z1::before{ background:#4fd1ad; } .lv-legende .z2::before{ background:#f2c14e; } .lv-legende .z3::before{ background:var(--accent); }
+.lv-legende small{ font-size:12px; }
 .lv-fuss{ display:flex; justify-content:space-between; font-size:12px; color:var(--glas-dim); margin-top:4px; }
 :root[data-layout="new"] .lv-werte.run-raster > div{ padding:0; }
 :root[data-layout="new"] .run-bg ~ #run-oben .lv-werte > div{ background:var(--glas); border:1px solid var(--glas-rand); border-radius:18px; box-shadow:0 8px 26px rgba(0,0,0,.18); }

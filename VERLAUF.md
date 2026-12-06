@@ -3,6 +3,12 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-06 · Impressum ausgefüllt, Datenschutz mit Garmin und Kauf, Pulszonen in der Laufkurve (Fassung 2026-12-06-2)
+
+- **Impressum und Datenschutz:** Anbieter Kevin Habrock (Ulm) mit E-Mail eingetragen, Impressum nach § 5 DDG und § 18 MStV. Kauf: einmaliger Preis ohne Abo, abgewickelt von Google Play; BLOC erhält keine Zahlungsdaten. Neuer Abschnitt Garmin (Weg über Garmin Connect, Connect-IQ-Store, Daten Uhr ↔ Handy, Speicher auf der Uhr, Puls, Berechtigungen, Schalter Garmin-Aktivität), Garmin in „Berechtigungen“, Datum 6. Dezember 2026. „Kostenlos“ und „Hobbyprojekt“ entfernt.
+- **Lizenzen:** Garmin Connect IQ Companion SDK und die Roboto-Schriften der Garmin-App ergänzt.
+- **Lauf-Detail:** Die Tempo-Linie zeigt mit ihrer Farbe die Pulszone (locker, mittel, hart; Zonen 1–2, 3, 4–5), mit Legende. Nur wenn Pulsdaten für mindestens die Hälfte des Laufs da sind; sonst wie bisher.
+
 ## 2026-12-05 · Workout-Builder, Figuren leuchten wieder, Abbrechen-Dialog (Fassung 2026-12-05-1)
 
 - **Figuren:** `@property --p` (Haltering der Lauf-Knöpfe, seit 2026-12-03) galt für die ganze App und vererbte nicht; die Körperfiguren (`.kk .z`, Leuchtwert `--p`) blieben grau, der Ring in der Statistik leer. Heißt jetzt `--halt-p`.
