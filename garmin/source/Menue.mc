@@ -159,15 +159,16 @@ class MenueView extends WatchUi.View {
         else if (id.equals("bike")) { kopf = "BIKE"; laufarten(l("rad"), true); if (liste.size() == 0) { add(T("Starten", "Start"), T("GPS übers Handy", "GPS via phone"), :play, true, "rad:-1"); } }
         else if (id.equals("einst")) { kopf = T("EINSTELLUNGEN", "SETTINGS"); einstellungen(); }
 
-        if (!id.equals("start")) {
+        if (!id.equals("start") && !gTasten) {   // auf Tasten-Uhren ist BACK das Zurück (Kevin 2026-12-06)
             var zu = [T("‹ Zurück", "‹ Back"), "", null, false, 2, "zur"];
             liste = [zu].addAll(liste);
         }
         mitten = [];
         var yy = 0.0;
         for (var i = 0; i < liste.size(); i++) { var hh = hoehe(liste[i]); mitten.add(yy + hh / 2); yy += hh + 5; }
-        var erst = id.equals("start") ? 0 : (liste.size() > 1 ? 1 : 0);
-        if (id.equals("play") && (h != null || lh != null)) { erst = 2; }
+        var vorn = (id.equals("start") || gTasten) ? 0 : 1;   // ohne Zurück-Zeile beginnt die Liste beim ersten Eintrag
+        var erst = liste.size() > vorn ? vorn : 0;
+        if (id.equals("play") && (h != null || lh != null)) { erst = vorn + 1; }
         pos = mitten.size() == 0 ? 0.0 : mitten[erst];
         ziel = pos;
         WatchUi.requestUpdate();
@@ -245,7 +246,7 @@ class MenueView extends WatchUi.View {
         if (a.find("s:") == 0) { oeffne(a.substring(2, a.length()), true); return; }
         if (a.find("e:") == 0) { einstellen(a.substring(2, a.length())); return; }
         // Training, Lauf und Fahrt kommen im nächsten Bauschritt
-        Hinweis.zeige(T("Start folgt im nächsten Schritt", "Start comes in the next step"));
+        Hinweis.zeige(T("Start folgt bald", "Start coming soon"));
     }
 
     hidden function einstellen(k) {
@@ -296,11 +297,11 @@ class MenueView extends WatchUi.View {
         R.marke(dc, 15);
         if ("".equals(kopf)) { R.text(dc, 96, 29, Graphics.FONT_XTINY, R.uhrzeit(), R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER); }
         else { R.text(dc, 96, 29, Graphics.FONT_XTINY, R.kuerzen(dc, kopf, Graphics.FONT_XTINY, 100), 0xE6E6E6, Graphics.TEXT_JUSTIFY_CENTER); }
-        if (gIdx == null || gIdx["beispiel"] != null) { R.text(dc, 96, 181, Graphics.FONT_XTINY, T("BEISPIELDATEN", "SAMPLE DATA"), R.BLASS, Graphics.TEXT_JUSTIFY_CENTER); }
+        if (gIdx == null || gIdx["beispiel"] != null) { R.text(dc, 96, 177, Graphics.FONT_XTINY, T("BEISPIEL", "SAMPLE"), R.BLASS, Graphics.TEXT_JUSTIFY_CENTER); }
 
         Tasten.marken(dc, seite.equals("start")
-            ? [[:start, :haken, true], [:up, :hoch, false], [:down, :runter, false]]
-            : [[:start, :haken, true], [:back, :zurueck, false], [:up, :hoch, false], [:down, :runter, false]]);
+            ? [[:start, :haken, true], [:up, null, false], [:down, null, false]]
+            : [[:start, :haken, true], [:back, :zurueck, false], [:up, null, false], [:down, null, false]]);
         Hinweis.zeichne(dc);
     }
 
@@ -308,24 +309,45 @@ class MenueView extends WatchUi.View {
         var d = (cy - 96).abs(), mitte = d < 20;
         var f = 1 - d / 192.0 * 0.9;
         if (f < 0.72) { f = 0.72; }
-        var b = e[4] == 2 ? 96.0 : (gTasten ? 142.0 : 164.0) * f, h = hoehe(e) * (mitte ? 1.0 : 0.86);
+        var b = e[4] == 2 ? 96.0 : (mitte ? 168.0 : 150.0 * f), h = mitte ? hoehe(e) : 30.0;
         var x0 = 96 - b / 2;
-        R.pille(dc, x0, cy - h / 2, b, h, mitte ? R.PILLE_MITTE : R.PILLE, mitte ? R.RAND : null);
-        var weiss = mitte ? R.WEISS : 0xA9AEB3, grau = mitte ? R.NEBEN : 0x7E868D;
-        if (e[4] == 2) { R.text(dc, 96, cy, Graphics.FONT_XTINY, e[0], weiss, Graphics.TEXT_JUSTIFY_CENTER); return; }
-        var tx = x0 + 12;
+        R.pille(dc, x0, cy - h / 2, b, h, mitte ? R.PILLE_MITTE : R.PILLE, mitte ? (R.mip ? null : R.RAND) : R.RAND);
+        if (e[4] == 2) { R.text(dc, 96, cy, Graphics.FONT_XTINY, e[0], mitte ? R.WEISS : R.GRAU, Graphics.TEXT_JUSTIFY_CENTER); return; }
+        if (!mitte) {   // über und unter der Mitte: nur Symbol und Name, eine Zeile (MIP hat wenig Schriftgrößen)
+            var tx2 = x0 + 10;
+            if (e[2] != null) {
+                var ir2 = 9.5, ix2 = x0 + 5 + ir2;
+                S.zeichne(dc, e[2], ix2, cy, ir2 * 1.2, e[3] ? R.ORANGE : R.GRAU);
+                tx2 = ix2 + ir2 + 5;
+            }
+            R.text(dc, tx2, cy, Graphics.FONT_XTINY, R.kuerzen(dc, e[0], Graphics.FONT_XTINY, x0 + b - 8 - tx2), R.GRAU, Graphics.TEXT_JUSTIFY_LEFT);
+            return;
+        }
+        var tx = x0 + 11;
         if (e[2] != null) {
-            var ir = mitte ? 15.0 : 12.5, ix = x0 + 6 + ir;
-            R.kreis(dc, ix, cy, ir, e[3] ? R.ORANGE : 0x3A4248);
-            S.zeichne(dc, e[2], ix, cy, ir * 1.05, e[3] ? R.TINTE : weiss);
-            tx = ix + ir + 6;
+            var ir = 13.0, ix = x0 + 5 + ir;
+            R.kreis(dc, ix, cy, ir, e[3] ? R.ORANGE : R.KREIS);
+            S.zeichne(dc, e[2], ix, cy, ir * 1.1, e[3] ? R.TINTE : R.WEISS);
+            tx = ix + ir + 5;
         }
-        var maxB = x0 + b - 10 - tx;
-        var ft = mitte ? R.schrift(e[4] == 1 ? 10 : 12, false) : Graphics.FONT_XTINY;
-        R.text(dc, tx, cy - (mitte ? 6.5 : 5.5), ft, R.kuerzen(dc, e[0], ft, maxB), weiss, Graphics.TEXT_JUSTIFY_LEFT);
+        var maxB = x0 + b - 9 - tx;
+        var ft = passend(dc, e[0], e[4] == 1 ? 10 : 12, maxB);
+        R.text(dc, tx, cy - 7, ft, R.kuerzen(dc, e[0], ft, maxB), R.WEISS, Graphics.TEXT_JUSTIFY_LEFT);
         if (e[1] != null && !"".equals(e[1])) {
-            R.text(dc, tx, cy + (mitte ? 8 : 6.5), Graphics.FONT_XTINY, R.kuerzen(dc, e[1], Graphics.FONT_XTINY, maxB), grau, Graphics.TEXT_JUSTIFY_LEFT);
+            R.text(dc, tx, cy + 8.5, Graphics.FONT_XTINY, R.kuerzen(dc, e[1], Graphics.FONT_XTINY, maxB), R.NEBEN, Graphics.TEXT_JUSTIFY_LEFT);
         }
+    }
+
+    // Lange Namen erst kleiner (bis zur kleinsten Schrift), dann gekürzt – wie „schrift()“ auf Wear
+    hidden function passend(dc, t, g, maxR) {
+        var reihe = [R.schrift(g, false), Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
+        var start = R.schriften.indexOf(reihe[0]);
+        for (var i = 0; i < reihe.size(); i++) {
+            var f = reihe[i];
+            if (R.schriften.indexOf(f) > start) { continue; }
+            if (dc.getTextWidthInPixels(t, f) <= maxR * R.s) { return f; }
+        }
+        return Graphics.FONT_XTINY;
     }
 }
 

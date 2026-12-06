@@ -3,6 +3,7 @@
 import Toybox.Application;
 import Toybox.Communications;
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.WatchUi;
 
 var gIdx = null;      // Verzeichnis vom Handy (Dictionary) oder null
@@ -22,6 +23,7 @@ class BlocApp extends Application.AppBase {
 
     function onStart(state) {
         gTasten = !"touch".equals(WatchUi.loadResource(Rez.Strings.Layout));
+        R.farben("mip".equals(WatchUi.loadResource(Rez.Strings.Display)));
         try {
             gIdx = Application.Storage.getValue("idx");
             if (gIdx != null) {
@@ -78,6 +80,7 @@ function einstSichern() {
 // Nachrichten ans Handy; scheitert leise, wenn es nicht erreichbar ist
 module Handy {
     function senden(d) {
+        if (!System.getDeviceSettings().phoneConnected) { return; }   // kein Handy in Reichweite (auch im Simulator)
         try { Communications.transmit(d, null, new HandyHoerer()); } catch (e) { }
     }
 }

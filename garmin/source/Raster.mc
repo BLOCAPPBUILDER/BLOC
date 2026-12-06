@@ -6,16 +6,19 @@ import Toybox.Math;
 import Toybox.System;
 
 module R {
-    const ORANGE = 0xFF6B47;
-    const WEISS = 0xFFFFFF;
-    const TINTE = 0x1C1C1E;
-    const GRUND = 0x10161B;
-    const PILLE = 0x262E34;
-    const PILLE_MITTE = 0x2E3840;
-    const RAND = 0x59626B;
-    const NEBEN = 0xB8BCC0;   // Zeile darunter
-    const BLASS = 0x7E868D;   // Labels, ferne Einträge
-    const BOGEN_GRUND = 0x3A4046;
+    // Farben: AMOLED/LCD wie Wear; MIP (64 Farben, 2 Bit je Kanal) nur Werte aus 00/55/AA/FF, sonst werden Grautöne türkis
+    var ORANGE = 0xFF6B47, WEISS = 0xFFFFFF, TINTE = 0x1C1C1E, GRUND = 0x10161B;
+    var PILLE = 0x262E34, PILLE_MITTE = 0x2E3840, RAND = 0x59626B, NEBEN = 0xB8BCC0, BLASS = 0x7E868D, BOGEN_GRUND = 0x3A4046;
+    var KREIS = 0x3A4248, GRAU = 0xA9AEB3, CHIP = 0x2B3238;
+    var mip = false;
+
+    function farben(istMip) {
+        mip = istMip;
+        if (!istMip) { return; }
+        ORANGE = 0xFF5500; TINTE = 0x000000; GRUND = 0x000000;
+        PILLE = 0x000000; PILLE_MITTE = 0x555555; RAND = 0x555555; NEBEN = 0xAAAAAA; BLASS = 0xAAAAAA; BOGEN_GRUND = 0x555555;
+        KREIS = 0x000000; GRAU = 0xAAAAAA; CHIP = 0x555555;
+    }
 
     var s = 1.0, ox = 0.0, oy = 0.0;
     var schriften = null, hoehen = null;

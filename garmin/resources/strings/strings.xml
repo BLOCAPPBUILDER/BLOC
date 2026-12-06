@@ -2,4 +2,6 @@
     <string id="AppName">BLOC</string>
     <!-- Bedienung: tasten (Gruppe B/C, Marken neben den echten Tasten) oder touch (Gruppe A, Knöpfe auf dem Display); je Gerät in resources-<gerät> -->
     <string id="Layout">tasten</string>
+    <!-- Display: mip (64 Farben, nur 00/55/AA/FF je Kanal) oder amoled (volle Farben, auch LCD) -->
+    <string id="Display">mip</string>
 </strings>

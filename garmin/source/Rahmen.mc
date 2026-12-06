@@ -21,9 +21,10 @@ module Tasten {
         for (var i = 0; i < liste.size(); i++) {
             var m = liste[i], a = winkel(m[0]), haupt = m[2], farbe = haupt ? R.ORANGE : R.WEISS;
             R.bogen(dc, 94.5, a - 7, a + 7, 3.2, farbe);
+            if (m[1] == null) { continue; }   // nur Kerbe (z. B. Blättern in Listen)
             var cx = R.kx(81, a), cy = R.ky(81, a);
             R.kreis(dc, cx, cy, 10.6, R.GRUND);
-            R.kreis(dc, cx, cy, 9.2, haupt ? R.ORANGE : 0x2B3238);
+            R.kreis(dc, cx, cy, 9.2, haupt ? R.ORANGE : R.CHIP);
             S.zeichne(dc, m[1], cx, cy, 11, haupt ? R.TINTE : R.WEISS);
             if (m.size() > 3 && m[3]) { R.ring(dc, cx, cy, 11.8, 1.2, R.ORANGE); }
         }
