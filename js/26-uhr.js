@@ -168,7 +168,12 @@ function uhrDaten(){
   function liste(refs){ return refs.map(function(r){ return uhrWorkout(r, figuren); }).filter(Boolean); }
   var lw = pgListen("workout"), lm = pgListen("mobility"), ls = pgListen("stretch");
   var favRefs = [];
-  [lw, lm, ls].forEach(function(l){ l.favs.forEach(function(r){ if(!gesehen[r]){ gesehen[r] = 1; favRefs.push(r); } }); });
+  [lw, lm, ls].forEach(function(l){ l.favs.forEach(function(r){ gesehen[r] = 1; }); });
+  /* in der Reihenfolge der App; dazu Timer mit Stern (tw:, Tools › Timer), die pgListen nicht kennt */
+  (state.db.settings.favs || []).forEach(function(k){
+    var tw = /^tw:/.test(k) ? findWorkout(k.slice(3)) : null;
+    if(gesehen[k] === 1 || (tw && tw.items && tw.items.length && !gesehen[k])){ gesehen[k] = 2; favRefs.push(k); }
+  });
   /* Katalog mit Rubriken wie auf dem Handy (Ganzkörper, Brust …): w.g = Name der Rubrik; die Uhr gruppiert danach und zeigt die Übungsfiguren */
   function katalog(l, name){
     var r = [];
