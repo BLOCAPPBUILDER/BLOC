@@ -374,6 +374,7 @@ function renderSettings(){
       '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z"/>')+
     einstMehr("app", t("mehrApp"), t("mehrAppSub"),
       zeile('data-intro role="button" tabindex="0"', t("introRow"), t("introRowSub"))+
+      zeile('data-nav="#hilfe"', t("hilfeRow"), t("hilfeRowSub"))+
       zeile('data-nav="#install"', t("installRow"), t("installRowSub"))+
       '<div class="opt-label" style="margin-top:6px">'+t("shareTitle")+'</div>'+
       '<div class="share-card"><div class="share-url" id="share-url">'+esc(appUrl())+'</div>'+
@@ -500,3 +501,24 @@ function bindToggle(id, cb){
   app.querySelector("#"+id).addEventListener("change", function(e){ cb(e.target.checked); });
 }
 
+
+/* „So geht's“ (#hilfe): kurze Antworten zur Bedienung, je 2–4 Schritte und ein Knopf an die richtige Stelle. Texte: hilfeFragen in texte.js
+   ([Frage, [Schritte], Knopftext, Ziel]); Ziel ist ein Hash oder baukasten, intro, daten (Einstellungen, Karte „Daten“). Bedienwege geprüft am 2026-12-06. */
+function renderHilfe(){
+  var f = t("hilfeFragen") || [];
+  app.innerHTML = topbar(t("hilfeTitel"), { back:"#settings" })+
+    '<p class="hilfe-intro">'+esc(t("hilfeIntro"))+'</p>'+
+    f.map(function(q, i){
+      return '<details class="card hilfe-frage"><summary>'+esc(q[0])+'</summary><div class="hilfe-inhalt">'+
+        q[1].map(function(s, k){ return stepRow(k + 1, esc(s)); }).join("")+
+        (q[3] ? '<button type="button" class="btn btn-secondary hilfe-los" data-hilfeziel="'+i+'">'+esc(q[2])+'</button>' : '')+'</div></details>';
+    }).join("");
+  bindCommon();
+  app.querySelectorAll("[data-hilfeziel]").forEach(function(b){ b.addEventListener("click", function(){
+    var z = f[+b.getAttribute("data-hilfeziel")][3];
+    if(z === "intro") return openIntro();
+    if(z === "baukasten"){ katTabSetzen("baukasten"); return go("#katalog"); }
+    if(z === "daten"){ go("#settings"); var d = app.querySelector("#snap-zeile"); if(d) d.scrollIntoView({ block:"center" }); return; }
+    go(z);
+  }); });
+}

@@ -3,6 +3,11 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-06 · Bedienhilfe „So geht's“ (Fassung 2026-12-06-3)
+
+- **Einstellungen › App › „So geht's“:** 8 kurze Antworten zur Bedienung (nur heute trainieren, Plan für Wochen, BLOC/Training/Plan, Lauf aufzeichnen, Puls, Uhr verbinden, nachtragen/löschen, Sicherung), je 2–4 Schritte und ein Knopf an die richtige Stelle. Texte in texte.js (hilfeFragen, DE/EN). Ehrlich benannt: Nachtragen vergangener Trainings gibt es noch nicht, die Uhr verbindet sich ohne eigenen Bereich in der App.
+- docs/RECHTSPRUEFUNG-OFFEN.md: Folgen des Verkaufs (Gewerbe, Händlerstatus, Telefon, Produkthaftung).
+
 ## 2026-12-06 · Impressum ausgefüllt, Datenschutz mit Garmin und Kauf, Pulszonen in der Laufkurve (Fassung 2026-12-06-2)
 
 - **Impressum und Datenschutz:** Anbieter Kevin Habrock (Ulm) mit E-Mail eingetragen, Impressum nach § 5 DDG und § 18 MStV. Kauf: einmaliger Preis ohne Abo, abgewickelt von Google Play; BLOC erhält keine Zahlungsdaten. Neuer Abschnitt Garmin (Weg über Garmin Connect, Connect-IQ-Store, Daten Uhr ↔ Handy, Speicher auf der Uhr, Puls, Berechtigungen, Schalter Garmin-Aktivität), Garmin in „Berechtigungen“, Datum 6. Dezember 2026. „Kostenlos“ und „Hobbyprojekt“ entfernt.

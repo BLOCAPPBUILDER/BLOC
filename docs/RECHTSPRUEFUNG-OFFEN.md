@@ -1,8 +1,18 @@
 # BLOC – offene Punkte der Rechtsprüfung
 
-Stand: 29.11.2026. Arbeitsliste aus zwei technischen Vorprüfungen, **keine Rechtsberatung**. Erinnerung ist für den **11.12.2026, 9 Uhr** eingestellt (geplante Aufgabe „BLOC: Impressum-Angaben und Rechtsprüfung“).
+Stand: 06.12.2026. Arbeitsliste aus zwei technischen Vorprüfungen, **keine Rechtsberatung**. Erinnerung ist für den **11.12.2026, 9 Uhr** eingestellt (geplante Aufgabe „BLOC: Impressum-Angaben und Rechtsprüfung“).
 
 Aktueller Fall: **privat, kein Kleingewerbe**. Pflicht ist schon jetzt ein Impressum nach § 18 Abs. 1 MStV (Name und Anschrift), weil die App öffentlich ist. § 5 DDG (vollständiges Impressum) kommt mit einem Gewerbe dazu, ebenso der Händlerstatus in den Stores.
+
+## 0. Neu am 06.12.2026: BLOC wird verkauft (einmaliger Preis)
+
+- [x] Impressum mit Name, Anschrift und E-Mail, nach § 5 DDG und § 18 MStV; Datenschutz nennt den Verantwortlichen, den Kauf über Google Play und Garmin.
+- [ ] **Gewerbe anmelden, bevor die App etwas kostet.** Wer regelmäßig verkauft, handelt gewerblich. Danach im Impressum ergänzen: Umsatzsteuer-ID oder Hinweis „Kleinunternehmer nach § 19 UStG“ (mit Steuerberatung klären).
+- [ ] **Händlerstatus** in Google Play (und später bei Apple) als **Händler** erklären. Dann zeigen die Stores Anschrift, Telefon und E-Mail öffentlich an.
+- [ ] **Telefon:** Das Impressum nennt nur die E-Mail. Google verlangt als Händler eine Telefonnummer; im Impressum reicht nach gängiger Ansicht die E-Mail, wenn Anfragen schnell beantwortet werden.
+- [ ] **Widerruf und Preisangaben** wickelt beim Kauf im Store der Store ab; eigene AGB sind nicht nötig, solange nur dort verkauft wird.
+- [ ] **Produkthaftung:** Mit Verkauf gilt die neue Produkthaftungsrichtlinie (Software ist Produkt) voll; der Haftungstext lässt die gesetzliche Haftung unberührt.
+- [ ] **Barrierefreiheit (BFSG):** Für Kleinstunternehmen gilt eine Ausnahme bei Dienstleistungen; beim Verkauf einer App über Stores kurz klären lassen.
 
 ## 1. Vom Betreiber auszufüllen
 
