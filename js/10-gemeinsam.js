@@ -372,11 +372,12 @@ function favEntries(){
     } else if(kind==="lib"){
       var lw = findLibWorkout(id);
       if(lw) e = { name:tplText(lw.name), sub:fmtDuration(workoutDuration(libWorkoutRun(lw))), cls:libIstWarmDehn(lw) ? "ws" : "tp", cover:"lib/"+id, ok:true,
-        ort:katWoOrt(lw.exercises.map(findExercise).filter(Boolean)), thema:workoutThema(lw.exercises, tplText(lw.name)) };   // „studio“, wenn eine Übung Geräte im Fitnessstudio braucht
+        ort:katWoOrt(lw.exercises.map(findExercise).filter(Boolean)), thema:workoutThema(lw.exercises, tplText(lw.name)), exs:lw.exercises.map(findExercise).filter(Boolean) };   // „studio“, wenn eine Übung Geräte im Fitnessstudio braucht
     } else if(kind==="my"){
       var mw = findMy(id);
       if(mw) e = { name:mw.name, sub:fmtDuration(workoutDuration(myRun(mw))), cls:mw.ws ? "ws" : "tp", cover:"my/"+id, ok:mw.items.length > 0,
-        ort:katWoOrt((mw.items || []).map(function(x){ return findExercise(typeof x === "string" ? x : x && x.ex); }).filter(Boolean)), thema:workoutThema(mw.items, mw.name) };
+        ort:katWoOrt((mw.items || []).map(function(x){ return findExercise(typeof x === "string" ? x : x && x.ex); }).filter(Boolean)), thema:workoutThema(mw.items, mw.name),
+        exs:(mw.items || []).map(function(x){ return findExercise(typeof x === "string" ? x : x && x.ex); }).filter(Boolean) };
     } else if(kind==="prog"){   // Trainingsplan aus der Arena
       var pg = typeof programmFinde === "function" ? programmFinde(id) : null;
       if(pg) e = { name:pg.name, sub:pg.items.length === 1 ? t("progMeta1") : t("progMeta", { n:pg.items.length }), cls:"st", go:"prog:"+id, ok:pg.items.length > 0 };
@@ -385,7 +386,7 @@ function favEntries(){
       if(lx) e = { name:laufSetupName(lx), sub:esc(laufSetupText(lx)), cls:lx.rad ? "bi" : "ru", go:"ls:"+id, ok:true };
     } else if(kind==="plan"){   // Studio › Mein Plan
       var pl = stPlanFind(id);
-      if(pl) e = { name:pl.name, sub:planAnzahl(stPlanIds(pl).length), cls:"st", go:"#studioplan/"+id, ok:true };
+      if(pl) e = { name:pl.name, sub:planAnzahl(stPlanIds(pl).length), cls:"st", go:"#studioplan/"+id, ok:true, exs:stPlanIds(pl).map(findExercise).filter(Boolean) };
     }
     if(e){ e.key = k; e.used = used[k] || 0; e.order = order; out.push(e); }
   });
@@ -400,20 +401,32 @@ function favSymbol(e){
   var th = { brust:"brust", ruecken:"ruecken", schulter:"schulter", arme:"arme", core:"bauch", beine:"beine" }[e.thema];
   return th ? katIcon(th) : (e.cls === "st" || e.ort === "studio" ? KAT_ICON_STUDIO : HOME_ICON.timer);
 }
+/* Foto eines Favoriten (2026-12-06): dasselbe Bild wie die Kachel des Bereichs auf Tools (Workout, Mobility & Stretch, Timer, Run, Bike, Trainingsplan),
+   damit Favorit und Bereich gleich aussehen. Rückgabe [Pfad, Bildausschnitt, Bereich auf Tools (gleiche Bildbearbeitung)] */
+function favFoto(e){
+  var f = bereichFotosNeu();
+  if(e.cls === "ti") return [f.intervall, fotoFokus(f.intervall) || "50% 50%", "intervall"];
+  if(e.cls === "ws") return [f.warm, fotoFokus(f.warm) || "50% 50%", "warm"];
+  if(e.cls === "ru") return [f.run, fotoFokus(f.run) || "50% 50%", "run"];
+  if(e.cls === "bi") return [f.bike, fotoFokus(f.bike) || "50% 50%", "bike"];
+  if(e.cls === "st" && !e.exs) return ["img/neu-h-hanteln-orange.jpg", "50% 74%", "plan"];   // Trainingsplan aus der Arena
+  return ["img/neu-p-frau-kniebeuge.jpg", fotoFokus("img/neu-p-frau-kniebeuge.jpg") || "50% 30%", "katalog"];   // Workout (BLOCs, eigene Workouts, Studio-Pläne)
+}
 function favItemsHTML(){
   var list = favEntries();
   if(!list.length) return "";
   var shown = favShowAll ? list : list.slice(0, FAV_LIMIT);
-  // Ruhige Glas-Kacheln in einer Reihe zum Wischen: Symbol, Bereich, Name (keine Fotos)
-    var BEREICH = { ti:t("tabTimer"), ws:t("warmTitle"), tp:t("katalog"), st:t("katalog"), ru:t("runTitle"), bi:t("bikeTitle") };
-    return '<div class="fav-fotos">'+shown.map(function(e){
-      return '<div class="fav-foto ohne" data-art="'+e.cls+'" data-favkey="'+esc(e.key)+'" data-favname="'+esc(e.name)+'" role="button" tabindex="0" '+(e.cover ? 'data-favgo="'+e.cover+'"' : 'data-favstart="'+e.go+'"')+
-          (e.ok ? '' : ' aria-disabled="true"')+'>'+
-        '<span class="ff-stern" aria-hidden="true">'+svgIcon(ICON_STAR)+'</span>'+
-        '<span class="ff-ico" aria-hidden="true">'+svgIcon(favSymbol(e))+'</span>'+
-        '<span class="ff-text"><small class="ff-bereich">'+esc(BEREICH[e.cls] || "")+'</small><b class="ff-name">'+esc(e.name)+'</b><small class="ff-sub">'+e.sub+'</small></span>'+
-      '</div>';
-    }).join("")+'</div>';
+  // Fotokacheln wie auf Tools in einer Reihe zum Wischen (Entwurf A1): Stern oben links, weißes Symbolfeld oben rechts, Name und Glas-Pille unten
+  return '<div class="fav-reihe">'+shown.map(function(e){
+    var fo = favFoto(e), pfad = fo[0];
+    return '<div class="tk fav-tk" data-tool="'+fo[2]+'" data-favkey="'+esc(e.key)+'" data-favname="'+esc(e.name)+'" role="button" tabindex="0" '+(e.cover ? 'data-favgo="'+e.cover+'"' : 'data-favstart="'+e.go+'"')+
+        (e.ok ? '' : ' aria-disabled="true"')+'>'+
+      '<i class="tk-foto" aria-hidden="true" style="background-image:url('+pfad+');background-position:'+fo[1]+';--sat:'+(FOTO_SAT[pfad] !== undefined ? FOTO_SAT[pfad] : ".74")+'"></i>'+
+      '<span class="fav-stern" aria-hidden="true">'+svgIcon(ICON_STAR)+'</span>'+
+      '<span class="tk-glas"><span class="tk-ico">'+svgIcon(favSymbol(e))+'</span>'+
+        '<span class="tk-text"><b>'+esc(e.name)+'</b><small>'+e.sub+'</small></span></span>'+
+    '</div>';
+  }).join("")+'</div>';
 }
 /* merkt sich, wann ein Favorit zuletzt gestartet wurde (für die Reihenfolge auf der Startseite) */
 function markFavUsed(source){
