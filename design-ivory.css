@@ -139,12 +139,12 @@
 :root[data-stil="ivory"][data-glas] .tk{ box-shadow:0 16px 34px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.14); }
 :root[data-stil="ivory"][data-glas] .tk .tk-foto,
 :root[data-stil="ivory"][data-glas] .training-seite .area-tile.zeile .at-foto,
-:root[data-stil="ivory"][data-glas] .pa-opt.pa-foto img{ filter:sepia(.2) saturate(.55) brightness(.78) contrast(1.06) !important; }
+:root[data-stil="ivory"][data-glas] .pa-opt.pa-foto img{ filter:sepia(.03) saturate(1.05) brightness(.96) contrast(1.05) !important; }   /* Dunkel: Farbe bleibt, nur leicht abgedunkelt (Kevin 2026-12-06) */
 :root[data-stil="ivory"][data-glas] .tk .tk-foto::after{ mix-blend-mode:normal;
-  background:linear-gradient(160deg, rgba(20,22,26,.35), rgba(20,22,26,.1) 50%, rgba(244,96,47,.12)) !important; }
+  background:linear-gradient(160deg, rgba(20,22,26,.22), rgba(20,22,26,0) 50%, rgba(244,96,47,.1)) !important; }
 :root[data-stil="ivory"][data-glas] .tk .tk-foto::before{ opacity:.4; mix-blend-mode:screen; }
 :root[data-stil="ivory"][data-glas] .tk:not(.tk-gross)::before,
-:root[data-stil="ivory"][data-glas] .tk.tk-gross::before{ background:linear-gradient(180deg, rgba(12,13,15,.05) 35%, rgba(12,13,15,.62) 100%) !important; }
+:root[data-stil="ivory"][data-glas] .tk.tk-gross::before{ background:linear-gradient(180deg, rgba(12,13,15,0) 40%, rgba(12,13,15,.5) 100%) !important; }
 /* Favoriten-Kachel: Stern oben rechts, damit er nie auf dem Titel liegt */
 :root[data-stil="ivory"] .fav-stern{ left:auto; right:clamp(8px, 1.2vh, 11px); }
 
@@ -179,3 +179,7 @@
 :root[data-glas] .fav-rondell .fr-bahn ellipse{ stroke:rgba(255,255,255,.18); }
 :root[data-glas] .fav-rondell .fr-bahn ellipse.fr-innen{ stroke:rgba(255,255,255,.12); }
 :root[data-glas] .fav-rondell .fr-punkt{ border-color:#1c1d20; }
+/* Tabbar im Dunkel (Kevin 2026-12-06: gewählter Reiter war eine helle Pille mit dunklem Symbol): dezentes Glas, Schrift weiß, Symbol in BLOC-Orange */
+:root[data-stil="ivory"][data-glas] .tabbar .tab.active{ background:rgba(255,255,255,.13) !important; color:#fff !important; box-shadow:inset 0 0 0 1px rgba(255,255,255,.16); opacity:1 !important; }
+:root[data-stil="ivory"][data-glas] .tabbar .tab.active svg{ color:var(--accent) !important; stroke:var(--accent) !important; opacity:1 !important; }
+:root[data-stil="ivory"][data-glas] .tabbar .tab.active span{ color:#fff !important; opacity:1 !important; }
