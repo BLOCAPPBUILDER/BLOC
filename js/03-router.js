@@ -283,7 +283,9 @@ function tabLeiste(route){
     b.addEventListener("click", function(){
       var h = b.getAttribute("data-nav");
       if(navTop() === h) return;
+      navStellen = [];   // Leiste unten: jede Hauptseite beginnt oben (BLOC-Kopf sichtbar), keine gemerkte Scrollstelle (2026-12-06, Kevin)
       go(h);
+      window.scrollTo(0, 0);
     });
   });
 }

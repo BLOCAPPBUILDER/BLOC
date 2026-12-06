@@ -2204,8 +2204,12 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
   -webkit-backdrop-filter:blur(16px) saturate(140%); backdrop-filter:blur(16px) saturate(140%); }
 :root[data-layout="new"] .fav-reihe{ display:flex; gap:10px; overflow-x:auto; margin:0 -16px 8px; padding:0 16px 4px; scrollbar-width:none; scroll-snap-type:x proximity; scroll-padding-left:16px; }
 :root[data-layout="new"] .fav-reihe::-webkit-scrollbar{ display:none; }
-:root[data-layout="new"] .fav-reihe .tk{ flex:none; width:clamp(128px, 37vw, 150px); min-height:0; height:clamp(160px, 23vh, 186px); scroll-snap-align:start; }
-:root[data-layout="new"] .fav-reihe .tk .tk-text b{ font-size:16px; }
-:root[data-layout="new"] .fav-stern{ position:absolute; top:16px; left:14px; width:16px; height:16px; color:#fff; display:flex; filter:drop-shadow(0 0 3px rgba(0,0,0,.75)) drop-shadow(0 1px 6px rgba(0,0,0,.5)); }
-:root[data-layout="new"] .fav-stern svg, :root[data-layout="new"] .fav-stern .ico{ width:16px; height:16px; fill:#fff; }
+/* Kacheln so groß wie die Favoriten vor dem Umbau (Kevin, 2026-12-06 abends): 102-130 x 90-152 px; Symbol, Stern, Titel und Pille passend kleiner */
+:root[data-layout="new"] .fav-reihe .tk.fav-tk:not(.tk-gross):not(.tk-voll){ flex:none; width:clamp(102px, 29vw, 130px); min-height:0; height:clamp(90px, 15.6vh, 152px); padding:clamp(7px, 1.1vh, 10px); scroll-snap-align:start; }
+:root[data-layout="new"] .fav-reihe .tk .tk-ico{ width:clamp(24px, 3.4vh, 28px); height:clamp(24px, 3.4vh, 28px); border-radius:8px; }
+:root[data-layout="new"] .fav-reihe .tk .tk-ico .ico, :root[data-layout="new"] .fav-reihe .tk .tk-ico svg{ width:clamp(14px, 2vh, 16px); height:clamp(14px, 2vh, 16px); }
+:root[data-layout="new"] .fav-reihe .tk .tk-text b{ font-size:clamp(12px, 1.75vh, 14px); line-height:1.15; -webkit-line-clamp:2; }
+:root[data-layout="new"] .fav-reihe .tk .tk-text small{ margin-top:4px; padding:2px 7px; font-size:clamp(10px, 1.4vh, 11px); }
+:root[data-layout="new"] .fav-stern{ position:absolute; top:clamp(10px, 1.5vh, 13px); left:clamp(8px, 1.2vh, 11px); width:13px; height:13px; color:#fff; display:flex; filter:drop-shadow(0 0 3px rgba(0,0,0,.75)) drop-shadow(0 1px 6px rgba(0,0,0,.5)); }
+:root[data-layout="new"] .fav-stern svg, :root[data-layout="new"] .fav-stern .ico{ width:13px; height:13px; fill:#fff; }
 :root[data-layout="new"] .fav-tk[aria-disabled]{ opacity:.5; }
