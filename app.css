@@ -2408,3 +2408,13 @@ details[open] > summary > .pg-pfeil{ transform:rotate(180deg); }
 .act-opt{ min-height:44px; }
 :root .bau-karte .bk-t small{ white-space:normal; overflow:visible; text-overflow:clip; }
 .bau-karte.bau-sp:not(.ws-bau) .bk-t{ padding-right:64px; }
+
+/* „So geht's“ (renderHilfe, js/17-aufwaermen-einstellungen.js) */
+.hilfe-intro{ margin:0 4px 14px; font-size:14px; color:var(--text-dim); }
+.hilfe-frage{ padding:0; margin-bottom:10px; }
+.hilfe-frage > summary{ cursor:pointer; padding:16px; font-weight:600; list-style:none; display:flex; justify-content:space-between; gap:12px; }
+.hilfe-frage > summary::-webkit-details-marker{ display:none; }
+.hilfe-frage > summary::after{ content:"+"; color:var(--text-dim); font-weight:400; }
+.hilfe-frage[open] > summary::after{ content:"–"; }
+.hilfe-inhalt{ padding:0 16px 16px; }
+.hilfe-los{ margin-top:14px; width:100%; }
