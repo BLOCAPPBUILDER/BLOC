@@ -121,10 +121,10 @@
 :root[data-stil="ivory"] .tk{ box-shadow:0 14px 30px rgba(60,45,25,.2), inset 0 0 0 1px rgba(255,255,255,.38); }
 :root[data-stil="ivory"] .tk .tk-foto,
 :root[data-stil="ivory"] .training-seite .area-tile.zeile .at-foto,
-:root[data-stil="ivory"] .pa-opt.pa-foto img{ filter:sepia(.32) saturate(.62) contrast(.94) brightness(1.04) !important; }
+:root[data-stil="ivory"] .pa-opt.pa-foto img{ filter:sepia(.06) saturate(1.02) contrast(1.05) brightness(1.01) !important; }   /* Hell: Farbe bleibt kräftig (Kevin 2026-12-06: „zu blass“), nur ein Hauch Wärme */
 :root[data-stil="ivory"] .tk .tk-foto::after{ content:"" !important; position:absolute; inset:0; mix-blend-mode:soft-light;
-  background:linear-gradient(160deg, rgba(245,240,231,.25), rgba(196,170,130,.2) 55%, rgba(244,96,47,.12)) !important; }
-:root[data-stil="ivory"] .tk .tk-foto::before{ content:""; position:absolute; inset:-10%; pointer-events:none; opacity:.55; mix-blend-mode:overlay;
+  background:linear-gradient(160deg, rgba(255,214,170,.16), rgba(255,255,255,0) 55%, rgba(244,96,47,.12)) !important; }
+:root[data-stil="ivory"] .tk .tk-foto::before{ content:""; position:absolute; inset:-10%; pointer-events:none; opacity:.4; mix-blend-mode:overlay;
   background:url("img/hoehenlinien-foto.svg") center/cover no-repeat; }
 :root[data-stil="ivory"] .tk::after{ content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; border-radius:inherit;
   -webkit-backdrop-filter:blur(14px) saturate(1.1); backdrop-filter:blur(14px) saturate(1.1);

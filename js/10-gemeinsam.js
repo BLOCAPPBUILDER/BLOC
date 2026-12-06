@@ -527,18 +527,24 @@ function favRondellStart(){
   }
   function drehe(um){ ziel = Math.round(pos) + um; gleite(); }
   /* Wischen: waagrecht dreht das Rondell, senkrecht scrollt die Seite (touch-action: pan-y) */
-  var x0 = null, p0 = 0, bewegt = false, spur = [], gezogen = 0;
+  /* Empfindlichkeit (Kevin 2026-12-06: „sehr sensitiv“): 150 px Wischweg je Kugel, Start erst ab 14 px klar waagrecht, Schwung höchstens eine Kugel */
+  var PX_JE_KUGEL = 150, START_PX = 14;
+  var x0 = null, y0 = 0, p0 = 0, bewegt = false, aus = false, spur = [], gezogen = 0;
   /* Bewegen und Loslassen am Fenster (kein setPointerCapture: so bekommt die Kugel die Bewegung mit und langes Drücken bricht beim Wischen ab) */
   el.addEventListener("pointerdown", function(e){
-    x0 = e.clientX; p0 = pos; bewegt = false; spur = [[e.clientX, Date.now()]]; lauf++;
+    x0 = e.clientX; y0 = e.clientY; p0 = pos; bewegt = false; aus = false; spur = [[e.clientX, Date.now()]]; lauf++;
     window.addEventListener("pointermove", zug); window.addEventListener("pointerup", los); window.addEventListener("pointercancel", los);
   });
   function zug(e){
-    if(x0 === null) return;
-    var dx = e.clientX - x0;
-    if(!bewegt && Math.abs(dx) > 6){ bewegt = true; el.classList.add("zieht"); }
-    if(!bewegt) return;
-    pos = p0 - dx/95; spur.push([e.clientX, Date.now()]); if(spur.length > 5) spur.shift(); zeichne();
+    if(x0 === null || aus) return;
+    var dx = e.clientX - x0, dy = e.clientY - y0;
+    if(!bewegt){
+      if(Math.abs(dy) > START_PX && Math.abs(dy) >= Math.abs(dx)){ aus = true; return; }   // eher senkrecht: die Seite scrollt, das Rondell bleibt
+      if(Math.abs(dx) > START_PX && Math.abs(dx) > Math.abs(dy)*1.3){ bewegt = true; x0 = e.clientX; el.classList.add("zieht"); }
+      return;
+    }
+    dx = e.clientX - x0;
+    pos = p0 - dx/PX_JE_KUGEL; spur.push([e.clientX, Date.now()]); if(spur.length > 5) spur.shift(); zeichne();
   }
   function los(){
     window.removeEventListener("pointermove", zug); window.removeEventListener("pointerup", los); window.removeEventListener("pointercancel", los);
@@ -546,8 +552,11 @@ function favRondellStart(){
     x0 = null; el.classList.remove("zieht");
     if(!bewegt){ if(pos !== Math.round(pos)){ ziel = Math.round(pos); gleite(); } return; }
     gezogen = Date.now();
-    var a = spur[0], b = spur[spur.length-1], v = (b[0] - a[0]) / Math.max(16, b[1] - a[1]);   // px je ms
-    ziel = Math.round(pos - Math.max(-2, Math.min(2, v*3.2))); gleite();
+    var a = spur[0], b = spur[spur.length-1], v = (b[0] - a[0]) / Math.max(16, b[1] - a[1]);   // px je ms (negativ = nach links)
+    var schwung = Math.abs(v) > .6 ? (v > 0 ? -1 : 1) : 0;   // nur ein deutlicher Wisch gibt eine Kugel Schwung
+    ziel = Math.round(pos);
+    if(ziel === Math.round(p0) && schwung) ziel += schwung;   // kurzer, schneller Wisch: genau eine Kugel weiter
+    gleite();
   }
   /* Antippen: vorn startet (Klick geht an die Bindung der Kugel), weiter hinten dreht nach vorn; nach dem Wischen kein Start */
   el.addEventListener("click", function(e){
