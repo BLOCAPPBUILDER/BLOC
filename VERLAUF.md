@@ -3,6 +3,14 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-06 · Design-Stil „Neu (Test)“: Ivory/Glas mit Höhenlinien, Schwingen, Fotos im BLOC-Look (Fassung 2026-12-06-6)
+
+- **Einstellungen › Design-Stil:** „Bisher“ oder „Neu (Test)“ (`settings.stil = "ivory"`, Attribut `data-stil` am Wurzelelement, Stile in `design-ivory.css`). Gilt für Hell und Dunkel. Aufbau und Funktionen bleiben gleich, ebenso Figuren, Gewichte (+/−), Run und Bike mit allen Funktionen.
+- **Hell:** Ivory, Greige, Anthrazit und BLOC-Orange, Glas-Karten, Höhenlinien statt Foto-Kopf. **Dunkel:** der geblurrte Hintergrund mit hellen Höhenlinien. Timer und Satz-Training bleiben zum Lesen dunkel, bekommen aber die Linien.
+- **Schwingen als Wochenanzeige** (`schwingenHTML`): Minuten pro Tag als Kurve, diese Woche in Orange, die zwei Wochen davor überlagert, das heute Geplante gestrichelt. Antippen öffnet wie bisher den Kalender.
+- **Fotos im BLOC-Look:** Fotos leicht entsättigt und warm getönt, mit feinen Höhenlinien (`img/hoehenlinien-foto.svg`), hellem Glasrand und Milchglas-Verlauf hinter der Schrift. Gilt für Tools-Kacheln, Favoriten, Bereichs-Fotos und den Plan-Assistenten.
+- Router: Die Tabbar beginnt oben, Zurück führt an die alte Stelle (`scrollRestoration = manual`, Test 20 M1).
+
 ## 2026-12-06 · Bedienhilfe „So geht's“ (Fassung 2026-12-06-3)
 
 - **Einstellungen › App › „So geht's“:** 8 kurze Antworten zur Bedienung (nur heute trainieren, Plan für Wochen, BLOC/Training/Plan, Lauf aufzeichnen, Puls, Uhr verbinden, nachtragen/löschen, Sicherung), je 2–4 Schritte und ein Knopf an die richtige Stelle. Texte in texte.js (hilfeFragen, DE/EN). Ehrlich benannt: Nachtragen vergangener Trainings gibt es noch nicht, die Uhr verbindet sich ohne eigenen Bereich in der App.
