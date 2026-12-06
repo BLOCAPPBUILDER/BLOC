@@ -191,6 +191,7 @@
 :root[data-stil="ivory"] .builder-neu::before{ background:url("img/hoehenlinien-foto-zart.svg") center/cover no-repeat, var(--foto-fuss, linear-gradient(180deg, rgba(8,9,11,0) 0%, rgba(8,9,11,.55) 55%, rgba(8,9,11,.8) 100%)); }
 :root[data-stil="ivory"] .kopf-neu::after{ content:"" !important; position:absolute; inset:0; z-index:0; pointer-events:none; background:url("img/hoehenlinien-foto-zart.svg") center/cover no-repeat !important;
   -webkit-mask-image:linear-gradient(180deg, #000 55%, transparent 100%); mask-image:linear-gradient(180deg, #000 55%, transparent 100%); }
+:root[data-stil="ivory"][data-glas] .kopf-neu::after{ content:none !important; }   /* Dunkel: der Hintergrund hat oben schon Höhenlinien - doppelt wirkte es unruhig (Kevin 2026-12-06) */
 :root[data-stil="ivory"] .training-seite .area-tile.zeile .at-foto::after,
 :root[data-stil="ivory"] .pa-opt.pa-foto::after,
 :root[data-stil="ivory"] .ort-foto::before{ content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit; background:url("img/hoehenlinien-foto-zart.svg") center/cover no-repeat; }
