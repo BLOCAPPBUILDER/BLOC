@@ -2196,6 +2196,6 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 :root[data-layout="new"] .fav-reihe::-webkit-scrollbar{ display:none; }
 :root[data-layout="new"] .fav-reihe .tk{ flex:none; width:clamp(128px, 37vw, 150px); min-height:0; height:clamp(160px, 23vh, 186px); scroll-snap-align:start; }
 :root[data-layout="new"] .fav-reihe .tk .tk-text b{ font-size:16px; }
-:root[data-layout="new"] .fav-stern{ position:absolute; top:16px; left:14px; width:16px; height:16px; color:#fff; display:flex; filter:drop-shadow(0 1px 4px rgba(0,0,0,.5)); }
+:root[data-layout="new"] .fav-stern{ position:absolute; top:16px; left:14px; width:16px; height:16px; color:#fff; display:flex; filter:drop-shadow(0 0 3px rgba(0,0,0,.75)) drop-shadow(0 1px 6px rgba(0,0,0,.5)); }
 :root[data-layout="new"] .fav-stern svg, :root[data-layout="new"] .fav-stern .ico{ width:16px; height:16px; fill:#fff; }
 :root[data-layout="new"] .fav-tk[aria-disabled]{ opacity:.5; }

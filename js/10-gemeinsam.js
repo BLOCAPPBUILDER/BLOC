@@ -410,15 +410,25 @@ function favFoto(e){
   if(e.cls === "ru") return [f.run, fotoFokus(f.run) || "50% 50%", "run"];
   if(e.cls === "bi") return [f.bike, fotoFokus(f.bike) || "50% 50%", "bike"];
   if(e.cls === "st" && !e.exs) return ["img/neu-h-hanteln-orange.jpg", "50% 74%", "plan"];   // Trainingsplan aus der Arena
-  return ["img/neu-p-frau-kniebeuge.jpg", fotoFokus("img/neu-p-frau-kniebeuge.jpg") || "50% 30%", "katalog"];   // Workout (BLOCs, eigene Workouts, Studio-Pläne)
+  var pool = FAV_WORKOUT_FOTOS, pfad = pool[fotoHash(e.key) % pool.length];   // Workout (BLOCs, eigene Workouts, Studio-Pläne): fest je Favorit aus dem Pool
+  return [pfad, fotoFokus(pfad) || "50% 50%", "katalog"];
 }
+/* Fotos für Workout-Favoriten (2026-12-06): vorn das Bild der Workout-Kachel auf Tools, dazu weitere Trainingsfotos der App.
+   Jeder Favorit hat sein festes Bild (aus dem Schlüssel); stünden zwei gleiche nebeneinander, nimmt der zweite das nächste aus dem Pool (favItemsHTML). */
+var FAV_WORKOUT_FOTOS = ["img/neu-p-frau-kniebeuge.jpg", "img/ort-fitnessstudio.jpg", "img/neu-h-brust-2.jpg", "img/ort-freiluft.jpg"];   // ohne das Builder-Foto (steht direkt darunter) und ohne den zweiten, fast gleichen Park
 function favItemsHTML(){
   var list = favEntries();
   if(!list.length) return "";
   var shown = favShowAll ? list : list.slice(0, FAV_LIMIT);
   // Fotokacheln wie auf Tools in einer Reihe zum Wischen (Entwurf A1): Stern oben links, weißes Symbolfeld oben rechts, Name und Glas-Pille unten
+  var vorher = "";
   return '<div class="fav-reihe">'+shown.map(function(e){
     var fo = favFoto(e), pfad = fo[0];
+    if(fo[2] === "katalog" && pfad === vorher){   // nie zweimal dasselbe Workout-Foto nebeneinander
+      pfad = FAV_WORKOUT_FOTOS[(FAV_WORKOUT_FOTOS.indexOf(pfad) + 1) % FAV_WORKOUT_FOTOS.length];
+      fo = [pfad, fotoFokus(pfad) || "50% 50%", "katalog"];
+    }
+    vorher = pfad;
     return '<div class="tk fav-tk" data-tool="'+fo[2]+'" data-favkey="'+esc(e.key)+'" data-favname="'+esc(e.name)+'" role="button" tabindex="0" '+(e.cover ? 'data-favgo="'+e.cover+'"' : 'data-favstart="'+e.go+'"')+
         (e.ok ? '' : ' aria-disabled="true"')+'>'+
       '<i class="tk-foto" aria-hidden="true" style="background-image:url('+pfad+');background-position:'+fo[1]+';--sat:'+(FOTO_SAT[pfad] !== undefined ? FOTO_SAT[pfad] : ".74")+'"></i>'+
