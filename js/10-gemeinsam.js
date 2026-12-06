@@ -410,12 +410,29 @@ function favFoto(e){
   if(e.cls === "ru") return [f.run, fotoFokus(f.run) || "50% 50%", "run"];
   if(e.cls === "bi") return [f.bike, fotoFokus(f.bike) || "50% 50%", "bike"];
   if(e.cls === "st" && !e.exs) return ["img/neu-h-hanteln-orange.jpg", "50% 74%", "plan"];   // Trainingsplan aus der Arena
-  var pool = FAV_WORKOUT_FOTOS, pfad = pool[fotoHash(e.key) % pool.length];   // Workout (BLOCs, eigene Workouts, Studio-Pläne): fest je Favorit aus dem Pool
-  return [pfad, fotoFokus(pfad) || "50% 50%", "katalog"];
+  var pool = FAV_ART_FOTOS[favTrainArt(e)];   // Workout (BLOCs, eigene Workouts, Studio-Pläne): Bild passend zur Trainingsart
+  return [pool[0], fotoFokus(pool[0]) || "50% 50%", "katalog"];
 }
-/* Fotos für Workout-Favoriten (2026-12-06): vorn das Bild der Workout-Kachel auf Tools, dazu weitere Trainingsfotos der App.
-   Jeder Favorit hat sein festes Bild (aus dem Schlüssel); stünden zwei gleiche nebeneinander, nimmt der zweite das nächste aus dem Pool (favItemsHTML). */
-var FAV_WORKOUT_FOTOS = ["img/neu-p-frau-kniebeuge.jpg", "img/ort-fitnessstudio.jpg", "img/neu-h-brust-2.jpg", "img/ort-freiluft.jpg"];   // ohne das Builder-Foto (steht direkt darunter) und ohne den zweiten, fast gleichen Park
+/* Trainingsart eines Workout-Favoriten aus seinen Übungen (Dehnübungen zählen nicht):
+   nur Fitnessstudio = "studio", nur Calisthenic-Park = "cali", nur Körpergewicht = "body", Studio und Park zusammen = "misch".
+   Körpergewicht neben Studio bzw. Park macht noch keine Mischung (Plank im Studio bleibt Studio). */
+function favTrainArt(e){
+  var studio = false, cali = false, body = false;
+  (e.exs || []).forEach(function(ex){
+    if(ex.main === "stretch") return;
+    var a = exTrainArt(ex);
+    if(a === "studio") studio = true; else if(a === "cali") cali = true; else body = true;
+  });
+  return studio && cali ? "misch" : studio ? "studio" : cali ? "cali" : body ? "body" : "misch";
+}
+/* Fotos je Trainingsart (2026-12-06): zuerst das Bild der Trainingsart-Karte, dahinter ein passendes Ausweichbild.
+   Stünden zwei gleiche nebeneinander, nimmt der zweite das Ausweichbild seiner Art (favItemsHTML). Misch-BLOC: Bild der Workout-Kachel auf Tools. */
+var FAV_ART_FOTOS = {
+  studio:["img/ort-fitnessstudio.jpg", "img/neu-p-frau-kniebeuge.jpg"],
+  cali:["img/ort-freiluft.jpg", "img/neu-freiluft.jpg"],
+  body:["img/neu-h-brust-2.jpg", "img/neu-freiluft.jpg"],
+  misch:["img/neu-p-frau-kniebeuge.jpg", "img/ort-fitnessstudio.jpg"]
+};
 function favItemsHTML(){
   var list = favEntries();
   if(!list.length) return "";
@@ -424,8 +441,8 @@ function favItemsHTML(){
   var vorher = "";
   return '<div class="fav-reihe">'+shown.map(function(e){
     var fo = favFoto(e), pfad = fo[0];
-    if(fo[2] === "katalog" && pfad === vorher){   // nie zweimal dasselbe Workout-Foto nebeneinander
-      pfad = FAV_WORKOUT_FOTOS[(FAV_WORKOUT_FOTOS.indexOf(pfad) + 1) % FAV_WORKOUT_FOTOS.length];
+    if(fo[2] === "katalog" && e.exs !== undefined && pfad === vorher){   // nie zweimal dasselbe Workout-Foto nebeneinander: Ausweichbild derselben Trainingsart
+      pfad = FAV_ART_FOTOS[favTrainArt(e)][1];
       fo = [pfad, fotoFokus(pfad) || "50% 50%", "katalog"];
     }
     vorher = pfad;
