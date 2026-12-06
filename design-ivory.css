@@ -194,3 +194,18 @@
 :root[data-stil="ivory"] .ort-foto::before{ content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit; background:url("img/hoehenlinien-foto-zart.svg") center/cover no-repeat; }
 :root[data-stil="ivory"] .pa-opt.pa-foto::after{ z-index:1; }
 :root[data-stil="ivory"] .ort-foto::before{ z-index:-1; }
+
+/* Übungskacheln „Glas & Punkt“ (Kevin 2026-12-06, Variante A): zartes Glas mit feiner Kante statt dicker Ortsrahmen; der Ort ist nur noch ein kleiner,
+   gedämpfter Punkt vor den Muskeln (Studio rot, Park blau, Körpergewicht gelb, Mobility grün). Ausgewählt: hellere Glasfläche, weiße Kante, orange Nummer. */
+:root[data-stil="ivory"] .wb-kachel, :root[data-stil="ivory"] .wb-mini{ --ort:#93a6e6; border:1px solid var(--iv-rand, rgba(150,130,100,.24)) !important; background:var(--iv-glas, rgba(255,253,249,.6)) !important;
+  box-shadow:none !important; transition:background .2s, border-color .2s, box-shadow .2s; }
+:root[data-stil="ivory"][data-glas] .wb-kachel, :root[data-stil="ivory"][data-glas] .wb-mini{ border-color:rgba(255,255,255,.1) !important; background:rgba(255,255,255,.055) !important; }
+:root[data-stil="ivory"] .wb-kachel[style*="--gym-color"], :root[data-stil="ivory"] .wb-mini[style*="--gym-color"]{ --ort:#d98b7c; }
+:root[data-stil="ivory"] .wb-kachel[style*="--train-gelb"], :root[data-stil="ivory"] .wb-mini[style*="--train-gelb"]{ --ort:#d9bf72; }
+:root[data-stil="ivory"] .wb-kachel[style*="--c-stretch"], :root[data-stil="ivory"] .wb-mini[style*="--c-stretch"]{ --ort:#8cc5a4; }
+:root[data-stil="ivory"] .wb-kachel .st-mus::before{ content:""; display:inline-block; width:6px; height:6px; margin:0 5px 1px 0; border-radius:50%; background:var(--ort); vertical-align:middle; }
+:root[data-stil="ivory"] .wb-kachel .fig-bild{ background:none !important; }
+:root[data-stil="ivory"] .wb-kachel.gewaehlt, :root[data-stil="ivory"] .wb-mini.sel{ background:#fff !important; border-color:rgba(29,27,24,.7) !important; box-shadow:0 8px 22px rgba(90,70,40,.18) !important; }
+:root[data-stil="ivory"][data-glas] .wb-kachel.gewaehlt, :root[data-stil="ivory"][data-glas] .wb-mini.sel{ background:rgba(255,255,255,.13) !important; border-color:rgba(255,255,255,.75) !important; box-shadow:0 8px 24px rgba(0,0,0,.35) !important; }
+:root[data-stil="ivory"] .wb-kachel .wb-nr{ background:var(--accent) !important; color:#fff !important; }
+:root[data-stil="ivory"] .wb-mini .wb-mini-nr{ min-width:18px; height:18px; padding:0 5px; border-radius:9px; display:grid; place-items:center; font-size:10.5px; font-weight:800; background:var(--accent); color:#fff; }
