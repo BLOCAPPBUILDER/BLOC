@@ -505,10 +505,10 @@ function favRondellStart(){
     sats.forEach(function(s, i){
       var d = ((i - pos) % N + N) % N; if(d > N/2) d -= N;        // Abstand zum vorderen Platz
       var a = Math.PI/2 + d*STEP, x = CX + Math.cos(a)*RX, y = CY + Math.sin(a)*RY;
-      var tiefe = (Math.sin(a) + 1)/2, sc = .5 + .5*tiefe, unscharf = (1 - tiefe)*4.5;
+      var tiefe = (Math.sin(a) + 1)/2, sc = .6 + .4*tiefe, unscharf = Math.pow(1 - tiefe, 1.6)*3.6;   // Nachbarn größer und schärfer (Kevin 2026-12-06: „Nachbarn besser sehen“), ganz hinten bleibt es unscharf
       s.style.transform = "translate("+x.toFixed(1)+"px,"+(y - KUGEL/2).toFixed(1)+"px) scale("+sc.toFixed(3)+")";
       s.style.filter = unscharf > .15 ? "blur("+unscharf.toFixed(2)+"px)" : "none";
-      s.style.opacity = (Math.abs(d) > 3.2 ? 0 : Math.min(1, .35 + .65*tiefe)).toFixed(2);
+      s.style.opacity = (Math.abs(d) > 3.2 ? 0 : Math.min(1, .5 + .5*tiefe)).toFixed(2);
       s.style.zIndex = Math.round(tiefe*100);
       s.style.visibility = Math.abs(d) > 3.4 ? "hidden" : "";
       var vorn = i === v && ruht;
