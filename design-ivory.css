@@ -128,10 +128,11 @@
   background:url("img/hoehenlinien-foto.svg") center/cover no-repeat; }
 :root[data-stil="ivory"] .tk::after{ content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; border-radius:inherit;
   -webkit-backdrop-filter:blur(14px) saturate(1.1); backdrop-filter:blur(14px) saturate(1.1);
-  -webkit-mask-image:linear-gradient(0deg, transparent 50%, #000 86%); mask-image:linear-gradient(0deg, transparent 50%, #000 86%); }
-/* Die Schrift steht in der App oben in der Kachel: Verlauf und Milchglas daher von oben */
-:root[data-stil="ivory"] .tk:not(.tk-gross)::before{ background:linear-gradient(0deg, rgba(28,26,24,0) 40%, rgba(28,26,24,.5) 100%) !important; }
-:root[data-stil="ivory"] .tk.tk-gross::before{ background:linear-gradient(0deg, rgba(28,26,24,0) 45%, rgba(28,26,24,.55) 100%) !important; }
+  -webkit-mask-image:linear-gradient(180deg, transparent 45%, #000 84%); mask-image:linear-gradient(180deg, transparent 45%, #000 84%); }
+/* Schrift unten in der Kachel (Kevin 2026-12-06: „Das hier unten mag ich lieber“); Verlauf und Milchglas von unten */
+:root[data-stil="ivory"] .tk{ justify-content:flex-end !important; }
+:root[data-stil="ivory"] .tk:not(.tk-gross)::before{ background:linear-gradient(180deg, rgba(28,26,24,0) 40%, rgba(28,26,24,.55) 100%) !important; }
+:root[data-stil="ivory"] .tk.tk-gross::before{ background:linear-gradient(180deg, rgba(28,26,24,0) 40%, rgba(28,26,24,.6) 100%) !important; }
 :root[data-stil="ivory"] .tk .tk-text small{ background:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; border:0 !important; box-shadow:none !important; padding:0 !important; }
 :root[data-stil="ivory"] .pa-opt.pa-foto{ box-shadow:inset 0 0 0 1px rgba(255,255,255,.35); }
 /* Dunkel: gedämpfter, kühler Grund, Linien hell eingeblendet */
@@ -143,7 +144,6 @@
   background:linear-gradient(160deg, rgba(20,22,26,.35), rgba(20,22,26,.1) 50%, rgba(244,96,47,.12)) !important; }
 :root[data-stil="ivory"][data-glas] .tk .tk-foto::before{ opacity:.4; mix-blend-mode:screen; }
 :root[data-stil="ivory"][data-glas] .tk:not(.tk-gross)::before,
-:root[data-stil="ivory"][data-glas] .tk.tk-gross::before{ background:linear-gradient(0deg, rgba(12,13,15,.05) 35%, rgba(12,13,15,.62) 100%) !important; }
-/* Favoriten-Kachel: die Schrift steht oben links, der Stern deshalb oben rechts (lag sonst auf dem Titel) */
+:root[data-stil="ivory"][data-glas] .tk.tk-gross::before{ background:linear-gradient(180deg, rgba(12,13,15,.05) 35%, rgba(12,13,15,.62) 100%) !important; }
+/* Favoriten-Kachel: Stern oben rechts, damit er nie auf dem Titel liegt */
 :root[data-stil="ivory"] .fav-stern{ left:auto; right:clamp(8px, 1.2vh, 11px); }
-:root[data-stil="ivory"] .fav-tk .tk-text{ padding-right:16px; }
