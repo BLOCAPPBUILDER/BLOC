@@ -211,3 +211,13 @@
 :root[data-stil="ivory"][data-glas] .wb-kachel.gewaehlt, :root[data-stil="ivory"][data-glas] .wb-mini.sel{ background:rgba(255,255,255,.13) !important; border-color:rgba(255,255,255,.75) !important; box-shadow:0 8px 24px rgba(0,0,0,.35) !important; }
 :root[data-stil="ivory"] .wb-kachel .wb-nr{ background:var(--accent) !important; color:#fff !important; }
 :root[data-stil="ivory"] .wb-mini .wb-mini-nr{ min-width:18px; height:18px; padding:0 5px; border-radius:9px; display:grid; place-items:center; font-size:10.5px; font-weight:800; background:var(--accent); color:#fff; }
+
+/* Höhenlinien auch in den Übungskacheln (Kevin 2026-12-06: „bei den Übungen sind keine Linien drüber“): die Linien des Hintergrunds als eigene Ebene,
+   je Kachel ein anderer Ausschnitt; die Glasfläche darunter bleibt wie bei „Glas & Punkt“ */
+:root[data-stil="ivory"] .wb-kachel{ position:relative; isolation:isolate; }   /* Linien (::before, z-index -1) liegen über der Glasfläche, aber unter Figur und Text */
+:root[data-stil="ivory"] .wb-kachel::before{ content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; border-radius:inherit;
+  background:url("img/hoehenlinien-hell.svg") 50% 30%/300% auto no-repeat; opacity:.9; }
+:root[data-stil="ivory"][data-glas] .wb-kachel::before{ background-image:url("img/hoehenlinien-dunkel.svg"); opacity:1; }
+:root[data-stil="ivory"] .wb-kachel:nth-child(3n+2)::before{ background-position:15% 65%; }
+:root[data-stil="ivory"] .wb-kachel:nth-child(3n)::before{ background-position:85% 10%; }
+:root[data-stil="ivory"] .wb-kachel.gewaehlt::before{ opacity:.55; }
