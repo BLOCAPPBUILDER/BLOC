@@ -1,4 +1,6 @@
 <resources>
     <!-- Beispieldaten, solange das Handy noch nichts geschickt hat (wie „BEISPIELDATEN“ auf Wear) -->
     <jsonData id="Beispiel" filename="beispiel.json"/>
+    <!-- Figuren der Beispiel-Workouts (aus Figur.java der Wear-Uhr, umgerechnet mit garminPose) -->
+    <jsonData id="BeispielFig" filename="beispiel_fig.json"/>
 </resources>

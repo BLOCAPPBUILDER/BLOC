@@ -26,6 +26,8 @@ module R {
 
     var s = 1.0, ox = 0.0, oy = 0.0;
     var schriften = null, hoehen = null;
+    var fm = null;
+    var fk = Graphics.FONT_XTINY;   // Beschriftungen (Wear: 5.4 fett), gesetzt in setzen()
 
     function setzen(dc) {
         var w = dc.getWidth(), h = dc.getHeight(), m = w < h ? w : h;
@@ -33,7 +35,12 @@ module R {
         if (dc has :setAntiAlias) { dc.setAntiAlias(true); }
         if (schriften == null) {
             schriften = [Graphics.FONT_XTINY, Graphics.FONT_TINY, Graphics.FONT_SMALL, Graphics.FONT_MEDIUM, Graphics.FONT_LARGE,
-                         Graphics.FONT_NUMBER_MILD, Graphics.FONT_NUMBER_MEDIUM, Graphics.FONT_NUMBER_HOT];
+                         Graphics.FONT_NUMBER_MILD, Graphics.FONT_NUMBER_MEDIUM, Graphics.FONT_NUMBER_HOT,
+                         // eigene kleine Schriften (werkzeuge/schriften.py): Garmins kleinste Systemschrift ist für Wear-Proportionen zu groß
+                         WatchUi.loadResource(Rez.Fonts.S0), WatchUi.loadResource(Rez.Fonts.S1), WatchUi.loadResource(Rez.Fonts.S2),
+                         WatchUi.loadResource(Rez.Fonts.S3), WatchUi.loadResource(Rez.Fonts.S4)];
+            fk = schriften[9];
+            fm = WatchUi.loadResource(Rez.Fonts.Marke);
             hoehen = [];
             for (var i = 0; i < schriften.size(); i++) { hoehen.add(Graphics.getFontHeight(schriften[i])); }
         }
@@ -50,9 +57,10 @@ module R {
 
     // Schrift, deren Zeilenhöhe am besten zu „g“ Rastereinheiten Schriftgröße passt (Zahlen: nur Ziffern-Schriften)
     function schrift(g, zahl) {
-        var ziel = g * s * 1.32, best = Graphics.FONT_XTINY, d = 9999;
-        var von = zahl ? 5 : 0, bis = zahl ? schriften.size() : 5;
+        var ziel = g * s * (zahl ? 1.0 : 1.32), best = Graphics.FONT_XTINY, d = 9999;
+        var von = zahl ? 5 : 0, bis = zahl ? 8 : schriften.size();
         for (var i = von; i < bis; i++) {
+            if (!zahl && i >= 5 && i < 8) { continue; }
             var e = (hoehen[i] - ziel).abs();
             if (e < d) { d = e; best = schriften[i]; }
         }
@@ -81,6 +89,15 @@ module R {
         dc.setColor(farbe, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(r(dicke));
         dc.drawArc(x(96), y(96), r(rad), Graphics.ARC_CLOCKWISE, 90 - a0, 90 - a1);
+        dc.setPenWidth(1);
+    }
+
+    // Bogen um einen beliebigen Mittelpunkt (Halte-Ring)
+    function bogen0(dc, cx, cy, rad, a0, a1, dicke, farbe) {
+        if (a1 - a0 < 1) { return; }
+        dc.setColor(farbe, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(r(dicke));
+        dc.drawArc(x(cx), y(cy), r(rad), Graphics.ARC_CLOCKWISE, 90 - a0, 90 - a1);
         dc.setPenWidth(1);
     }
 
@@ -159,9 +176,17 @@ module R {
         dc.fillCircle(x(cx), y(cy), r(rad));
     }
 
-    // Marke „B L O C“ oben
+    // Wortmarke „BLOC“ oben wie Zeichner.marke (Wear: 8,5 groß, Buchstabenabstand 0,34 em)
     function marke(dc, yr) {
-        text(dc, 96, yr, Graphics.FONT_XTINY, "B L O C", ORANGE, Graphics.TEXT_JUSTIFY_CENTER);
+        var f = fm, sp = 9.5 * 0.3 * s, t = ["B", "L", "O", "C"], b = 0;
+        for (var i = 0; i < 4; i++) { b += dc.getTextWidthInPixels(t[i], f); }
+        b += sp * 3;
+        var xp = x(96) - b / 2.0;
+        dc.setColor(ORANGE, Graphics.COLOR_TRANSPARENT);
+        for (var i = 0; i < 4; i++) {
+            dc.drawText(xp.toNumber(), y(yr), f, t[i], Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            xp += dc.getTextWidthInPixels(t[i], f) + sp;
+        }
     }
 
     function uhrzeit() {

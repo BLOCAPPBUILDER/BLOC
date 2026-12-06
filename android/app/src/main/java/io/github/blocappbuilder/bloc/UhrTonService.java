@@ -68,6 +68,37 @@ public class UhrTonService extends WearableListenerService {
         }
     }
 
+    /**
+     * Garmin (BlocGarminPlugin): gleiche Töne. Die Garmin kennt nur Sekunden der Uhrzeit, deshalb plant sie relativ:
+     * „rel|tick@1200|work@3200“ = in Millisekunden ab Ankunft; „stopp“ = Plan weg; sonst eine Art (work, rest, prep, done, tick).
+     */
+    static void garmin(Context c, String text) {
+        if (text == null || text.length() > 300) return;
+        Context app = c.getApplicationContext();
+        if (text.equals("stopp")) { haupt.removeCallbacksAndMessages(PLAN); return; }
+        PowerManager pm = (PowerManager) app.getSystemService(POWER_SERVICE);
+        if (text.startsWith("rel|")) {
+            haupt.removeCallbacksAndMessages(PLAN);
+            if (pm != null) pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bloc:garminton").acquire(9000);
+            Stille.fuer(9000);
+            haupt.post(() -> spiele(app, "bereit"));
+            String[] t = text.split("\\|");
+            for (int i = 1; i < t.length && i < 12; i++) {
+                String[] x = t[i].split("@");
+                if (x.length != 2 || !x[0].matches("[a-z]{1,20}")) continue;
+                long in;
+                try { in = Long.parseLong(x[1]); } catch (Exception e) { continue; }
+                if (in < 0 || in > 12000) continue;
+                haupt.postAtTime(() -> spiele(app, x[0]), PLAN, android.os.SystemClock.uptimeMillis() + in);
+            }
+            return;
+        }
+        if (!text.matches("[a-z]{1,20}")) return;
+        Stille.fuer(4000);
+        if (pm != null) pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bloc:garminton").acquire(4000);
+        haupt.post(() -> spiele(app, text));
+    }
+
     /** Countdown: die Box wird geweckt, die Töne laufen hier nach der Uhr statt einzeln als Nachricht (pünktlicher, nichts geht verloren) */
     private void planen(String text) {
         String[] t = text.split("\\|");

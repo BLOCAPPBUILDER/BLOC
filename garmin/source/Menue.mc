@@ -245,7 +245,14 @@ class MenueView extends WatchUi.View {
         if (a.equals("zur")) { zurueck(); return; }
         if (a.find("s:") == 0) { oeffne(a.substring(2, a.length()), true); return; }
         if (a.find("e:") == 0) { einstellen(a.substring(2, a.length())); return; }
-        // Training, Lauf und Fahrt kommen im nächsten Bauschritt
+        if (a.find("w:") == 0) {   // Workout: „w:quelle:i“ (die Quelle kann selbst „:“ enthalten)
+            var r = a.substring(2, a.length()), k = r.length() - 1;
+            while (k > 0 && !r.substring(k, k + 1).equals(":")) { k--; }
+            var ws = quelle(r.substring(0, k)), n = r.substring(k + 1, r.length()).toNumber();
+            if (n != null && n < ws.size() && ws[n] != null) { Tr.starte(ws[n]); }
+            return;
+        }
+        // Lauf und Fahrt kommen im nächsten Bauschritt
         Hinweis.zeige(T("Start folgt bald", "Start coming soon"));
     }
 
@@ -254,7 +261,7 @@ class MenueView extends WatchUi.View {
             var t = gEinst["ton"];
             gEinst["ton"] = "aus".equals(t) ? "handy" : "handy".equals(t) ? "uhr" : "aus";
             if ("uhr".equals(gEinst["ton"]) && Attention has :playTone) { Attention.playTone(Attention.TONE_LOUD_BEEP); }
-            if ("handy".equals(gEinst["ton"])) { Handy.senden({"art" => "ton", "was" => "work"}); }
+            if ("handy".equals(gEinst["ton"])) { Handy.senden({"art" => "ton", "t" => "work"}); }
         } else if (k.equals("vib")) {
             gEinst["vib"] = (gEinst["vib"] + 1) % 3;
             if (gEinst["vib"] > 0 && Attention has :vibrate) { Attention.vibrate([new Attention.VibeProfile(gEinst["vib"] == 2 ? 100 : 60, gEinst["vib"] == 2 ? 375 : 250)]); }
@@ -308,10 +315,10 @@ class MenueView extends WatchUi.View {
         }
         dc.clearClip();
 
-        R.marke(dc, 15);
-        if ("".equals(kopf)) { R.text(dc, 96, 29, Graphics.FONT_XTINY, R.uhrzeit(), R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER); }
-        else { R.text(dc, 96, 29, Graphics.FONT_XTINY, R.kuerzen(dc, kopf, Graphics.FONT_XTINY, 100), 0xE6E6E6, Graphics.TEXT_JUSTIFY_CENTER); }
-        if (gIdx == null || gIdx["beispiel"] != null) { R.text(dc, 96, R.glas ? 183 : 177, Graphics.FONT_XTINY, T("BEISPIEL", "SAMPLE"), R.BLASS, Graphics.TEXT_JUSTIFY_CENTER); }
+        R.marke(dc, 16);
+        if ("".equals(kopf)) { R.text(dc, 96, 29, R.schrift(7.5, false), R.uhrzeit(), R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER); }
+        else { R.text(dc, 96, 29, R.fk, R.kuerzen(dc, kopf, R.fk, 100), 0xE6E6E6, Graphics.TEXT_JUSTIFY_CENTER); }
+        if (gIdx == null || gIdx["beispiel"] != null) { R.text(dc, 96, R.glas ? 183 : 177, R.fk, T("BEISPIEL", "SAMPLE"), R.BLASS, Graphics.TEXT_JUSTIFY_CENTER); }
 
         Tasten.marken(dc, seite.equals("start")
             ? [[:start, :haken, true], [:up, null, false], [:down, null, false]]
@@ -326,7 +333,7 @@ class MenueView extends WatchUi.View {
         var b = e[4] == 2 ? 96.0 : (mitte ? 168.0 : 150.0 * f), h = mitte ? hoehe(e) : 30.0;
         var x0 = 96 - b / 2;
         R.pille(dc, x0, cy - h / 2, b, h, mitte ? R.PILLE_MITTE : R.PILLE, mitte ? (R.mip ? null : R.RAND) : R.RAND);
-        if (e[4] == 2) { R.text(dc, 96, cy, Graphics.FONT_XTINY, e[0], mitte ? R.WEISS : R.GRAU, Graphics.TEXT_JUSTIFY_CENTER); return; }
+        if (e[4] == 2) { R.text(dc, 96, cy, R.fk, e[0], mitte ? R.WEISS : R.GRAU, Graphics.TEXT_JUSTIFY_CENTER); return; }
         if (!mitte) {   // über und unter der Mitte: nur Symbol und Name, eine Zeile (MIP hat wenig Schriftgrößen)
             var tx2 = x0 + 10;
             if (e[2] != null) {
@@ -334,7 +341,7 @@ class MenueView extends WatchUi.View {
                 S.zeichne(dc, e[2], ix2, cy, ir2 * 1.2, e[3] ? R.ORANGE : R.GRAU);
                 tx2 = ix2 + ir2 + 5;
             }
-            R.text(dc, tx2, cy, Graphics.FONT_XTINY, R.kuerzen(dc, e[0], Graphics.FONT_XTINY, x0 + b - 8 - tx2), R.GRAU, Graphics.TEXT_JUSTIFY_LEFT);
+            R.text(dc, tx2, cy, R.fk, R.kuerzen(dc, e[0], R.fk, x0 + b - 8 - tx2), R.GRAU, Graphics.TEXT_JUSTIFY_LEFT);
             return;
         }
         var tx = x0 + 11;
@@ -348,7 +355,7 @@ class MenueView extends WatchUi.View {
         var ft = passend(dc, e[0], e[4] == 1 ? 10 : 12, maxB);
         R.text(dc, tx, cy - 7, ft, R.kuerzen(dc, e[0], ft, maxB), R.WEISS, Graphics.TEXT_JUSTIFY_LEFT);
         if (e[1] != null && !"".equals(e[1])) {
-            R.text(dc, tx, cy + 8.5, Graphics.FONT_XTINY, R.kuerzen(dc, e[1], Graphics.FONT_XTINY, maxB), R.NEBEN, Graphics.TEXT_JUSTIFY_LEFT);
+            R.text(dc, tx, cy + 8.5, R.fk, R.kuerzen(dc, e[1], R.fk, maxB), R.NEBEN, Graphics.TEXT_JUSTIFY_LEFT);
         }
     }
 
@@ -378,14 +385,14 @@ class MenueView extends WatchUi.View {
 
     // Lange Namen erst kleiner (bis zur kleinsten Schrift), dann gekürzt – wie „schrift()“ auf Wear
     hidden function passend(dc, t, g, maxR) {
-        var reihe = [R.schrift(g, false), Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
-        var start = R.schriften.indexOf(reihe[0]);
-        for (var i = 0; i < reihe.size(); i++) {
-            var f = reihe[i];
-            if (R.schriften.indexOf(f) > start) { continue; }
+        var vorher = null;
+        for (var k = 1.0; k > 0.6; k -= 0.12) {
+            var f = R.schrift(g * k, false);
+            if (f == vorher) { continue; }
+            vorher = f;
             if (dc.getTextWidthInPixels(t, f) <= maxR * R.s) { return f; }
         }
-        return Graphics.FONT_XTINY;
+        return R.fk;
     }
 }
 

@@ -19,7 +19,11 @@ module S {
         for (var i = 0; i + 1 < p.size(); i += 2) { q.add([X(p[i]), Y(p[i + 1])]); }
         dc.fillPolygon(q);
     }
-    function rund(dc, x0, y0, x1, y1, rr) { dc.fillRoundedRectangle(X(x0), Y(y0), D(x1 - x0), D(y1 - y0), D(rr)); }
+    // kleine Flächen ohne Rundung: abgerundete Rechtecke unter ~5 px zeichnen manche Uhren gar nicht (Pause-Balken auf der fēnix 5S)
+    function rund(dc, x0, y0, x1, y1, rr) {
+        var b = D(x1 - x0), h = D(y1 - y0);
+        if (b < 6 || h < 6) { dc.fillRectangle(X(x0), Y(y0), b, h); } else { dc.fillRoundedRectangle(X(x0), Y(y0), b, h, D(rr)); }
+    }
     function rahmen(dc, x0, y0, x1, y1, rr) { dc.drawRoundedRectangle(X(x0), Y(y0), D(x1 - x0), D(y1 - y0), D(rr)); }
     function punkt(dc, cx, cy, rr) { dc.fillCircle(X(cx), Y(cy), D(rr)); }
     function kreis(dc, cx, cy, rr) { dc.drawCircle(X(cx), Y(cy), D(rr)); }
@@ -58,6 +62,7 @@ module S {
         else if (n == :wechsel) { strich(dc, 2.6); zug(dc, [5, 9, 17, 9, 14, 6]); zug(dc, [19, 15, 7, 15, 10, 18]); }
         else if (n == :muell) { strich(dc, 2.3); linie(dc, 6, 8, 18, 8); zug(dc, [9, 8, 9, 5.5, 15, 5.5, 15, 8]); zug(dc, [7.5, 8, 8.5, 19, 15.5, 19, 16.5, 8]); }
         else if (n == :vor) { flaeche(dc, [4, 4.5, 12, 12, 4, 19.5]); flaeche(dc, [12, 4.5, 20, 12, 12, 19.5]); }
+        else if (n == :herz) { punkt(dc, 8.3, 9.6, 4.4); punkt(dc, 15.7, 9.6, 4.4); flaeche(dc, [4.1, 11.2, 19.9, 11.2, 12, 20]); }
         else if (n == :stern) {
             var p = [];
             for (var i = 0; i < 10; i++) {

@@ -35,11 +35,12 @@ module Tasten {
 module Hinweis {
     var text = null, bis = 0, uhr = null;
 
-    function zeige(t) {
-        text = t; bis = System.getTimer() + 1700;
+    function zeige(t) { zeigeLang(t, 1700); }
+    function zeigeLang(t, ms) {
+        text = t; bis = System.getTimer() + ms;
         if (uhr == null) { uhr = new Timer.Timer(); }
         uhr.stop();
-        uhr.start(new Lang.Method(Hinweis, :weg), 1750, false);
+        uhr.start(new Lang.Method(Hinweis, :weg), ms + 50, false);
         WatchUi.requestUpdate();
     }
     function weg() { WatchUi.requestUpdate(); }

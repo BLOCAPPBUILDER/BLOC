@@ -74,6 +74,10 @@ public class BlocGarminPlugin extends Plugin {
                     if (inhalt instanceof Map && "sag".equals(String.valueOf(((Map<?, ?>) inhalt).get("art")))) {   // Ansage: die Uhr kann nicht sprechen, das Handy spricht
                         Sprecher.sag(getContext(), String.valueOf(((Map<?, ?>) inhalt).get("text")), true, false, null);
                     }
+                    if (inhalt instanceof Map && "ton".equals(String.valueOf(((Map<?, ?>) inhalt).get("art")))) {   // Ton „Smartphone“: das Handy spielt die Timer-Klänge (über Box/Kopfhörer)
+                        UhrTonService.garmin(getContext(), String.valueOf(((Map<?, ?>) inhalt).get("t")));
+                        return;
+                    }
                     JSObject o = new JSObject();
                     o.put("art", "nachricht"); o.put("name", dev.getFriendlyName()); o.put("status", String.valueOf(st));
                     try { if (inhalt instanceof Map) o.put("daten", new JSObject(new JSONObject((Map<?, ?>) inhalt).toString())); } catch (Throwable ignored) { }

@@ -38,6 +38,7 @@ class BlocApp extends Application.AppBase {
         }
         Communications.registerForPhoneAppMessages(method(:vomHandy));
         Handy.senden({"art" => "stand"});   // das Handy schickt den aktuellen Stand, falls BLOC dort läuft
+        Tr.schicken();                        // noch nicht bestätigte Sätze und Timer erneut
     }
 
     function vomHandy(msg) {
@@ -48,7 +49,12 @@ class BlocApp extends Application.AppBase {
             gIdx = d["d"];
             speichern(gIdx);
             gStand++;
+            Tr.schicken();   // das Handy ist da: Wartendes übergeben
             WatchUi.requestUpdate();
+        } else if ("workout".equals(art)) {
+            Tr.workoutDa(d);
+        } else if ("ok".equals(art)) {
+            Tr.bestaetigt(d["k"]);   // das Handy hat Sätze/Timer gespeichert: von der Uhr löschen
         } else if ("text".equals(art) && d["text"] != null) {
             Hinweis.zeige(d["text"].toString());
         }

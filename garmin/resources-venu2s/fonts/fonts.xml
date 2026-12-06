@@ -1,0 +1,8 @@
+<fonts>
+    <font id="S0" filename="s0.fnt" antialias="true"/>
+    <font id="S1" filename="s1.fnt" antialias="true"/>
+    <font id="S2" filename="s2.fnt" antialias="true"/>
+    <font id="S3" filename="s3.fnt" antialias="true"/>
+    <font id="S4" filename="s4.fnt" antialias="true"/>
+    <font id="Marke" filename="marke.fnt" antialias="true"/>
+</fonts>
