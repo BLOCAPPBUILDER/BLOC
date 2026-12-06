@@ -386,12 +386,16 @@ class LaufView extends WatchUi.View {
         var e = einheitVon(m);
         if (!"".equals(e)) { R.text(dc, 96, ly + 22, R.fk, e, R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER); }
 
-        Tr.seiteMit(dc, true, wert(links, j), label(links), null);
-        Tr.seiteMit(dc, false, wert(rechts, j), label(rechts), null);
+        Tr.seiteGr(dc, true, wert(links, j), label(links), null, 15);
+        Tr.seiteGr(dc, false, wert(rechts, j), label(rechts), null, 15);
         var wu = wert(unt, j) + (unt.equals("pace") ? " " + einheit : "");
-        if (gTasten) { Tr.unten(dc, label(unt), wu, false); }
+        if (gTasten) {   // wie Tr.unten, nur mit größerer Zahl
+            var fu = R.schrift(10.5, false);
+            R.text(dc, 96, 131, R.fk, label(unt), R.BLASS, Graphics.TEXT_JUSTIFY_CENTER);
+            R.text(dc, 96, 145, fu, R.kuerzen(dc, wu, fu, 110), R.matt(R.WEISS, blink), Graphics.TEXT_JUSTIFY_CENTER);
+        }
         else {   // Touch: eine Zeile wie Wear (y 130), die Knöpfe darunter bleiben frei
-            var lu = label(unt), fw = R.schrift(9, false), b1 = dc.getTextWidthInPixels(lu, R.fk) / R.s, b2 = dc.getTextWidthInPixels(wu, fw) / R.s, x0 = 96 - (b1 + 3 + b2) / 2;
+            var lu = label(unt), fw = R.schrift(11.5, false), b1 = dc.getTextWidthInPixels(lu, R.fk) / R.s, b2 = dc.getTextWidthInPixels(wu, fw) / R.s, x0 = 96 - (b1 + 3 + b2) / 2;
             R.text(dc, x0, 130, R.fk, lu, R.NEBEN, Graphics.TEXT_JUSTIFY_LEFT);
             R.text(dc, x0 + b1 + 3, 130, fw, wu, R.matt(R.WEISS, blink), Graphics.TEXT_JUSTIFY_LEFT);
         }

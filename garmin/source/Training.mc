@@ -151,11 +151,13 @@ module Tr {
     // Seitenwerte: links und rechts der Linse (Tasten: x 43/150, y 95/106; Touch wie Wear: x 35/157, y 82/91)
     function seite(dc, links, wert, label) { seiteMit(dc, links, wert, label, null); }
     // sym: Symbol statt des Worts, wenn das Wort nicht passt (kleine Uhren: Garmins kleinste Schrift ist dort zu groß für „RUNDE“)
-    function seiteMit(dc, links, wert, label, sym) {
-        var x = gTasten ? (links ? 40 : 152) : (links ? 31 : 161), y = gTasten ? 76 : 82, fl = R.fk, fw = R.schrift(11, false);
-        R.text(dc, x, y, fw, R.kuerzen(dc, wert, fw, 40), R.WEISS, Graphics.TEXT_JUSTIFY_CENTER);
-        if (sym != null && dc.getTextWidthInPixels(label, fl) > 40 * R.s) { S.zeichne(dc, sym, x, y + 14, 11, R.NEBEN); }
-        else { R.text(dc, x, y + 12, fl, label, R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER); }
+    function seiteMit(dc, links, wert, label, sym) { seiteGr(dc, links, wert, label, sym, 11); }
+    // g: Größe der Zahl (Run/Bike größer); das Label bleibt gleich und rückt mit nach unten
+    function seiteGr(dc, links, wert, label, sym, g) {
+        var x = gTasten ? (links ? 40 : 152) : (links ? 31 : 161), y = gTasten ? 76 : 82, fl = R.fk, fw = R.schrift(g, false), d = g > 11 ? (g - 11) * 0.5 : 0;
+        R.text(dc, x, y - d, fw, R.kuerzen(dc, wert, fw, 40), R.WEISS, Graphics.TEXT_JUSTIFY_CENTER);
+        if (sym != null && dc.getTextWidthInPixels(label, fl) > 40 * R.s) { S.zeichne(dc, sym, x, y + 14 + d, 11, R.NEBEN); }
+        else { R.text(dc, x, y + 12 + d, fl, label, R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER); }
     }
     // Übungs-Kreise: Tasten unten mittig um 180° (6,2° Abstand), Touch rechts unten über dem Knopf (Wear)
     function punkte(dc, n, an, fertig) {
