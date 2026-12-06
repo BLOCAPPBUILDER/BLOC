@@ -183,3 +183,14 @@
 :root[data-stil="ivory"][data-glas] .tabbar .tab.active{ background:rgba(255,255,255,.13) !important; color:#fff !important; box-shadow:inset 0 0 0 1px rgba(255,255,255,.16); opacity:1 !important; }
 :root[data-stil="ivory"][data-glas] .tabbar .tab.active svg{ color:var(--accent) !important; stroke:var(--accent) !important; opacity:1 !important; }
 :root[data-stil="ivory"][data-glas] .tabbar .tab.active span{ color:#fff !important; opacity:1 !important; }
+
+/* Höhenlinien auf allen Fotos (Kevin 2026-12-06: „generell über alle Bilder“, zuerst Workout-Builder auf Heute): dieselben Linien wie auf den Tools-Kacheln,
+   als zarte Fassung (hoehenlinien-foto-zart.svg, Strich .34 statt .55) in einem freien Pseudo-Element bzw. als oberste Ebene - keine zusätzlichen Filter, die Farbe bleibt */
+:root[data-stil="ivory"] .builder-neu::before{ background:url("img/hoehenlinien-foto-zart.svg") center/cover no-repeat, var(--foto-fuss, linear-gradient(180deg, rgba(8,9,11,0) 0%, rgba(8,9,11,.55) 55%, rgba(8,9,11,.8) 100%)); }
+:root[data-stil="ivory"] .kopf-neu::after{ content:"" !important; position:absolute; inset:0; z-index:0; pointer-events:none; background:url("img/hoehenlinien-foto-zart.svg") center/cover no-repeat !important;
+  -webkit-mask-image:linear-gradient(180deg, #000 55%, transparent 100%); mask-image:linear-gradient(180deg, #000 55%, transparent 100%); }
+:root[data-stil="ivory"] .training-seite .area-tile.zeile .at-foto::after,
+:root[data-stil="ivory"] .pa-opt.pa-foto::after,
+:root[data-stil="ivory"] .ort-foto::before{ content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit; background:url("img/hoehenlinien-foto-zart.svg") center/cover no-repeat; }
+:root[data-stil="ivory"] .pa-opt.pa-foto::after{ z-index:1; }
+:root[data-stil="ivory"] .ort-foto::before{ z-index:-1; }
