@@ -147,3 +147,35 @@
 :root[data-stil="ivory"][data-glas] .tk.tk-gross::before{ background:linear-gradient(180deg, rgba(12,13,15,.05) 35%, rgba(12,13,15,.62) 100%) !important; }
 /* Favoriten-Kachel: Stern oben rechts, damit er nie auf dem Titel liegt */
 :root[data-stil="ivory"] .fav-stern{ left:auto; right:clamp(8px, 1.2vh, 11px); }
+
+/* Favoriten-Rondell (js/10-gemeinsam.js favRondellHTML/favRondellStart): Glas-Kugeln mit Symbol auf einer Bahn, vorn groß und scharf, hinten kleiner und unscharf */
+.fav-rondell{ position:relative; height:318px; margin:0 4px 6px; touch-action:pan-y; -webkit-user-select:none; user-select:none; cursor:grab; outline:none; }
+.fav-rondell.zieht{ cursor:grabbing; }
+.fav-rondell .fr-bahn{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
+.fav-rondell .fr-bahn ellipse{ fill:none; stroke:rgba(120,104,80,.28); stroke-width:1; }
+.fav-rondell .fr-bahn ellipse.fr-innen{ stroke:rgba(120,104,80,.2); stroke-dasharray:2 5; }
+.fav-rondell .fr-bahn path{ fill:none; stroke:var(--accent); stroke-width:1.8; stroke-linecap:round; opacity:.85; }
+.fav-rondell .fr-kern{ position:absolute; left:50%; top:120px; transform:translate(-50%,-50%); text-align:center; pointer-events:none; color:var(--text); }
+.fav-rondell .fr-kern b{ display:block; font-size:34px; font-weight:200; line-height:1; }
+.fav-rondell .fr-kern small{ font-size:9px; letter-spacing:.2em; font-weight:700; text-transform:uppercase; opacity:.6; }
+.fav-rondell .fr-sat{ position:absolute; left:0; top:0; width:140px; margin-left:-70px; display:flex; flex-direction:column; align-items:center; gap:7px; text-align:center;
+  transform-origin:50% 38px; will-change:transform, filter, opacity; -webkit-tap-highlight-color:transparent; outline:none; }
+.fav-rondell .fr-kugel{ position:relative; width:76px; height:76px; border-radius:50%; display:grid; place-items:center; color:var(--text);
+  background:var(--iv-glas); border:1px solid var(--iv-rand); box-shadow:var(--iv-schatten);
+  -webkit-backdrop-filter:blur(16px) saturate(120%); backdrop-filter:blur(16px) saturate(120%); transition:box-shadow .25s; }
+.fav-rondell .fr-kugel svg{ width:26px; height:26px; }
+.fav-rondell .fr-punkt{ position:absolute; top:5px; right:7px; width:10px; height:10px; border-radius:50%; border:2px solid var(--bg); }
+.fav-rondell .fr-sat.vorn .fr-kugel{ box-shadow:0 0 0 1.5px var(--accent), var(--iv-schatten); }
+.fav-rondell .fr-sat:focus-visible .fr-kugel{ box-shadow:0 0 0 3px var(--accent); }
+.fav-rondell .fr-sat[aria-disabled] .fr-kugel{ opacity:.55; }
+.fav-rondell .fr-txt{ display:flex; flex-direction:column; gap:1px; color:var(--text); transition:opacity .25s; max-width:150px; }
+.fav-rondell .fr-txt b{ font-size:13px; font-weight:650; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fav-rondell .fr-txt small{ font-size:11px; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fav-rondell .fr-sat:not(.vorn) .fr-txt{ opacity:0; }
+.fav-rondell .fr-punkte{ position:absolute; left:0; right:0; bottom:4px; display:flex; justify-content:center; gap:5px; flex-wrap:wrap; padding:0 30px; pointer-events:none; }
+.fav-rondell .fr-punkte i{ width:5px; height:5px; border-radius:3px; background:var(--text); opacity:.22; transition:width .3s, opacity .3s; }
+.fav-rondell .fr-punkte i.an{ width:16px; opacity:.9; background:var(--accent); }
+.fav-rondell:focus-visible .fr-kern b{ color:var(--accent); }
+:root[data-glas] .fav-rondell .fr-bahn ellipse{ stroke:rgba(255,255,255,.18); }
+:root[data-glas] .fav-rondell .fr-bahn ellipse.fr-innen{ stroke:rgba(255,255,255,.12); }
+:root[data-glas] .fav-rondell .fr-punkt{ border-color:#1c1d20; }
