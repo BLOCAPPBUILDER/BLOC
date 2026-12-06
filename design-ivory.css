@@ -80,7 +80,9 @@
 /* ---------- Tabbar: gewählter Tab als Pille (Hell anthrazit, Dunkel ivory) ---------- */
 :root[data-stil="ivory"] .tabbar .pille{ background:var(--iv-glas); border:1px solid var(--iv-rand); box-shadow:var(--iv-schatten);
   -webkit-backdrop-filter:blur(20px) saturate(130%); backdrop-filter:blur(20px) saturate(130%); }
-:root[data-stil="ivory"][data-glas] .tabbar .pille{ background:rgba(22,24,28,.72); }
+:root[data-stil="ivory"][data-glas] .tabbar .pille{ background:rgba(32,34,39,.9); border-color:rgba(255,255,255,.14);   /* deckt überall gleich: über dem dunklen Rondell verschwamm .72 mit dem Hintergrund (Kevin 2026-12-06) */
+  -webkit-backdrop-filter:blur(24px) saturate(130%); backdrop-filter:blur(24px) saturate(130%); }
+:root[data-stil="ivory"]:not([data-glas]) .tabbar .pille{ background:linear-gradient(145deg, rgba(255,253,249,.92), rgba(243,237,226,.86)); }
 :root[data-stil="ivory"] .tabbar .tab.active{ background:var(--iv-aktiv-bg); color:var(--iv-aktiv-text); }
 :root[data-stil="ivory"] .tabbar .tab.active svg{ color:var(--iv-aktiv-text); stroke:var(--iv-aktiv-text); }
 
@@ -149,7 +151,7 @@
 :root[data-stil="ivory"] .fav-stern{ left:auto; right:clamp(8px, 1.2vh, 11px); }
 
 /* Favoriten-Rondell (js/10-gemeinsam.js favRondellHTML/favRondellStart): Glas-Kugeln mit Symbol auf einer Bahn, vorn groß und scharf, hinten kleiner und unscharf */
-.fav-rondell{ position:relative; height:318px; margin:0 4px 6px; touch-action:pan-y; -webkit-user-select:none; user-select:none; cursor:grab; outline:none; }
+.fav-rondell{ isolation:isolate; position:relative; height:318px; margin:0 4px 6px; touch-action:pan-y; -webkit-user-select:none; user-select:none; cursor:grab; outline:none; }
 .fav-rondell.zieht{ cursor:grabbing; }
 .fav-rondell .fr-bahn{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
 .fav-rondell .fr-bahn ellipse{ fill:none; stroke:rgba(120,104,80,.28); stroke-width:1; }
