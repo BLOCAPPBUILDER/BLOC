@@ -164,6 +164,29 @@ function satzTippSheet(id, tp, ja, nein){
   ov.querySelector("[data-ja]").addEventListener("click", function(){ zu(); ja(); });
   var n = ov.querySelector("[data-nein]"); if(n) n.addEventListener("click", function(){ zu(); nein(); });
 }
+/* Design Neu (2026-12-07, Kevin: „Satz für Satz“ wie im Entwurf): die Sätze als Glas-Tabelle Satz · Wdh. · Gewicht mit Haken. Erledigte Zeilen antippen
+   öffnet sie zum Ändern (data-satzedit wie bisher); die offene Zeile (nächster Satz bzw. der geänderte) enthält die bekannte Eingabe mit − / +.
+   Geplante Sätze stehen blass mit dem Vorschlag. Nur mit data-stil="ivory", sonst bleibt die Satzleiste. */
+function satzTabelleAn(){ return document.documentElement.getAttribute("data-stil") === "ivory"; }
+function satzTabelleHTML(id, h, z, v, bearb, koerper, zeitE, eingabe){
+  var fertigeAnzahl = h ? h.s.length : 0, n = Math.min(Math.max(z.saetze, fertigeAnzahl + (bearb < 0 ? 1 : 0)), 12), offen = bearb > -1 ? bearb : fertigeAnzahl;
+  function wTxt(w, s){ return '<b>'+esc(w)+(s ? '<small>s</small>' : '')+'</b>'; }
+  function kgTxt(kg){ return koerper ? '<b class="leer">–</b>' : '<b>'+esc(studioKg(kg))+'<small>kg</small></b>'; }
+  var o = '<div class="satz-tab satz-saetze" role="group" aria-label="'+esc(fertigeAnzahl+" / "+z.saetze)+'">'+
+    '<div class="st-zeile st-kopf" aria-hidden="true"><span>'+esc(t("satzTabSatz"))+'</span><span>'+esc(t(zeitE ? "planArbeit" : "stReps"))+'</span><span>'+esc(koerper ? "" : t("satzTabGewicht"))+'</span><span></span></div>';
+  for(var q = 0; q < n; q++){
+    var s = h && h.s[q];
+    if(q === offen){
+      o += '<div class="st-zeile st-offen'+(s ? ' bearb' : '')+'"><span class="st-nr">'+esc(t("satzNr", { n:q + 1 }))+(q >= z.saetze ? ' · '+esc(t("satzOptional")) : '')+'</span>'+eingabe+'</div>';
+    } else if(s){
+      o += '<button type="button" class="st-zeile an" data-satzedit="'+q+'" aria-pressed="false" aria-label="'+esc(t("satzAendern", { n:q + 1, w:satzText(s).replace("×", " × ") }))+'">'+
+        '<span class="st-nr">'+(q + 1)+'</span>'+wTxt(s[1], s[4] === 1)+kgTxt(s[0])+'<span class="st-ok an" aria-hidden="true">✓</span></button>';
+    } else {
+      o += '<div class="st-zeile plan"><span class="st-nr">'+(q + 1)+'</span>'+wTxt(zeitE ? studioTimer(id).work : v.wdh, zeitE)+kgTxt(v.kg)+'<span class="st-ok" aria-hidden="true"></span></div>';
+    }
+  }
+  return o+'</div>';
+}
 function satzKarteHTML(id, i, n){
   var ex = findExercise(id);
   if(!ex) return "";
@@ -192,7 +215,12 @@ function satzKarteHTML(id, i, n){
 
       (function(){ var bl = satzBlockVon(id); if(!bl) return ''; var k2 = bl.ids.indexOf(id), letzte = k2 === bl.ids.length - 1, nx = findExercise(bl.ids[(k2 + 1) % bl.ids.length]);
         return '<div class="satz-hinweis satz-block"><b>'+esc(t(blockArt(bl.ids.length) === "zirkel" ? "blkZirkel" : "blkSuper"))+'</b> · '+(k2 + 1)+'/'+bl.ids.length+' · '+esc(t(letzte ? "blkDannPause" : "blkDanach", { n:nx ? tplText(nx.name) : "" }))+'</div>'; })()+
-      /* Aufgeräumt (2026-11-21, Kevin, Version 1): erledigt steht der Wert, sonst nur die Satznummer; der aktuelle Satz ist markiert */
+      (satzTabelleAn() ? satzTabelleHTML(id, h, z, v, bearb, koerper, zeitE, '<div class="satz-eingabe'+(koerper ? ' eins' : '')+(tp ? ' mit-tipp' : '')+'">'+
+        (koerper ? '' : '<div class="satz-feld">'+satzFeldKopf(t("stKg"), tp, tippKg, hatFigur)+'<div class="satz-zaehler"><button type="button" data-kgminus aria-label="&minus;">&minus;</button>'+
+          '<input type="text" inputmode="decimal" class="satz-kg" value="'+studioKg(bs ? bs[0] : v.kg)+'" aria-label="'+esc(t("stKg"))+'"><button type="button" data-kgplus aria-label="&plus;">&plus;</button></div></div>')+
+        '<div class="satz-feld">'+satzFeldKopf(t(zeitE ? "planArbeit" : "stReps"), tp, !tippKg, hatFigur)+'<div class="satz-zaehler"><button type="button" data-wminus aria-label="&minus;">&minus;</button>'+
+          '<input type="number" inputmode="numeric" class="satz-w" value="'+(bs ? bs[1] : zeitE ? zeitStart : v.wdh)+'" aria-label="'+esc(t(zeitE ? "planArbeit" : "stReps"))+'"><button type="button" data-wplus aria-label="&plus;">&plus;</button></div></div>'+
+      '</div>') : /* Aufgeräumt (2026-11-21, Kevin, Version 1): erledigt steht der Wert, sonst nur die Satznummer; der aktuelle Satz ist markiert */
       '<div class="satz-saetze satz-satzleiste" role="group" aria-label="'+esc((h ? h.s.length : 0)+" / "+z.saetze)+'">'+(function(){ var o = "", fertigeAnzahl = h ? h.s.length : 0, n = Math.min(Math.max(z.saetze, fertigeAnzahl), 12);
         for(var q = 0; q < n; q++){ var s = h && h.s[q], st = s ? satzText(s).replace("×", " × ") : "";
           o += s ? '<button type="button" class="an'+(q === bearb ? ' bearb' : '')+'" data-satzedit="'+q+'" aria-pressed="'+(q === bearb)+'" aria-label="'+esc(t("satzAendern", { n:q + 1, w:st }))+'">'+esc(st)+'</button>'
@@ -204,7 +232,7 @@ function satzKarteHTML(id, i, n){
           '<input type="text" inputmode="decimal" class="satz-kg" value="'+studioKg(bs ? bs[0] : v.kg)+'" aria-label="'+esc(t("stKg"))+'"><button type="button" data-kgplus aria-label="&plus;">&plus;</button></div></div>')+
         '<div class="satz-feld">'+satzFeldKopf(t(zeitE ? "planArbeit" : "stReps"), tp, !tippKg, hatFigur)+'<div class="satz-zaehler"><button type="button" data-wminus aria-label="&minus;">&minus;</button>'+
           '<input type="number" inputmode="numeric" class="satz-w" value="'+(bs ? bs[1] : zeitE ? zeitStart : v.wdh)+'" aria-label="'+esc(t(zeitE ? "planArbeit" : "stReps"))+'"><button type="button" data-wplus aria-label="&plus;">&plus;</button></div></div>'+
-      '</div>'+
+      '</div>')+
       (anstrengungModus() && !bs ? '<div class="satz-rpe" role="group" aria-label="'+esc(t("rpeTitel"))+'"><span>'+(anstrengungModus() === "rir" ? "RIR" : "RPE")+'</span>'+[6, 7, 8, 9, 10].map(function(r){
         var an = satzKontext.rpe[id] === r; return '<button type="button" class="'+(an ? 'an' : '')+'" data-satzrpe="'+r+'" aria-pressed="'+an+'">'+(anstrengungModus() === "rir" ? 10 - r : r)+'</button>'; }).join("")+'</div>' : '')+
     '</div><div class="satz-aktion">'+
