@@ -3,6 +3,20 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-07 · Timer-Uhr als Glas-Uhr, Pause in Türkis, Schrift vereinheitlicht (Fassung 2026-12-07-8)
+
+- **Timer-Uhr Hell:** Glasrand (Lünette) aus hellem Milchglas, darin eine rauchige Scheibe mit Höhenlinien, kräftiger Ring in BLOC-Orange, dünne helle Ziffern (Gewicht 200). Mit Figur im Ring bleibt die Scheibe hell.
+- **Timer-Uhr Dunkel:** keine umgekehrte Fassung, sondern Rauchglas, durch das die Höhenlinien schimmern, ein leicht leuchtender Ring und ein feiner Champagner-Rand.
+- **Pause** (Pause und Blockpause): Ring in Türkis, im Hellen auf der dunklen Scheibe in Mint, die Beschriftung „Pause“ in tieferem Türkis.
+- **Satz-Anzeige:** sechs breitere Pillen (40 × 7 px) statt Kästchen. Erledigte Sätze sind orange, der aktuelle heller.
+- **Schrift vereinheitlicht** (Systemschrift bleibt):
+  - Große Zahlen sind dünn (200) mit Tabellenziffern: Lauf-Live, Countdown, Auswertung, Protein, Höhe/Puls, Schwingen, Satz-Pause.
+  - Mittlere Zahlen sind 300.
+  - Seitentitel und Titel von Blättern und Karten sind leicht (300) wie „Grüß dich“.
+  - Übungsnamen im Timer sind 300.
+- **Blätter über Run-Seiten:** Im Hellen zeigten sie noch die alte dunkle Palette mit weißer Schrift auf hellem Grund. Jetzt gilt dort die helle Palette (auch für Menüs und Hinweise).
+- Einheitstest 217/217, Schnelltest 50/54 (die vier bekannten Fälle).
+
 ## 2026-12-07 · Training auch im Hellen hell, „Klassisch“ entfernt, Plan-Kreise in Meine Woche (Fassung 2026-12-07-7)
 
 - **Nur noch ein Design:** Die Wahl „Klassisch“ ist aus den Einstellungen entfernt, `stilNeu()` gilt immer, ein alter Eintrag `settings.stil` wird verworfen.

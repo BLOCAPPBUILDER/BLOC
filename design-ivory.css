@@ -409,3 +409,90 @@
 :root[data-stil="ivory"][data-glas] .player::after{ z-index:-2 !important; }
 :root[data-stil="ivory"][data-glas] .pl-bg:not([data-c*="ua-flag"]){ background:transparent !important; }
 :root[data-stil="ivory"]:not([data-glas]) .schw-tage .h{ color:#c8481f; }
+
+/* Timer-Uhr im Hellen (Kevin 2026-12-07: „eleganter, zumindest die Schrift“ + „rund um die Uhr etwas glasmorph“, Vorlage mit Glasrand):
+   Glasrand (Lünette) aus hellem Milchglas, darin eine rauchige Scheibe mit Höhenlinien, kräftiger Ring in BLOC-Orange, dünne helle Ziffern.
+   Mit Figur im Ring (Pause vor der nächsten Übung) bleibt die Scheibe hell, damit die dunkle Figur lesbar ist. */
+:root[data-stil="ivory"]:not([data-glas]) .player .ring-wrap{ isolation:isolate; }
+:root[data-stil="ivory"]:not([data-glas]) .player .ring-wrap::before{ content:""; position:absolute; inset:-7%; z-index:-1; border-radius:50%; pointer-events:none;
+  background:linear-gradient(150deg, rgba(255,253,249,.82), rgba(226,214,194,.62) 55%, rgba(205,190,166,.55));
+  border:1px solid rgba(255,255,255,.85);
+  box-shadow:0 1px 0 rgba(255,255,255,.95) inset, 0 -8px 18px rgba(120,100,70,.16) inset, 0 22px 44px rgba(90,72,48,.20);
+  -webkit-backdrop-filter:blur(16px) saturate(120%); backdrop-filter:blur(16px) saturate(120%); }
+:root[data-stil="ivory"]:not([data-glas]) .player .ring-wrap::after{ content:""; position:absolute; inset:3%; z-index:-1; border-radius:50%; pointer-events:none;
+  background:url("img/hoehenlinien-dunkel.svg") center/180% no-repeat, radial-gradient(circle at 38% 28%, #6d685f, #57534b 55%, #45423c);
+  box-shadow:0 3px 12px rgba(0,0,0,.35) inset, 0 0 0 1px rgba(0,0,0,.06); }
+:root[data-stil="ivory"]:not([data-glas]) .player .ring-wrap.mit-figur::after{ background:url("img/hoehenlinien-hell.svg") center/180% no-repeat, radial-gradient(circle at 38% 28%, rgba(255,255,255,.9), rgba(246,240,230,.85) 60%, rgba(236,228,214,.85));
+  box-shadow:0 3px 12px rgba(90,72,48,.14) inset; }
+:root[data-stil="ivory"]:not([data-glas]) .player .ring-wrap .time{ color:#f6f1e8 !important; font-weight:200 !important; letter-spacing:-.04em; font-size:min(18vw,74px); }
+:root[data-stil="ivory"]:not([data-glas]) .player .ring-wrap.mit-figur .time{ color:var(--tr-text) !important; font-weight:300 !important; font-size:min(11vw,44px); letter-spacing:-.03em; }
+:root[data-stil="ivory"]:not([data-glas]) .player .ring-half{ stroke:var(--accent); stroke-width:4; }
+:root[data-stil="ivory"]:not([data-glas]) .player .ring-cap{ fill:var(--accent); r:2px; }
+:root[data-stil="ivory"]:not([data-glas]) .player .ring-bg{ stroke:rgba(255,255,255,.14) !important; stroke-width:4; }
+:root[data-stil="ivory"]:not([data-glas]) .player .ring-wrap.mit-figur .ring-bg{ stroke:rgba(43,42,40,.1) !important; }
+:root[data-stil="ivory"]:not([data-glas]) .player .phase-label{ font-weight:700; letter-spacing:.24em; font-size:11.5px; }
+:root[data-stil="ivory"]:not([data-glas]) .player .block-label{ font-weight:300 !important; letter-spacing:-.01em; }
+:root[data-stil="ivory"]:not([data-glas]) .player .rep-dots{ gap:7px !important; margin-top:26px; }
+:root[data-stil="ivory"]:not([data-glas]) .player .rep-dots span{ width:40px !important; height:7px !important; border-radius:99px !important; background:var(--tr-text); opacity:.13; animation:none; }
+:root[data-stil="ivory"]:not([data-glas]) .player .rep-dots span.done{ background:var(--accent); opacity:1; }
+:root[data-stil="ivory"]:not([data-glas]) .player .rep-dots span.now{ background:var(--accent); opacity:.45; }
+:root[data-stil="ivory"]:not([data-glas]) .player .ex-dots span{ background:var(--tr-text); }
+:root[data-stil="ivory"]:not([data-glas]) .player .ex-dots span.now{ background:var(--accent); }
+
+/* Timer-Uhr im Dunkel (Kevin 2026-12-07: „nicht einfach negieren, clever lösen“): keine dunkle Scheibe auf dunklem Grund, sondern Rauchglas,
+   durch das die Höhenlinien schimmern; der Ring leuchtet leicht in BLOC-Orange (wie eine Anzeige bei Nacht), die Lünette ist ein feiner Champagner-Rand */
+:root[data-stil="ivory"][data-glas] .player .ring-wrap{ isolation:isolate; }
+:root[data-stil="ivory"][data-glas] .player .ring-wrap::before{ content:""; position:absolute; inset:-5%; z-index:-1; border-radius:50%; pointer-events:none;
+  background:conic-gradient(from 210deg, rgba(255,236,205,.34), rgba(255,236,205,.06) 25%, rgba(255,236,205,.22) 50%, rgba(255,236,205,.05) 75%, rgba(255,236,205,.34));
+  -webkit-mask:radial-gradient(circle, transparent 66%, #000 67.5%); mask:radial-gradient(circle, transparent 66%, #000 67.5%);
+  box-shadow:0 24px 50px rgba(0,0,0,.45); }
+:root[data-stil="ivory"][data-glas] .player .ring-wrap::after{ content:""; position:absolute; inset:1%; z-index:-1; border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle at 50% 50%, rgba(244,96,47,.10), rgba(244,96,47,0) 62%), radial-gradient(circle at 35% 22%, rgba(255,255,255,.10), rgba(255,255,255,.02) 55%), rgba(14,15,18,.38);
+  border:1px solid rgba(255,255,255,.10); box-shadow:0 1px 0 rgba(255,255,255,.10) inset, 0 -10px 24px rgba(0,0,0,.35) inset;
+  -webkit-backdrop-filter:blur(14px) saturate(130%); backdrop-filter:blur(14px) saturate(130%); }
+:root[data-stil="ivory"][data-glas] .player .ring2{ filter:drop-shadow(0 0 6px rgba(244,96,47,.55)); }
+:root[data-stil="ivory"][data-glas] .player .ring-wrap .time{ color:#f6f1e8 !important; text-shadow:0 0 18px rgba(255,236,205,.18); }
+:root[data-stil="ivory"][data-glas] .player .ring-half{ stroke:var(--accent); stroke-width:4; }
+:root[data-stil="ivory"][data-glas] .player .ring-cap{ fill:var(--accent); r:2px; }
+:root[data-stil="ivory"][data-glas] .player .ring-bg{ stroke:rgba(255,255,255,.12) !important; stroke-width:4; }
+:root[data-stil="ivory"][data-glas] .player .ring-wrap .time{ font-weight:200 !important; letter-spacing:-.04em; font-size:min(18vw,74px); }
+:root[data-stil="ivory"][data-glas] .player .ring-wrap.mit-figur .time{ font-weight:300 !important; font-size:min(11vw,44px); }
+:root[data-stil="ivory"][data-glas] .player .block-label{ font-weight:300 !important; }
+:root[data-stil="ivory"][data-glas] .player .rep-dots{ gap:7px !important; margin-top:26px; }
+:root[data-stil="ivory"][data-glas] .player .rep-dots span{ width:40px !important; height:7px !important; border-radius:99px !important; background:#fff; opacity:.18; animation:none; }
+:root[data-stil="ivory"][data-glas] .player .rep-dots span.done{ background:var(--accent); opacity:1; }
+:root[data-stil="ivory"][data-glas] .player .rep-dots span.now{ background:var(--accent); opacity:.5; }
+
+/* ---------- Schrift vereinheitlicht (Kevin 2026-12-07: „Schrift generell vereinheitlichen, wo sinnvoll“) ----------
+   Systemschrift bleibt (keine geladenen Schriften, kein Server). Regeln: große Zahlen dünn (200) mit Tabellenziffern und enger Laufweite,
+   mittlere Zahlen 300; Seitentitel leicht (300) wie „Grüß dich“; Übungs-/BLOC-Namen im Training 300; Kicker klein, fett, gesperrt. Das Logo bleibt fett. */
+:root[data-stil="ivory"] #app h1{ font-weight:300 !important; letter-spacing:-.02em; }
+:root[data-stil="ivory"] :is(.prot-gross b, .ab-gross, .mh-wert b, .rl-wert, .rg-zeit, .rh-km, .rf-km, .schw-gross, .sr-zahl){
+  font-weight:200 !important; letter-spacing:-.035em; font-variant-numeric:tabular-nums; }
+:root[data-stil="ivory"] :is(.rz-kachel b, .fz-wert b, .run-raster b, .lv-werte b, .schw-stat b, .satz-pause b){ font-weight:300 !important; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+:root[data-stil="ivory"] :is(.rg-label, .schw-k, .wo-titel){ letter-spacing:.16em; }
+/* Pause im Timer: Ring in Türkis statt Orange (Kevin 2026-12-07: „Pause war in einem Türkiston, das fand ich gut“); Hell tiefer (Kontrast), Dunkel leuchtend */
+:root[data-stil="ivory"] .player:is([data-phase="rest"], [data-phase="blockrest"]){ --pause-ton:#5fd3b3; --pause-text:#24806f; }
+:root[data-stil="ivory"][data-glas] .player:is([data-phase="rest"], [data-phase="blockrest"]){ --pause-ton:#4fd1ad; --pause-text:#6fdcbd; }
+:root[data-stil="ivory"] .player:is([data-phase="rest"], [data-phase="blockrest"]) .ring-half{ stroke:var(--pause-ton) !important; }
+:root[data-stil="ivory"] .player:is([data-phase="rest"], [data-phase="blockrest"]) .ring-cap{ fill:var(--pause-ton) !important; }
+:root[data-stil="ivory"] .player:is([data-phase="rest"], [data-phase="blockrest"]) .rep-dots span.now{ background:var(--pause-ton) !important; opacity:.8 !important; }
+:root[data-stil="ivory"][data-glas] .player:is([data-phase="rest"], [data-phase="blockrest"]) .ring2{ filter:drop-shadow(0 0 6px rgba(79,209,173,.5)); }
+:root[data-stil="ivory"][data-glas] .player:is([data-phase="rest"], [data-phase="blockrest"]) .ring-wrap::after{ background:radial-gradient(circle at 50% 50%, rgba(79,209,173,.10), rgba(79,209,173,0) 62%), radial-gradient(circle at 35% 22%, rgba(255,255,255,.10), rgba(255,255,255,.02) 55%), rgba(14,15,18,.38); }
+:root[data-stil="ivory"] .player:is([data-phase="rest"], [data-phase="blockrest"]) .phase-label{ color:var(--pause-text) !important; opacity:1 !important; }
+/* Untermenüs und Blätter: Titel in derselben leichten Schrift wie die Seitentitel (Topbar 300, „Grüß dich“ 200) */
+:root[data-stil="ivory"] #overlayRoot h3, :root[data-stil="ivory"] #overlayRoot .sheet > .ik:first-child > summary > b, :root[data-stil="ivory"] #overlayRoot .sheet > details.ik:first-of-type > summary > b{ font-size:22px; font-weight:300 !important; letter-spacing:-.01em; line-height:1.2; }
+:root[data-stil="ivory"] #app .card > h3:first-child, :root[data-stil="ivory"] #app .card > h2:first-child{ font-weight:300; font-size:20px; letter-spacing:-.01em; }
+/* Seiten mit .run-bg (Run/Bike) waren früher immer dunkel; layout-new.css setzt dort per :has(.run-bg) weiße Schrift und dunkle Blätter.
+   Im Hellen gilt jetzt wieder die helle Palette - auch für Blätter, Menüs und Hinweise über diesen Seiten */
+:root[data-stil="ivory"]:not([data-glas]):has(.run-bg){ --text:#2b2a28; --text-dim:#6a6255; --surface:rgba(255,253,249,.7); --surface-2:rgba(236,229,217,.62); --border:rgba(150,130,100,.24);
+  --glas:rgba(255,253,249,.62); --glas-rand:rgba(150,130,100,.26); --glas-text:#2b2a28; --glas-dim:#6a6255; --linie:#2b2a28; }
+:root[data-stil="ivory"]:not([data-glas]):has(.run-bg) #overlayRoot, :root[data-stil="ivory"]:not([data-glas]):has(.run-bg) .fab-menu, :root[data-stil="ivory"]:not([data-glas]):has(.run-bg) .vol-popover{ --surface:#fbf8f2; --surface-2:#efe8dc; --text:#2b2a28; --text-dim:#6a6255; --border:rgba(150,130,100,.24); color:var(--text); }
+:root[data-stil="ivory"]:not([data-glas]):has(.run-bg) .confirm-sheet{ background:#fbf8f2 !important; color:var(--text) !important; }
+:root[data-stil="ivory"]:not([data-glas]):has(.run-bg) .confirm-overlay{ background:rgba(43,42,40,.32) !important; }
+:root[data-stil="ivory"]:not([data-glas]):has(.run-bg) .fab-menu .fab-opt{ background:#fbf8f2 !important; color:var(--text) !important; border-color:var(--border) !important; }
+:root[data-stil="ivory"]:not([data-glas]):has(.run-bg) .vol-popover{ background:#fbf8f2 !important; }
+:root[data-stil="ivory"]:not([data-glas]):has(.run-bg) .toast{ background:rgba(43,42,40,.92) !important; color:#f6f1e8 !important; border-color:transparent !important; }
+:root[data-stil="ivory"]:not([data-glas]):has(.run-bg) #app :is(.section-title, .page-hint){ color:var(--text-dim) !important; }
+:root[data-stil="ivory"]:not([data-glas]):has(.run-bg) :is(.topbar h1, .topbar .ttl){ color:var(--text) !important; text-shadow:none !important; }
+:root[data-stil="ivory"]:not([data-glas]):has(.run-bg) :is(.topbar .iconbtn, .kopf-bereich.klar .kb-rund, .kopf-bereich.klar .kb-rechts .iconbtn){ background:var(--iv-glas) !important; color:var(--text) !important; border:1px solid var(--iv-rand) !important; }
