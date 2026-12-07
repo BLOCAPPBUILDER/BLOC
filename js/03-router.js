@@ -13,10 +13,13 @@ var navSkipPop = 0;       // selbst ausgelöste history.back()-Aufrufe, die pops
 
 function navTop(){ return navStack[navStack.length-1]; }
 function setUrl(hash){ try{ history.replaceState(history.state, "", hash); }catch(e){} }
+/* Ein offenes Einblendfenster braucht den Wächter auch auf Heute: sonst verlässt Zurück im Browser die Seite, statt das Fenster zu schließen (Test 21, A) */
+function fensterOffen(){ var ov = document.getElementById("overlayRoot"); return !!(ov && ov.innerHTML); }
 function syncGuard(){
-  if(navStack.length > 1 && !navGuard){
+  var braucht = navStack.length > 1 || fensterOffen();
+  if(braucht && !navGuard){
     try{ history.pushState({ bloc:1 }, "", navTop()); navGuard = true; }catch(e){ setUrl(navTop()); }
-  } else if(navStack.length <= 1 && navGuard){
+  } else if(!braucht && navGuard){
     navGuard = false; navSkipPop++;
     history.back();   // Wächter entfernen - popstate setzt danach die Adresse
   } else {
