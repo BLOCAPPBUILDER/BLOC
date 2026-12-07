@@ -163,7 +163,8 @@
       await heim();
       pruefe($(".kopf-neu") && $(".woche-neu .woche") && $(".builder-neu"), "Kopf, Wochenkarte und Workout-Builder fehlen");
       pruefe(!$$(".area-tile").length, "Bereichs-Kacheln stehen nicht mehr auf Heute");
-      pruefe(/Meine Woche/.test($(".woche .wo-titel").textContent), "Wochenkarte heißt nicht „Meine Woche“: " + $(".woche .wo-titel").textContent);
+      var woTitel = $(".woche .wo-titel, .woche .schw-k");   // Klassisch: wo-titel, neues Design (Standard): Schwingen mit schw-k
+      pruefe(woTitel && /Meine Woche/.test(woTitel.textContent), "Wochenkarte heißt nicht „Meine Woche“: " + (woTitel ? woTitel.textContent : "fehlt"));
       pruefe($$("[data-builder]").length === 2, "Workout-Builder: Überrasch mich und Selber bauen erwartet");
       pruefe(!$('[data-nav^="#timers/"]'), "eigene Timer-Zeile steht noch auf der Startseite");
       pruefe(!$("[data-surprise]"), "Überrasch mich steht noch als Karte auf der Startseite");

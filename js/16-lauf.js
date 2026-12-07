@@ -1413,12 +1413,12 @@ function runKurveBinden(x, v){
 /* Oberer Teil des Lauf-Details: Karte mit Satz, Kurve, drei Werte. Wird neu gezeichnet, sobald der Puls nachkommt (runHrNeu) */
 function runObenHTML(x, neu, hl){
   var v = runVerlauf(x), s = runSatz(x, v), kcal = runKcal(x.dist, x.dur/1000, runIstRad(x), x.hm) ? runKcalText(x.dist, x.dur/1000, runIstRad(x), x.hm) : "", w = runWerte(x);
-  return '<div class="card run-fertig">'+(neu ? '<div class="rf-titel">'+esc(t("runGeschafft"))+'</div>' : '')+'<div class="rf-km">'+esc(runKm(x.dist))+' <small>km</small></div>'+
+  return '<div class="card run-fertig">'+(neu ? '<div class="rf-titel">'+esc(t(runIstRad(x) ? "radGeschafft" : "runGeschafft"))+'</div>' : '')+'<div class="rf-km">'+esc(runKm(x.dist))+' <small>km</small></div>'+
     '<div class="rf-zeile">'+esc(fmtUhr(x.dur))+SEP+esc(runTempo(x, x.dur/1000, x.dist))+' '+runTempoEinheit(x)+(kcal ? SEP+esc(kcal)+' '+esc(t("runKcalZus")) : '')+'</div>'+
     (s ? '<div class="lv-satz">'+esc(s.satz)+'</div><details class="lv-mehr"><summary>'+esc(t("lvWas"))+'</summary>'+s.text.map(function(p, i){
       return '<p>'+esc(p)+(s.quelle && i === s.text.length - 1 ? ' <a href="'+RUN_QUELLE_LINK+'" target="_blank" rel="noopener">'+esc(t("lvQuellen"))+'</a>' : '')+'</p>'; }).join("")+'</details>' : '')+
     (hl && hl.length ? '<ul class="rf-liste">'+hl.map(function(h){ return '<li>'+svgIcon(ICON_STAR)+'<span>'+esc(h)+'</span></li>'; }).join("")+'</ul>' : '')+
-    (neu ? '<div class="rf-gespeichert">'+esc(t("runGespeichert"))+'</div>' : '')+'</div>'+
+    (neu ? '<div class="rf-gespeichert">'+esc(t(runIstRad(x) ? "radGespeichert" : "runGespeichert"))+'</div>' : '')+'</div>'+
     runKurveHTML(x, v, s && s.art === "puls" ? s.ab : -1)+
     '<div class="run-raster lv-werte">'+w.map(function(z, i){ return '<div><button type="button" class="lv-i" data-lvwert="'+i+'" aria-expanded="false" aria-controls="lv-text"><b>'+esc(z[0])+'</b><small>'+esc(z[1])+'</small></button></div>'; }).join("")+'</div><div id="lv-text"></div>'+mhKarte(x)+(runIstRad(x) ? radAbKarte(x) : abKarte(x))+hfKarte(x);
 }

@@ -182,6 +182,9 @@ function triggerInstall(){
 /* ============ Theme ============ */
 /* Farbe der Browser-/Statusleiste passend zum Seitenhintergrund */
 var THEME_BAR_COLORS = { light:"#f5f5f2", dark:"#121214" };
+/* Design-Stil: seit 2026-12-07 ist das neue Design (design-ivory.css, Höhenlinien und Glas) Standard; „Klassisch“ (settings.stil = "bisher") bleibt wählbar.
+   Sicherung des Stands davor: Git-Tags sicherung-vor-designwechsel-2026-12-07-capacitor/-main */
+function stilNeu(){ return !(state.db && state.db.settings && state.db.settings.stil === "bisher"); }
 function applyTheme(){
   var t = state.db.settings.theme;
   var root = document.documentElement;
@@ -190,14 +193,20 @@ function applyTheme(){
   /* Das Aussehen ist immer Modern (das frühere Classic und die Einstellung dazu sind entfernt); das Attribut bleibt, weil layout-new.css darauf aufbaut */
   root.setAttribute("data-layout", "new");
   /* Test-Design „Neu“ (design-ivory.css): Ivory/Glas mit Höhenlinien, in Hell und Dunkel; Aufbau und Funktionen bleiben gleich */
-  if(state.db.settings.stil === "ivory") root.setAttribute("data-stil", "ivory");
+  if(stilNeu()) root.setAttribute("data-stil", "ivory");
   else root.removeAttribute("data-stil");
   /* Glas-Design (layout-new.css): im Dunkel, auch wenn „System“ gewählt ist und das Gerät dunkel läuft; Hell bleibt wie es ist */
   var systemDunkel = !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
   if(t === "dark" || (!THEME_BAR_COLORS[t] && systemDunkel)) root.setAttribute("data-glas", "1");
   else root.removeAttribute("data-glas");
+  /* Neues Design, Hell: Lauf-/Rad-Countdown, Live-Ansicht und Auswertung liegen auf dem dunklen Foto (weiße Schrift) und zeigen deshalb die
+     Dunkel-Variante, wie Timer und Satz-Training (Kevin 2026-12-07: weiße Schrift auf hellem Grund beim Bike-Start) */
+  if(stilNeu() && !root.hasAttribute("data-glas") && trainingsSeiteDunkel()){
+    root.setAttribute("data-glas", "1"); root.setAttribute("data-theme", "dark"); root.setAttribute("data-trdunkel", "1");
+  } else root.removeAttribute("data-trdunkel");
   leistenFarbeAbgleichen();
 }
+function trainingsSeiteDunkel(){ var a = document.getElementById("app"); return !!(a && a.firstElementChild && a.firstElementChild.classList.contains("run-bg") && !a.firstElementChild.classList.contains("timer-bg")); }
 /* Statusleiste des Handys: Der Timer und das Satz-Training sind in allen Designs dunkel (Glas auf dunklem Foto) - solange sie offen sind, ist auch die
    Leiste dunkel (sonst steht über dem dunklen Timer eine helle Leiste). Sonst passt sie zum gewählten Design. Die App kann die Farbe nur über das
    Meta-Feld theme-color setzen. */
@@ -206,7 +215,7 @@ function leistenFarbeAbgleichen(){
   var meta = document.querySelector('meta[name="theme-color"]');
   if(!meta) return;
   var pr = document.getElementById("playerRoot");
-  if((pr && pr.innerHTML) || document.querySelector(".satz-root")){ meta.setAttribute("content", LEISTE_TRAINING); return; }
+  if((pr && pr.innerHTML) || document.querySelector(".satz-root") || document.documentElement.hasAttribute("data-trdunkel")){ meta.setAttribute("content", LEISTE_TRAINING); return; }
   var t = state.db.settings.theme;
   var dunkel = !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
   meta.setAttribute("content", THEME_BAR_COLORS[t] || (dunkel ? THEME_BAR_COLORS.dark : THEME_BAR_COLORS.light));
@@ -216,6 +225,10 @@ applyLang();
 
 /* ============ Render dispatch ============ */
 var app = document.getElementById("app");
+/* Wechselt die Seite zwischen Lauf-/Rad-Ansicht (dunkles Foto) und den übrigen Seiten, passt applyTheme Hell/Dunkel an (nur nötig im neuen Design, Hell) */
+if(window.MutationObserver) new MutationObserver(function(){
+  if(!!document.documentElement.hasAttribute("data-trdunkel") !== (stilNeu() && !themeIstDunkel() && trainingsSeiteDunkel())) applyTheme();
+}).observe(app, { childList:true });
 
 /* Leiste unten: vier Ziele (Heute · Training · Path · Kalender), Suche und Einstellungen sind Symbole in der Kopfzeile */
 /* Fotos gibt es nur noch auf der Startseite und bei Tools (feste Zuordnung, keine wechselnden Bilder, Favoriten ohne Foto). */

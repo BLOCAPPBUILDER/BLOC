@@ -216,12 +216,12 @@ function renderHome(){
   app.innerHTML =
     kopfNeuHTML() +
     '<div class="woche-neu">'+wocheHTML()+'</div>'+runHeuteHTML()+heroNeuHTML()+installTipHTML()+backupTipHTML() +   // Kopf mit Foto, Woche darüber gelegt, heute geplant (die Bereiche stehen unter „Training“)
+    builderKarteHTML() +   // Reihenfolge (Kevin 2026-12-07): Meine Woche, Workout-Builder, Favoriten
     '<div class="sec-head" data-favsek><div class="section-title">'+t("favorites")+'</div>'+
       (nFav > FAV_LIMIT && !favRondellAn(favEntries()) ? '<button type="button" class="sec-link" data-favall>'+(favShowAll ? t("favLess") : t("favAllShort"))+
         '<span class="sec-link-chev'+(favShowAll?' up':'')+'">'+ICON_CHEV+'</span></button>' : '')+
     '</div>'+
-    (favHTML || '<div class="fav-platzhalter"><span class="fp-ico" aria-hidden="true">&#9734;</span><span>'+esc(t("favPlatz"))+'</span></div>') +
-    builderKarteHTML();
+    (favHTML || '<div class="fav-platzhalter"><span class="fp-ico" aria-hidden="true">&#9734;</span><span>'+esc(t("favPlatz"))+'</span></div>');
   bindCommon();
   bindBuilderKarte();
   app.querySelectorAll("[data-bereich]:not([data-bereich=\"faq\"])").forEach(function(el){ langDruck(el, openBereicheSheet); });

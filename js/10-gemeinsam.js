@@ -468,7 +468,7 @@ function favItemsHTML(){
    Antippen vorn startet (dieselben data-fav*-Attribute wie die Kacheln, also auch langes Drücken zum Entfernen), eine Kugel weiter hinten dreht nach vorn. */
 var FAV_FARBE = { katalog:"var(--accent)", intervall:"var(--ti-color)", run:"var(--run-color, #e5573f)", bike:"var(--run-color, #e5573f)", warm:"var(--ws-color)", plan:"var(--accent)" };
 var favRondellPos = 0;   // gemerkte Drehung (Index vorn), damit die Startseite nach dem Zurückkommen gleich steht
-function favRondellAn(list){ return state.db.settings.stil === "ivory" && list.length >= 2; }
+function favRondellAn(list){ return stilNeu() && list.length >= 2; }
 function favRondellHTML(list){
   return '<div class="fav-rondell" data-favrondell role="group" aria-label="'+esc(t("favorites"))+'" tabindex="0">'+
     '<svg class="fr-bahn" aria-hidden="true"><ellipse/><ellipse class="fr-innen"/><path/></svg>'+

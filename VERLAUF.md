@@ -3,6 +3,15 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-07 · Neues Design „Höhenlinie“ ist Standard, Auswertung im neuen Look, Heute neu sortiert (Fassung 2026-12-07-6)
+
+- **Designwechsel:** Das Design Ivory/Glas mit Höhenlinien ist jetzt Standard (`stilNeu()`, nur `settings.stil = "bisher"` schaltet zurück). In den Einstellungen heißen die Wahlen „Neu“ und „Klassisch“. Sicherung davor: Git-Tags `sicherung-vor-designwechsel-2026-12-07-capacitor` / `-main`, dazu ZIPs und die alte APK in OneDrive `Sicherung-vor-Designwechsel-2026-12-07/`.
+- **Heute:** Reihenfolge Meine Woche → Workout-Builder → Favoriten. Der Workout-Builder zeigt im Hellen das Kniebeuge-Foto.
+- **Run/Bike im Hellen:** Countdown, Live und Auswertung erschienen mit weißer Schrift auf hellem Grund. Diese Seiten laufen im neuen Design jetzt immer in der dunklen Variante (`data-trdunkel`, wie Timer und Satz-Training).
+- **Auswertung:** Rauchglas-Karten mit asymmetrischen Ecken, dünne große Kilometerzahl, Kurve in warmem Weiß, Höhenprofil in BLOC-Orange, Wertekacheln über die volle Breite. Bei Radfahrten steht jetzt „Fahrt geschafft“ und „Gespeichert unter ‚Bike‘“ statt der Lauf-Texte.
+- **Kontrast:** Alle Seiten und Blätter in Hell und Dunkel automatisch geprüft. Nur die helle Zone der Pulszonen-Grafik im Wissensaustausch war zu schwach und hat jetzt dunkle Schrift.
+- Tests an den neuen Standard angepasst (Wochenkarte als Schwingen). Einheitstest 217/217, Schnelltest 50/54 (die vier bekannten Fälle).
+
 ## 2026-12-07 · Garmin-Start öffnet BLOC über einen Hinweis, je Kilometer nur noch eine Ansage (Fassung 2026-12-07-5)
 
 - **Start auf der Garmin, BLOC am Handy zu:** Bisher kam die Nachricht nur an, wenn BLOC offen und vorne war, sonst maß die Uhr nach 5 s still allein. Neu meldet sich BLOC bei Garmin Connect als weckbar an (`GarminEmpfang`, `BlocApplication`). Garmin Connect startet BLOC dann auch für Nachrichten der Uhr. Ist BLOC nicht vorne, kommt der Hinweis „Lauf auf der Garmin gestartet · Tippen = auf dem Handy aufzeichnen“. Tippen öffnet BLOC und startet den Lauf (bis 3 min nach dem Start). **Grenze:** Android erlaubt Apps nicht, sich selbst aus dem Hintergrund zu öffnen oder ohne sichtbare App den Standort zu nutzen. Deshalb braucht es das Tippen, bis dahin misst die Uhr. Ansagen und Töne der Garmin spricht das Handy jetzt auch bei geschlossener App. Ob Garmin Connect den Weckweg kennt, zeigt `BlocGarmin.status().weckbar`. Mit einer echten Uhr noch nicht geprüft.
