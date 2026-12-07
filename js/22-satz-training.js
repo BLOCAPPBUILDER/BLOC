@@ -187,6 +187,21 @@ function satzTabelleHTML(id, h, z, v, bearb, koerper, zeitE, eingabe){
   }
   return o+'</div>';
 }
+/* Pausen-Ring (Kevin 2026-12-07, Entwurf „Läuft.“): während der Pause steht statt der Figur ein runder Countdown mit Höhenlinien,
+   „Pause“, die Restzeit fein und groß, „Dann Satz n“. Antippen von „Überspringen“ beendet die Pause. Nur im Design Neu. */
+function satzRingHTML(){
+  return '<div class="satz-ring" hidden><div class="sr-lu"><svg class="sr-svg" viewBox="0 0 120 120" aria-hidden="true"><circle class="sr-spur" cx="60" cy="60" r="54"/>'+
+    '<circle class="sr-fort" cx="60" cy="60" r="54" pathLength="100"/></svg><div class="sr-in"><span class="sr-k">'+esc(t("stPause"))+'</span><b class="sr-zahl" aria-live="off"></b>'+
+    '<span class="sr-k sr-dann"></span></div></div><button type="button" class="sr-skip" data-ringskip>'+esc(t("stSkip"))+'</button></div>';
+}
+function satzRingSetzen(karte, rest, vorbei){
+  var r = karte && karte.querySelector(".satz-ring"); if(!r) return;
+  var h = satzHeute(karte.getAttribute("data-id")), n = (h ? h.s.length : 0) + 1, d = studioPause && studioPause.dauer ? studioPause.dauer : 90000;
+  r.hidden = false; r.classList.toggle("vorbei", !!vorbei);
+  r.querySelector(".sr-zahl").textContent = vorbei ? "0:00" : fmtTime(Math.max(0, Math.ceil(rest/1000)));
+  r.querySelector(".sr-dann").textContent = vorbei ? t("stPauseEnd") : t("satzRingDann", { n:n });
+  r.querySelector(".sr-fort").style.strokeDashoffset = vorbei ? 100 : (100 - Math.max(0, Math.min(1, rest/d))*100).toFixed(2);
+}
 function satzKarteHTML(id, i, n){
   var ex = findExercise(id);
   if(!ex) return "";
@@ -204,7 +219,8 @@ function satzKarteHTML(id, i, n){
       '<div class="satz-kopf"><div class="satz-kopf-t"><h2 class="satz-name">'+esc(tplText(ex.name))+'</h2>'+
         '<div class="satz-unter">'+(kachelMuskel(ex) ? '<div class="satz-mus">'+kachelMuskel(ex)+'</div>' : '')+'<div class="satz-ziel">'+esc(t("stGoal"))+' <b>'+satzName(z.saetze)+' × '+(zeitE ? studioTimer(id).work+' s'+(ex.perSide ? ' '+t("perSide") : '') : b.min+'–'+b.max)+'</b>'+(e.kg != null && !koerper ? ' · <b>'+studioKg(e.kg)+' kg</b>' : '')+'</div>'+'</div></div>'+
         (info ? '<button type="button" class="info-btn" data-satzinfo="'+esc(id)+'" aria-label="'+esc(t("info"))+'">i</button>' : '')+'</div>'+
-      (info ? '' : griffHTML(id))+   // mit Info-Fenster stehen Griff, Ausführung und Haltung dort
+      (info ? '' : griffHTML(id))+
+      (satzTabelleAn() ? satzRingHTML() : '')+   // mit Info-Fenster stehen Griff, Ausführung und Haltung dort
       (hatFigur ? '<div class="satz-figur'+(tp ? ' mit-i' : '')+'"><div class="satz-figbox">'+(ILLU[id] ? illuHTML(id, "satz-illu") : '<span class="ex-symbol big">'+exSymbol(ex)+'</span>')+(tp ? satzTippIHTML() : '')+'</div></div>' : '')+
       (!h && satzKontext.wartend.indexOf(id) > -1 ? '<div class="satz-hinweis">'+esc(t("tippWartet"))+'</div>' : '')+
       (satzKontext.leicht ? '<div class="satz-hinweis">'+esc(t("leichtHinweis", { n:z.saetze }))+' <button type="button" class="satz-leicht-aus" data-leichtaus>'+esc(t("leichtAus"))+'</button></div>' : '')+
@@ -433,12 +449,13 @@ function renderSatzTraining(planId, start){
   root.querySelector("[data-satzsave]").addEventListener("click", function(){ if(!root.querySelector(".satz-ende")) abschluss(); });
   function pauseZeigen(){
     var el = root.querySelector(".satz-pause:not([hidden])");
-    if(!studioPause){ if(el && !el.classList.contains("vorbei")){ el.classList.add("vorbei"); el.querySelector("b").textContent = t("stPauseEnd"); } return; }
-    if(studioPause.ende - Date.now() <= 0){ studioPauseZeigen(); if(el){ el.classList.add("vorbei"); el.querySelector("b").textContent = t("stPauseEnd"); } return; }   // Ende: Vibration und Anzeige übernimmt studioPauseZeigen
+    if(!studioPause){ if(el && !el.classList.contains("vorbei")){ el.classList.add("vorbei"); el.querySelector("b").textContent = t("stPauseEnd"); satzRingSetzen(el.closest(".satz-karte"), 0, true); } return; }
+    if(studioPause.ende - Date.now() <= 0){ studioPauseZeigen(); if(el){ el.classList.add("vorbei"); el.querySelector("b").textContent = t("stPauseEnd"); satzRingSetzen(el.closest(".satz-karte"), 0, true); } return; }   // Ende: Vibration und Anzeige übernimmt studioPauseZeigen
     var rest3 = Math.ceil((studioPause.ende - Date.now())/1000); if(rest3 <= 3 && rest3 !== satzLetzterTick){ satzLetzterTick = rest3; vibrate(18); }
     var k = root.querySelector('.satz-karte[data-id="'+studioPause.id+'"] .satz-pause');
     if(!k) return;
     k.hidden = false; k.classList.remove("vorbei"); k.querySelector("b").textContent = fmtTime(Math.max(0, Math.ceil((studioPause.ende - Date.now())/1000)));
+    satzRingSetzen(k.closest(".satz-karte"), studioPause.ende - Date.now(), false);
   }
   function karteNeu(i){
     var alt = wisch.children[i], neu = document.createElement("div"), id = ids[i];
@@ -498,6 +515,7 @@ function renderSatzTraining(planId, start){
       fertigKnopf(true);   // nach dem letzten Satz wird „Fertig“ hell (vorher ausgegraut); das Antippen zeigt die Zusammenfassung
     });
     if((a = k.querySelector("[data-satzskip]"))) a.addEventListener("click", function(){ studioPauseStop(); k.querySelector(".satz-pause").hidden = true; });
+    if((a = k.querySelector("[data-ringskip]"))) a.addEventListener("click", function(){ tipp(); studioPauseStop(); k.querySelector(".satz-pause").hidden = true; k.querySelector(".satz-ring").hidden = true; });
     if((a = k.querySelector("[data-satzweiter]"))) a.addEventListener("click", function(){
       if(i < ids.length - 1) geheZu(i + 1, true); else if(!root.querySelector(".satz-ende")) abschluss();
     });
