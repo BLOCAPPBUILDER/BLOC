@@ -292,3 +292,34 @@
 :root[data-stil="ivory"] .kk-punkt.hilfe{ background:color-mix(in srgb, var(--kk-ton) 38%, var(--kk-grau)); }
 :root[data-stil="ivory"] .kk-zeile.viel b{ color:var(--kk-ton); }
 :root[data-stil="ivory"] .kk-filter.kk-glow::before{ opacity:.4; }
+
+/* Workout-Builder auf Heute im Hellen mit dem Kniebeuge-Foto (Kevin 2026-12-07), farbig wie die Tools-Kacheln */
+:root[data-stil="ivory"]:not([data-glas]) .builder-neu::after{ background-image:url("img/neu-p-frau-kniebeuge.jpg") !important; background-position:50% 32% !important; background-size:cover !important;
+  filter:sepia(.06) saturate(1.02) contrast(1.05) brightness(1.01) !important; }
+
+/* Auswertung (Run/Bike-Detail) im Höhenlinien-Stil (Kevin 2026-12-07): Rauchglas, asymmetrische Ecken, dünne große Zahl, Kurve in BLOC-Orange */
+:root[data-stil="ivory"] .run-bg ~ #run-oben .run-fertig,
+:root[data-stil="ivory"] .run-bg ~ #run-oben .card.lv-kurve,
+:root[data-stil="ivory"] .run-bg ~ #run-oben .lv-text,
+:root[data-stil="ivory"] .run-bg ~ #run-oben .ab-karte,
+:root[data-stil="ivory"] .run-bg ~ #run-oben > .card,
+:root[data-stil="ivory"] .run-bg ~ .card,
+:root[data-stil="ivory"] .run-bg ~ .run-strecke{
+  background:linear-gradient(145deg, rgba(40,42,46,.62), rgba(20,22,26,.52)) !important; border:1px solid rgba(255,255,255,.13) !important;
+  box-shadow:0 1px 0 rgba(255,255,255,.07) inset, 0 12px 30px rgba(0,0,0,.28) !important; border-radius:26px 26px 26px 10px !important;
+  -webkit-backdrop-filter:blur(18px) saturate(130%); backdrop-filter:blur(18px) saturate(130%); color:#f3efe8; }
+:root[data-stil="ivory"] .run-bg ~ #run-oben .lv-werte > div{ background:linear-gradient(145deg, rgba(40,42,46,.62), rgba(20,22,26,.52)) !important; border:1px solid rgba(255,255,255,.13) !important; border-radius:20px 20px 20px 8px !important; box-shadow:0 1px 0 rgba(255,255,255,.07) inset, 0 10px 24px rgba(0,0,0,.24) !important; }
+:root[data-stil="ivory"] .run-bg ~ #run-oben .lv-werte b{ color:#f3efe8 !important; font-weight:300; font-size:20px; letter-spacing:-.01em; }
+:root[data-stil="ivory"] .run-bg ~ #run-oben .lv-werte small{ color:rgba(243,239,232,.66) !important; text-transform:uppercase; letter-spacing:.08em; font-size:10.5px; }
+:root[data-stil="ivory"] .run-fertig .rf-titel{ color:var(--accent); font-size:12px; letter-spacing:.16em; }
+:root[data-stil="ivory"] .run-fertig .rf-km{ font-weight:200; letter-spacing:-.04em; color:#f3efe8; }
+:root[data-stil="ivory"] .run-fertig .rf-km small{ font-weight:400; color:rgba(243,239,232,.6); }
+:root[data-stil="ivory"] .run-fertig .rf-zeile, :root[data-stil="ivory"] .run-fertig .rf-gespeichert{ color:rgba(243,239,232,.78); }
+:root[data-stil="ivory"] .run-fertig .lv-satz{ color:#f3efe8; }
+:root[data-stil="ivory"] .lv-kurve:not(.mit-zonen) .lv-linie:not(.ab){ stroke:#efe7da; }
+:root[data-stil="ivory"] .run-bg ~ * .hp-linie{ stroke:var(--accent); } :root[data-stil="ivory"] .run-bg ~ * .hp-flaeche{ fill:color-mix(in srgb, var(--accent) 22%, transparent); }
+:root[data-stil="ivory"] .run-bg ~ .run-notiz input, :root[data-stil="ivory"] .run-bg ~ .run-notiz textarea{ border-radius:14px 14px 14px 6px; }
+:root[data-stil="ivory"] .run-bg ~ .btn-secondary, :root[data-stil="ivory"] .run-bg ~ * .btn-secondary{ background:rgba(255,255,255,.1) !important; border:1px solid rgba(255,255,255,.18) !important; color:#f3efe8 !important; border-radius:18px 18px 18px 8px; }
+:root[data-stil="ivory"] .run-bg ~ #run-oben .lv-werte{ grid-template-columns:repeat(auto-fit, minmax(0, 1fr)) !important; }
+/* Wissensaustausch, Pulszonen-Grafik: helle Orange-Zone im Hellen mit dunkler Schrift (Kontrast) */
+:root[data-stil="ivory"]:not([data-glas]) .fv-z3, :root[data-stil="ivory"]:not([data-glas]) .fv-z3 *{ color:#2a1a10 !important; }

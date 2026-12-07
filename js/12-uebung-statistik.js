@@ -203,7 +203,7 @@ function wocheHTML(opt){
   var tage = w.tage.map(function(an, i){
     return '<span class="wo-tag'+(an ? ' an' : '')+(plan[i] && !an ? ' plan' : '')+(i === w.heute ? ' heute' : '')+'"'+(opt.kal ? ' data-kalgoto="'+keys[i]+'" role="button" tabindex="0"' : '')+'><i></i><small>'+esc(namen[i] || "")+'</small></span>';
   }).join("");
-  if(!opt.kal && state.db.settings.stil === "ivory") return schwingenHTML(w, keys, titel, summe, geplant);
+  if(!opt.kal && stilNeu()) return schwingenHTML(w, keys, titel, summe, geplant);
   var kopf = '<span class="wo-links"><b class="wo-titel">'+esc(titel)+'</b><span class="wo-summe">'+esc(summe)+'</span></span>';
   if(opt.kal) return '<div class="woche woche-kal">'+kopf+'<span class="wo-tage">'+tage+'</span></div>';
   return '<div class="woche woche-link" data-wocheauf="1" role="button" tabindex="0" aria-label="'+esc(titel+": "+summe+" – "+t("tabKalender"))+'">'+kopf+
