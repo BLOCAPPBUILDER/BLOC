@@ -3,6 +3,12 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-07 · Garmin-Start öffnet BLOC über einen Hinweis, je Kilometer nur noch eine Ansage (Fassung 2026-12-07-5)
+
+- **Start auf der Garmin, BLOC am Handy zu:** Bisher kam die Nachricht nur an, wenn BLOC offen und vorne war, sonst maß die Uhr nach 5 s still allein. Neu meldet sich BLOC bei Garmin Connect als weckbar an (`GarminEmpfang`, `BlocApplication`). Garmin Connect startet BLOC dann auch für Nachrichten der Uhr. Ist BLOC nicht vorne, kommt der Hinweis „Lauf auf der Garmin gestartet · Tippen = auf dem Handy aufzeichnen“. Tippen öffnet BLOC und startet den Lauf (bis 3 min nach dem Start). **Grenze:** Android erlaubt Apps nicht, sich selbst aus dem Hintergrund zu öffnen oder ohne sichtbare App den Standort zu nutzen. Deshalb braucht es das Tippen, bis dahin misst die Uhr. Ansagen und Töne der Garmin spricht das Handy jetzt auch bei geschlossener App. Ob Garmin Connect den Weckweg kennt, zeigt `BlocGarmin.status().weckbar`. Mit einer echten Uhr noch nicht geprüft.
+- **Doppelte km-Ansagen:** Startete das Handy einen Lauf erst, als die Uhr schon selbst maß, liefen beide. Jeder Kilometer kam dann vom Handy und als Ansage der Uhr, die das Handy ebenfalls sprach. Neu: Es misst immer nur ein Gerät. Misst die Uhr schon, bricht sie einen später gestarteten Lauf am Handy ab (Garmin und Wear). Misst das Handy, sagt nur das Handy an und spricht Ansagen der Uhr nicht nach (`Sprecher.handyMisst`).
+- Garmin-App (alle 6 Modelle) und Wear-App neu gebaut. docs/GARMIN-PLAN.md, Abschnitt 12.
+
 ## 2026-12-06 · Design-Stil „Neu (Test)“: Ivory/Glas mit Höhenlinien, Schwingen, Fotos im BLOC-Look (Fassung 2026-12-06-13)
 
 - **Einstellungen › Design-Stil:** „Bisher“ oder „Neu (Test)“ (`settings.stil = "ivory"`, Attribut `data-stil` am Wurzelelement, Stile in `design-ivory.css`). Gilt für Hell und Dunkel. Aufbau und Funktionen bleiben gleich, ebenso Figuren, Gewichte (+/−), Run und Bike mit allen Funktionen.

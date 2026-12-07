@@ -830,6 +830,7 @@ function uhrLaufStopp(o){
   return !!runLiveSichern();
 }
 /* Befehle von der Uhr */
+var uhrStartWartet = null;
 function uhrBefehl(b){
   try{
     if(b.indexOf("p:") === 0){ coachPulsNeu(b.slice(2)); return; }   // Puls der Uhr für den Coach
@@ -845,8 +846,16 @@ function uhrBefehl(b){
     if(b === "start" || b.indexOf("start:") === 0){
       if((typeof run !== "undefined" && run) || (typeof runVor !== "undefined" && runVor)){ uhrLaufSenden(); return; }
       var o = {}; try{ o = JSON.parse(b.slice(6)) || {}; }catch(e){ o = {}; }
-      if(o.at && Date.now() - o.at > 8000) return;   // kam zu spät: die Uhr zeichnet längst selbst auf
-      if(document.hidden) return;   // BLOC ist nicht vorne: Android gibt dann keinen Standort frei, die Uhr misst nach 5 s selbst
+      // kam zu spät: die Uhr zeichnet längst selbst auf. Über den Hinweis „Lauf auf der Garmin gestartet“ (o.tipp) bis 3 min: solange die Uhr noch GPS sucht, übernimmt das Handy, sonst bricht die Uhr den Start hier ab
+      if(o.at && Date.now() - o.at > (o.tipp ? 180000 : 8000)) return;
+      if(document.hidden){   // BLOC ist nicht vorne: Android gibt dann keinen Standort frei, die Uhr misst nach 5 s selbst
+        if(o.tipp && !uhrStartWartet){   // angetippt: die App kommt gerade nach vorn
+          uhrStartWartet = function(){ document.removeEventListener("visibilitychange", uhrStartWartet); uhrStartWartet = null; if(!document.hidden) uhrBefehl(b); };
+          document.addEventListener("visibilitychange", uhrStartWartet);
+          setTimeout(function(){ if(uhrStartWartet){ document.removeEventListener("visibilitychange", uhrStartWartet); uhrStartWartet = null; } }, 10000);
+        }
+        return;
+      }
       var rad = o.art === "rad" || (!o.art && runArt() === "rad");
       uhrStartAm = Date.now();
       var te = o.termin ? kalLaufTeil(kalFinde(String(o.termin))) : null;   // Termin von heute (Test 20, E): sein Ziel gilt, die eingestellte Laufart bleibt
