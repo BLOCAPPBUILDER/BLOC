@@ -203,7 +203,7 @@ function wocheHTML(opt){
   var tage = w.tage.map(function(an, i){
     return '<span class="wo-tag'+(an ? ' an' : '')+(plan[i] && !an ? ' plan' : '')+(i === w.heute ? ' heute' : '')+'"'+(opt.kal ? ' data-kalgoto="'+keys[i]+'" role="button" tabindex="0"' : '')+'><i></i><small>'+esc(namen[i] || "")+'</small></span>';
   }).join("");
-  if(!opt.kal && stilNeu()) return schwingenHTML(w, keys, titel, summe, geplant);
+  if(!opt.kal && stilNeu()) return schwingenHTML(w, keys, titel, summe, geplant, plan);
   var kopf = '<span class="wo-links"><b class="wo-titel">'+esc(titel)+'</b><span class="wo-summe">'+esc(summe)+'</span></span>';
   if(opt.kal) return '<div class="woche woche-kal">'+kopf+'<span class="wo-tage">'+tage+'</span></div>';
   return '<div class="woche woche-link" data-wocheauf="1" role="button" tabindex="0" aria-label="'+esc(titel+": "+summe+" – "+t("tabKalender"))+'">'+kopf+
@@ -211,7 +211,7 @@ function wocheHTML(opt){
 }
 /* Test-Design „Neu“: Meine Woche als Schwingen - Minuten je Tag als weiche Fläche, darunter die zwei Wochen davor; heute Geplantes gestrichelt.
    Gleiche Daten wie die Tagespunkte (ein Besuch = ein Training), ein Tipp führt wie bisher in den Kalender. */
-function schwingenHTML(w, keys, titel, summe, geplant){
+function schwingenHTML(w, keys, titel, summe, geplant, plan){
   var namen = t("weekDays").split(" "), d2 = new Date(w.start - 4*86400000), d3 = new Date(w.start - 11*86400000);
   var vor1 = wocheDaten(d2).min, vor2 = wocheDaten(d3).min, jetzt = w.min.slice();
   var heuteMin = 0;
@@ -248,12 +248,13 @@ function schwingenHTML(w, keys, titel, summe, geplant){
   svg += '</svg>';
   var std = Math.floor(w.sek/3600), mi = Math.round((w.sek % 3600)/60);
   var gross = w.sek >= 3600 ? std+":"+(mi < 10 ? "0" : "")+mi : String(Math.round(w.sek/60)), einh = w.sek >= 3600 ? t("schwStd") : t("schwMin");
-  var tage = namen.map(function(n, i){ return '<span'+(i === w.heute ? ' class="h"' : '')+'>'+esc(n)+'</span>'; }).join("");
+  /* Geplante Tage (Kalender, noch nicht erledigt) bekommen einen Kreis um den Buchstaben (Kevin 2026-12-07) */
+  var tage = namen.map(function(n, i){ var k = (i === w.heute ? 'h' : '')+(plan && plan[i] ? ' p' : ''); return '<span'+(k ? ' class="'+k.trim()+'"' : '')+(plan && plan[i] ? ' title="'+esc(t("schwGeplant"))+'"' : '')+'>'+esc(n)+'</span>'; }).join("");
   return '<div class="woche woche-link schwingen" data-wocheauf="1" role="button" tabindex="0" aria-label="'+esc(titel+": "+summe+" – "+t("tabKalender"))+'">'+
     '<div class="schw-kopf"><div><div class="schw-k">'+esc(titel)+'</div><div class="schw-gross">'+gross+'<small>'+esc(einh)+'</small></div></div>'+
     '<div class="schw-stat"><div><b>'+w.n+'</b><span>'+esc(t("schwTrainings"))+'</span></div><div><b>'+geplant+'</b><span>'+esc(t("schwGeplant"))+'</span></div></div></div>'+
     svg+'<div class="schw-tage">'+tage+'</div>'+
-    '<div class="schw-leg"><span><i class="a"></i>'+esc(t("schwDiese"))+'</span><span><i class="b"></i>'+esc(t("schwLetzte"))+'</span><span><i class="c"></i>'+esc(t("schwVorletzte"))+'</span></div></div>';
+    '<div class="schw-leg"><span><i class="a"></i>'+esc(t("schwDiese"))+'</span><span><i class="b"></i>'+esc(t("schwLetzte"))+'</span><span><i class="c"></i>'+esc(t("schwVorletzte"))+'</span>'+(geplant ? '<span><i class="p"></i>'+esc(t("schwGeplant").toLowerCase())+'</span>' : '')+'</div></div>';
 }
 /* ============ Statistik ============
    Alles aus den lokal gespeicherten Daten, nichts verlässt das Gerät. Zeigt nur Bereiche, die im Fokus (Einstellungen) eingeschaltet sind;

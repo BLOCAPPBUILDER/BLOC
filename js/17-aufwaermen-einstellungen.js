@@ -341,8 +341,6 @@ function renderSettings(){
     '<div class="theme-pick vier">'+
       themeBtn("system",t("thSystem"))+themeBtn("light",t("thLight"))+themeBtn("dark",t("thDark"))+
     '</div>'+
-    '<div class="label" style="margin:14px 0 6px">'+t("stilTitel")+'</div>'+
-    '<div class="theme-pick">'+stilBtn("ivory", t("stilNeu"))+stilBtn("bisher", t("stilBisher"))+'</div>'+
     '</div>'+
     zeile('data-koerperzeile role="button" tabindex="0"', t("koerperTitel"), t("koerperRowSub"))+
     '<div class="card">'+einstKopf(EINST_ICON.training, t("optTraining"))+
@@ -398,22 +396,12 @@ function renderSettings(){
     var classes = (cls||"") + (s.theme===val ? " active" : "");
     return '<button data-theme="'+val+'" class="'+classes.trim()+'">'+label+'</button>';
   }
-  function stilBtn(val, label){
-    return '<button type="button" data-stilwahl="'+val+'" class="'+((stilNeu() ? "ivory" : "bisher") === val ? "active" : "")+'">'+label+'</button>';
-  }
   function langBtn(val, label){
     return '<button data-lang="'+val+'" class="'+(currentLang()===val ? "active" : "")+'">'+label+'</button>';
   }
   app.querySelectorAll("[data-theme]").forEach(function(btn){
     btn.addEventListener("click", function(){
       s.theme = btn.getAttribute("data-theme");
-      save(); applyTheme(); renderSettings();
-    });
-  });
-  app.querySelectorAll("[data-stilwahl]").forEach(function(btn){
-    btn.addEventListener("click", function(){
-      var v = btn.getAttribute("data-stilwahl");
-      if(v === "bisher") s.stil = "bisher"; else delete s.stil;   // Neu ist Standard (kein Eintrag)
       save(); applyTheme(); renderSettings();
     });
   });
