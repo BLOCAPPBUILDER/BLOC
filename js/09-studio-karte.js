@@ -1019,7 +1019,7 @@ function renderStudioKarte(id){
 function studioPauseStart(id, sek){
   studioPauseStop();
   var ende = Date.now() + sek*1000;
-  studioPause = { id:id, ende:ende, uhr:setInterval(studioPauseZeigen, 250) };
+  studioPause = { id:id, ende:ende, dauer:sek*1000, uhr:setInterval(studioPauseZeigen, 250) };   // dauer: für den Pausen-Ring im Satz-Training
   studioPauseTonPlan();
 }
 function studioPauseTonPlan(){
