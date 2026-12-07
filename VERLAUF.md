@@ -3,6 +3,15 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-07 · Training auch im Hellen hell, „Klassisch“ entfernt, Plan-Kreise in Meine Woche (Fassung 2026-12-07-7)
+
+- **Nur noch ein Design:** Die Wahl „Klassisch“ ist aus den Einstellungen entfernt, `stilNeu()` gilt immer, ein alter Eintrag `settings.stil` wird verworfen.
+- **Training im Hellen:** Lauf/Rad (Countdown, Live, Auswertung), Timer und Satz-Training waren bisher immer dunkel. Jetzt folgen sie Hell/Dunkel: im Hellen Ivory mit Höhenlinien, dunkle Schrift, helles Glas. Orange Flächen (Start, Pause, erledigte Sätze) behalten weiße Schrift, die Haupttaste im Timer ist dunkel. Live-Karte (Strecke, Kulisse), Strecken-Chips und Eingabefelder angepasst. Die Statusleiste bleibt im Hellen hell. Die erzwungene Dunkel-Variante (`data-trdunkel`) ist entfernt.
+- **Höhenlinien im Dunkel** jetzt auch auf der Timer-Seite und hinter dem laufenden Timer.
+- **Meine Woche:** Geplante Tage (Kalender, noch nicht erledigt) haben einen Kreis um den Tagesbuchstaben, dazu „geplant“ in der Legende.
+- **Fotokacheln auf Tools:** Die Unschärfe unten auf den Fotos ist stark reduziert (3 statt 14 px, kürzerer Verlauf). Vorher wirkte es wie ein schmutziges Display.
+- Kontrast aller Seiten, Blätter und Trainingsansichten in Hell und Dunkel automatisch geprüft. Einheitstest 217/217, Schnelltest 50/54 (die vier bekannten Fälle).
+
 ## 2026-12-07 · Neues Design „Höhenlinie“ ist Standard, Auswertung im neuen Look, Heute neu sortiert (Fassung 2026-12-07-6)
 
 - **Designwechsel:** Das Design Ivory/Glas mit Höhenlinien ist jetzt Standard (`stilNeu()`, nur `settings.stil = "bisher"` schaltet zurück). In den Einstellungen heißen die Wahlen „Neu“ und „Klassisch“. Sicherung davor: Git-Tags `sicherung-vor-designwechsel-2026-12-07-capacitor` / `-main`, dazu ZIPs und die alte APK in OneDrive `Sicherung-vor-Designwechsel-2026-12-07/`.

@@ -540,24 +540,22 @@
     gleich(W.wocheDaten(new Date(2020, 0, 15)).heute, -1, "frühere Woche: kein heute");
     var jetzt = W.wocheDaten();
     wahr(jetzt.heute >= 0 && jetzt.heute <= 6, "aktuelle Woche: heute ist ein Wochentag");
-    var s = W.state.db.settings, alt = s.kalender, altStil = s.stil;
+    var s = W.state.db.settings, alt = s.kalender;
     try {
       var mo = W.kalMontag(new Date());
       s.kalender = { e: [] };
       W.kalHinzu(W.kalTagKey(W.kalPlus(mo, 2)), { art: "zufall" });
       var e2 = W.kalHinzu(W.kalTagKey(W.kalPlus(mo, 4)), { art: "run", name: "Lauf", km: 5 });
       var d = document.createElement("div");
-      delete s.stil; d.innerHTML = W.wocheHTML();   // Standard-Design: Woche als Schwingen
-      wahr(d.querySelector(".schw-svg") && /2\s*geplant/.test(d.textContent), "neues Design: Schwingen mit Summe des Geplanten");
-      s.stil = "bisher"; d.innerHTML = W.wocheHTML();   // Klassisch: Tage als Ringe
-      gleich(d.querySelectorAll(".wo-tag.plan").length, 2, "zwei geplante Tage als Ring");
-      wahr(/2 geplant/.test(d.textContent), "Summe nennt das Geplante: " + d.textContent);
+      d.innerHTML = W.wocheHTML();   // Startseite: Woche als Schwingen, geplante Tage mit Kreis um den Buchstaben
+      wahr(d.querySelector(".schw-svg") && /2\s*geplant/.test(d.textContent), "Schwingen mit Summe des Geplanten");
+      gleich(d.querySelectorAll(".schw-tage .p").length, 2, "zwei geplante Tage als Kreis");
       wahr(d.querySelector(".woche-link[data-wocheauf]") && !d.querySelector("[aria-expanded]"), "Startseiten-Karte führt in den Kalender und klappt nicht auf");
       e2.erledigt = true;
       d.innerHTML = W.wocheHTML({ kal: true, basis: mo });
       gleich(d.querySelectorAll(".wo-tag.plan").length, 1, "Erledigtes zählt nicht mehr als geplant");
       wahr(d.querySelector("[data-kalgoto]") && !d.querySelector(".woche-link"), "im Kalender: Tage springen statt zu verlinken");
-    } finally { s.kalender = alt; if(altStil === undefined) delete s.stil; else s.stil = altStil; }
+    } finally { s.kalender = alt; }
   });
   test("Kalender: Erledigt ergibt sich automatisch, Handentscheid gewinnt", function () {
     var s = W.state.db.settings, alt = s.kalender, h = W.state.db.history, altH = h.slice();

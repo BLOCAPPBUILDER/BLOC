@@ -198,9 +198,11 @@ function rememberLastRun(w, source){
   save();
 }
 
-/* Timer: ein ruhiges dunkles Glas-Design in allen Phasen, die Farbe wechselt nicht (nur die Beschriftung sagt, was gerade ist) */
+/* Timer: ein ruhiges Glas-Design in allen Phasen, die Farbe wechselt nicht (nur die Beschriftung sagt, was gerade ist).
+   Im Dunkel tief und rauchig, im Hellen Ivory mit dunkler Schrift und Höhenlinien (Kevin 2026-12-07: „auch beim Timer einen hellen Modus“) */
 function phaseVars(phase){
   var lb = { work:t("phWork"), rest:t("phRest"), blockrest:t("phBlockrest"), prep:t("phPrep") };
+  if(!themeIstDunkel()) return { bg:"#f5f0e7", text:"#2b2a28", label:lb[phase] || "" };
   return { bg:"#0b0d10", text:"#f4f4f6", label:lb[phase] || "" };
 }
 
