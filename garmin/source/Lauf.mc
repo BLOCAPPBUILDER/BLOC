@@ -65,7 +65,7 @@ class LaufView extends WatchUi.View {
     hidden var gps = null, laufart = null, laufWerte = null, gpsGefragt = false, gestartet = 0;
     hidden var frage = false, frageSeit = 0, endet = false, startFrage = false, haltRest = 0;
     // Handy verstummt: die Uhr misst so lange selbst weiter
-    hidden var ersatz = null, ersatzVersucht = false, ersatzVon = 0.0;
+    hidden var ersatz = null, ersatzVersucht = false, ersatzVon = 0.0, abbruchAm = -10000;
     hidden var laufMs = 0, letzt = 0;
     // Handy
     hidden var handy = false, warte = false, handyZeit = 0, handyMs = 0, handyMsZeit = 0, warteSeit = 0, vorBis = 0;
@@ -174,7 +174,9 @@ class LaufView extends WatchUi.View {
     function live(o) {
         var j = System.getTimer();
         if (gps != null) {
-            if (gps.laeuft) { if (zahl(o, "vor") > 0 && j - gestartet < 15000) { befehl("abbrechen"); } return; }   // die Uhr zeichnet schon auf
+            // Die Uhr zeichnet schon auf: ein später gestarteter Lauf am Handy (Befehl kam spät an, Hinweis „Tippen“) wird dort abgebrochen,
+            // sonst messen beide und jeder Kilometer wird zweimal angesagt. Höchstens alle 3 s nachfragen.
+            if (gps.laeuft) { if (zahl(o, "lauf") == 1 && j - abbruchAm > 3000) { abbruchAm = j; befehl("abbrechen"); } return; }
             if (zahl(o, "lauf") == 0) { return; }
             gpsWeg();   // das Handy ist doch da: es misst
         }

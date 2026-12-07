@@ -74,6 +74,7 @@ public class BlocUhrPlugin extends Plugin implements MessageClient.OnMessageRece
         String json = call.getString("json");
         if (json == null) { call.reject("kein json"); return; }
         String pfad = "/bloc/handy".equals(call.getString("pfad")) ? "/bloc/handy" : "/bloc/lauf";   // /bloc/handy: Timer oder Satz-Training vom Handy
+        if (pfad.equals("/bloc/lauf")) Sprecher.handyLauf(json.contains("\"lauf\":1"));   // das Handy misst und sagt an: Ansagen der Uhren still
         try {
             byte[] daten = json.getBytes(StandardCharsets.UTF_8);
             Wearable.getNodeClient(getContext()).getConnectedNodes().addOnSuccessListener(knoten -> {

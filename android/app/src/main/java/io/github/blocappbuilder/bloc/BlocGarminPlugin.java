@@ -27,66 +27,77 @@ import java.util.Map;
 /**
  * Verbindung zur BLOC-App auf Garmin-Uhren (Connect IQ) über die Garmin-Connect-App auf dem Handy (Bluetooth), ohne BLOC-Konto und ohne Server.
  * Nachrichten der Uhr kommen als Ereignis „garminNachricht“ { art:"nachricht", daten:{…} } an die App (js/26-uhr.js, garminVonUhr);
- * { art:"sag", text } spricht das Handy sofort (die Garmin kann nicht sprechen). docs/GARMIN-PLAN.md, Abschnitt 11.
- *  - status(): { bereit, fehler, geraete:[{ name, id, status }] }
+ * Empfangen wird für den ganzen Prozess in GarminEmpfang (auch bei geschlossener App: Ansagen, Töne, Start-Hinweis). docs/GARMIN-PLAN.md, Abschnitt 11.
+ *  - status(): { bereit, fehler, weckbar (Garmin Connect weckt BLOC), geraete:[{ name, id, status }] }
  *  - daten({ json }): JSON-Objekt an die BLOC-App auf allen bekannten Garmin-Uhren (Verzeichnis, Workouts, Befehle)
  *  - senden({ text }): Text an die Uhr (Test)
  */
 @CapacitorPlugin(name = "BlocGarmin")
 public class BlocGarminPlugin extends Plugin {
     /** Kennung der Garmin-App (garmin/manifest.xml) */
-    static final String APP_ID = "a6c986d7a90e4f54a827bdfd858ee7fc";
+    static final String APP_ID = GarminEmpfang.APP_ID;
 
     private final Handler haupt = new Handler(Looper.getMainLooper());
     private ConnectIQ ciq;
     private boolean bereit = false;
     private String fehler = "";
-    private final IQApp app = new IQApp(APP_ID);
+    private final IQApp app = GarminEmpfang.APP;
+    /** Start aus dem Hinweis „Lauf auf der Garmin gestartet“ (MainActivity), bis die Seite bereit ist */
+    private static String startWartet = null;
+    private static BlocGarminPlugin aktiv = null;
 
     @Override
     public void load() {
+        aktiv = this;
         haupt.post(this::starten);
     }
 
+    /** Den Empfang hat BlocApplication schon beim Prozessstart eingerichtet (GarminEmpfang); hier hängt sich nur die App daran */
     private void starten() {
-        try {
-            ciq = ConnectIQ.getInstance(getContext(), ConnectIQ.IQConnectType.WIRELESS);
-            ciq.initialize(getContext(), false, new ConnectIQ.ConnectIQListener() {
-                @Override public void onSdkReady() { bereit = true; fehler = ""; anmelden(); }
-                @Override public void onInitializeError(ConnectIQ.IQSdkErrorStatus s) { bereit = false; fehler = String.valueOf(s); }   // z. B. Garmin Connect fehlt
-                @Override public void onSdkShutDown() { bereit = false; }
-            });
-        } catch (Throwable t) { fehler = t.getClass().getSimpleName(); }
+        GarminEmpfang.starten(getContext());
+        ciq = GarminEmpfang.ciq;
+        GarminEmpfang.zuhoerer = new GarminEmpfang.Zuhoerer() {
+            @Override public void bereit() { bereit = true; fehler = ""; }
+            @Override public void geraet(IQDevice dev, String st) {
+                JSObject o = new JSObject(); o.put("art", "status"); o.put("name", dev.getFriendlyName()); o.put("status", st);
+                notifyListeners("garminNachricht", o);
+            }
+            @Override public void nachricht(IQDevice dev, Map<?, ?> inhalt, String st) { weiter(dev, inhalt, st); }
+        };
+        bereit = GarminEmpfang.bereit;
+        fehler = GarminEmpfang.fehler;
+        startAusHinweis();
     }
 
-    /** Für jede bekannte Garmin-Uhr: Nachrichten der BLOC-App empfangen */
-    private void anmelden() {
+    /** Nachricht der Uhr an die Seite (js/26-uhr.js, garminVonUhr) */
+    private void weiter(IQDevice dev, Map<?, ?> inhalt, String st) {
+        JSObject o = new JSObject();
+        o.put("art", "nachricht"); o.put("name", dev != null ? dev.getFriendlyName() : ""); o.put("status", st);
+        try { o.put("daten", new JSObject(new JSONObject(inhalt).toString())); } catch (Throwable ignored) { }
+        notifyListeners("garminNachricht", o, true);
+        if ("hallo".equals(String.valueOf(inhalt.get("art"))) && dev != null)
+            antworten(dev, "Handy: " + new SimpleDateFormat("HH:mm:ss", Locale.GERMANY).format(new Date()));
+    }
+
+    /** MainActivity: Hinweis angetippt (Intent mit GarminEmpfang.EXTRA_START) */
+    static void startAngetippt(android.content.Intent i) {
+        String j = i == null ? null : i.getStringExtra(GarminEmpfang.EXTRA_START);
+        if (j == null) return;
+        i.removeExtra(GarminEmpfang.EXTRA_START);   // nicht noch einmal bei Drehen oder Neustart der Activity
+        GarminEmpfang.hinweisWeg();
+        startWartet = j;
+        if (aktiv != null) aktiv.haupt.post(aktiv::startAusHinweis);
+    }
+
+    private void startAusHinweis() {
+        String j = startWartet;
+        if (j == null) return;
+        startWartet = null;
         try {
-            List<IQDevice> l = ciq.getKnownDevices();
-            if (l == null) return;
-            for (IQDevice d : l) {
-                ciq.registerForDeviceEvents(d, (dev, st) -> {
-                    JSObject o = new JSObject(); o.put("art", "status"); o.put("name", dev.getFriendlyName()); o.put("status", String.valueOf(st));
-                    notifyListeners("garminNachricht", o);
-                });
-                ciq.registerForAppEvents(d, app, (dev, a, nachricht, st) -> {
-                    Object inhalt = nachricht == null || nachricht.isEmpty() ? null : nachricht.get(0);
-                    if (inhalt instanceof Map && "sag".equals(String.valueOf(((Map<?, ?>) inhalt).get("art")))) {   // Ansage: die Uhr kann nicht sprechen, das Handy spricht
-                        Sprecher.sag(getContext(), String.valueOf(((Map<?, ?>) inhalt).get("text")), true, false, null);
-                    }
-                    if (inhalt instanceof Map && "ton".equals(String.valueOf(((Map<?, ?>) inhalt).get("art")))) {   // Ton „Smartphone“: das Handy spielt die Timer-Klänge (über Box/Kopfhörer)
-                        UhrTonService.garmin(getContext(), String.valueOf(((Map<?, ?>) inhalt).get("t")));
-                        return;
-                    }
-                    JSObject o = new JSObject();
-                    o.put("art", "nachricht"); o.put("name", dev.getFriendlyName()); o.put("status", String.valueOf(st));
-                    try { if (inhalt instanceof Map) o.put("daten", new JSObject(new JSONObject((Map<?, ?>) inhalt).toString())); } catch (Throwable ignored) { }
-                    notifyListeners("garminNachricht", o, true);
-                    if (inhalt instanceof Map && "hallo".equals(String.valueOf(((Map<?, ?>) inhalt).get("art"))))
-                        antworten(dev, "Handy: " + new SimpleDateFormat("HH:mm:ss", Locale.GERMANY).format(new Date()));
-                });
-            }
-        } catch (Throwable t) { fehler = t.getClass().getSimpleName(); }
+            JSObject d = new JSObject(); d.put("art", "b"); d.put("b", "start"); d.put("o", new JSObject(j));
+            JSObject o = new JSObject(); o.put("art", "nachricht"); o.put("name", ""); o.put("status", "SUCCESS"); o.put("daten", d);
+            notifyListeners("garminNachricht", o, true);   // bleibt liegen, bis js/26-uhr.js zuhört
+        } catch (Throwable ignored) { }
     }
 
     /** BLOC auf der Uhr öffnen (die Uhr fragt nach); für den Trainingsstart auf dem Handy */
@@ -140,7 +151,8 @@ public class BlocGarminPlugin extends Plugin {
     public void status(PluginCall call) {
         haupt.post(() -> {
             JSObject r = new JSObject();
-            r.put("bereit", bereit); r.put("fehler", fehler);
+            bereit = GarminEmpfang.bereit; ciq = GarminEmpfang.ciq; if (!GarminEmpfang.fehler.isEmpty()) fehler = GarminEmpfang.fehler;
+            r.put("bereit", bereit); r.put("fehler", fehler); r.put("weckbar", GarminEmpfang.binder);
             JSArray g = new JSArray();
             try {
                 if (bereit) for (IQDevice d : ciq.getKnownDevices()) {
@@ -159,7 +171,7 @@ public class BlocGarminPlugin extends Plugin {
         String json = call.getString("json", "");
         haupt.post(() -> {
             try {
-                if (!bereit) { call.reject("nicht bereit: " + fehler); return; }
+                if (!GarminEmpfang.bereit) { call.reject("nicht bereit: " + fehler); return; }
                 Object m = wandle(new JSONObject(json));
                 for (IQDevice d : ciq.getKnownDevices()) schicke(d, m);
                 call.resolve();
@@ -170,7 +182,7 @@ public class BlocGarminPlugin extends Plugin {
     @PluginMethod
     public void oeffnen(PluginCall call) {
         haupt.post(() -> {
-            try { if (bereit) for (IQDevice d : ciq.getKnownDevices()) oeffnen(d); call.resolve(); }
+            try { if (GarminEmpfang.bereit) for (IQDevice d : ciq.getKnownDevices()) oeffnen(d); call.resolve(); }
             catch (Throwable t) { call.reject(t.getClass().getSimpleName()); }
         });
     }
@@ -180,7 +192,7 @@ public class BlocGarminPlugin extends Plugin {
         String text = call.getString("text", "Hallo von BLOC");
         haupt.post(() -> {
             try {
-                if (!bereit) { call.reject("nicht bereit: " + fehler); return; }
+                if (!GarminEmpfang.bereit) { call.reject("nicht bereit: " + fehler); return; }
                 for (IQDevice d : ciq.getKnownDevices()) antworten(d, text);
                 call.resolve();
             } catch (Throwable t) { call.reject(t.getClass().getSimpleName()); }
@@ -189,6 +201,8 @@ public class BlocGarminPlugin extends Plugin {
 
     @Override
     protected void handleOnDestroy() {
-        try { if (ciq != null) ciq.shutdown(getContext()); } catch (Throwable ignored) { }
+        // Den Empfang nicht beenden: er gehört dem Prozess (GarminEmpfang), damit Ansagen und der Start-Hinweis auch ohne offene App kommen
+        if (aktiv == this) aktiv = null;
+        GarminEmpfang.zuhoerer = null;
     }
 }

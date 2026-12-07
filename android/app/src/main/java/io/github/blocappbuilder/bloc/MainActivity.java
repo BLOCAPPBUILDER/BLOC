@@ -25,6 +25,7 @@ public class MainActivity extends BridgeActivity {
         // Auch unsichtbar (andere App, Bildschirm aus) behält die Seite ihre Priorität: Timer-Töne und Ansagen laufen weiter
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) wv.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
         BlocDateiPlugin.aufnehmen(this, getIntent());
+        BlocGarminPlugin.startAngetippt(getIntent());   // Hinweis „Lauf auf der Garmin gestartet“ angetippt
         // Zurück (Taste oder Geste): BLOC geht einen Schritt zurück wie mit dem Pfeil oben; erst auf Heute geht die App in den Hintergrund (sie bleibt dabei offen)
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
@@ -38,5 +39,13 @@ public class MainActivity extends BridgeActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         BlocDateiPlugin.aufnehmen(this, intent);   // App läuft schon: neue .bloc-Datei angetippt
+        BlocGarminPlugin.startAngetippt(intent);
     }
+
+    /** Garmin: nur wenn BLOC sichtbar ist, startet ein Lauf der Uhr hier direkt; sonst kommt ein Hinweis (GarminEmpfang) */
+    @Override
+    public void onResume() { super.onResume(); GarminEmpfang.vorne = true; }
+
+    @Override
+    public void onPause() { GarminEmpfang.vorne = false; super.onPause(); }
 }

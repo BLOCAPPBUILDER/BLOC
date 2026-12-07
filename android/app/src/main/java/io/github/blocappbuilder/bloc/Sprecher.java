@@ -45,6 +45,15 @@ final class Sprecher {
 
     private Sprecher() { }
 
+    /**
+     * Wer ansagt, wenn Uhr und Handy zugleich messen: das Handy. Solange die App einen Lauf misst (oder im Countdown ist), meldet sie das
+     * mit jedem Live-Stand an die Uhren (BlocUhrPlugin.laufLive, etwa alle 2 s); dann bleiben Ansagen der Uhr (Wear /bloc/ton/sprache, Garmin „sag“) still.
+     * Kommt 10 s kein Stand mehr (App beendet), sagt wieder die Uhr an.
+     */
+    private static volatile long handyMisstBis = 0;
+    static void handyLauf(boolean aktiv) { handyMisstBis = aktiv ? android.os.SystemClock.elapsedRealtime() + 10000 : 0; }
+    static boolean handyMisst() { return android.os.SystemClock.elapsedRealtime() < handyMisstBis; }
+
     /** Schon vorher wecken, damit die erste Ansage pünktlich kommt */
     static void bereit(Context c) { haupt.post(() -> wecken(c)); }
 

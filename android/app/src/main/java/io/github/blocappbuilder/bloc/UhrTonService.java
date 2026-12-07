@@ -42,6 +42,7 @@ public class UhrTonService extends WearableListenerService {
         if ("/bloc/ton/sprache".equals(e.getPath())) {   // Ansage eines Laufs, den die Uhr allein misst: „de|Text“
             int k = text.indexOf('|');
             if (k < 1 || text.length() > 600) return;
+            if (Sprecher.handyMisst()) return;   // das Handy misst selbst und sagt schon an: keine zweite Ansage
             PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
             if (pm != null) pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bloc:uhrsprache").acquire(20000);
             Sprecher.sag(getApplicationContext(), text.substring(k + 1), !text.startsWith("en"), true, null);

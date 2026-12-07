@@ -33,7 +33,7 @@ class LaufBildschirm extends Bildschirm {
     private Daten.Laufart laufart;
     private JSONObject laufWerte;
     private boolean gpsGefragt = false;
-    private long gestartet = 0;
+    private long gestartet = 0, abbruchAm = -10000;
     /** Nachfrage „Fahrt beenden?“ offen; die Aufzeichnung läuft dabei weiter */
     private boolean frage = false;
     private long frageSeit = 0;
@@ -143,7 +143,8 @@ class LaufBildschirm extends Bildschirm {
     void live(JSONObject o) {
         long j = SystemClock.uptimeMillis();
         if (gps != null) {
-            if (gps.laeuft) { if (o.optInt("vor") > 0 && j - gestartet < 15000) uhr.activity.anHandy("/bloc/lauf/befehl", "abbrechen"); return; }   // die Uhr zeichnet schon auf
+            // Die Uhr zeichnet schon auf: ein später gestarteter Lauf am Handy wird dort abgebrochen, sonst messen beide und jeder Kilometer kommt zweimal. Höchstens alle 3 s.
+            if (gps.laeuft) { if (o.optInt("lauf") == 1 && j - abbruchAm > 3000) { abbruchAm = j; uhr.activity.anHandy("/bloc/lauf/befehl", "abbrechen"); } return; }
             if (o.optInt("lauf") == 0) return;
             gpsWeg();   // das Handy ist doch da: es misst
         }
