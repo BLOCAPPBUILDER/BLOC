@@ -318,11 +318,12 @@ function kkKopfHTML(ids, auchDehnen, opt){   // opt.ohneModus: ohne Schalter „
   var sum = kkSumme(ids, auchDehnen), w = {}, viel = [], rand = [], leer = [], max = 0, reihe = kkReihe();
   reihe.forEach(function(z){ max = Math.max(max, sum[z] || 0); });
   if(!max) return "";
-  var schwelle = Math.max(1.8, max*.7);
+  /* Jede Zone landet in genau einer Zeile: die stärkste zählt immer als „viel“ (auch bei nur einer Übung), alles ab 0,3 darunter als „am Rande“ */
+  var schwelle = Math.min(max, Math.max(1.8, max*.7));
   reihe.forEach(function(z){
     var v = sum[z] || 0;
     w[z] = kkStufe(v);
-    if(v >= schwelle) viel.push(z); else if(v < .3){ if(kkWichtig(z)) leer.push(z); } else if(v < 1) rand.push(z);
+    if(v >= schwelle) viel.push(z); else if(v < .3){ if(kkWichtig(z)) leer.push(z); } else rand.push(z);
   });
   function zeile(kl, key, zonen){ return zonen.length ? '<div class="kk-zeile '+kl+'"><b>'+esc(t(key))+'</b> '+esc(zonen.map(kkName).join(", "))+'</div>' : ''; }
   return '<div class="kk-kopf">'+koerperPaar(w)+'<div class="kk-kopf-txt">'+
