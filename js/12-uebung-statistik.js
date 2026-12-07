@@ -209,6 +209,17 @@ function wocheHTML(opt){
   return '<div class="woche woche-link" data-wocheauf="1" role="button" tabindex="0" aria-label="'+esc(titel+": "+summe+" – "+t("tabKalender"))+'">'+kopf+
     '<span class="wo-tage" aria-hidden="true">'+tage+'</span><span class="wo-chev" aria-hidden="true">&#8250;</span></div>';
 }
+/* Geschätzte Minuten eines Lauf- bzw. Fahrt-Termins (Test 21, B): mit Strecke = km × Ø-Pace der letzten 5 eigenen Läufe (ohne Intervalle),
+   ersatzweise die Ziel-Pace, sonst 6:30 /km bzw. 2:30 /km beim Rad; ohne Strecke die geplanten Minuten. 0 = nicht bekannt */
+function kalLaufMin(e){
+  if(!(e.km > 0)) return (typeof kalGehMin === "function" && kalGehMin(e)) || e.min || 0;
+  var rad = !!e.rad, l = (state.db.settings.runs || []).filter(function(x){
+    return (rad ? runIstRad(x) : runIstLauf(x)) && !runHatIv(x) && x.dist >= 1000 && x.dur > 0; }).sort(function(a, b){ return a.at - b.at; }).slice(-5);
+  var dur = 0, dist = 0; l.forEach(function(x){ dur += x.dur; dist += x.dist; });
+  var z = !rad && typeof runZielEinst === "function" ? runZielEinst() : null;
+  var sProKm = dist ? dur/dist : z && z.pace > 0 ? z.pace : rad ? 150 : 390;   // dur in ms, dist in m: ms/m = s/km
+  return e.km*sProKm/60;
+}
 /* Test-Design „Neu“: Meine Woche als Schwingen - Minuten je Tag als weiche Fläche, darunter die zwei Wochen davor; heute Geplantes gestrichelt.
    Gleiche Daten wie die Tagespunkte (ein Besuch = ein Training), ein Tipp führt wie bisher in den Kalender. */
 function schwingenHTML(w, keys, titel, summe, geplant, plan){
@@ -217,7 +228,8 @@ function schwingenHTML(w, keys, titel, summe, geplant, plan){
   var heuteMin = 0;
   if(w.heute > -1 && typeof kalAn === "function") kalAn(keys[w.heute]).filter(function(e){ return !kalErledigt(e); }).forEach(function(e){
     var sek = 0; try { sek = kalDauerOrt(e).sek; } catch(err){}
-    heuteMin += sek ? sek/60 : (e.min || 30);
+    var lauf = !sek && e.art === "run" ? kalLaufMin(e) : 0;
+    heuteMin += sek ? sek/60 : lauf || e.min || 30;
   });
   heuteMin = Math.round(heuteMin);
   var W = 320, H = 118, B = H - 12, maxV = Math.max(40, Math.max.apply(null, jetzt.concat(vor1, vor2, [jetzt[w.heute] + heuteMin || 0])));
@@ -242,7 +254,7 @@ function schwingenHTML(w, keys, titel, summe, geplant, plan){
     var b = [x(w.heute), y(ist[w.heute] + heuteMin)], a = ist[w.heute] >= 1 || !w.heute ? [x(w.heute), y(ist[w.heute])] : [x(w.heute-1), y(ist[w.heute-1])];
     svg += '<path d="M'+a[0]+' '+a[1]+' L'+b[0]+' '+b[1]+'" stroke="var(--schw-plan)" stroke-width="2.4" stroke-dasharray="3 4" fill="none"/>'+
       '<circle cx="'+b[0]+'" cy="'+b[1]+'" r="4.5" fill="var(--schw-punkt)" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="2 2"/>'+
-      '<text x="'+(b[0]-6)+'" y="'+(b[1]-9)+'" text-anchor="end" class="schw-t2">'+esc(t("schwHeute", { n:heuteMin }))+'</text>';
+      '<text x="'+(w.heute ? b[0]-6 : b[0]+8)+'" y="'+(b[1]-9)+'" text-anchor="'+(w.heute ? 'end' : 'start')+'" class="schw-t2">'+esc(t("schwHeute", { n:heuteMin }))+'</text>';
   }
   ist.forEach(function(m, i){ if(m >= 1 && i <= bis) svg += '<circle cx="'+x(i)+'" cy="'+y(m)+'" r="4.5" fill="var(--schw-punkt)" stroke="var(--accent)" stroke-width="2"/><text x="'+x(i)+'" y="'+(y(m)-10)+'" text-anchor="middle" class="schw-t">'+Math.round(m)+'′</text>'; });
   svg += '</svg>';

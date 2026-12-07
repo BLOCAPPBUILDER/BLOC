@@ -3,6 +3,19 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-07 · Befunde aus Test 21 (Fassung 2026-12-07-9)
+
+- **A Zurück bei „Überrasch mich“ (Web-App):** Lag das Fenster direkt über Heute, entstand kein Wächter im Verlauf. Zurück verließ dann die Seite bzw. schloss die installierte Web-App. Jetzt bekommt jedes offene Einblendfenster auch auf Heute einen Wächter (`syncGuard` beachtet `fensterOffen()`). `openSurprise` setzt ihn beim Öffnen und baut ihn beim Schließen (Tippen daneben) wieder ab. Zurück schließt das Fenster, man bleibt auf Heute.
+- **B Meine Woche, „heute …′“ bei Läufen:** Geplante Läufe und Fahrten mit Strecke rechnen jetzt km × Ø-Pace der letzten 5 eigenen Läufe bzw. Fahrten (ohne Intervalle). Ersatzweise gilt die Ziel-Pace, sonst 6:30 /km bzw. 2:30 /km (`kalLaufMin`). Beispiel: 7 km bei 6:00 /km ergeben 42′ statt pauschal 30′. Am Montag steht die Beschriftung rechts vom Punkt und ragt nicht mehr aus der Karte.
+- **C Schnelltest nachgezogen:** Titel „Workout-Builder“ (Einführung und Workout-Bereich), der Baukasten hat zwei Überschriften („Nur für heute“, „Weiteres“).
+- **D Pulszonen-Texte:** Der Titel heißt nur noch „Pulszonen“. Der Leer-Text sagt, woher der Puls kommt: von der Uhr, über die BLOC-Uhr-App oder Health Connect. Ein Pulsgurt wird nicht mehr direkt genannt. Beides auch auf Englisch.
+- **E Layout:**
+  - „Heute geplant“: Das Glas sitzt nur noch auf der runden Karte, der eckige Rahmen dahinter ist weg.
+  - Der aktive Reiter unten ist im Hellen nicht mehr breiter als seine Pille („Fortschritt“ passt).
+  - Run: Das „km“ hinter der Gesamtzahl hat Abstand zum Rand des Glas-Felds.
+  - Satz-Training: „WDH.“ und „Gewicht“ stehen nur noch im Tabellenkopf, nicht zusätzlich über den Zählern.
+- Einheitstest 217/217, Schnelltest 54/54 (erstmals ohne die vier bekannten Fälle).
+
 ## 2026-12-07 · Timer-Uhr als Glas-Uhr, Pause in Türkis, Schrift vereinheitlicht (Fassung 2026-12-07-8)
 
 - **Timer-Uhr Hell:** Glasrand (Lünette) aus hellem Milchglas, darin eine rauchige Scheibe mit Höhenlinien, kräftiger Ring in BLOC-Orange, dünne helle Ziffern (Gewicht 200). Mit Figur im Ring bleibt die Scheibe hell.

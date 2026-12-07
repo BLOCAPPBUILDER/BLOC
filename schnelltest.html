@@ -148,7 +148,7 @@
         if (i === 2) pruefe($(".intro-schaubild"), "Schaubild fehlt");
         klick("[data-introweiter]");
       }
-      pruefe(titel.join(" | ") === "Willkommen bei BLOC | Über dich | So ist BLOC aufgebaut | Workout | Mobility & Stretch", "Seiten: " + titel.join(" | "));
+      pruefe(titel.join(" | ") === "Willkommen bei BLOC | Über dich | So ist BLOC aufgebaut | Workout-Builder | Mobility & Stretch", "Seiten: " + titel.join(" | "));
       pruefe(!$("#overlayRoot .intro-sheet"), "„Los geht's“ schließt die Einführung nicht");
       await heim();
       await warte(500);
@@ -216,7 +216,7 @@
       var tabs = $$("[data-kattab]").map(function (b) { return b.textContent.trim(); }).join(" · ");
       pruefe(tabs === "Baukasten · BLOCs", "Reihenfolge ist " + tabs);
       pruefe($(".rz") && !$(".lib-tabs-card") && !$(".surprise-card"), "Reiterzeile fehlt oder die große Karte steht noch da");
-      pruefe(/^Workout$/.test($(".kopf-bereich h1, .topbar h1").textContent.trim()), "Titel ist nicht „Workout“");
+      pruefe(/^Workout-Builder$/.test($(".kopf-bereich h1, .topbar h1").textContent.trim()), "Titel ist nicht „Workout-Builder“");
       await zuKatalogTab();
       pruefe(!$(".fab") && !$("[data-fab]"), "Das Plus ist weg: es darf kein Plus-Knopf mehr da sein");
       await bis(function () { return $(".af-kopf") && $$(".lib-card").length >= 20; }, 3000, "Workoutkatalog");
@@ -247,7 +247,7 @@
       pruefe($("#tabbar").classList.contains("hidden"), "Im Baukasten gibt es keine untere Leiste");
       // Baukasten ohne Ort: nur „1 Wie willst du trainieren?“ (Nach Zeit / Nach Sätzen, Standard Nach Zeit) und „2 Wie willst du dein Workout bauen?“
       pruefe(!$(".ort-foto") && !$(".ort-fotos") && !$("[data-bauort]") && !$("[data-katort]"), "Baukasten: Ort-Fotokarten gibt es nicht mehr");
-      pruefe($$(".bau-schritt").length === 3 && !/[0-9]/.test($(".bau-schritt").textContent), "Baukasten: drei Überschriften ohne Zahl erwartet (Nur für heute, Für mehrere Wochen, Weiteres), gefunden " + $$(".bau-schritt").length);
+      pruefe($$(".bau-schritt").length === 2 && !/[0-9]/.test($(".bau-schritt").textContent), "Baukasten: zwei Überschriften ohne Zahl erwartet (Nur für heute, Weiteres), gefunden " + $$(".bau-schritt").length);
       pruefe(!$("[data-bauart]") && /Nur für heute/.test($(".bau-schritt").textContent), "Baukasten: keine Knöpfe Nach Zeit / Nach Sätzen mehr, zuerst die Überschrift „Nur für heute“");
       // Übungskatalog: eigene Seite, alle Übungen zugeklappt nach Bereichen, „Eigene Übung anlegen“ oben
       await zuUebungskatalog();
@@ -764,7 +764,7 @@
       var vor = zaehle();
       zuWorkout();
       await zuBaukasten("timer");
-      pruefe($$(".bau-schritt").length === 3 && !$("[data-bauart]"), "Baukasten: drei Überschriften, keine Knöpfe Nach Zeit/Sätzen");
+      pruefe($$(".bau-schritt").length === 2 && !$("[data-bauart]"), "Baukasten: zwei Überschriften, keine Knöpfe Nach Zeit/Sätzen");
       W.go("#mybuild/new");
       await bis(function () { return $$("[data-wbex]").length > 50; }, 3000, "Übungskacheln");
       pruefe(!$("button[data-exinfo]") && $(".wb-kachel .wb-i"), "Das „i“ soll nur ein Hinweis sein, kein Knopf");
@@ -912,7 +912,7 @@
       // Die Art (Zeit oder Sätze) wählt man erst auf der Plan-Seite; der Baukasten fragt sie nicht mehr
       delete W.state.db.settings.bauModus; W.state.db.settings.stTrain = ["studio"]; W.save(); W.renderKatalog();
       await bis(function () { return $("[data-bauselber]"); }, 2000, "Baukasten");
-      pruefe(!$(".ort-foto") && !$("[data-bauort]") && !$(".bau-zusammen") && !$("[data-bauart]") && $$(".bau-schritt").length === 3, "Baukasten: Ort-Karten, Zusammenfassung oder Zeit/Sätze-Knöpfe stehen noch da");
+      pruefe(!$(".ort-foto") && !$("[data-bauort]") && !$(".bau-zusammen") && !$("[data-bauart]") && $$(".bau-schritt").length === 2, "Baukasten: Ort-Karten, Zusammenfassung oder Zeit/Sätze-Knöpfe stehen noch da");
       await zuBaukasten("gewicht");
       pruefe($(".bau-karte[data-surprise]") && $("[data-bauselber]"), "Die beiden Wege im Baukasten (Überrasch mich, Selber bauen) fehlen");
       var plaene0 = (JSON.parse(W.localStorage.getItem(KEY)).settings.stPlaene || []).length;

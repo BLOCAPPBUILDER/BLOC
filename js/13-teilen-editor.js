@@ -1106,6 +1106,7 @@ function openSurprise(twId, modusStart){
   function schliessen(){
     root.innerHTML = "";
     if(!tw && parseHash()[0] === "katalog" && !stPlanAktiv) renderKatalog();   // die Seite dahinter zeigt den evtl. geänderten Ort
+    syncGuard();   // auf Heute: Wächter wieder weg, das nächste Zurück verlässt die App wie sonst auch
   }
   /* Trainingsart (Fotokarten, Mehrfachwahl) und Ausrüstung: dieselben Schritte 1 und 2 wie im Filter des Baukastens */
   function trainAusrHTML(){
@@ -1187,5 +1188,6 @@ function openSurprise(twId, modusStart){
     });
   }
   draw();
+  syncGuard();   // Wächter im Verlauf, auch wenn das Fenster direkt über Heute liegt: Zurück schließt es, statt die Web-App zu verlassen (Test 21, A)
 }
 

@@ -38,7 +38,7 @@
 /* ---------- Glas für Karten ---------- */
 :root[data-stil="ivory"] .card,
 :root[data-stil="ivory"] .woche-neu .woche,
-:root[data-stil="ivory"] .geplant-neu,
+:root[data-stil="ivory"] .geplant-neu .gn-main,
 :root[data-stil="ivory"] .fav-platzhalter{
   background:var(--iv-glas); border:1px solid var(--iv-rand); box-shadow:var(--iv-schatten);
   -webkit-backdrop-filter:blur(18px) saturate(120%); backdrop-filter:blur(18px) saturate(120%); }
@@ -496,3 +496,14 @@
 :root[data-stil="ivory"]:not([data-glas]):has(.run-bg) #app :is(.section-title, .page-hint){ color:var(--text-dim) !important; }
 :root[data-stil="ivory"]:not([data-glas]):has(.run-bg) :is(.topbar h1, .topbar .ttl){ color:var(--text) !important; text-shadow:none !important; }
 :root[data-stil="ivory"]:not([data-glas]):has(.run-bg) :is(.topbar .iconbtn, .kopf-bereich.klar .kb-rund, .kopf-bereich.klar .kb-rechts .iconbtn){ background:var(--iv-glas) !important; color:var(--text) !important; border:1px solid var(--iv-rand) !important; }
+
+/* ---------- Test 21, E: kleine Layout-Fehler ---------- */
+/* E1 „Heute geplant“: das Glas sitzt auf dem runden Knopf, nicht auf der eckigen Hülle dahinter */
+:root[data-stil="ivory"] .geplant-neu{ background:none; border:0; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
+/* E2 Leiste unten: der aktive Reiter bleibt so schmal wie die anderen, damit „Fortschritt“ in seine Pille passt */
+:root[data-stil="ivory"] .tabbar .tab.active > span:last-child{ font-weight:600; letter-spacing:-.01em; }
+/* E4 Satz-Training: „WDH.“ und „GEWICHT“ stehen schon im Tabellenkopf; über den Zählern nicht noch einmal (die Steigerungs-Pille bleibt) */
+.satz-root:has(.st-kopf) .satz-feld > label{ display:none; }
+.satz-root:has(.st-kopf) .satz-feldkopf > label{ visibility:hidden; }   /* Zeile bleibt, damit beide Zähler auf einer Höhe stehen */
+/* E3 Run: die große Gesamtzahl bekommt seitlich Luft, sonst schneidet der Rand des Glas-Felds (overflow:hidden, Rundung) das „km“ an */
+:root[data-stil="ivory"] .run-hero.run-mitte .rh-km{ padding:0 20px 0 16px; }
