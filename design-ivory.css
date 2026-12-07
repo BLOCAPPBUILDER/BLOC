@@ -404,10 +404,33 @@
 :root[data-stil="ivory"]:not([data-glas]) .run-strecke .rs-chip small{ color:var(--tr-dim) !important; }
 :root[data-stil="ivory"]:not([data-glas]) .run-fertig .rf-titel{ color:#c8481f !important; }
 /* Höhenlinien auch auf der Timer-Seite und im laufenden Timer (Kevin 2026-12-07: „bei Timer zumindest die Wellen im Hintergrund“) */
-:root[data-stil="ivory"][data-glas] .run-bg.timer-bg::after{ background:url("img/hoehenlinien-dunkel.svg") center top/cover no-repeat, rgba(8,10,14,.28) !important; }
-/* Timer im Dunkel: Foto (.player::after) nach ganz hinten, die Phasenfläche durchsichtig - so liegen die Höhenlinien (.pl-bg::after) über dem Foto */
-:root[data-stil="ivory"][data-glas] .player::after{ z-index:-2 !important; }
-:root[data-stil="ivory"][data-glas] .pl-bg:not([data-c*="ua-flag"]){ background:transparent !important; }
+/* Training im Dunkel ohne Höhenlinien auf dem Foto (Kevin 2026-12-07: „von den Bildern die Streifen wieder entfernen bei dunkel“):
+   Timer, Satz-Training und Run zeigen nur das weichgezeichnete Foto mit der getönten Phasenfläche darüber, wie vor 2026-12-07-7 („geblurrte wie das alte“) */
+:root[data-stil="ivory"][data-glas] .run-bg::after{ background:linear-gradient(180deg, rgba(10,10,12,.62), rgba(10,10,12,.42) 45%, rgba(10,10,12,.68)); }
+:root[data-stil="ivory"][data-glas] .run-bg.timer-bg::after{ background:rgba(8,10,14,.28) !important; }
+:root[data-stil="ivory"][data-glas] .pl-bg::after, :root[data-stil="ivory"][data-glas] .satz-bg::after{ content:none; }
+/* Fotos im Dunkel ohne Höhenlinien (Workout-Builder, Tools-Kacheln, Bereiche, Plan-Assistent, Orte); der Seitenhintergrund behält seine Linien */
+:root[data-stil="ivory"][data-glas] .builder-neu::before{ background:var(--foto-fuss, linear-gradient(180deg, rgba(8,9,11,0) 0%, rgba(8,9,11,.55) 55%, rgba(8,9,11,.8) 100%)); }
+:root[data-stil="ivory"][data-glas] .tk .tk-foto::before{ content:none; }
+:root[data-stil="ivory"][data-glas] .training-seite .area-tile.zeile .at-foto::after,
+:root[data-stil="ivory"][data-glas] .pa-opt.pa-foto::after,
+:root[data-stil="ivory"][data-glas] .ort-foto::before{ background:none; }
+/* Dunkel ganz ohne Höhenlinien (Kevin 2026-12-07: „bei der dunklen Version generell auf die Streifen verzichten … überall, auch Heute“):
+   Seitenhintergrund, Übungskacheln und Pausen-Ring behalten nur Farbe und Glas. Im Hellen bleiben die Linien. */
+:root[data-stil="ivory"][data-glas] .glas-bg::after{ background:rgba(8,10,14,.22); }
+:root[data-stil="ivory"][data-glas] .wb-kachel::before{ content:none; }
+:root[data-stil="ivory"][data-glas] .satz-ring .sr-lu::before{ background:linear-gradient(150deg, rgba(58,55,51,.85), rgba(30,29,28,.8)); }
+/* Übungsleiste oben in Timer und Satz-Training als schlichte Kästchen (Kevin 2026-12-07, Vorlage: helle Kachel = aktuelle Übung, die übrigen grau):
+   keine Nummer, kein Balken, kein Glasrahmen. Die Regel .satz-tab für die Satz-Tabelle darf hier nicht greifen. */
+:root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-punkte.satz-leiste{ gap:10px; padding:2px 16px 6px; justify-content:center; }
+:root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-punkt.satz-tab{ flex:0 0 34px; width:34px; min-width:34px; height:34px; margin:0; padding:0; border:0 !important; border-radius:7px;
+  background:rgba(255,255,255,.2) !important; box-shadow:none !important; font-size:0; color:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; transition:background .25s; }
+:root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-punkt.satz-tab.fertig{ background:rgba(255,255,255,.38) !important; }
+:root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-punkt.satz-tab.an{ background:rgba(255,255,255,.78) !important; }
+:root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-tab .satz-pill-bar{ display:none; }
+:root[data-stil="ivory"]:not([data-glas]) :is(.satz-root, .pl-leiste-wrap) .satz-punkt.satz-tab{ background:rgba(43,42,40,.16) !important; }
+:root[data-stil="ivory"]:not([data-glas]) :is(.satz-root, .pl-leiste-wrap) .satz-punkt.satz-tab.fertig{ background:rgba(43,42,40,.32) !important; }
+:root[data-stil="ivory"]:not([data-glas]) :is(.satz-root, .pl-leiste-wrap) .satz-punkt.satz-tab.an{ background:rgba(43,42,40,.72) !important; }
 :root[data-stil="ivory"]:not([data-glas]) .schw-tage .h{ color:#c8481f; }
 
 /* Timer-Uhr im Hellen (Kevin 2026-12-07: „eleganter, zumindest die Schrift“ + „rund um die Uhr etwas glasmorph“, Vorlage mit Glasrand):
