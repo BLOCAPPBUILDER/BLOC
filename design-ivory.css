@@ -282,3 +282,13 @@
 :root[data-stil="ivory"] .satz-ring.vorbei .sr-skip{ display:none; }
 :root[data-stil="ivory"] .satz-karte:has(.satz-ring:not([hidden])) .satz-figur,
 :root[data-stil="ivory"] .satz-karte:has(.satz-ring:not([hidden])) .satz-pause{ display:none !important; }
+
+/* Körperfigur zarter (2026-12-07): gedämpftes Terrakotta statt kräftigem Orange, feinerer Rand an gewählten Zonen, leiseres Leuchten */
+:root[data-stil="ivory"]{ --kk-ton:#e3a487; }
+:root[data-stil="ivory"][data-glas]{ --kk-ton:#c98b70; }
+:root[data-stil="ivory"] .kk .z rect{ fill:color-mix(in srgb, var(--kk-ton) var(--p, 0%), var(--kk-grau)); }
+:root[data-stil="ivory"] .kk .z.sel rect{ stroke:var(--kk-ton); stroke-width:1; stroke-opacity:.8; }
+:root[data-stil="ivory"] .kk-punkt{ background:var(--kk-ton); }
+:root[data-stil="ivory"] .kk-punkt.hilfe{ background:color-mix(in srgb, var(--kk-ton) 38%, var(--kk-grau)); }
+:root[data-stil="ivory"] .kk-zeile.viel b{ color:var(--kk-ton); }
+:root[data-stil="ivory"] .kk-filter.kk-glow::before{ opacity:.4; }
