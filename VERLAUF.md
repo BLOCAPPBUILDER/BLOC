@@ -3,6 +3,12 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-07 · Dunkel ohne Höhenlinien, Übungsleiste als Kästchen (Fassung 2026-12-07-11)
+
+- **Dunkel ohne Linien:** Im dunklen Modus gibt es keine Höhenlinien mehr, weder im Seitenhintergrund (Heute und Co.) noch auf Fotos (Workout-Builder, Tools-Kacheln, Bereiche, Plan-Assistent, Orte), in Übungskacheln, im Pausen-Ring oder hinter Timer, Satz-Training und Run. Im Hellen bleiben sie.
+- **Training im Dunkel wie früher:** Das weichgezeichnete Foto liegt wieder über der getönten Phasenfläche (Stand vor 2026-12-07-7).
+- **Übungsleiste oben (Timer, Satz-Training):** schlichte abgerundete Kästchen ohne Nummer und Balken, die aktuelle Übung hell, erledigte etwas heller als offene. Vorher griff die Glas-Regel der Satz-Tabelle (`.satz-tab`) versehentlich auch hier.
+
 ## 2026-12-07 · Favoriten-Rondell dreht mit dem Finger (Fassung 2026-12-07-10)
 
 - Beim Wischen lief das Rondell entgegen der Fingerrichtung. Die Kugeln stehen jetzt gespiegelt auf der Bahn (`favRondellStart`: Winkel π/2 − d·Schritt), so wandern sie mit dem Finger. Schwung, Antippen und Pfeiltasten passen dazu.
