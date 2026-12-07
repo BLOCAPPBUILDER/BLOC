@@ -3,6 +3,10 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-07 · Favoriten-Rondell dreht mit dem Finger (Fassung 2026-12-07-10)
+
+- Beim Wischen lief das Rondell entgegen der Fingerrichtung. Die Kugeln stehen jetzt gespiegelt auf der Bahn (`favRondellStart`: Winkel π/2 − d·Schritt), so wandern sie mit dem Finger. Schwung, Antippen und Pfeiltasten passen dazu.
+
 ## 2026-12-07 · Befunde aus Test 21 (Fassung 2026-12-07-9)
 
 - **A Zurück bei „Überrasch mich“ (Web-App):** Lag das Fenster direkt über Heute, entstand kein Wächter im Verlauf. Zurück verließ dann die Seite bzw. schloss die installierte Web-App. Jetzt bekommt jedes offene Einblendfenster auch auf Heute einen Wächter (`syncGuard` beachtet `fensterOffen()`). `openSurprise` setzt ihn beim Öffnen und baut ihn beim Schließen (Tippen daneben) wieder ab. Zurück schließt das Fenster, man bleibt auf Heute.
