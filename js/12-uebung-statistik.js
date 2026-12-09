@@ -302,8 +302,10 @@ function statFortVerlaufHTML(){
   });
   if(!logs.length) return "";
   var fr = Math.min.apply(null, logs.map(function(l){ return l.at; })), mo = new Date(); mo.setHours(0, 0, 0, 0); mo.setDate(mo.getDate() - (mo.getDay() + 6) % 7);
-  var weeks = [], wk = new Date(fr); wk.setHours(0, 0, 0, 0); wk.setDate(wk.getDate() - (wk.getDay() + 6) % 7);
-  for(; wk.getTime() <= mo.getTime() && weeks.length < 1040; wk.setDate(wk.getDate() + 7)) weeks.push({ ab:wk.getTime(), n:0, s:0, a:{} });
+  /* Test 23, A: Trainings nach „heute“ (Datum am Handy zurückgestellt, Sicherung von einem Gerät mit falschem Datum) – die Wochen laufen bis zum letzten Training */
+  var bisW = new Date(Math.max(mo.getTime(), Math.max.apply(null, logs.map(function(l){ return l.at; })))); bisW.setHours(0, 0, 0, 0); bisW.setDate(bisW.getDate() - (bisW.getDay() + 6) % 7);
+  var weeks = [], wk = new Date(Math.min(fr, mo.getTime())); wk.setHours(0, 0, 0, 0); wk.setDate(wk.getDate() - (wk.getDay() + 6) % 7);
+  for(; wk.getTime() <= bisW.getTime() && weeks.length < 1040; wk.setDate(wk.getDate() + 7)) weeks.push({ ab:wk.getTime(), n:0, s:0, a:{} });
   var reihe = statBuckets(statFortGran === "woche" ? weeks.slice(-104) : weeks, statFortGran, statFortGran === "woche" ? 8 : statFortGran === "monat" ? 6 : 3);
   var vals = reihe.map(function(b){
     var top = 0, wdh = 0, vol = 0;
@@ -441,6 +443,12 @@ function statBuckets(weeks, gran, minN){
       b.n += w.n; b.s += w.s;
       Object.keys(w.a).forEach(function(k){ var x = b.a[k] || (b.a[k] = { n:0, s:0 }); x.n += w.a[k].n; x.s += w.a[k].s; });
     });
+  }
+  if(!out.length && minN){   // Test 23, A: keine Woche (alles in der Zukunft): mit dem laufenden Zeitraum beginnen
+    var h = new Date(); h.setHours(0, 0, 0, 0);
+    if(gran === "woche") h.setDate(h.getDate() - (h.getDay() + 6) % 7); else if(gran === "monat") h.setDate(1); else h.setMonth(0, 1);
+    var hb = new Date(h); if(gran === "woche") hb.setDate(hb.getDate() + 7); else if(gran === "monat") hb.setMonth(hb.getMonth() + 1); else hb.setFullYear(hb.getFullYear() + 1);
+    out.push({ ab:h.getTime(), bis:hb.getTime(), n:0, s:0, a:{}, label:gran === "jahr" ? String(h.getFullYear()) : "" });
   }
   while(out.length < (minN || 0)){   // links auffüllen
     var f = out[0], ab = new Date(f.ab);

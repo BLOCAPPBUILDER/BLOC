@@ -2728,6 +2728,32 @@
       }
     });
   });
+  test("Test 23, A: Fortschritt öffnet, wenn alle Trainings in der Zukunft liegen (alle Rubriken, Woche/Monat/Jahr)", async function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, D = W.document, fehler = [];
+    function mitschreiben(e) { fehler.push(String(e.message || e.error)); }
+    function warte(ms) { return new Promise(function (r) { setTimeout(r, ms || 30); }); }
+    W.addEventListener("error", mitschreiben);
+    try {
+      var spaeter = Date.now() + 58 * 86400000, A = "bench-press";
+      W.state.db.history = [{ id: "z1", at: spaeter, name: "Zukunft", dur: 3000, bereich: "lib", items: [A] }]; delete s.statW;
+      s.studio = {}; s.studio[A] = { kg: 60, log: [{ at: spaeter, zu: true, s: [[60, 8], [60, 8], [60, 7]] }, { at: spaeter + 3 * 86400000, zu: true, s: [[62.5, 8], [62.5, 8]] }] };
+      W.state.db.history.push({ id: "z2", at: spaeter + 3 * 86400000, name: "Zukunft 2", dur: 2800, bereich: "lib", items: [A] });
+      s.runs = [{ id: "zr", at: spaeter, dist: 5000, dur: 1500000, splits: [300000, 600000, 900000, 1200000, 1500000], pts: [] }, { id: "zb", at: spaeter + 3600000, art: "rad", dist: 20000, dur: 2400000, splits: [], pts: [] }];
+      s.fortschrittKacheln = W.FK_RUBRIKEN[1].module.concat(["lauf_best", "logbuch", "verlauf", "woche"]); delete s.fkRubrik; delete s.fkBereich;
+      W.go("#home"); await warte(80);
+      D.querySelector('.tab[data-nav="#stats"]').click(); await warte(150);
+      wahr(D.querySelectorAll("[data-fkrub]").length === 4, "Fortschritt offen: " + fehler.join(" | "));
+      var gran = 0;
+      for (var rub of ["generell", "kraft", "run", "bike"]) {
+        D.querySelector('[data-fkrub="' + rub + '"]').click(); await warte();
+        D.querySelectorAll("details[data-statfalt]").forEach(function (d) { d.open = true; }); await warte();
+        for (var attr of ["data-sfgran", "data-statgran"]) for (var g of ["monat", "jahr", "woche"]) { var b = D.querySelector("[" + attr + '="' + g + '"]'); if (b) { b.click(); gran++; await warte(); } }
+      }
+      wahr(gran >= 4, "Woche/Monat/Jahr umgeschaltet: " + gran);
+      gleich(fehler, [], "keine Fehler");
+      W.statFortGran = "woche"; W.statGran = "woche";
+    } finally { W.removeEventListener("error", mitschreiben); W.state.db = dbAlt; W.save(); W.go("#home"); await warte(50); }
+  });
   test("Test 22, A: Lauf gleichzeitig auf Handy und Uhr wird einer", function () {
     var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, toastAlt = W.showToast, runAlt = W.run, T0 = Date.now() - 86400000;
     function ort(sek) { return 52 + sek * 3 / 111195; }
