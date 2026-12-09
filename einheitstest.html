@@ -1968,9 +1968,28 @@
       gleich([s.einheiten[0].saetze, s.einheiten[1].saetze], [3, 2], "3 und 2 Sätze, nicht verschmolzen");
       gleich(W.studioZiel(id).saetze, 3, "Ziel bleibt bei 3 Sätzen");
       W.satzBasisSetzen([id]); W.studioSatzLog(id, 60, 10); W.trainingSpeichern(k, null);
-      gleich(s.einheiten.length, 2, "kurz nach dem Speichern weitertrainiert: an dasselbe Training angehängt");
-      gleich(s.einheiten[1].saetze, 3, "angehängt: 2 + 1 Sätze");
+      gleich(s.einheiten.length, 3, "Test 22: dieselbe Übung kurz danach noch einmal: eigenes Training");
     } finally { s.studio = alt.studio; s.einheiten = alt.einheiten; s.satzBasis = alt.satzBasis; s.rundeZu = alt.rundeZu; }
+  });
+  test("Test 22, Teil-Trainings: fehlende Übungen anhängen, wiederholte Übungen neu, „Als eigenes Training“ trennt", function () {
+    var s = W.state.db.settings, alt = { studio: s.studio, einheiten: s.einheiten, satzBasis: s.satzBasis, rundeZu: s.rundeZu, stPlaene: s.stPlaene }, A = "leg-press", B = "butterfly", toastAlt = W.showToast;
+    try {
+      W.showToast = function () {};
+      s.studio = {}; s.einheiten = []; s.satzBasis = {}; s.stPlaene = [{ id: "tz", name: "Teil", ids: [A, B] }];
+      var p = s.stPlaene[0], k = { plan: p, ids: [A, B] };
+      W.studioSatzLog(A, 60, 10); W.studioSatzLog(A, 60, 10); W.trainingSpeichern(k, null); W.satzBasisSetzen([A, B]);   // erst nur Übung 1
+      s.einheiten[0].zuAt = Date.now() - 3 * 3600000;   // drei Stunden später
+      W.studioSatzLog(B, 30, 12); var x = W.trainingSpeichern(k, null); W.satzBasisSetzen([A, B]);   // später nur Übung 2
+      gleich([s.einheiten.length, x === s.einheiten[0], x.saetze, x.ex.length], [1, true, 3, 2], "eine Einheit");
+      var vol = x.vol; W.einheitAnhangTrennen();
+      gleich([s.einheiten.length, s.einheiten[0].saetze, s.einheiten[0].ex.length, s.einheiten[1].saetze, s.einheiten[1].ex[0].id], [2, 2, 1, 1, B], "Als eigenes Training: sauber getrennt");
+      gleich(s.einheiten[0].vol + s.einheiten[1].vol, vol, "Volumen bleibt gleich");
+      gleich(W.einheitAnhangTrennen(), null, "nur einmal");
+      s.einheiten = []; s.studio = {};
+      [A, B].forEach(function (id) { W.studioSatzLog(id, 50, 10); }); W.trainingSpeichern(k, null); W.satzBasisSetzen([A, B]);
+      [A, B].forEach(function (id) { W.studioSatzLog(id, 50, 10); }); W.trainingSpeichern(k, null); W.satzBasisSetzen([A, B]);
+      gleich(s.einheiten.length, 2, "zweimal komplett: zwei Einheiten");
+    } finally { W.showToast = toastAlt; Object.keys(alt).forEach(function (q) { s[q] = alt[q]; }); var tt = W.document.getElementById("toast"); if (tt) tt.remove(); }
   });
   test("Kalender F8 und Trainingstage F7: gespeicherte Trainings haken Termine ab und erscheinen ohne Termin", function () {
     var s = W.state.db.settings, alt = { kalender:s.kalender, einheiten:s.einheiten, stPlaene:s.stPlaene, history:W.state.db.history };

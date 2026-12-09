@@ -833,19 +833,51 @@ function trainingKontext(id){
   if(p && (!id || stPlanIds(p).indexOf(id) > -1)) return { plan:p, ids:stPlanIds(p) };
   return trainingFrei();
 }
-/* Gespeichertes Training von heute zu diesem Plan, das noch offen ist (ältere Einträge ohne zu). Seit 2026-11-12 schließt das Speichern das Training (zu):
-   ein zweites Training am selben Tag wird ein eigener Eintrag. Ausnahme: kurz nach dem Speichern (EINHEIT_NACH) weitertrainiert und wieder gespeichert -
-   das gehört noch zum selben Training und wird angehängt (einheitAnhaengen). */
+/* Gespeichertes Training von heute zu diesem Plan, das noch offen ist (ältere Einträge ohne zu). Seit 2026-11-12 schließt das Speichern das Training (zu).
+   Test 22 (Kevin 2026-12-09): ein zweites Training desselben BLOC am selben Tag wird nach Inhalt zugeordnet: enthält es nur Übungen, die im ersten
+   noch keine Sätze haben, wird es angehängt (einheitAnhaengen, eine Einheit, Meldung mit „Als eigenes Training“); hat eine Übung dort schon Sätze, ist es ein neues Training.
+   Über Mitternacht zählt das erste Training noch bis EINHEIT_NACH nach dem Speichern als „derselbe Tag“ (Test 11, E). */
 var EINHEIT_NACH = 45*60000;
 function einheitHeute(plan){
   var key = einheitTagKey(), pid = plan ? plan.id : "", gef = null;
   einheitenListe().forEach(function(x){ if(x.tag === key && (x.plan || "") === pid && !x.zu) gef = x; });
   return gef;
 }
-function einheitAnhaengen(plan){
-  var key = einheitTagKey(), pid = plan ? plan.id : "", gef = null;
-  einheitenListe().forEach(function(x){ if((x.plan || "") === pid && x.zu && Date.now() - (x.zuAt || 0) < EINHEIT_NACH) gef = x; });   // auch über Mitternacht (Test 11, E)
+function einheitAnhaengen(plan, d){
+  var pid = plan ? plan.id : "", ids = plan ? stPlanIds(plan) : trainingFrei().ids, key = einheitTagKey(trainingStart(ids) || Date.now()), gef = null;
+  einheitenListe().forEach(function(x){ if(x && (x.plan || "") === pid && x.zu && (x.tag === key || Date.now() - (x.zuAt || 0) < EINHEIT_NACH)) gef = x; });   // auch über Mitternacht (Test 11, E)
+  if(!gef) return null;
+  d = d || trainingHeute(ids);
+  var schon = {}; (gef.ex || []).forEach(function(y){ schon[y.id] = y.s.length ? 2 : 1; });
+  if(d.ex.length && d.ex.some(function(x){ return schon[x.id] === 2 || (schon[x.id] === 1 && !x.s.length); })) return null;   // eine Übung hat dort schon Sätze: neues Training (noch nichts Neues: das gespeicherte gilt, „Aktualisieren“)
   return gef;
+}
+/* „Als eigenes Training“: das zuletzt angehängte Training wieder herauslösen (Sätze, Volumen, Verlauf) */
+var einheitAnhangRueck = null;
+function einheitAnhangTrennen(){
+  var r = einheitAnhangRueck, l = einheitenListe();
+  einheitAnhangRueck = null;
+  var x = r ? l.filter(function(q){ return q && q.id === r.id; })[0] : null;
+  if(!x) return null;
+  var alt = JSON.parse(r.vorher);
+  Object.keys(x).forEach(function(k){ delete x[k]; }); Object.assign(x, alt);
+  var e = { id:uid(), tag:r.tag, plan:x.plan || "", at:r.at, name:x.name || "", ex:r.d.ex, saetze:r.d.saetze, vol:r.d.vol, wdh:r.d.wdh, dauer:r.d.dauer, rek:r.d.rek, zu:true, zuAt:r.at };
+  if(r.notiz) e.notiz = r.notiz;
+  var pr = einheitProg(e); if(pr) e.prog = pr;
+  l.push(e); l.sort(function(a, b){ return (a.at || 0) - (b.at || 0); });
+  save();
+  return e;
+}
+function einheitAnhangMelden(von){
+  var el = document.createElement("div"), alt = document.getElementById("toast");
+  if(alt) alt.remove();
+  el.id = "toast"; el.className = "toast toast-knopf"; el.setAttribute("role", "status");
+  var zeit = new Date(von).toLocaleTimeString(currentLang() === "en" ? "en-GB" : "de-DE", { hour:"2-digit", minute:"2-digit" });
+  el.innerHTML = '<span>'+esc(t("trAngehaengt", { z:zeit }))+'</span><button type="button" data-treigen>'+esc(t("trEigenes"))+'</button>';
+  document.body.appendChild(el);
+  el.querySelector("[data-treigen]").addEventListener("click", function(){ el.remove(); if(einheitAnhangTrennen()){ showToast(t("trGetrennt")); render(); } });
+  setTimeout(function(){ el.classList.add("weg"); }, 6600);
+  setTimeout(function(){ el.remove(); }, 7000);
 }
 /* Was in der offenen Runde zu den Übungen eingetragen wurde (Sätze aus Karte und Timer; Übungen ohne Gewicht zählen mit, wenn sie seit dem letzten Speichern im Verlauf stehen).
    Die Dauer zählt nur die Verlaufseinträge seit dem letzten Speichern (settings.rundeZu) - die Pause zwischen zwei Trainings zählt nicht. */
@@ -926,8 +958,10 @@ function trainingSpeichern(k, notiz){
   var d = trainingHeute(k.ids);
   if(!d.ex.length) return null;
   if(k.plan && k.plan.entwurf){ delete k.plan.entwurf; k.plan.updatedAt = Date.now(); }   // ein noch nicht gespeicherter Plan kommt mit dem Training unter Meine
-  var l = einheitenListe(), vorh = einheitHeute(k.plan), dran = vorh ? null : einheitAnhaengen(k.plan);
-  if(dran){   // kurz nach dem Speichern weitertrainiert: an dasselbe Training anhängen (Sätze je Übung dazu, Summen addieren)
+  var l = einheitenListe(), vorh = einheitHeute(k.plan), dran = vorh ? null : einheitAnhaengen(k.plan, d);
+  if(dran){   // Teil-Training: nur Übungen, die im ersten Training noch fehlten - anhängen (Sätze je Übung dazu, Summen addieren)
+    einheitAnhangRueck = { id:dran.id, vorher:JSON.stringify(dran), d:JSON.parse(JSON.stringify(d)), tag:einheitTagKey(trainingStart(k.ids) || Date.now()), at:Date.now(), notiz:notiz != null && String(notiz).trim() ? String(notiz).trim() : "" };
+    var vonErst = (dran.zuAt || dran.at || Date.now()) - (dran.dauer || 0)*1000;   // Beginn des ersten Teils für die Meldung „An Training von …“
     d.ex.forEach(function(x){
       var a = null; dran.ex.forEach(function(y){ if(y.id === x.id) a = y; });
       if(a){ a.s = a.s.concat(x.s); a.rekord = a.rekord || x.rekord; } else dran.ex.push(x);
@@ -939,6 +973,7 @@ function trainingSpeichern(k, notiz){
     dran.at = Date.now(); dran.zuAt = Date.now();
     if(notiz != null && String(notiz).trim()) dran.notiz = String(notiz).trim();
     save();
+    setTimeout(function(){ einheitAnhangMelden(vonErst); }, 700);   // nach der eigenen Meldung „gespeichert“
     return dran;
   }
   var e = vorh || { id:uid(), tag:einheitTagKey(trainingStart(k.ids) || Date.now()), plan:k.plan ? k.plan.id : "" };   // Test 11, E: das Training behält seinen Starttag
@@ -983,7 +1018,7 @@ function trainingUebungenHTML(ex){
 }
 /* Fenster „Training speichern“: Zusammenfassung des heutigen Trainings, Notiz, Speichern; k = trainingKontext(…), nachher läuft nach dem Speichern */
 function openTrainingSpeichern(k, nachher){
-  var root = document.getElementById("overlayRoot"), d = trainingHeute(k.ids), vorh = einheitHeute(k.plan) || einheitAnhaengen(k.plan);
+  var root = document.getElementById("overlayRoot"), d = trainingHeute(k.ids), vorh = einheitHeute(k.plan) || einheitAnhaengen(k.plan, d);
   var name = k.plan ? k.plan.name : t("trFrei");
   function zu(){ root.innerHTML = ""; }
   if(!d.ex.length){
@@ -1010,7 +1045,7 @@ function openTrainingSpeichern(k, nachher){
 }
 /* Leiste unten (Plan-Seite, Übungskarte): zeigt, was heute drin ist, und speichert */
 function trainingLeisteHTML(k){
-  var d = trainingHeute(k.ids), vorh = einheitHeute(k.plan) || einheitAnhaengen(k.plan);   // kurz nach dem Speichern: „Aktualisieren“ hängt die neuen Sätze an
+  var d = trainingHeute(k.ids), vorh = einheitHeute(k.plan) || einheitAnhaengen(k.plan, d);   // Teil-Training: „Aktualisieren“ hängt die neuen Sätze an
   return '<div class="wb-leiste tr-leiste"><div class="wb-leiste-in"><span>'+
     (d.ex.length ? '<b>'+esc(trLeisteText(d.saetze, d.ex.length))+'</b>' : esc(t("trNochNichts")))+(vorh ? ' · '+esc(t("trGespeichertKurz")) : '')+'</span>'+
     '<span class="wb-knoepfe"><button type="button" class="btn btn-primary" data-trsave>✓ '+esc(t(vorh ? "trAktual" : "trSpeichern"))+'</button></span></div></div>';
