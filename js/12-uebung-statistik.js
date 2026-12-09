@@ -869,7 +869,7 @@ function einheitAnhangTrennen(){
   if(!x) return null;
   var alt = JSON.parse(r.vorher);
   Object.keys(x).forEach(function(k){ delete x[k]; }); Object.assign(x, alt);
-  var e = { id:uid(), tag:r.tag, plan:x.plan || "", at:r.at, name:x.name || "", ex:r.d.ex, saetze:r.d.saetze, vol:r.d.vol, wdh:r.d.wdh, dauer:r.d.dauer, rek:r.d.rek, zu:true, zuAt:r.at };
+  var e = { id:uid(), tag:r.tag, plan:x.plan || "", at:Math.max(r.at, (x.at || 0) + 1), name:x.name || "", ex:r.d.ex, saetze:r.d.saetze, vol:r.d.vol, wdh:r.d.wdh, dauer:r.d.dauer, rek:r.d.rek, zu:true, zuAt:r.at };
   if(r.notiz) e.notiz = r.notiz;
   var pr = einheitProg(e); if(pr) e.prog = pr;
   l.push(e); l.sort(function(a, b){ return (a.at || 0) - (b.at || 0); });

@@ -3,6 +3,17 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-09 · Korrekturen aus Test 23 (Fassung 2026-12-09-3)
+
+- **Uhr geht vor (B):** Sätze von einer Uhr, die mehr als 5 Minuten vorgeht, kommen bei erneutem Abholen nicht mehr doppelt dazu. Der Schlüssel eines Satzes kommt aus der Original-Zeit der Uhr; die begrenzte Zeit dient nur noch für Tag und Reihenfolge.
+- **Fortschritt mit Trainings in der Zukunft (A):** öffnet wieder (Datum am Handy zurückgestellt, Sicherung von einem Gerät mit falschem Datum). Die Wochen laufen bis zum letzten Training.
+- **Speicher voll (E):** keine Meldung „gespeichert“ mehr, wenn nichts gespeichert wurde (Training, Lauf, Uhr-Übernahme). Stattdessen „Nicht gespeichert – Speicher voll.“ mit Knopf „Jetzt als Datei sichern“. Ab 80 % Füllstand einmal pro Woche ein Hinweis auf Heute.
+- **Teil-Training (F):** Die Meldung „An Training von HH:MM angehängt“ mit „Als eigenes Training“ kommt jetzt auf jedem Speicherweg, die Uhrzeit ist der Beginn des ersten Teils.
+- **Vorziehen begrenzt (D, Entscheidung Kevin):** Ein Training hakt höchstens einen Termin ab. Ein zweites Training desselben BLOC am selben Tag ist ein Zusatztraining („Ohne Termin“). Vorgezogen wird nur bis Sonntag der laufenden Woche.
+- **Läufe im Kalender (H, Entscheidung Kevin):** Jeder Lauf und jede Radfahrt steht an seinem Tag (wie Kraft „Ohne Termin“). Ein Lauf ohne Termin am eigenen Tag hakt den offenen Lauf-Termin derselben Woche ab (Rad nur Rad-Termine), mit „Vorgezogen am Di. · Locker statt Intervalle“. Meine Woche und Plan-Karte zählen gleich.
+- **Neuladen im Timer (C):** Der Timer startet nicht mehr von selbst neu, sondern die Timer-Liste öffnet mit „Timer wurde unterbrochen“.
+- **Namenszusatz (G):** Ein weiterer Plan hängt bei gleichem BLOC-Namen die Wochentage an („Ganzkörper A · Di/Do“), sonst „· Plan 2“.
+
 ## 2026-12-09 · Korrekturen aus Test 22 (Fassung 2026-12-09-2, Uhr 0.21)
 
 - **Lauf auf Handy und Uhr gleichzeitig (A):** Überschneidet sich ein Uhr-Lauf zeitlich zu mindestens 50 % mit einem Handy-Lauf derselben Art, entsteht kein zweiter Lauf. Strecke und Route kommen vom Gerät mit mehr GPS-Punkten, der Puls von der Uhr (Health Connect über die ganze Zeit). Meldung „Mit Handy-Lauf zusammengeführt“. Getrennte Läufe bleiben getrennt, dieselben Uhr-Daten noch einmal ändern nichts.

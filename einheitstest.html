@@ -469,7 +469,8 @@
       gleich(W.runSpeichern(lauf), false, "voll: false");
       gleich((s.runs || []).length, runs0, "Lauf nicht im Verlauf");
       gleich(W.state.db.history.length, hist0, "kein Verlaufseintrag");
-      wahr(toasts.length && toasts[toasts.length - 1] === W.t("runSpeicherVoll"), "ehrliche Meldung statt „gespeichert“");
+      var tEl = W.document.getElementById("toast");   // Test 23, E: Meldung mit Knopf „Jetzt als Datei sichern“
+      wahr(tEl && tEl.textContent.indexOf(W.t("runSpeicherVoll")) > -1 && tEl.querySelector("[data-toastknopf]") && toasts.indexOf(W.t("runSaved")) < 0, "ehrliche Meldung statt „gespeichert“"); if (tEl) tEl.remove();
       W.save = function () { return true; };
       gleich(W.runSpeichern(lauf), true, "Platz da: true");
       gleich((s.runs || []).length, runs0 + 1, "Lauf steht im Verlauf");
@@ -2255,6 +2256,7 @@
       gleich([W.runSeite(s.runs[0]), W.runSeite(s.runs[1])], ["#run", "#bike"], "Zurück");
       W.runGeplant = { name: "L", km: 5, t: n }; W.renderRun(); wahr(!D.querySelector(".run-geplant"), "Lauf-Termin nicht auf Bike"); W.runGeplant = null;
       var st = W.statModule(); wahr(st.zahlen.some(function (z) { return z.id === "km" && /5,00/.test(z.wert); }) && st.zahlen.some(function (z) { return z.id === "radkm" && /30,00/.test(z.wert); }), "Kilometer getrennt: " + JSON.stringify(st.zahlen.map(function (z) { return [z.id, z.wert]; })));
+      s.runs[0].at = n - 9 * T; delete s.runs[0].ptg; delete s.runs[0].termin;   // Test 23, H: ein Lauf derselben Woche würde den Lauf-Termin nachholen – hier eine andere Woche
       s.kalender = { e: [] }; var tag = W.kalTagKey(n - 2 * T), eL = W.kalHinzu(tag, { art: "run", name: "Lauf", km: 5 }), eR = W.kalHinzu(tag, { art: "run", rad: true, name: "Tour", km: 30 }), k = W.kalStatus(tag); gleich([k[eL.id], k[eR.id]], [false, true], "Fahrt hakt nur den Bike-Termin ab");
     });
   });
