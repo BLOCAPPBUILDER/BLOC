@@ -439,13 +439,15 @@ function garminVonUhr(o){
    settings.uhrEin = [[Schlüssel, kg, wdh, sid, at] …] (schon übernommen), settings.uhrRest = Sätze, deren Übung es hier (noch) nicht gibt. */
 var UHR_FERTIG_MS = 45*60000, UHR_EIN_MAX = 400;
 function uhrPlan(ref){ return String(ref || "").indexOf("plan:") === 0 ? stPlanFind(String(ref).slice(5)) : null; }
-function uhrSatzKey(s){ return [s.workout, s.uebung, s.satz, s.at].join("|"); }
+/* Test 23, B: der Schlüssel kommt aus der Original-Zeit der Uhr (s.k); geht die Uhr mehr als 5 min vor, wird nur die Zeit für Tag und Reihenfolge begrenzt.
+   Sonst wäre der Schlüssel bei jeder Lieferung neu und derselbe Satz käme mehrfach dazu. */
+function uhrSatzKey(s){ return [s.workout, s.uebung, s.satz, s.k != null ? s.k : s.at].join("|"); }
 function uhrSatzSauber(o){
-  var at = Math.round(+o.at), jetzt = Date.now();
+  var orig = Math.round(+o.at), at = orig, jetzt = Date.now();
   if(!(at > 0 && at <= jetzt + 300000)) at = jetzt;
   return { workout:String(o.workout || ""), uebung:String(o.uebung || ""), satz:Math.round(+o.satz) || 0, zeit:!!o.zeit,
            kg:Math.max(0, Math.min(500, Math.round((+o.kg || 0)*100)/100)), wdh:Math.max(1, Math.min(o.zeit ? 3600 : 100, Math.round(+o.wdh) || 1)),
-           at:at, sid:String(o.sid || (String(o.workout || "")+"|"+kalTagKey(at))) };
+           at:at, k:orig > 0 ? orig : 0, sid:String(o.sid || (String(o.workout || "")+"|"+kalTagKey(orig > 0 ? Math.min(orig, jetzt + 86400000) : at))) };
 }
 /* alle Runden eines Uhr-Trainings: [{ id, l }] in der Reihenfolge des Trainings */
 function uhrRunden(sid){

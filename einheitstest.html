@@ -2715,6 +2715,19 @@
     } finally { if (W.run) { W.run.watch = null; W.runStopWatch(); W.runWachen(false); } W.showToast = toastAlt; W.run = runAlt; W.state.db = dbAlt; W.save(); W.go("#home"); }
   });
 
+  test("Test 23, B: Uhr geht vor – dieselben Sätze mehrfach abgeholt bleiben 9 Sätze", function () {
+    return uhrWelt(async function (c) {
+      function anzahl(sid) { var n = 0, alle = W.studioAlle(); Object.keys(alle).forEach(function (id) { ((alle[id] || {}).log || []).forEach(function (l) { if (l && l.uhr === sid) n += (l.s || []).length; }); }); return n; }
+      for (var fall of [[6, "vor6"], [0, "gleich"], [3, "vor3"]]) {
+        var vor = fall[0] * 60000, sid = fall[1], t0 = c.jetzt - 30 * 60000, l = [], i;
+        for (i = 0; i < 6; i++) l.push(c.satz(i < 3 ? c.A : c.B, (i % 3) + 1, 100, 6, t0 + i * 120000 + vor, { sid: sid }));
+        for (i = 0; i < 3; i++) l.push(c.satz(c.A, 4 + i, 100, 6, c.jetzt + vor + i * 1000, { sid: sid }));   // die letzten drei Sätze: nach Uhr-Zeit
+        c.setze(l);
+        var r1 = await W.uhrSaetzeAbholen(); gleich([r1.n, anzahl(sid)], [9, 9], sid + ": erste Lieferung");
+        for (i = 2; i <= 4; i++) { var toast = W.document.getElementById("toast"); if (toast) toast.textContent = ""; var r = await W.uhrSaetzeAbholen(); gleich([r.n, anzahl(sid)], [0, 9], sid + ": Lieferung " + i); wahr(!/übernommen/.test((W.document.getElementById("toast") || {}).textContent || ""), sid + ": keine Übernahme-Meldung"); }
+      }
+    });
+  });
   test("Test 22, A: Lauf gleichzeitig auf Handy und Uhr wird einer", function () {
     var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, toastAlt = W.showToast, runAlt = W.run, T0 = Date.now() - 86400000;
     function ort(sek) { return 52 + sek * 3 / 111195; }
