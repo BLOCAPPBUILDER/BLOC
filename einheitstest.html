@@ -2767,6 +2767,28 @@
     } finally { W.state.db = dbAlt; W.save(); }
   });
 
+  test("Test 22, B und C: zweiter Plan ohne gleichnamige BLOCs; Kalender springt nach Tageswechsel auf heute", function () {
+    var s0 = W.state.db.settings, vor = { programme: s0.programme, stPlaene: s0.stPlaene, kalender: s0.kalender, studio: s0.studio }, nowAlt = W.Date.now;
+    var a = { ziele: ["muskel"], niveau: "reg", schwer: "mittel", tage: [1, 3], dauer: 45, train: ["studio"], ausr: ["kh", "maschine"], impact: "gerne", einschr: [], bereiche: ["workout"], wochen: 6 };
+    try {
+      s0.programme = []; s0.stPlaene = []; s0.kalender = { e: [] }; s0.studio = {};
+      var r1 = W.paAnlegen(a, null), namen1 = W.stPlaene().map(function (x) { return x.name; });
+      var bestand = JSON.stringify(W.stPlaene());
+      W.paAnlegen(Object.assign({}, a, { ziele: ["kraft"] }), null); W.paAnlegen(a, null); W.paAnlegen(a, null);   // gleiches Ziel zweimal: erst „· Muskelaufbau“, dann „(2)“
+      var namen = W.stPlaene().filter(function (x) { return !x.entwurf; }).map(function (x) { return x.name; });
+      gleich(namen.length, namen1.length * 4, "vier Pläne");
+      gleich(namen.filter(function (n, i) { return namen.indexOf(n) !== i; }), [], "keine zwei BLOCs mit demselben Namen: " + namen.join(", "));
+      wahr(namen.some(function (n) { return / · Kraft$/.test(n); }), "Ziel angehängt"); wahr(namen.some(function (n) { return / \(2\)$/.test(n); }), "sonst (2)");
+      gleich(JSON.stringify(W.stPlaene().slice(0, namen1.length)), bestand, "bestehende BLOCs unverändert");
+      W.currentLang = (function (alt) { W.__langAlt = alt; return function () { return "en"; }; })(W.currentLang); W.paNamenSprache(); var en = W.stPlaene().map(function (x) { return x.name; }); W.currentLang = W.__langAlt; W.paNamenSprache();
+      wahr(en.some(function (n) { return / · Strength$/.test(n); }), "Sprachwechsel übersetzt den Zusatz: " + en.join(", "));
+      // C: Kalender auf eine andere Woche geblättert, dann ein neuer Tag
+      W.go("#kalender"); W.kalBlaettern(3); var weit = W.kalBasis.getTime(); W.renderKalender(); gleich(W.kalBasis.getTime(), weit, "am selben Tag bleibt die geblätterte Woche");
+      var t0 = nowAlt.call(W.Date); W.Date.now = function () { return t0 + 86400000; }; W.renderKalender();
+      gleich(W.kalTagKey(W.kalBasis), W.kalTagKey(t0 + 86400000), "neuer Tag: aktuelle Woche");
+    } finally { W.Date.now = nowAlt; Object.keys(vor).forEach(function (k) { s0[k] = vor[k]; }); W.kalBasis = null; W.save(); W.go("#home"); }
+  });
+
   test("Lauf: ein GPS-Empfänger vom Countdown bis zum Ende, GPS treibt den Takt", function () {
     var dbAlt = JSON.parse(JSON.stringify(W.state.db)), alt = { w: W.gpsWatch, c: W.gpsClear, v: W.gpsVorhanden, s: W.runSag, b: W.phaseBeep, t: W.showToast, n: W.runWachen }, an = 0, aus = 0, pos = null, hashAlt = W.location.hash;
     try {

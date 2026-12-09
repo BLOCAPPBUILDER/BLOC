@@ -407,9 +407,11 @@ function kalBlaettern(r, gleiten){
     setTimeout(function(){ app.classList.remove("kal-gleit-vor", "kal-gleit-zurueck"); }, 320);
   }
 }
+var kalBasisHeute = "";   // Tag, an dem kalBasis zuletzt auf heute gesetzt wurde
 function renderKalender(){
   var s = state.db.settings, lang = currentLang() === "en" ? "en-GB" : "de-DE";
-  if(!kalBasis) kalBasis = new Date();
+  if(kalBasisHeute !== kalTagKey(Date.now())){ kalBasis = null; kalAuswahl = null; }   // Test 22, C: neuer Tag (App blieb im Speicher): zurück auf die aktuelle Woche
+  if(!kalBasis){ kalBasis = new Date(Date.now()); kalBasisHeute = kalTagKey(Date.now()); }
   var heute = kalTagKey(Date.now()), monat = kalAnsicht === "monat";
   var namen = t("weekDays").split(" ");
   var kopfText, tage = [], html;
