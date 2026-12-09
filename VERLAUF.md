@@ -3,6 +3,11 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-09 · Favoritenliste und lesbare Nachbarn im Rondell (Fassung 2026-12-09-1)
+
+- **Zahl im Favoriten-Rondell antippen:** öffnet alle Favoriten als Liste. Zeile antippen startet den Favoriten, der Stern nimmt ihn heraus (nochmal tippen holt ihn zurück, solange die Liste offen ist). Beim Schließen baut sich die Startseite neu auf.
+- **Nachbarn lesbar:** Die Kugeln links und rechts neben der vorderen zeigen jetzt auch ihren Namen und ihre Dauer. Unscharf wird nur noch die Kugel, nicht die Schrift; am Rand wird der Name schmaler und gekürzt.
+
 ## 2026-12-07 · Dunkel ohne Höhenlinien, Übungsleiste als Kästchen (Fassung 2026-12-07-11)
 
 - **Dunkel ohne Linien:** Im dunklen Modus gibt es keine Höhenlinien mehr, weder im Seitenhintergrund (Heute und Co.) noch auf Fotos (Workout-Builder, Tools-Kacheln, Bereiche, Plan-Assistent, Orte), in Übungskacheln, im Pausen-Ring oder hinter Timer, Satz-Training und Run. Im Hellen bleiben sie.

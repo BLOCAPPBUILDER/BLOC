@@ -562,6 +562,16 @@ body.dz-mode{ user-select:none; -webkit-user-select:none; cursor:grabbing; }
 
 .act-sheet h3{ margin-bottom:12px; }
 .act-opt .fs-ico{ color:var(--text); }
+/* Favoritenliste (Tippen auf die Zahl im Favoriten-Rondell) */
+.fav-liste .fl-n{ font-weight:400; color:var(--text-dim); margin-left:4px; }
+.fl-zeile{ display:flex; align-items:center; gap:4px; margin:0 0 6px; }
+.fl-zeile .fl-start{ margin:0; flex:1; min-width:0; }
+.fl-zeile .fl-start:disabled{ opacity:.55; cursor:default; }
+.fl-txt{ display:flex; flex-direction:column; min-width:0; flex:1; }
+.fl-txt b{ font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fl-txt small{ font-size:12px; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fl-zeile .fav-btn{ width:44px; height:44px; display:flex; align-items:center; justify-content:center; }
+.fl-zeile.raus .fl-start{ opacity:.45; }
 /* Übersicht: beschriftete Symbole unter „Los geht's“ */
 .cover-acts{ display:flex; justify-content:center; gap:4px; margin:14px 0 2px; }
 .cover-act{ flex:1; max-width:92px; display:flex; flex-direction:column; align-items:center; gap:5px; border:none; background:none; color:var(--text); font:inherit; font-size:12px; cursor:pointer; padding:4px 2px; }
