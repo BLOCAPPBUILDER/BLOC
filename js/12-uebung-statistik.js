@@ -955,14 +955,14 @@ function trainingHeute(ids){
   });
   return { ex:ex, saetze:saetze, vol:Math.round(vol), wdh:wdh, rek:rek, dauer:Math.round(dauer) };
 }
-function trainingSpeichern(k, notiz){
+function trainingSpeichern(k, notiz, still){   // still: nachgeführt (trainingNachSatz), ohne Meldung
   var d = trainingHeute(k.ids);
   if(!d.ex.length) return null;
   if(k.plan && k.plan.entwurf){ delete k.plan.entwurf; k.plan.updatedAt = Date.now(); }   // ein noch nicht gespeicherter Plan kommt mit dem Training unter Meine
   var l = einheitenListe(), vorh = einheitHeute(k.plan), dran = vorh ? null : einheitAnhaengen(k.plan, d);
   if(dran){   // Teil-Training: nur Übungen, die im ersten Training noch fehlten - anhängen (Sätze je Übung dazu, Summen addieren)
     einheitAnhangRueck = { id:dran.id, vorher:JSON.stringify(dran), d:JSON.parse(JSON.stringify(d)), tag:einheitTagKey(trainingStart(k.ids) || Date.now()), at:Date.now(), notiz:notiz != null && String(notiz).trim() ? String(notiz).trim() : "" };
-    var vonErst = (dran.zuAt || dran.at || Date.now()) - (dran.dauer || 0)*1000;   // Beginn des ersten Teils für die Meldung „An Training von …“
+    var vonErst = dran.von || (dran.zuAt || dran.at || Date.now()) - Math.max(0, dran.dauer || 0)*1000;   // Beginn des ersten Teils für die Meldung „An Training von …“
     d.ex.forEach(function(x){
       var a = null; dran.ex.forEach(function(y){ if(y.id === x.id) a = y; });
       if(a){ a.s = a.s.concat(x.s); a.rekord = a.rekord || x.rekord; } else dran.ex.push(x);
@@ -976,7 +976,20 @@ function trainingSpeichern(k, notiz){
     if(save()) setTimeout(function(){ einheitAnhangMelden(vonErst); }, 700);   // nach der eigenen Meldung „gespeichert“
     return dran;
   }
-  var e = vorh || { id:uid(), tag:einheitTagKey(trainingStart(k.ids) || Date.now()), plan:k.plan ? k.plan.id : "" };   // Test 11, E: das Training behält seinen Starttag
+  /* Test 23, F: auch beim Aktualisieren eines offenen Trainings von heute melden, wenn nur Übungen dazukommen, die dort noch keine Sätze hatten
+     (die anderen unverändert) – mit „Als eigenes Training“, das die neuen Übungen wieder herauslöst */
+  var anhang = null;
+  if(vorh && !still){
+    var hatte = {}; (vorh.ex || []).forEach(function(y){ if(y.s.length) hatte[y.id] = y.s.length; });
+    var neuEx = d.ex.filter(function(x){ return x.s.length && !hatte[x.id]; }), gleichAlt = Object.keys(hatte).every(function(id){ return d.ex.some(function(x){ return x.id === id && x.s.length === hatte[id]; }); });
+    if(Object.keys(hatte).length && neuEx.length && gleichAlt){
+      function plus(a, b){ return Math.max(0, (a || 0) - (b || 0)); }
+      anhang = { id:vorh.id, vorher:JSON.stringify(vorh), tag:einheitTagKey(Date.now()), at:Date.now(), notiz:"",
+        d:{ ex:JSON.parse(JSON.stringify(neuEx)), saetze:plus(d.saetze, vorh.saetze), vol:plus(d.vol, vorh.vol), wdh:plus(d.wdh, vorh.wdh), dauer:plus(d.dauer, vorh.dauer), rek:plus(d.rek, vorh.rek) },
+        von:vorh.von || (vorh.zuAt || vorh.at || Date.now()) - Math.max(0, vorh.dauer || 0)*1000 };
+    }
+  }
+  var e = vorh || { id:uid(), tag:einheitTagKey(trainingStart(k.ids) || Date.now()), plan:k.plan ? k.plan.id : "", von:trainingStart(k.ids) || Date.now() };   // Test 11, E: das Training behält seinen Starttag (von: Beginn, für „An Training von …“)
   e.at = Date.now(); e.name = k.plan ? k.plan.name : ""; e.ex = d.ex; e.saetze = d.saetze; e.vol = d.vol; e.wdh = d.wdh; e.dauer = d.dauer; e.rek = d.rek;
   var pk = k.plan && typeof programmKontextFuer === "function" ? programmKontextFuer("plan:"+k.plan.id) : null;
   if(!(pk && pk.p) && einheitProg(e)) e.prog = einheitProg(e);
@@ -989,7 +1002,7 @@ function trainingSpeichern(k, notiz){
   if(notiz != null) e.notiz = String(notiz).trim();
   if(!vorh) l.push(e);
   if(l.length > 1000) l.splice(0, l.length - 1000);
-  save();
+  if(save() && anhang){ einheitAnhangRueck = anhang; setTimeout(function(){ einheitAnhangMelden(anhang.von); }, 700); }
   return e;
 }
 /* Nach jedem eingetragenen Satz: noch offene gespeicherte Trainings von heute (ältere Einträge), in denen die Übung vorkommt, führen sich selbst nach */
@@ -1000,7 +1013,7 @@ function trainingNachSatz(id){
     var p = x.plan ? stPlanFind(x.plan) : null;
     if(x.plan && !p) return;   // der Plan wurde gelöscht: der Eintrag bleibt, wie er war
     var drin = p ? stPlanIds(p).indexOf(id) > -1 : x.ex.some(function(a){ return a.id === id; });
-    if(drin) trainingSpeichern(p ? { plan:p, ids:stPlanIds(p) } : trainingFrei(), null);
+    if(drin) trainingSpeichern(p ? { plan:p, ids:stPlanIds(p) } : trainingFrei(), null, true);
   });
 }
 function trLeisteText(s, u){ return satzName(s)+" · "+planAnzahl(u); }   // „9 Sätze · 3 Übungen“
