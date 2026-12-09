@@ -472,7 +472,7 @@ function favRondellAn(list){ return stilNeu() && list.length >= 2; }
 function favRondellHTML(list){
   return '<div class="fav-rondell" data-favrondell role="group" aria-label="'+esc(t("favorites"))+'" tabindex="0">'+
     '<svg class="fr-bahn" aria-hidden="true"><ellipse/><ellipse class="fr-innen"/><path/></svg>'+
-    '<div class="fr-kern" aria-hidden="true"><b>'+list.length+'</b><small>'+esc(t("favorites"))+'</small></div>'+
+    '<button type="button" class="fr-kern" data-favliste aria-label="'+esc(t("favListe"))+'"><b>'+list.length+'</b><small>'+esc(t("favorites"))+'</small></button>'+
     list.map(function(e, i){
       var fo = favFoto(e);
       return '<div class="fr-sat" data-i="'+i+'" data-favkey="'+esc(e.key)+'" data-favname="'+esc(e.name)+'" role="button" tabindex="-1" '+
@@ -488,10 +488,10 @@ function favRondellStart(){
   if(!el) return;
   var sats = [].slice.call(el.querySelectorAll(".fr-sat")), pkt = [].slice.call(el.querySelectorAll(".fr-punkte i")), N = sats.length, STEP = 2*Math.PI/N;
   var ruhig = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var pos = ((favRondellPos % N) + N) % N, ziel = pos, lauf = 0, CY = 120, RY = 84, CX = 0, RX = 0, KUGEL = 76;
+  var pos = ((favRondellPos % N) + N) % N, ziel = pos, lauf = 0, CY = 120, RY = 84, CX = 0, RX = 0, W = 360, KUGEL = 76;
   function vornIndex(){ return ((Math.round(pos) % N) + N) % N; }
   function mass(){
-    var W = el.clientWidth || 360; CX = W/2; RX = Math.min(150, W*.42);
+    W = el.clientWidth || 360; CX = W/2; RX = Math.min(150, W*.42);
     var sv = el.querySelector(".fr-bahn"), H = el.clientHeight || 320;
     sv.setAttribute("viewBox", "0 0 "+W+" "+H);
     var es = sv.querySelectorAll("ellipse");
@@ -507,7 +507,14 @@ function favRondellStart(){
       var a = Math.PI/2 - d*STEP, x = CX + Math.cos(a)*RX, y = CY + Math.sin(a)*RY;
       var tiefe = (Math.sin(a) + 1)/2, sc = .6 + .4*tiefe, unscharf = Math.pow(1 - tiefe, 1.6)*3.6;   // Nachbarn größer und schärfer (Kevin 2026-12-06: „Nachbarn besser sehen“), ganz hinten bleibt es unscharf
       s.style.transform = "translate("+x.toFixed(1)+"px,"+(y - KUGEL/2).toFixed(1)+"px) scale("+sc.toFixed(3)+")";
-      s.style.filter = unscharf > .15 ? "blur("+unscharf.toFixed(2)+"px)" : "none";
+      s.firstChild.style.filter = unscharf > .15 ? "blur("+unscharf.toFixed(2)+"px)" : "none";   // nur die Kugel wird unscharf, der Name bleibt lesbar
+      /* Name auch bei den beiden Nachbarn (Kevin 2026-12-09: „Nachbarn links und rechts lesen“): sichtbar bis Abstand 1, danach aus; nur auf der vorderen Bahnhälfte, schmaler am Rand */
+      var txt = s.lastChild, ad = Math.abs(d);
+      txt.style.opacity = (Math.max(0, Math.min(1, 2 - ad)) * Math.max(0, Math.min(1, (tiefe - .15)/.2))).toFixed(2);
+      var bw = ad < .5 ? 150 : 112, halb = bw*sc/2, schub = Math.max(0, 6 - (x - halb)) - Math.max(0, x + halb - (W - 6));   // am Rand zur Mitte hin schieben statt abschneiden
+      txt.style.maxWidth = bw+"px"; txt.style.width = ad < .5 ? "" : bw+"px";
+      txt.style.transform = schub ? "translateX("+(schub/sc).toFixed(1)+"px)" : "";
+      txt.classList.toggle("fr-nb", ad >= .5);
       s.style.opacity = (Math.abs(d) > 3.2 ? 0 : Math.min(1, .5 + .5*tiefe)).toFixed(2);
       s.style.zIndex = Math.round(tiefe*100);
       s.style.visibility = Math.abs(d) > 3.4 ? "hidden" : "";
@@ -559,6 +566,8 @@ function favRondellStart(){
     gleite();
   }
   /* Antippen: vorn startet (Klick geht an die Bindung der Kugel), weiter hinten dreht nach vorn; nach dem Wischen kein Start */
+  var liste = el.querySelector("[data-favliste]");
+  if(liste) liste.addEventListener("click", function(e){ e.stopPropagation(); if(Date.now() - gezogen >= 350) favListeOeffnen(); });
   el.addEventListener("click", function(e){
     var s = e.target.closest(".fr-sat");
     if(Date.now() - gezogen < 350 || (s && !s.classList.contains("vorn"))){
@@ -573,6 +582,46 @@ function favRondellStart(){
   });
   mass(); zeichne();
   window.addEventListener("resize", function rs(){ if(!el.isConnected){ window.removeEventListener("resize", rs); return; } mass(); zeichne(); });
+}
+/* Favoritenliste (Kevin 2026-12-09: Tippen auf die Zahl im Rondell): alle Favoriten untereinander, Zeile antippen startet,
+   der Stern nimmt den Favoriten heraus (und wieder hinein, solange die Liste offen ist). Beim Schließen baut sich die Startseite neu auf. */
+function favListeOeffnen(){
+  var list = favEntries(), raus = {}, root = document.getElementById("overlayRoot");
+  root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet act-sheet fav-liste" role="dialog" aria-label="'+esc(t("favorites"))+'">'+
+    '<h3>'+esc(t("favorites"))+' <span class="fl-n">'+list.length+'</span></h3>'+
+    list.map(function(e, i){
+      var fo = favFoto(e);
+      return '<div class="fl-zeile">'+
+        '<button type="button" class="fs-opt act-opt fl-start" data-flgo="'+i+'"'+(e.ok ? '' : ' disabled')+'>'+
+          '<span class="fs-ico" style="color:'+(FAV_FARBE[fo[2]] || "var(--accent)")+'">'+svgIcon(favSymbol(e))+'</span>'+
+          '<span class="fl-txt"><b>'+esc(e.name)+'</b><small>'+e.sub+'</small></span></button>'+
+        '<button type="button" class="fav-btn on" data-flstern="'+i+'" aria-pressed="true" aria-label="'+esc(t("favorite")+": "+e.name)+'">★</button>'+
+      '</div>';
+    }).join("")+
+    '<button class="btn btn-secondary" data-flzu style="margin-top:8px;">'+t("close")+'</button>'+
+  '</div></div>';
+  var geaendert = false;
+  function zu(){ root.innerHTML = ""; if(geaendert) render(); }
+  root.querySelectorAll("[data-flgo]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var e = list[+b.getAttribute("data-flgo")];
+      if(raus[e.key]) return;
+      root.innerHTML = "";
+      if(e.cover){ coverDraft = null; go("#cover/"+e.cover); } else favGo(e.go);
+    });
+  });
+  root.querySelectorAll("[data-flstern]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var e = list[+b.getAttribute("data-flstern")];
+      toggleFav(e.key); geaendert = true;
+      raus[e.key] = !raus[e.key];
+      b.classList.toggle("on", !raus[e.key]); b.textContent = raus[e.key] ? "☆" : "★"; b.setAttribute("aria-pressed", raus[e.key] ? "false" : "true");
+      b.parentNode.classList.toggle("raus", !!raus[e.key]);
+      root.querySelector(".fl-n").textContent = list.filter(function(x){ return !raus[x.key]; }).length;
+    });
+  });
+  root.querySelector("[data-flzu]").addEventListener("click", zu);
+  root.querySelector(".confirm-overlay").addEventListener("click", function(e){ if(e.target.classList.contains("confirm-overlay")) zu(); });
 }
 /* merkt sich, wann ein Favorit zuletzt gestartet wurde (für die Reihenfolge auf der Startseite) */
 function markFavUsed(source){
