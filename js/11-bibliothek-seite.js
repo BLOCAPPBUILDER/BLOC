@@ -19,6 +19,23 @@ function showToast(text){
   setTimeout(function(){ el.classList.add("weg"); }, 2600);
   setTimeout(function(){ el.remove(); }, 3000);
 }
+/* Meldung mit einem Knopf (z. B. „Als eigenes Training“, „Jetzt als Datei sichern“); bleibt ms lang stehen */
+function toastKnopf(text, knopf, fn, ms){
+  var el = document.createElement("div"), alt = document.getElementById("toast");
+  if(alt) alt.remove();
+  ms = ms || 7000;
+  el.id = "toast"; el.className = "toast toast-knopf"; el.setAttribute("role", "status");
+  el.innerHTML = '<span>'+esc(text)+'</span><button type="button" data-toastknopf>'+esc(knopf)+'</button>';
+  document.body.appendChild(el);
+  el.querySelector("[data-toastknopf]").addEventListener("click", function(){ el.remove(); fn(); });
+  setTimeout(function(){ el.classList.add("weg"); }, ms - 400);
+  setTimeout(function(){ el.remove(); }, ms);
+  return el;
+}
+/* Test 23, E: Speichern ging nicht (Speicher voll) – ehrlich sagen und die Sicherung als Datei anbieten */
+function speicherVollMelden(text){
+  return toastKnopf(text || t("speicherVoll"), t("speicherSichern"), function(){ if(typeof kannBackupTeilen === "function" && kannBackupTeilen()) shareBackup(); else exportBackup(); }, 10000);
+}
 var ICON_EYE_OFF = '<path d="M3 3l18 18"/><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c5.5 0 9 5.5 9.5 7-.3.8-1.2 2.4-2.7 3.9M6.6 6.6C4.5 8 3 10.3 2.5 12c.5 1.5 4 7 9.5 7 1.8 0 3.4-.6 4.8-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>';
 var ICON_EYE = '<path d="M2.5 12c.5-1.5 4-7 9.5-7s9 5.5 9.5 7c-.5 1.5-4 7-9.5 7s-9-5.5-9.5-7z"/><circle cx="12" cy="12" r="3"/>';
 /* Pfad-Symbole für Menüs (openActionSheet setzt sie in ein eigenes SVG) */

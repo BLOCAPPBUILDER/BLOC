@@ -302,8 +302,10 @@ function statFortVerlaufHTML(){
   });
   if(!logs.length) return "";
   var fr = Math.min.apply(null, logs.map(function(l){ return l.at; })), mo = new Date(); mo.setHours(0, 0, 0, 0); mo.setDate(mo.getDate() - (mo.getDay() + 6) % 7);
-  var weeks = [], wk = new Date(fr); wk.setHours(0, 0, 0, 0); wk.setDate(wk.getDate() - (wk.getDay() + 6) % 7);
-  for(; wk.getTime() <= mo.getTime() && weeks.length < 1040; wk.setDate(wk.getDate() + 7)) weeks.push({ ab:wk.getTime(), n:0, s:0, a:{} });
+  /* Test 23, A: Trainings nach „heute“ (Datum am Handy zurückgestellt, Sicherung von einem Gerät mit falschem Datum) – die Wochen laufen bis zum letzten Training */
+  var bisW = new Date(Math.max(mo.getTime(), Math.max.apply(null, logs.map(function(l){ return l.at; })))); bisW.setHours(0, 0, 0, 0); bisW.setDate(bisW.getDate() - (bisW.getDay() + 6) % 7);
+  var weeks = [], wk = new Date(Math.min(fr, mo.getTime())); wk.setHours(0, 0, 0, 0); wk.setDate(wk.getDate() - (wk.getDay() + 6) % 7);
+  for(; wk.getTime() <= bisW.getTime() && weeks.length < 1040; wk.setDate(wk.getDate() + 7)) weeks.push({ ab:wk.getTime(), n:0, s:0, a:{} });
   var reihe = statBuckets(statFortGran === "woche" ? weeks.slice(-104) : weeks, statFortGran, statFortGran === "woche" ? 8 : statFortGran === "monat" ? 6 : 3);
   var vals = reihe.map(function(b){
     var top = 0, wdh = 0, vol = 0;
@@ -441,6 +443,12 @@ function statBuckets(weeks, gran, minN){
       b.n += w.n; b.s += w.s;
       Object.keys(w.a).forEach(function(k){ var x = b.a[k] || (b.a[k] = { n:0, s:0 }); x.n += w.a[k].n; x.s += w.a[k].s; });
     });
+  }
+  if(!out.length && minN){   // Test 23, A: keine Woche (alles in der Zukunft): mit dem laufenden Zeitraum beginnen
+    var h = new Date(); h.setHours(0, 0, 0, 0);
+    if(gran === "woche") h.setDate(h.getDate() - (h.getDay() + 6) % 7); else if(gran === "monat") h.setDate(1); else h.setMonth(0, 1);
+    var hb = new Date(h); if(gran === "woche") hb.setDate(hb.getDate() + 7); else if(gran === "monat") hb.setMonth(hb.getMonth() + 1); else hb.setFullYear(hb.getFullYear() + 1);
+    out.push({ ab:h.getTime(), bis:hb.getTime(), n:0, s:0, a:{}, label:gran === "jahr" ? String(h.getFullYear()) : "" });
   }
   while(out.length < (minN || 0)){   // links auffüllen
     var f = out[0], ab = new Date(f.ab);
@@ -861,7 +869,7 @@ function einheitAnhangTrennen(){
   if(!x) return null;
   var alt = JSON.parse(r.vorher);
   Object.keys(x).forEach(function(k){ delete x[k]; }); Object.assign(x, alt);
-  var e = { id:uid(), tag:r.tag, plan:x.plan || "", at:r.at, name:x.name || "", ex:r.d.ex, saetze:r.d.saetze, vol:r.d.vol, wdh:r.d.wdh, dauer:r.d.dauer, rek:r.d.rek, zu:true, zuAt:r.at };
+  var e = { id:uid(), tag:r.tag, plan:x.plan || "", at:Math.max(r.at, (x.at || 0) + 1), name:x.name || "", ex:r.d.ex, saetze:r.d.saetze, vol:r.d.vol, wdh:r.d.wdh, dauer:r.d.dauer, rek:r.d.rek, zu:true, zuAt:r.at };
   if(r.notiz) e.notiz = r.notiz;
   var pr = einheitProg(e); if(pr) e.prog = pr;
   l.push(e); l.sort(function(a, b){ return (a.at || 0) - (b.at || 0); });
@@ -869,15 +877,8 @@ function einheitAnhangTrennen(){
   return e;
 }
 function einheitAnhangMelden(von){
-  var el = document.createElement("div"), alt = document.getElementById("toast");
-  if(alt) alt.remove();
-  el.id = "toast"; el.className = "toast toast-knopf"; el.setAttribute("role", "status");
   var zeit = new Date(von).toLocaleTimeString(currentLang() === "en" ? "en-GB" : "de-DE", { hour:"2-digit", minute:"2-digit" });
-  el.innerHTML = '<span>'+esc(t("trAngehaengt", { z:zeit }))+'</span><button type="button" data-treigen>'+esc(t("trEigenes"))+'</button>';
-  document.body.appendChild(el);
-  el.querySelector("[data-treigen]").addEventListener("click", function(){ el.remove(); if(einheitAnhangTrennen()){ showToast(t("trGetrennt")); render(); } });
-  setTimeout(function(){ el.classList.add("weg"); }, 6600);
-  setTimeout(function(){ el.remove(); }, 7000);
+  toastKnopf(t("trAngehaengt", { z:zeit }), t("trEigenes"), function(){ if(einheitAnhangTrennen()){ showToast(t("trGetrennt")); render(); } }, 7000).querySelector("button").setAttribute("data-treigen", "");
 }
 /* Was in der offenen Runde zu den Übungen eingetragen wurde (Sätze aus Karte und Timer; Übungen ohne Gewicht zählen mit, wenn sie seit dem letzten Speichern im Verlauf stehen).
    Die Dauer zählt nur die Verlaufseinträge seit dem letzten Speichern (settings.rundeZu) - die Pause zwischen zwei Trainings zählt nicht. */
@@ -954,14 +955,14 @@ function trainingHeute(ids){
   });
   return { ex:ex, saetze:saetze, vol:Math.round(vol), wdh:wdh, rek:rek, dauer:Math.round(dauer) };
 }
-function trainingSpeichern(k, notiz){
+function trainingSpeichern(k, notiz, still){   // still: nachgeführt (trainingNachSatz), ohne Meldung
   var d = trainingHeute(k.ids);
   if(!d.ex.length) return null;
   if(k.plan && k.plan.entwurf){ delete k.plan.entwurf; k.plan.updatedAt = Date.now(); }   // ein noch nicht gespeicherter Plan kommt mit dem Training unter Meine
   var l = einheitenListe(), vorh = einheitHeute(k.plan), dran = vorh ? null : einheitAnhaengen(k.plan, d);
   if(dran){   // Teil-Training: nur Übungen, die im ersten Training noch fehlten - anhängen (Sätze je Übung dazu, Summen addieren)
     einheitAnhangRueck = { id:dran.id, vorher:JSON.stringify(dran), d:JSON.parse(JSON.stringify(d)), tag:einheitTagKey(trainingStart(k.ids) || Date.now()), at:Date.now(), notiz:notiz != null && String(notiz).trim() ? String(notiz).trim() : "" };
-    var vonErst = (dran.zuAt || dran.at || Date.now()) - (dran.dauer || 0)*1000;   // Beginn des ersten Teils für die Meldung „An Training von …“
+    var vonErst = dran.von || (dran.zuAt || dran.at || Date.now()) - Math.max(0, dran.dauer || 0)*1000;   // Beginn des ersten Teils für die Meldung „An Training von …“
     d.ex.forEach(function(x){
       var a = null; dran.ex.forEach(function(y){ if(y.id === x.id) a = y; });
       if(a){ a.s = a.s.concat(x.s); a.rekord = a.rekord || x.rekord; } else dran.ex.push(x);
@@ -972,11 +973,23 @@ function trainingSpeichern(k, notiz){
     uhrGespeichertMelden(sidD);
     dran.at = Date.now(); dran.zuAt = Date.now();
     if(notiz != null && String(notiz).trim()) dran.notiz = String(notiz).trim();
-    save();
-    setTimeout(function(){ einheitAnhangMelden(vonErst); }, 700);   // nach der eigenen Meldung „gespeichert“
+    if(save()) setTimeout(function(){ einheitAnhangMelden(vonErst); }, 700);   // nach der eigenen Meldung „gespeichert“
     return dran;
   }
-  var e = vorh || { id:uid(), tag:einheitTagKey(trainingStart(k.ids) || Date.now()), plan:k.plan ? k.plan.id : "" };   // Test 11, E: das Training behält seinen Starttag
+  /* Test 23, F: auch beim Aktualisieren eines offenen Trainings von heute melden, wenn nur Übungen dazukommen, die dort noch keine Sätze hatten
+     (die anderen unverändert) – mit „Als eigenes Training“, das die neuen Übungen wieder herauslöst */
+  var anhang = null;
+  if(vorh && !still){
+    var hatte = {}; (vorh.ex || []).forEach(function(y){ if(y.s.length) hatte[y.id] = y.s.length; });
+    var neuEx = d.ex.filter(function(x){ return x.s.length && !hatte[x.id]; }), gleichAlt = Object.keys(hatte).every(function(id){ return d.ex.some(function(x){ return x.id === id && x.s.length === hatte[id]; }); });
+    if(Object.keys(hatte).length && neuEx.length && gleichAlt){
+      function plus(a, b){ return Math.max(0, (a || 0) - (b || 0)); }
+      anhang = { id:vorh.id, vorher:JSON.stringify(vorh), tag:einheitTagKey(Date.now()), at:Date.now(), notiz:"",
+        d:{ ex:JSON.parse(JSON.stringify(neuEx)), saetze:plus(d.saetze, vorh.saetze), vol:plus(d.vol, vorh.vol), wdh:plus(d.wdh, vorh.wdh), dauer:plus(d.dauer, vorh.dauer), rek:plus(d.rek, vorh.rek) },
+        von:vorh.von || (vorh.zuAt || vorh.at || Date.now()) - Math.max(0, vorh.dauer || 0)*1000 };
+    }
+  }
+  var e = vorh || { id:uid(), tag:einheitTagKey(trainingStart(k.ids) || Date.now()), plan:k.plan ? k.plan.id : "", von:trainingStart(k.ids) || Date.now() };   // Test 11, E: das Training behält seinen Starttag (von: Beginn, für „An Training von …“)
   e.at = Date.now(); e.name = k.plan ? k.plan.name : ""; e.ex = d.ex; e.saetze = d.saetze; e.vol = d.vol; e.wdh = d.wdh; e.dauer = d.dauer; e.rek = d.rek;
   var pk = k.plan && typeof programmKontextFuer === "function" ? programmKontextFuer("plan:"+k.plan.id) : null;
   if(!(pk && pk.p) && einheitProg(e)) e.prog = einheitProg(e);
@@ -989,7 +1002,7 @@ function trainingSpeichern(k, notiz){
   if(notiz != null) e.notiz = String(notiz).trim();
   if(!vorh) l.push(e);
   if(l.length > 1000) l.splice(0, l.length - 1000);
-  save();
+  if(save() && anhang){ einheitAnhangRueck = anhang; setTimeout(function(){ einheitAnhangMelden(anhang.von); }, 700); }
   return e;
 }
 /* Nach jedem eingetragenen Satz: noch offene gespeicherte Trainings von heute (ältere Einträge), in denen die Übung vorkommt, führen sich selbst nach */
@@ -1000,7 +1013,7 @@ function trainingNachSatz(id){
     var p = x.plan ? stPlanFind(x.plan) : null;
     if(x.plan && !p) return;   // der Plan wurde gelöscht: der Eintrag bleibt, wie er war
     var drin = p ? stPlanIds(p).indexOf(id) > -1 : x.ex.some(function(a){ return a.id === id; });
-    if(drin) trainingSpeichern(p ? { plan:p, ids:stPlanIds(p) } : trainingFrei(), null);
+    if(drin) trainingSpeichern(p ? { plan:p, ids:stPlanIds(p) } : trainingFrei(), null, true);
   });
 }
 function trLeisteText(s, u){ return satzName(s)+" · "+planAnzahl(u); }   // „9 Sätze · 3 Übungen“
@@ -1036,7 +1049,8 @@ function openTrainingSpeichern(k, nachher){
     root.querySelector("[data-trok]").addEventListener("click", function(){
       trainingSpeichern(k, root.querySelector("#tr-notiz").value);
       satzBasisSetzen(k.ids);   // das Satz-Training beginnt danach von vorn
-      zu(); showToast(t("trGespeichert"));
+      zu();
+      if(saveOk){ showToast(t("trGespeichert")); speicherGeprueft = 0; } else speicherVollMelden();   // Test 23, E
       if(nachher) nachher();
     });
   }

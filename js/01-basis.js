@@ -201,6 +201,7 @@ function streckenSauber(r){
     if(x.ab !== undefined) x.ab = abSauber(x.ab);   // Intervalle (js/16c-laufart.js)
     if(x.typ !== undefined && typeof x.typ !== "string") x.typ = undefined;
     if(x.uhrId !== undefined && typeof x.uhrId !== "string") x.uhrId = undefined;   // mit einem Uhr-Lauf zusammengeführt (js/26-uhr.js)
+    if(x.termin !== undefined && typeof x.termin !== "string"){ x.termin = undefined; x.terminArt = undefined; }   // Test 23, H: Lauf-Termin an einem anderen Tag der Woche
     if(x.hr && x.hr.serie != null) x.hr.serie = Array.isArray(x.hr.serie) ? x.hr.serie.filter(function(q){ return Array.isArray(q) && zahl(q[0]) && zahl(q[1]) && q[1] >= 25 && q[1] <= 250; }).map(function(q){ return [Math.round(q[0]), Math.round(q[1])]; }) : undefined;
   });
 }
@@ -344,10 +345,11 @@ var state = { db: loadDB() };
 
 /* Speichern kann scheitern (Speicher voll, privates Fenster): dann nicht still „gespeichert“ vortäuschen, sondern warnen
    (höchstens alle 30 s, der Lauf schreibt alle paar Sekunden). Gibt true zurück, wenn es geklappt hat. */
-var speichernWarnung = 0;
+var speichernWarnung = 0, saveOk = true;   // saveOk: hat das letzte save() geklappt? (Test 23, E: keine Erfolgsmeldung, wenn nicht)
 function save(){
-  try{ localStorage.setItem(DB_KEY, JSON.stringify(state.db)); return true; }
+  try{ localStorage.setItem(DB_KEY, JSON.stringify(state.db)); saveOk = true; return true; }
   catch(e){
+    saveOk = false;
     if(Date.now() - speichernWarnung > 30000){
       speichernWarnung = Date.now();
       if(typeof showToast === "function") showToast(t("speichernFehler"));

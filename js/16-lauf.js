@@ -512,11 +512,11 @@ function runSpeichern(d){   // d: { id, start, dur, dist, pts, splits } -> in de
   if(!ok){   // geht immer noch nicht: nichts vortäuschen, den Lauf zurücknehmen und die Route als Datei ausgeben
     s.runs.pop();
     var hi = state.db.history.lastIndexOf(eintrag); if(hi > -1) state.db.history.splice(hi, 1);
-    showToast(t("runSpeicherVoll"));
+    speicherVollMelden(t("runSpeicherVoll"));
     try{ dateiAusgeben("bloc-lauf-"+new Date(d.start).toISOString().slice(0, 10)+".gpx", runGpxText(x), "application/gpx+xml").catch(function(){}); }catch(e){}
     return false;
   }
-  showToast(t("runSaved"));
+  showToast(t("runSaved")); speicherGeprueft = 0;
   if(x.hrOffen) setTimeout(function(){ runPulsHolen(x, false); }, 1500);
   return true;
 }

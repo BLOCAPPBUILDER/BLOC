@@ -45,7 +45,7 @@ var PAT = {
     k_ziele:"Ziele", k_fokus:"Fokus", k_niveau:"Aktivität", k_schwer:"Intensität", k_tage:"Tage", k_dauer:"Zeit", k_train:"Trainingsart", k_ausr:"Geräte", k_bereiche:"Bereiche", k_einschr:"Einschränkungen", k_impact:"Impact", k_sport:"Anderer Sport",
     tagePro:"{n} Tage pro Woche", einheitenSumme:"{n} Trainings pro Woche · {m} Wochen", keinFokus:"ausgewogen", alles:"alle",
     gk:"Ganzkörper", ok:"Oberkörper", uk:"Unterkörper", cardio:"Intervall-Cardio", mob:"Mobility", erh:"Aktive Erholung", lauf:"Run", lauf_ein:"Run: Geh-Lauf", sportName:"Sport", sportSub:"Fester Termin",
-    planName:"{z} · {n}× pro Woche", planName2:"{z} + {y} · {n}× pro Woche", tagName:"{z} · Tag {n} · {p}", blocName:"{z} {t}", blocZusatz:"{b} · {z}", blocNr:"{b} ({n})", aufwaermen:"Aufwärmen", dehnen:"Dehnen", mainBloc:"{z} {t}",
+    planName:"{z} · {n}× pro Woche", planName2:"{z} + {y} · {n}× pro Woche", tagName:"{z} · Tag {n} · {p}", blocName:"{z} {t}", blocZusatz:"{b} · {z}", blocNr:"{b} ({n})", blocPlan:"{b} · Plan {n}", aufwaermen:"Aufwärmen", dehnen:"Dehnen", mainBloc:"{z} {t}",
     einEinheit:"Mit nur einem Trainingstag pro Woche bleibt jede Muskelgruppe bei einmal pro Woche. Zwei Tage sind besser (WHO: mindestens zwei Tage Krafttraining).",
     info0:"Starte mit 5 bis 10 Minuten Aufwärmen. Dehnen kannst du in den Trainings von Hand ergänzen.",
     info1:"Höre jeden Satz {r} Wiederholungen vor dem Muskelversagen auf; bis zum Versagen musst du nicht gehen. Schaffst du zweimal in allen Sätzen die obere Wiederholungszahl, schlägt BLOC die nächste Gewichtsstufe vor (meist 2 bis 10 % mehr), danach beginnst du wieder unten im Bereich. Ohne Gewicht: eine schwerere Variante oder mehr Wiederholungen.",
@@ -104,7 +104,7 @@ var PAT = {
     k_ziele:"Goals", k_fokus:"Focus", k_niveau:"Activity", k_schwer:"Intensity", k_tage:"Days", k_dauer:"Time", k_train:"Training type", k_ausr:"Equipment", k_bereiche:"Areas", k_einschr:"Limitations", k_impact:"Impact", k_sport:"Other sport",
     tagePro:"{n} days a week", einheitenSumme:"{n} sessions a week · {m} weeks", keinFokus:"balanced", alles:"all",
     gk:"Full body", ok:"Upper body", uk:"Lower body", cardio:"Interval cardio", mob:"Mobility", erh:"Active recovery", lauf:"Run", lauf_ein:"Run: walk-run", sportName:"Sport", sportSub:"Fixed date",
-    planName:"{z} · {n}× a week", planName2:"{z} + {y} · {n}× a week", tagName:"{z} · Day {n} · {p}", blocName:"{z} {t}", blocZusatz:"{b} · {z}", blocNr:"{b} ({n})", aufwaermen:"Warm-up", dehnen:"Stretching", mainBloc:"{z} {t}",
+    planName:"{z} · {n}× a week", planName2:"{z} + {y} · {n}× a week", tagName:"{z} · Day {n} · {p}", blocName:"{z} {t}", blocZusatz:"{b} · {z}", blocNr:"{b} ({n})", blocPlan:"{b} · plan {n}", aufwaermen:"Warm-up", dehnen:"Stretching", mainBloc:"{z} {t}",
     einEinheit:"With one training day a week every muscle group is trained once. Two days are better (WHO: at least two days of strength training).",
     info0:"Start with 5 to 10 minutes of warm-up. You can add stretching to the sessions by hand.",
     info1:"Stop every set {r} reps before muscle failure; you do not have to go to failure. If you reach the upper rep number in all sets twice, BLOC suggests the next weight step (usually 2 to 10 % more), then you start again at the bottom of the range. Without weight: a harder variation or more reps.",
@@ -137,6 +137,10 @@ function pt(k, v, lang){
    neu beschriftet - aber nur, solange der Name noch genau dem erzeugten entspricht (selbst vergebene Namen bleiben). */
 function paRezText(r, lang){
   if(r == null || typeof r !== "object") return r == null ? "" : String(r);
+  if(r.k === "paTage"){   // Test 23, G: Wochentage eines Plans, kurz („Di/Do“), in der Sprache der App; 0 = Montag
+    var en = (lang || currentLang()) === "en";
+    return (Array.isArray(r.d) ? r.d : []).map(function(d){ return new Date(2024, 0, 1 + (+d || 0), 12).toLocaleDateString(en ? "en-GB" : "de-DE", { weekday:"short" }).replace(".", ""); }).join("/");
+  }
   var v = null; if(r.v){ v = {}; Object.keys(r.v).forEach(function(x){ v[x] = paRezText(r.v[x], lang); }); }
   return pt(r.k, v, lang);
 }
@@ -924,12 +928,13 @@ function paGruppeLoeschen(gid){
   save();
 }
 /* Test 22, B: ein zweiter Plan legt keine BLOCs mit schon vergebenem Namen an: erst das Ziel anhängen („Ganzkörper A · Kraft“), sonst „(2)“, „(3)“ … */
-function paBlocNameFrei(name, rez, sp){
+/* Test 22, B / Test 23, G: gibt es den BLOC-Namen schon, kommen die Wochentage des Plans dazu („Ganzkörper A · Di/Do“), sonst „· Plan 2“, „· Plan 3“ … */
+function paBlocNameFrei(name, rez, sp, tage){
   function frei(n){ return !stPlaene().some(function(x){ return x && !x.entwurf && x.name === n; }); }
   if(frei(name)) return [name, rez];
-  var zr = sp && sp.nameRez && sp.nameRez.v && sp.nameRez.v.z, basis = rez || name;
-  if(zr){ var r2 = { k:"blocZusatz", v:{ b:basis, z:zr } }; if(frei(paRezText(r2))) return [paRezText(r2), r2]; }
-  for(var nr = 2; nr < 100; nr++){ var r3 = { k:"blocNr", v:{ b:basis, n:nr } }; if(frei(paRezText(r3))) return [paRezText(r3), r3]; }
+  var basis = rez || name;
+  if(tage && tage.length){ var r2 = { k:"blocZusatz", v:{ b:basis, z:{ k:"paTage", d:tage.slice() } } }; if(frei(paRezText(r2))) return [paRezText(r2), r2]; }
+  for(var nr = 2; nr < 100; nr++){ var r3 = { k:"blocPlan", v:{ b:basis, n:nr } }; if(frei(paRezText(r3))) return [paRezText(r3), r3]; }
   return [name, rez];
 }
 function paAnlegen(a0, ersetzeGid){
@@ -945,7 +950,7 @@ function paAnlegen(a0, ersetzeGid){
     t0.teile.forEach(function(tl){
       if(tl.lib){ items.push(tl.lib); return; }
       if(tl.run){ items.push(tl.rad ? "rad" : "run"); return; }
-      var b = tl.bloc, nm = paBlocNameFrei(b.name, b.nameRez || null, sp), bl = { id:uid(), name:nm[0], nameRez:nm[1], ids:b.ids.slice(), blockRest:b.cardio ? 60 : 0, updatedAt:Date.now(), gen:gid };
+      var b = tl.bloc, nm = paBlocNameFrei(b.name, b.nameRez || null, sp, a.tage), bl = { id:uid(), name:nm[0], nameRez:nm[1], ids:b.ids.slice(), blockRest:b.cardio ? 60 : 0, updatedAt:Date.now(), gen:gid };
       bl.standard = b.std; if(Object.keys(b.modus).length) bl.modus = b.modus;
       stPlaene().push(bl);
       b.ids.forEach(function(id){

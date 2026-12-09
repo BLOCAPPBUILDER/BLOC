@@ -469,7 +469,8 @@
       gleich(W.runSpeichern(lauf), false, "voll: false");
       gleich((s.runs || []).length, runs0, "Lauf nicht im Verlauf");
       gleich(W.state.db.history.length, hist0, "kein Verlaufseintrag");
-      wahr(toasts.length && toasts[toasts.length - 1] === W.t("runSpeicherVoll"), "ehrliche Meldung statt „gespeichert“");
+      var tEl = W.document.getElementById("toast");   // Test 23, E: Meldung mit Knopf „Jetzt als Datei sichern“
+      wahr(tEl && tEl.textContent.indexOf(W.t("runSpeicherVoll")) > -1 && tEl.querySelector("[data-toastknopf]") && toasts.indexOf(W.t("runSaved")) < 0, "ehrliche Meldung statt „gespeichert“"); if (tEl) tEl.remove();
       W.save = function () { return true; };
       gleich(W.runSpeichern(lauf), true, "Platz da: true");
       gleich((s.runs || []).length, runs0 + 1, "Lauf steht im Verlauf");
@@ -2255,6 +2256,7 @@
       gleich([W.runSeite(s.runs[0]), W.runSeite(s.runs[1])], ["#run", "#bike"], "Zurück");
       W.runGeplant = { name: "L", km: 5, t: n }; W.renderRun(); wahr(!D.querySelector(".run-geplant"), "Lauf-Termin nicht auf Bike"); W.runGeplant = null;
       var st = W.statModule(); wahr(st.zahlen.some(function (z) { return z.id === "km" && /5,00/.test(z.wert); }) && st.zahlen.some(function (z) { return z.id === "radkm" && /30,00/.test(z.wert); }), "Kilometer getrennt: " + JSON.stringify(st.zahlen.map(function (z) { return [z.id, z.wert]; })));
+      s.runs[0].at = n - 9 * T; delete s.runs[0].ptg; delete s.runs[0].termin;   // Test 23, H: ein Lauf derselben Woche würde den Lauf-Termin nachholen – hier eine andere Woche
       s.kalender = { e: [] }; var tag = W.kalTagKey(n - 2 * T), eL = W.kalHinzu(tag, { art: "run", name: "Lauf", km: 5 }), eR = W.kalHinzu(tag, { art: "run", rad: true, name: "Tour", km: 30 }), k = W.kalStatus(tag); gleich([k[eL.id], k[eR.id]], [false, true], "Fahrt hakt nur den Bike-Termin ab");
     });
   });
@@ -2715,6 +2717,221 @@
     } finally { if (W.run) { W.run.watch = null; W.runStopWatch(); W.runWachen(false); } W.showToast = toastAlt; W.run = runAlt; W.state.db = dbAlt; W.save(); W.go("#home"); }
   });
 
+  test("Test 23, B: Uhr geht vor – dieselben Sätze mehrfach abgeholt bleiben 9 Sätze", function () {
+    return uhrWelt(async function (c) {
+      function anzahl(sid) { var n = 0, alle = W.studioAlle(); Object.keys(alle).forEach(function (id) { ((alle[id] || {}).log || []).forEach(function (l) { if (l && l.uhr === sid) n += (l.s || []).length; }); }); return n; }
+      for (var fall of [[6, "vor6"], [0, "gleich"], [3, "vor3"]]) {
+        var vor = fall[0] * 60000, sid = fall[1], t0 = c.jetzt - 30 * 60000, l = [], i;
+        for (i = 0; i < 6; i++) l.push(c.satz(i < 3 ? c.A : c.B, (i % 3) + 1, 100, 6, t0 + i * 120000 + vor, { sid: sid }));
+        for (i = 0; i < 3; i++) l.push(c.satz(c.A, 4 + i, 100, 6, c.jetzt + vor + i * 1000, { sid: sid }));   // die letzten drei Sätze: nach Uhr-Zeit
+        c.setze(l);
+        var r1 = await W.uhrSaetzeAbholen(); gleich([r1.n, anzahl(sid)], [9, 9], sid + ": erste Lieferung");
+        for (i = 2; i <= 4; i++) { var toast = W.document.getElementById("toast"); if (toast) toast.textContent = ""; var r = await W.uhrSaetzeAbholen(); gleich([r.n, anzahl(sid)], [0, 9], sid + ": Lieferung " + i); wahr(!/übernommen/.test((W.document.getElementById("toast") || {}).textContent || ""), sid + ": keine Übernahme-Meldung"); }
+      }
+    });
+  });
+  test("Test 23, A: Fortschritt öffnet, wenn alle Trainings in der Zukunft liegen (alle Rubriken, Woche/Monat/Jahr)", async function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, D = W.document, fehler = [];
+    function mitschreiben(e) { fehler.push(String(e.message || e.error)); }
+    function warte(ms) { return new Promise(function (r) { setTimeout(r, ms || 30); }); }
+    W.addEventListener("error", mitschreiben);
+    try {
+      var spaeter = Date.now() + 58 * 86400000, A = "bench-press";
+      W.state.db.history = [{ id: "z1", at: spaeter, name: "Zukunft", dur: 3000, bereich: "lib", items: [A] }]; delete s.statW;
+      s.studio = {}; s.studio[A] = { kg: 60, log: [{ at: spaeter, zu: true, s: [[60, 8], [60, 8], [60, 7]] }, { at: spaeter + 3 * 86400000, zu: true, s: [[62.5, 8], [62.5, 8]] }] };
+      W.state.db.history.push({ id: "z2", at: spaeter + 3 * 86400000, name: "Zukunft 2", dur: 2800, bereich: "lib", items: [A] });
+      s.runs = [{ id: "zr", at: spaeter, dist: 5000, dur: 1500000, splits: [300000, 600000, 900000, 1200000, 1500000], pts: [] }, { id: "zb", at: spaeter + 3600000, art: "rad", dist: 20000, dur: 2400000, splits: [], pts: [] }];
+      s.fortschrittKacheln = W.FK_RUBRIKEN[1].module.concat(["lauf_best", "logbuch", "verlauf", "woche"]); delete s.fkRubrik; delete s.fkBereich;
+      W.go("#home"); await warte(80);
+      D.querySelector('.tab[data-nav="#stats"]').click(); await warte(150);
+      wahr(D.querySelectorAll("[data-fkrub]").length === 4, "Fortschritt offen: " + fehler.join(" | "));
+      var gran = 0;
+      for (var rub of ["generell", "kraft", "run", "bike"]) {
+        D.querySelector('[data-fkrub="' + rub + '"]').click(); await warte();
+        D.querySelectorAll("details[data-statfalt]").forEach(function (d) { d.open = true; }); await warte();
+        for (var attr of ["data-sfgran", "data-statgran"]) for (var g of ["monat", "jahr", "woche"]) { var b = D.querySelector("[" + attr + '="' + g + '"]'); if (b) { b.click(); gran++; await warte(); } }
+      }
+      wahr(gran >= 4, "Woche/Monat/Jahr umgeschaltet: " + gran);
+      gleich(fehler, [], "keine Fehler");
+      W.statFortGran = "woche"; W.statGran = "woche";
+    } finally { W.removeEventListener("error", mitschreiben); W.state.db = dbAlt; W.save(); W.go("#home"); await warte(50); }
+  });
+  test("Test 23, E: Speicher voll – keine Meldung „gespeichert“, Knopf zur Sicherung; ab 80 % einmal pro Woche ein Hinweis", async function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, D = W.document, LS = W.localStorage, fuell = [], alt = { da: W.dateiAusgeben };
+    function warte(ms) { return new Promise(function (r) { setTimeout(r, ms || 30); }); }
+    function toast() { var e = D.getElementById("toast"); return e ? e.textContent : ""; }
+    function leeren() { fuell.forEach(function (k) { LS.removeItem(k); }); fuell = []; }
+    function fuellen() {   // bis auf wenige Zeichen voll
+      var stueck = 1 << 20, i = 0;
+      while (stueck >= 8) { var k = "zz-fuell-" + i; try { LS.setItem(k, "x".repeat(stueck)); fuell.push(k); i++; } catch (e) { stueck = stueck >> 1; } }
+    }
+    try {
+      W.dateiAusgeben = function () { return Promise.resolve(); };
+      var A = "leg-press", B = "butterfly";
+      s.studio = {}; s.einheiten = []; s.satzBasis = {}; delete s.rundeZu; s.stPlaene = [{ id: "sv", name: "Voll", ids: [A, B] }]; s.runs = []; delete s.speicherWarnAm;
+      var k = { plan: s.stPlaene[0], ids: [A, B] };
+      W.studioSatzLog(A, 60, 10); W.studioSatzLog(A, 60, 10); W.studioSatzLog(B, 30, 12); wahr(W.save(), "Ausgangsstand gespeichert");
+      fuellen(); wahr(fuell.length > 0, "Speicher gefüllt");
+      W.openTrainingSpeichern(k); D.querySelector("#overlayRoot [data-trok]").click(); await warte();
+      wahr(!/Training gespeichert/.test(toast()), "keine Meldung „Training gespeichert“: " + toast());
+      wahr(/Nicht gespeichert/.test(toast()) && D.querySelector("#toast [data-toastknopf]") && /Datei sichern/.test(D.querySelector("#toast [data-toastknopf]").textContent), "Hinweis mit Sicherungsknopf");
+      var platte = JSON.parse(LS.getItem(W.DB_KEY));
+      gleich((platte.settings.einheiten || []).length, 0, "nach Neuladen wäre kein Training da – und es wurde auch keins gemeldet");
+      var jetzt = Date.now(), ok = W.runSpeichern({ id: "voll1", start: jetzt - 1800000, dur: 1500000, dist: 5000, pts: [], splits: [300000, 600000, 900000, 1200000, 1500000] }); await warte();
+      wahr(ok === false && !/Lauf gespeichert/.test(toast()), "Lauf: keine Meldung „Lauf gespeichert“: " + toast());
+      wahr(D.querySelector("#toast [data-toastknopf]"), "Lauf: Sicherungsknopf");
+      gleich((JSON.parse(LS.getItem(W.DB_KEY)).settings.runs || []).length, 0, "Lauf nicht auf der Platte");
+      leeren(); W.state.db = JSON.parse(JSON.stringify(dbAlt)); s = W.state.db.settings; delete s.speicherWarnAm; W.save();
+      /* Vorwarnung: 85 % */
+      var belegt = 0; for (var i = 0; i < LS.length; i++) { var kk = LS.key(i); belegt += kk.length + LS.getItem(kk).length; }
+      LS.setItem("zz-fuell-85", "x".repeat(Math.max(0, Math.round(W.SPEICHER_MAX * 0.85) - belegt - 20))); fuell.push("zz-fuell-85");
+      W.speicherGeprueft = 0; W.speicherHinweisJetzt = false; W.go("#home"); W.render(); await warte();
+      wahr(D.querySelector(".speicher-fast [data-speicher-sichern]"), "Hinweis auf Heute bei 85 %");
+      W.speicherHinweisJetzt = false; W.speicherGeprueft = 0; W.render(); await warte();   // wie ein neuer Start der App
+      wahr(!D.querySelector(".speicher-fast"), "nicht bei jedem Öffnen");
+      W.state.db.settings.speicherWarnAm = Date.now() - 8 * 86400000; W.speicherGeprueft = 0; W.render(); await warte();
+      wahr(D.querySelector(".speicher-fast"), "eine Woche später wieder");
+      D.querySelector("[data-speicher-weg]").click(); await warte(); wahr(!D.querySelector(".speicher-fast"), "wegtippen");
+    } finally { leeren(); W.dateiAusgeben = alt.da; W.state.db = dbAlt; W.speicherHinweisJetzt = false; W.save(); var tt = D.getElementById("toast"); if (tt) tt.remove(); D.getElementById("overlayRoot").innerHTML = ""; }
+  });
+  test("Test 23, F: Teil-Training über das Satz-Training – Meldung „An Training von 08:00 angehängt“, Knopf trennt, komplettes Training später = neues", async function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, D = W.document, DatumAlt = W.Date, off = 0;
+    function warte(ms) { return new Promise(function (r) { setTimeout(r, ms || 30); }); }
+    function toast() { var e = D.getElementById("toast"); return e ? e.textContent : ""; }
+    var Echt = DatumAlt;
+    function Uhr(a, b, c, d, e2, f, g) { if (!(this instanceof Uhr)) return new Echt(Echt.now() + off).toString(); var x = arguments.length ? new (Function.prototype.bind.apply(Echt, [null].concat([].slice.call(arguments))))() : new Echt(Echt.now() + off); Object.setPrototypeOf(x, Uhr.prototype); return x; }
+    Uhr.prototype = Object.create(Echt.prototype); Uhr.now = function () { return Echt.now() + off; }; Uhr.UTC = Echt.UTC; Uhr.parse = Echt.parse;
+    function stelle(h, m) { var z = new Echt(Echt.now() + off); z.setHours(h, m || 0, 0, 0); off = z.getTime() - Echt.now(); }
+    async function teil(i, beide) {   // BLOC öffnen (Satz-Training), Sätze eintragen, Fertig, Speichern, Auswertung schließen
+      W.go("#satz/fa/" + i); await warte(250);
+      for (var j of (beide ? [0, 1] : [i])) { var k = D.querySelectorAll("#satzRoot [data-satzset]")[j]; for (var n = 0; n < 3; n++) { k.click(); await warte(60); off += 120000; } }
+      D.querySelector("[data-satzfertig]").click(); await warte(150);
+      var ok = D.querySelector("#overlayRoot [data-ok]"); if (ok) { ok.click(); await warte(150); }
+      D.querySelector("[data-endhaupt]").click(); await warte(1000);
+      var t0 = toast(); var f = D.querySelector("[data-awfertig]"); if (f) f.click(); await warte(150);
+      return t0;
+    }
+    try {
+      W.Date = Uhr; W.Date.prototype.constructor = Uhr;
+      var A = "leg-press", B = "butterfly"; s.studio = {}; s.einheiten = []; s.satzBasis = {}; delete s.rundeZu; s.stPlaene = [{ id: "fa", name: "BLOC A", ids: [A, B], updatedAt: 1, werte: {} }];
+      for (var weg of ["anhängen"]) {
+        s.studio = {}; s.einheiten = []; s.satzBasis = {}; delete s.rundeZu; W.state.db.history = []; off = 0;
+        stelle(8, 0); await teil(0); gleich(s.einheiten.length, 1, weg + ": 08:00 gespeichert");
+        stelle(19, 0); var m = await teil(1);
+        var x = s.einheiten[0];
+        gleich([s.einheiten.length, x.saetze], [1, 6], weg + ": eine Einheit mit 6 Sätzen");
+        wahr(/An Training von 08:0\d angehängt/.test(m) && D.querySelector("#toast [data-treigen]"), weg + ": Meldung mit Knopf: " + m);
+        var vol = x.vol; D.querySelector("#toast [data-treigen]").click(); await warte();
+        gleich([s.einheiten.length, s.einheiten[0].saetze, s.einheiten[1].saetze], [2, 3, 3], weg + ": getrennt 3 + 3");
+        gleich(s.einheiten[0].vol + s.einheiten[1].vol, vol, weg + ": Volumen bleibt");
+        wahr(s.einheiten[0].ex.every(function (q) { return q.id === A || !q.s.length; }) && s.einheiten[1].ex[0].id === B, weg + ": Übungen richtig verteilt");
+        stelle(21, 0); m = await teil(0, true);
+        gleich(s.einheiten.length, 3, weg + ": 21:00 komplett = neues Training"); wahr(!/angehängt/.test(m), weg + ": keine Anhänge-Meldung: " + m);
+      }
+      /* Weg über einheitHeute: das Training von heute ist noch offen (Runde läuft weiter, z. B. von der Uhr übernommen) – Speichern-Fenster der Leiste */
+      s.studio = {}; s.einheiten = []; s.satzBasis = {}; delete s.rundeZu; W.state.db.history = []; off = 0; stelle(8, 0);
+      var kk = { plan: s.stPlaene[0], ids: [A, B] };
+      [1, 2, 3].forEach(function () { W.studioSatzLog(A, 60, 10); off += 120000; }); W.trainingSpeichern(kk, null);
+      stelle(19, 0); [1, 2, 3].forEach(function () { W.studioSatzLog(B, 30, 12); off += 120000; }); delete s.einheiten[0].zu;
+      wahr(W.einheitHeute(s.stPlaene[0]), "offen: Weg über einheitHeute");
+      W.openTrainingSpeichern(kk); D.querySelector("#overlayRoot [data-trok]").click(); await warte(900);
+      gleich([s.einheiten.length, s.einheiten[0].saetze], [1, 6], "offen: eine Einheit mit 6 Sätzen");
+      wahr(/An Training von 08:0\d angehängt/.test(toast()) && D.querySelector("#toast [data-treigen]"), "offen: Meldung mit Knopf: " + toast());
+      D.querySelector("#toast [data-treigen]").click(); await warte();
+      gleich([s.einheiten.length, s.einheiten[0].saetze, s.einheiten[1].saetze, s.einheiten[1].ex.map(function (q) { return q.id; })], [2, 3, 3, [B]], "offen: getrennt 3 + 3");
+    } finally { W.Date = DatumAlt; W.state.db = dbAlt; W.save(); var tt = D.getElementById("toast"); if (tt) tt.remove(); D.getElementById("overlayRoot").innerHTML = ""; W.go("#home"); await warte(50); }
+  });
+  test("Test 23, D: zweites Training am selben Tag ist Zusatz, vorziehen nur bis Sonntag (Kalender)", async function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, D = W.document;
+    function warte(ms) { return new Promise(function (r) { setTimeout(r, ms || 30); }); }
+    function tag(n) { return W.kalTagKey(W.kalPlus(W.kalMontag(Date.now()), n)); }   // 0 = Montag dieser Woche
+    var nr = 0;
+    function training(t, plan, std) { var x = { id: "d" + (++nr), tag: t, plan: plan, name: { pA: "Ganzkörper A", pB: "Ganzkörper B", pC: "Ganzkörper C" }[plan], ex: [{ id: "bench-press", s: [[40, 8], [40, 8]] }], saetze: 2, at: W.kalTagDatum(t).getTime() - 12 * 3600000 + std * 3600000, zu: true }; W.einheitenListe().push(x); W.kalAbgleich(t); return x; }
+    async function tagText(t) { W.kalBasis = W.kalTagDatum(t); W.kalAnsicht = "woche"; W.render(); await warte(); var k = D.querySelector('[data-kaltag="' + t + '"]') || D.querySelector('[data-tag="' + t + '"]'); return (k ? k.textContent : "") + " ¦ " + W.kalFreiHTML(t).replace(/<[^>]+>/g, " ") + " ¦ " + W.kalAn(t).map(W.kalEintragHTML).join(" ").replace(/<[^>]+>/g, " "); }
+    try {
+      s.stPlaene = [{ id: "pA", name: "Ganzkörper A", ids: ["bench-press"] }, { id: "pB", name: "Ganzkörper B", ids: ["squat"] }, { id: "pC", name: "Ganzkörper C", ids: ["deadlift"] }];
+      s.programme = [{ id: "t1", name: "Tag 1", items: ["plan:pA"], gen: 1, gruppe: "g1", tage: [0] }, { id: "t2", name: "Tag 2", items: ["plan:pB"], gen: 1, gruppe: "g1", tage: [2] }, { id: "t3", name: "Tag 3", items: ["plan:pC"], gen: 1, gruppe: "g1", tage: [4] }];
+      s.kalender = { e: [] }; s.einheiten = []; W.state.db.history = []; s.runs = [];
+      var T = {};
+      [[0, "t1"], [2, "t2"], [4, "t3"], [7, "t1"], [9, "t2"], [11, "t3"]].forEach(function (q) { var e = W.kalHinzu(tag(q[0]), { art: "programm", ref: q[1] }); e.prog = { id: q[1], i: 0 }; T[q[0]] = e; });
+      W.go("#kalender"); await warte(80);
+      var a1 = training(tag(2), "pA", 10), a2 = training(tag(2), "pA", 18);
+      gleich([a1.termin, a1.terminArt, W.kalErledigt(T[0])], [T[0].id, "nach", true], "Mi, erstes A: hakt den verpassten Montag ab");
+      gleich(a2.termin, undefined, "Mi, zweites A: Zusatztraining ohne Termin");
+      wahr(!W.kalErledigt(T[7]), "Montag nächster Woche bleibt offen");
+      var txt = await tagText(tag(2)); wahr(/Nachgeholt für/.test(txt) && /Ohne Termin/.test(txt), "Mittwoch zeigt „Nachgeholt für …“ und „Ohne Termin“: " + txt);
+      var c = training(tag(3), "pC", 18);
+      gleich([c.termin, c.terminArt], [T[4].id, "vor"], "Do, C: Termin Freitag vorgezogen");
+      txt = await tagText(tag(3)); wahr(/Vorgezogen für Fr/.test(txt), "Donnerstag zeigt „Vorgezogen für Fr.“: " + txt);
+      txt = await tagText(tag(4)); wahr(/Vorgezogen am Do/.test(txt), "Freitag zeigt „Vorgezogen am Do.“: " + txt);
+      var sa = training(tag(5), "pA", 10);
+      gleich(sa.termin, undefined, "Sa, A: nächster A-Termin erst nächste Woche – ohne Termin"); wahr(!W.kalErledigt(T[7]), "nächster Montag weiter offen");
+      txt = await tagText(tag(5)); wahr(/Ohne Termin/.test(txt), "Samstag: „Ohne Termin“: " + txt);
+    } finally { W.state.db = dbAlt; W.save(); W.kalBasis = null; W.go("#home"); await warte(50); }
+  });
+  test("Test 23, H: Läufe stehen im Kalender und haken den offenen Lauf-Termin derselben Woche ab", async function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, D = W.document;
+    function warte(ms) { return new Promise(function (r) { setTimeout(r, ms || 30); }); }
+    function tag(n) { return W.kalTagKey(W.kalPlus(W.kalMontag(Date.now()), n)); }
+    function lauf(t, km, typ, mehr) { var x = Object.assign({ id: "r" + t + km + (typ || ""), at: W.kalTagDatum(t).getTime() - 3600000 * 4, dur: km * 330000, dist: km * 1000, pts: [], splits: [] }, mehr || {}); if (typ) x.typ = typ; s.runs.push(x); W.state.db.history.push({ at: x.at, dur: x.dur / 1000, ex: [], b: "run" }); W.kalAbgleich(t); return x; }
+    try {
+      s.kalender = { e: [] }; s.einheiten = []; W.state.db.history = []; s.runs = []; s.programme = [{ id: "pl", name: "Laufplan", items: ["run"], tage: [4], wochen: 2 }];
+      var fr = W.kalHinzu(tag(4), { art: "run", name: "Intervalle 6×400 m", km: 5 }); fr.prog = { id: "pl", i: 0 };
+      var r1 = lauf(tag(1), 5, "locker");
+      gleich([r1.termin, r1.terminArt, W.kalErledigt(fr)], [fr.id, "vor", true], "Di 5 km: Freitag vorgezogen");
+      W.go("#kalender"); await warte(80); W.kalBasis = W.kalTagDatum(tag(1)); W.kalAnsicht = "woche"; W.render(); await warte();
+      var seite = W.app.textContent;
+      wahr(/Vorgezogen für Fr/.test(seite) && /5,00 km · Locker/.test(seite), "Dienstag zeigt den Lauf: " + W.kalWoandersHTML(tag(1)).replace(/<[^>]+>/g, " "));
+      wahr(/Vorgezogen am Di[^·]*· Locker statt Intervalle/.test(W.kalEintragHTML(fr).replace(/<[^>]+>/g, " ")), "Freitag: „Vorgezogen am Di. · Locker statt Intervalle“: " + W.kalEintragHTML(fr).replace(/<[^>]+>/g, " "));
+      var r2 = lauf(tag(2), 6);
+      gleich(r2.termin, undefined, "zweiter Lauf Mi: ohne Termin"); wahr(/Ohne Termin · 6,00 km/.test(W.kalFreiHTML(tag(2)).replace(/<[^>]+>/g, " ")), "Mittwoch zeigt „Ohne Termin“");
+      var sum = W.kalSumme([0, 1, 2, 3, 4, 5, 6].map(tag)); gleich([sum.n, sum.ok, sum.frei], [1, 1, 1], "Woche: 1 Termin erledigt, 1 Lauf ohne Termin");
+      var offen = [0, 1, 2, 3, 4, 5, 6].map(tag).reduce(function (n, t) { return n + W.kalAn(t).filter(function (e) { return !W.kalErledigt(e); }).length; }, 0);
+      gleich(offen, 0, "Meine Woche zählt wie der Kalender: nichts mehr geplant");
+      var wo = W.wocheHTML({ kal: true, basis: W.kalTagDatum(tag(1)).getTime() }).replace(/<[^>]+>/g, " "); wahr(!/\d+\s*geplant/i.test(wo), "Meine Woche: kein offener Termin: " + wo);
+      /* Doppellauf Handy + Uhr (zusammengeführt) hakt genau einen Termin ab */
+      s.kalender = { e: [] }; s.runs = []; W.state.db.history = [];
+      var d1 = W.kalHinzu(tag(3), { art: "run", name: "Dauerlauf", km: 5 }), d2 = W.kalHinzu(tag(4), { art: "run", name: "Dauerlauf", km: 5 });
+      lauf(tag(1), 5, "", { uhrId: "uhr-1" });
+      gleich([W.kalErledigt(d1), W.kalErledigt(d2)], [true, false], "zusammengeführter Lauf: genau ein Termin");
+      /* Rad hakt nur Rad-Termine */
+      var rd = W.kalHinzu(tag(5), { art: "run", rad: true, name: "Rad" }); lauf(tag(6), 20, "", { art: "rad", id: "rad1" });
+      wahr(W.kalErledigt(rd) && !W.kalErledigt(d2), "Fahrt hakt den Rad-Termin, nicht den Lauf-Termin");
+    } finally { W.state.db = dbAlt; W.save(); W.kalBasis = null; W.go("#home"); await warte(50); }
+  });
+  test("Test 23, G: zwei Muskelaufbau-Pläne nacheinander – alle BLOC-Namen verschieden und an den Tagen unterscheidbar", function () {
+    var s0 = W.state.db.settings, vor = { programme: s0.programme, stPlaene: s0.stPlaene, kalender: s0.kalender, studio: s0.studio };
+    var a = { ziele: ["muskel"], niveau: "reg", schwer: "mittel", tage: [1, 3], dauer: 45, train: ["studio"], ausr: ["kh", "maschine"], impact: "gerne", einschr: [], bereiche: ["workout"], wochen: 6 };
+    try {
+      s0.programme = []; s0.stPlaene = []; s0.kalender = { e: [] }; s0.studio = {};
+      W.paAnlegen(a, null); var n1 = W.stPlaene().filter(function (x) { return !x.entwurf; }).map(function (x) { return x.name; });
+      W.paAnlegen(Object.assign({}, a, { tage: [0, 2, 4] }), null);
+      var alle = W.stPlaene().filter(function (x) { return !x.entwurf; }).map(function (x) { return x.name; }), n2 = alle.slice(n1.length);
+      gleich(alle.filter(function (n, i) { return alle.indexOf(n) !== i; }), [], "keine doppelten Namen: " + alle.join(", "));
+      wahr(n2.filter(function (n) { return n1.some(function (m) { return n.indexOf(m + " · ") === 0; }); }).every(function (n) { return / · Mo\/Mi\/Fr$/.test(n); }), "zweiter Plan: gleiche BLOCs mit „· Mo/Mi/Fr“: " + n2.join(", "));
+      wahr(n2.some(function (n) { return / · Mo\/Mi\/Fr$/.test(n); }), "mindestens ein Zusatz");
+      wahr(alle.every(function (n) { return !/Muskelaufbau$/.test(n); }), "kein Planziel als Zusatz");
+    } finally { Object.keys(vor).forEach(function (k) { s0[k] = vor[k]; }); W.save(); }
+  });
+  test("Test 23, C: Neuladen im Timer (#play/…) startet ihn nicht von selbst – zweimal hintereinander gleich", async function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), D = W.document, fr = null;
+    function warte(ms) { return new Promise(function (r) { setTimeout(r, ms || 30); }); }
+    async function geladen(f) { for (var i = 0; i < 80; i++) { await warte(100); try { if (f.contentWindow.state && f.contentWindow.document.getElementById("app").innerHTML) return; } catch (e) {} } }
+    try {
+      var w = { id: "tw-neuladen", name: "Neuladen-Test", items: [{ blockId: null, times: 1 }] };
+      var bl = { id: "bl-neuladen", ex: "jumping-jacks", name: "Hampelmann", reps: 3, workSec: 30, restSec: 15, updatedAt: 1 };
+      (W.state.db.blocks || (W.state.db.blocks = [])).push(bl); w.items[0].blockId = bl.id;
+      W.state.db.workouts.push(w); W.save();
+      fr = D.createElement("iframe"); fr.style.cssText = "width:375px;height:700px;position:fixed;left:-2000px;top:0"; fr.src = "index.html#play/" + w.id; D.body.appendChild(fr);
+      for (var mal = 1; mal <= 2; mal++) {
+        await geladen(fr); await warte(1200);
+        var F = fr.contentWindow;
+        gleich([F.document.getElementById("playerRoot").innerHTML === "", F.location.hash], [true, "#intervall"], mal + ". Neuladen: kein Selbststart, Timer-Liste");
+        wahr(/Timer wurde unterbrochen/.test((F.document.getElementById("toast") || {}).textContent || ""), mal + ". Neuladen: Hinweis");
+        if (mal === 1) { F.history.replaceState(null, "", "#play/" + w.id); F.location.reload(); await warte(300); }
+      }
+    } finally { if (fr) fr.remove(); W.state.db = dbAlt; W.save(); }
+  });
   test("Test 22, A: Lauf gleichzeitig auf Handy und Uhr wird einer", function () {
     var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, toastAlt = W.showToast, runAlt = W.run, T0 = Date.now() - 86400000;
     function ort(sek) { return 52 + sek * 3 / 111195; }
@@ -2741,7 +2958,7 @@
 
   test("Test 22, D: Plan-BLOC an einem anderen Tag hakt seinen Plan-Termin ab", function () {
     var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings;
-    function tag(n) { return W.kalTagKey(Date.now() + n * 86400000); }
+    function tag(n) { return W.kalTagKey(W.kalPlus(W.kalMontag(Date.now()), 1 + n)); }   // ab dem Dienstag dieser Woche (Test 23, D: vorziehen nur bis Sonntag)
     function einheit(id, t, plan) { var x = { id: id, tag: t, plan: plan, name: plan === "pA" ? "Ganzkörper A" : "Ganzkörper B", ex: [{ id: "bench-press", s: [[40, 8]] }], saetze: 1, at: W.kalTagDatum(t).getTime(), zu: true }; W.einheitenListe().push(x); W.kalPlanNachholen(); return x; }
     function termine() { return W.kalListe().filter(function (e) { return e.prog; }); }
     try {
@@ -2774,14 +2991,14 @@
       s0.programme = []; s0.stPlaene = []; s0.kalender = { e: [] }; s0.studio = {};
       var r1 = W.paAnlegen(a, null), namen1 = W.stPlaene().map(function (x) { return x.name; });
       var bestand = JSON.stringify(W.stPlaene());
-      W.paAnlegen(Object.assign({}, a, { ziele: ["kraft"] }), null); W.paAnlegen(a, null); W.paAnlegen(a, null);   // gleiches Ziel zweimal: erst „· Muskelaufbau“, dann „(2)“
+      W.paAnlegen(Object.assign({}, a, { ziele: ["kraft"] }), null); W.paAnlegen(a, null); W.paAnlegen(a, null);   // Test 23, G: erst die Wochentage („· Di/Do“), dann „· Plan 2“, „· Plan 3“
       var namen = W.stPlaene().filter(function (x) { return !x.entwurf; }).map(function (x) { return x.name; });
       gleich(namen.length, namen1.length * 4, "vier Pläne");
       gleich(namen.filter(function (n, i) { return namen.indexOf(n) !== i; }), [], "keine zwei BLOCs mit demselben Namen: " + namen.join(", "));
-      wahr(namen.some(function (n) { return / · Kraft$/.test(n); }), "Ziel angehängt"); wahr(namen.some(function (n) { return / \(2\)$/.test(n); }), "sonst (2)");
+      wahr(namen.some(function (n) { return / · Di\/Do$/.test(n); }), "Wochentage angehängt"); wahr(namen.some(function (n) { return / · Plan 2$/.test(n); }) && namen.some(function (n) { return / · Plan 3$/.test(n); }), "sonst · Plan 2, · Plan 3");
       gleich(JSON.stringify(W.stPlaene().slice(0, namen1.length)), bestand, "bestehende BLOCs unverändert");
       W.currentLang = (function (alt) { W.__langAlt = alt; return function () { return "en"; }; })(W.currentLang); W.paNamenSprache(); var en = W.stPlaene().map(function (x) { return x.name; }); W.currentLang = W.__langAlt; W.paNamenSprache();
-      wahr(en.some(function (n) { return / · Strength$/.test(n); }), "Sprachwechsel übersetzt den Zusatz: " + en.join(", "));
+      wahr(en.some(function (n) { return / · Tue\/Thu$/.test(n); }), "Sprachwechsel übersetzt den Zusatz: " + en.join(", "));
       // C: Kalender auf eine andere Woche geblättert, dann ein neuer Tag
       W.go("#kalender"); W.kalBlaettern(3); var weit = W.kalBasis.getTime(); W.renderKalender(); gleich(W.kalBasis.getTime(), weit, "am selben Tag bleibt die geblätterte Woche");
       var t0 = nowAlt.call(W.Date); W.Date.now = function () { return t0 + 86400000; }; W.renderKalender();

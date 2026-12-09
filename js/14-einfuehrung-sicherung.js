@@ -213,6 +213,31 @@ function hatEigenes(db){ var x = importInhalt(db); return !!(x && x.summe); }   
    die Datei schützt zusätzlich bei neuem Handy oder gelöschten Website-Daten. Sie erscheint nur, wenn es eigene Inhalte gibt, seit 60 Tagen (oder nie)
    keine Datei gesichert wurde und es schon einen Schnappschuss gibt; × blendet sie für 30 Tage aus. Der Installations-Hinweis hat Vorrang. */
 var BACKUP_TAGE = 60, BACKUP_RUHE_TAGE = 30;
+/* Test 23, E: Füllstand des Speichers schätzen (alle Schlüssel gegen 5 MB). Ab 80 % einmal pro Woche ein Hinweis auf Heute (settings.speicherWarnAm);
+   geschätzt wird beim Start und nach jedem Training (speicherGeprueft = 0), sonst höchstens einmal pro Minute. */
+var SPEICHER_MAX = 5*1024*1024, speicherGeprueft = 0, speicherWert = 0, speicherHinweisJetzt = false;
+function speicherFuellstand(){
+  var n = 0;
+  try{ for(var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); n += k.length + (localStorage.getItem(k) || "").length; } }catch(e){}
+  return n / SPEICHER_MAX;
+}
+function speicherFastHTML(){
+  var s = state.db.settings;
+  if(!speicherHinweisJetzt){
+    if(Date.now() - speicherGeprueft > 60000){ speicherGeprueft = Date.now(); speicherWert = speicherFuellstand(); }
+    if(speicherWert < 0.8 || Date.now() - (s.speicherWarnAm || 0) < 7*86400000) return "";
+    s.speicherWarnAm = Date.now(); speicherHinweisJetzt = true; save();   // einmal pro Woche; bleibt stehen, bis die App neu startet oder er weggetippt wird
+  }
+  return '<div class="installtip speicher-fast"><div><b>'+esc(t("speicherFastTitel", { p:Math.min(100, Math.round(speicherWert*100)) }))+'</b><br>'+esc(t("speicherFastText"))+
+    '<div style="margin-top:10px;"><button type="button" class="btn btn-primary" style="margin:0;width:auto;padding:11px 18px;font-size:14px;" data-speicher-sichern>'+ICON_DOWNLOAD+' '+esc(t("speicherSichern"))+'</button></div></div>'+
+    '<button data-speicher-weg aria-label="'+esc(t("close"))+'">&times;</button></div>';
+}
+function bindSpeicherFast(){
+  var b = app.querySelector("[data-speicher-sichern]");
+  if(b) b.addEventListener("click", function(){ if(kannBackupTeilen()) shareBackup(render); else { exportBackup(); render(); } });
+  var w = app.querySelector("[data-speicher-weg]");
+  if(w) w.addEventListener("click", function(){ speicherHinweisJetzt = false; render(); });
+}
 function backupTipHTML(){
   if(installTipHTML()) return "";
   if(Date.now() < (state.db.settings.backupTipBis || 0)) return "";
