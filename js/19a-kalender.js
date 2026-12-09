@@ -97,7 +97,59 @@ function kalTimerPasst(e, x){
 function kalTimerGenug(x){ return x.p == null || x.p >= TIMER_AB; }
 /* Abgleich eines Tages: Termine mit Plan bekommen zuerst „ihr“ gespeichertes Training (gleicher BLOC), die übrigen Trainings haken der Reihe nach ab.
    frei: gespeicherte Trainings, zu denen kein Termin passt (Training ohne Plan) - die zeigt der Kalender als eigene Zeile. */
+/* Test 22, D (Kevin 2026-12-09): ein BLOC aus einem laufenden Plan, an einem Tag ohne seinen Termin trainiert, hakt einen Termin dieses BLOC im Plan ab:
+   den ältesten offenen vergangenen (nachgeholt), sonst den nächsten künftigen (vorgezogen). Nur innerhalb der Laufzeit des Plans (erster bis letzter Termin).
+   Das Training merkt sich den Termin (x.termin, x.terminArt "nach" | "vor"); geprüft wird jedes Training einmal (x.ptg). */
+var kalPlanNachLaeuft = false;
+function kalPlanGruppe(e){ var p = e && e.prog && typeof programmFinde === "function" ? programmFinde(e.prog.id) : null; return p ? (p.gen && p.gruppe ? "g:"+p.gruppe : "p:"+p.id) : ""; }
+function kalPlanTermin(x){
+  var l = kalListe();
+  if(l.some(function(e){ return e.tag === x.tag && (e.art === "plan" || e.art === "programm") && kalTerminPasst(e, x.plan); })) return null;   // am eigenen Tag steht ein passender Termin: wie bisher
+  var spanne = {};
+  l.forEach(function(e){
+    if(!e.prog || e.art === "sport") return;
+    var g = kalPlanGruppe(e); if(!g) return;
+    var sp = spanne[g] || (spanne[g] = [e.tag, e.tag]); if(e.tag < sp[0]) sp[0] = e.tag; if(e.tag > sp[1]) sp[1] = e.tag;
+  });
+  var kand = l.filter(function(e){
+    var sp = spanne[kalPlanGruppe(e)];
+    return e.prog && e.art === "programm" && typeof e.erledigt !== "boolean" && sp && x.tag >= sp[0] && x.tag <= sp[1] && kalTerminPasst(e, x.plan);
+  }).sort(function(a, b){ return a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0; });
+  function frei(e){ return !kalStatus(e.tag)[e.id]; }
+  return kand.filter(function(e){ return e.tag < x.tag && frei(e); })[0] || kand.filter(function(e){ return e.tag > x.tag && frei(e); })[0] || null;
+}
+function kalPlanNachholen(){
+  if(kalPlanNachLaeuft || typeof einheitenListe !== "function") return;
+  var offen = einheitenListe().filter(function(x){ return x && x.plan && !x.termin && !x.terminOffen && !x.ptg && (x.ex || []).length; });
+  if(!offen.length) return;
+  kalPlanNachLaeuft = true;
+  try{
+    offen.sort(function(a, b){ return (a.at || 0) - (b.at || 0); }).forEach(function(x){
+      x.ptg = 1;
+      var e = kalPlanTermin(x);
+      if(e){ x.termin = e.id; x.terminArt = e.tag < x.tag ? "nach" : "vor"; }
+    });
+  } finally { kalPlanNachLaeuft = false; }
+  save();
+}
+/* Trainings dieses Tages, die einen Termin an einem anderen Tag abgehakt haben (nachgeholt oder vorgezogen): der Kalender zeigt sie am echten Tag */
+function kalWoandersHTML(tag){
+  if(typeof einheitenListe !== "function") return "";
+  return einheitenListe().filter(function(x){ var e = x && x.tag === tag && x.termin ? kalFinde(x.termin) : null; return e && e.tag !== tag && (x.ex || []).length; }).map(function(x){
+    var e = kalFinde(x.termin);
+    return '<div class="kal-frei" style="--kc:var(--text-dim)"><i class="ke-balken"></i><span class="ke-text"><b>'+esc(x.name || t("trFrei"))+'</b><small>'+
+      esc(t(e.tag > tag ? "kalFuerVor" : "kalFuerNach", { d:kalTagKurz(e.tag) })+" · "+satzName(x.saetze || 0))+'</small></span></div>';
+  }).join("");
+}
+function kalTagKurz(tag){ return kalTagDatum(tag).toLocaleDateString(currentLang() === "en" ? "en-GB" : "de-DE", { weekday:"short", day:"numeric", month:"numeric" }); }
+/* Termin, den ein Training von einem anderen Tag abgehakt hat: „Vorgezogen am …“ bzw. „Nachgeholt am …“ */
+function kalWoherText(e){
+  if(typeof einheitenListe !== "function") return "";
+  var x = einheitenListe().filter(function(q){ return q && q.termin === e.id && q.tag !== e.tag && (q.ex || []).length; })[0];
+  return x ? t(x.tag < e.tag ? "kalVorgezogen" : "kalNachgeholt", { d:kalTagKurz(x.tag) }) : "";
+}
 function kalAbgleich(tag){
+  kalPlanNachholen();
   var a = kalAktivitaet(tag), tr = a.train, rn = a.run, rd = a.rad, res = {}, offen = a.ein.slice(), liste = kalAn(tag);
   function planIds(e){
     if(e.art === "plan") return [e.ref];
@@ -153,7 +205,7 @@ function kalFreiHTML(tag){   // Trainings ohne Termin: kleine Zeile mit Häkchen
   return kalAbgleich(tag).frei.map(function(x){
     return '<div class="kal-frei" style="--kc:var(--text-dim)"><i class="ke-balken"></i><span class="ke-text"><b>'+esc(x.name || t("trFrei"))+'</b><small>'+
       esc(t("kalOhnePlan")+" · "+satzName(x.saetze || 0))+'</small></span></div>';
-  }).join("");
+  }).join("")+kalWoandersHTML(tag);
 }
 function kalErledigt(e){ return !!kalStatus(e.tag)[e.id]; }
 function kalVerschiebe(id, tag){
@@ -330,9 +382,9 @@ function kalRunZiel(e){
 function kalNeu(){ var y = window.scrollY; renderKalender(); window.scrollTo(0, y); }
 function kalEintragHTML(e){
   var o = kalAufloesen(e);
-  var vp = kalVerpasst(e);
+  var vp = kalVerpasst(e), wo = kalErledigt(e) ? kalWoherText(e) : "";
   return '<div class="kal-eintrag'+(kalErledigt(e) ? ' erledigt' : '')+(vp ? ' verpasst' : '')+(o.ok ? '' : ' fehlt')+'" data-kaleid="'+esc(e.id)+'" data-kalname="'+esc(o.name)+'" style="--kc:'+o.farbe+'" role="button" tabindex="0">'+
-    '<i class="ke-balken"></i><span class="ke-text"><b>'+esc(o.name)+'</b><small>'+esc((vp ? t("kalVerpasst")+" · " : "")+(o.ok ? o.sub : t("kalFehlt")))+'</small></span>'+
+    '<i class="ke-balken"></i><span class="ke-text"><b>'+esc(o.name)+'</b><small>'+esc((vp ? t("kalVerpasst")+" · " : "")+(wo ? wo+" · " : "")+(o.ok ? o.sub : t("kalFehlt")))+'</small></span>'+
     '</div>';
 }
 /* Beim Öffnen der Wochenansicht: liegt der heutige Tag unter der unteren Leiste, wird er ins Bild geholt (sonst sieht man ihn erst nach dem Scrollen) */

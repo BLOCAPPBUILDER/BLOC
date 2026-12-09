@@ -2720,6 +2720,34 @@
     } finally { W.showToast = toastAlt; W.run = runAlt; W.state.db = dbAlt; W.save(); }
   });
 
+  test("Test 22, D: Plan-BLOC an einem anderen Tag hakt seinen Plan-Termin ab", function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings;
+    function tag(n) { return W.kalTagKey(Date.now() + n * 86400000); }
+    function einheit(id, t, plan) { var x = { id: id, tag: t, plan: plan, name: plan === "pA" ? "Ganzkörper A" : "Ganzkörper B", ex: [{ id: "bench-press", s: [[40, 8]] }], saetze: 1, at: W.kalTagDatum(t).getTime(), zu: true }; W.einheitenListe().push(x); W.kalPlanNachholen(); return x; }
+    function termine() { return W.kalListe().filter(function (e) { return e.prog; }); }
+    try {
+      s.stPlaene = [{ id: "pA", name: "Ganzkörper A", ids: ["bench-press"] }, { id: "pB", name: "Ganzkörper B", ids: ["squat"] }];
+      s.programme = [{ id: "t1", name: "Tag 1", items: ["plan:pA"], gen: 1, gruppe: "g1", tage: [1] }, { id: "t2", name: "Tag 2", items: ["plan:pB"], gen: 1, gruppe: "g1", tage: [3] }];
+      s.kalender = { e: [] }; s.einheiten = [];
+      // Plan: Di = Tag 1 (A), Do = Tag 2 (B), zwei Wochen; heute ist der erste Dienstag (Tag 0)
+      [[0, "t1"], [2, "t2"], [7, "t1"], [9, "t2"]].forEach(function (q) { var e = W.kalHinzu(tag(q[0]), { art: "programm", ref: q[1] }); e.prog = { id: q[1], i: 0 }; });
+      var di = termine()[0], doo = termine()[1];
+      var x = einheit("e1", tag(0), "pB");   // Kai: am Dienstag den Tag-2-BLOC trainiert
+      gleich([W.kalErledigt(doo), W.kalErledigt(di), x.termin, x.terminArt], [true, false, doo.id, "vor"], "vorgezogen: der nächste B-Termin");
+      gleich(W.kalAbgleich(tag(0)).frei.length, 0, "nicht mehr „Ohne Termin“"); wahr(W.kalWoandersHTML(tag(0)).indexOf("Vorgezogen") > -1, "am echten Tag sichtbar");
+      wahr(W.kalEintragHTML(doo).indexOf("Vorgezogen am") > -1, "Termin zeigt „vorgezogen“");
+      gleich(termine().filter(W.kalErledigt).length, 1, "zählt als 1 erledigt");
+      var y = einheit("e2", tag(7), "pB");   // nächster Dienstag wieder B: der zweite B-Termin (Do, Tag 9)
+      gleich([y.termin, y.terminArt], [termine()[3].id, "vor"], "nächster künftiger");
+      s.einheiten = []; delete x.ptg;
+      var z = einheit("e3", tag(4), "pB"); gleich([z.termin, z.terminArt], [doo.id, "nach"], "ältester offener vergangener: nachgeholt");
+      var a = einheit("e4", tag(7), "pA"); gleich([a.termin, W.kalErledigt(termine()[2])], [undefined, true], "eigener Termin am Tag: wie bisher");
+      var n = einheit("e5", tag(12), "pB"); gleich(n.termin, undefined, "nach dem Planende nichts abhaken");
+      var v = einheit("e6", tag(-3), "pB"); gleich(v.termin, undefined, "vor dem Planstart nichts");
+      W.kalAbgleich(tag(0)); gleich(z.termin, doo.id, "einmal geprüft, bleibt");
+    } finally { W.state.db = dbAlt; W.save(); }
+  });
+
   test("Lauf: ein GPS-Empfänger vom Countdown bis zum Ende, GPS treibt den Takt", function () {
     var dbAlt = JSON.parse(JSON.stringify(W.state.db)), alt = { w: W.gpsWatch, c: W.gpsClear, v: W.gpsVorhanden, s: W.runSag, b: W.phaseBeep, t: W.showToast, n: W.runWachen }, an = 0, aus = 0, pos = null, hashAlt = W.location.hash;
     try {
