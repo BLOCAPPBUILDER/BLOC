@@ -320,12 +320,19 @@ document.addEventListener("visibilitychange", function(){
   if(["katalog", "library", "uebungskatalog", "search", "warmstretch", "mybuild"].indexOf(route) < 0) return;   // nur Seiten mit Filter neu zeichnen
   var y = window.scrollY; render(); window.scrollTo(0, y);
 });
+var renderErster = true;   // Test 23, C: der erste Aufbau nach dem Start (Neuladen)
 function render(){
   if(document.getElementById("playerRoot").innerHTML) return; // don't re-render behind active player
+  var erster = renderErster; renderErster = false;
   if(filterTagOffen){ filterTagOffen = false; filterTagPruefen(); }
   setTimeout(leistenFarbeAbgleichen, 0);   // nach dem Zeichnen: Statusleiste passend (Satz-Training dunkel, sonst das gewählte Design)
   var parts = parseHash();
   var route = parts[0] || "home";
+  /* Test 23, C: nach dem Neuladen auf einem laufenden Timer (#play/…) startet er nicht von selbst neu – zur Timer-Liste mit Hinweis */
+  if(erster && (route === "play" || route === "playblock")){
+    setTimeout(function(){ showToast(t("timerUnterbrochen")); }, 400);
+    return goErsetze("#intervall");
+  }
   if((route === "home" || route === "training" || route === "kalender") && typeof kalTerminVerlassen === "function") kalTerminVerlassen();
   tabLeiste(route);
   if(route==="home" || route==="training"){   // Filter und aufklappbare Bereiche (Air-Filter, Studio-Filter, Studio-Timer) beginnen bei jedem neuen Besuch zugeklappt
