@@ -2839,6 +2839,64 @@
       gleich([s.einheiten.length, s.einheiten[0].saetze, s.einheiten[1].saetze, s.einheiten[1].ex.map(function (q) { return q.id; })], [2, 3, 3, [B]], "offen: getrennt 3 + 3");
     } finally { W.Date = DatumAlt; W.state.db = dbAlt; W.save(); var tt = D.getElementById("toast"); if (tt) tt.remove(); D.getElementById("overlayRoot").innerHTML = ""; W.go("#home"); await warte(50); }
   });
+  test("Test 23, D: zweites Training am selben Tag ist Zusatz, vorziehen nur bis Sonntag (Kalender)", async function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, D = W.document;
+    function warte(ms) { return new Promise(function (r) { setTimeout(r, ms || 30); }); }
+    function tag(n) { return W.kalTagKey(W.kalPlus(W.kalMontag(Date.now()), n)); }   // 0 = Montag dieser Woche
+    var nr = 0;
+    function training(t, plan, std) { var x = { id: "d" + (++nr), tag: t, plan: plan, name: { pA: "Ganzkörper A", pB: "Ganzkörper B", pC: "Ganzkörper C" }[plan], ex: [{ id: "bench-press", s: [[40, 8], [40, 8]] }], saetze: 2, at: W.kalTagDatum(t).getTime() - 12 * 3600000 + std * 3600000, zu: true }; W.einheitenListe().push(x); W.kalAbgleich(t); return x; }
+    async function tagText(t) { W.kalBasis = W.kalTagDatum(t); W.kalAnsicht = "woche"; W.render(); await warte(); var k = D.querySelector('[data-kaltag="' + t + '"]') || D.querySelector('[data-tag="' + t + '"]'); return (k ? k.textContent : "") + " ¦ " + W.kalFreiHTML(t).replace(/<[^>]+>/g, " ") + " ¦ " + W.kalAn(t).map(W.kalEintragHTML).join(" ").replace(/<[^>]+>/g, " "); }
+    try {
+      s.stPlaene = [{ id: "pA", name: "Ganzkörper A", ids: ["bench-press"] }, { id: "pB", name: "Ganzkörper B", ids: ["squat"] }, { id: "pC", name: "Ganzkörper C", ids: ["deadlift"] }];
+      s.programme = [{ id: "t1", name: "Tag 1", items: ["plan:pA"], gen: 1, gruppe: "g1", tage: [0] }, { id: "t2", name: "Tag 2", items: ["plan:pB"], gen: 1, gruppe: "g1", tage: [2] }, { id: "t3", name: "Tag 3", items: ["plan:pC"], gen: 1, gruppe: "g1", tage: [4] }];
+      s.kalender = { e: [] }; s.einheiten = []; W.state.db.history = []; s.runs = [];
+      var T = {};
+      [[0, "t1"], [2, "t2"], [4, "t3"], [7, "t1"], [9, "t2"], [11, "t3"]].forEach(function (q) { var e = W.kalHinzu(tag(q[0]), { art: "programm", ref: q[1] }); e.prog = { id: q[1], i: 0 }; T[q[0]] = e; });
+      W.go("#kalender"); await warte(80);
+      var a1 = training(tag(2), "pA", 10), a2 = training(tag(2), "pA", 18);
+      gleich([a1.termin, a1.terminArt, W.kalErledigt(T[0])], [T[0].id, "nach", true], "Mi, erstes A: hakt den verpassten Montag ab");
+      gleich(a2.termin, undefined, "Mi, zweites A: Zusatztraining ohne Termin");
+      wahr(!W.kalErledigt(T[7]), "Montag nächster Woche bleibt offen");
+      var txt = await tagText(tag(2)); wahr(/Nachgeholt für/.test(txt) && /Ohne Termin/.test(txt), "Mittwoch zeigt „Nachgeholt für …“ und „Ohne Termin“: " + txt);
+      var c = training(tag(3), "pC", 18);
+      gleich([c.termin, c.terminArt], [T[4].id, "vor"], "Do, C: Termin Freitag vorgezogen");
+      txt = await tagText(tag(3)); wahr(/Vorgezogen für Fr/.test(txt), "Donnerstag zeigt „Vorgezogen für Fr.“: " + txt);
+      txt = await tagText(tag(4)); wahr(/Vorgezogen am Do/.test(txt), "Freitag zeigt „Vorgezogen am Do.“: " + txt);
+      var sa = training(tag(5), "pA", 10);
+      gleich(sa.termin, undefined, "Sa, A: nächster A-Termin erst nächste Woche – ohne Termin"); wahr(!W.kalErledigt(T[7]), "nächster Montag weiter offen");
+      txt = await tagText(tag(5)); wahr(/Ohne Termin/.test(txt), "Samstag: „Ohne Termin“: " + txt);
+    } finally { W.state.db = dbAlt; W.save(); W.kalBasis = null; W.go("#home"); await warte(50); }
+  });
+  test("Test 23, H: Läufe stehen im Kalender und haken den offenen Lauf-Termin derselben Woche ab", async function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, D = W.document;
+    function warte(ms) { return new Promise(function (r) { setTimeout(r, ms || 30); }); }
+    function tag(n) { return W.kalTagKey(W.kalPlus(W.kalMontag(Date.now()), n)); }
+    function lauf(t, km, typ, mehr) { var x = Object.assign({ id: "r" + t + km + (typ || ""), at: W.kalTagDatum(t).getTime() - 3600000 * 4, dur: km * 330000, dist: km * 1000, pts: [], splits: [] }, mehr || {}); if (typ) x.typ = typ; s.runs.push(x); W.state.db.history.push({ at: x.at, dur: x.dur / 1000, ex: [], b: "run" }); W.kalAbgleich(t); return x; }
+    try {
+      s.kalender = { e: [] }; s.einheiten = []; W.state.db.history = []; s.runs = []; s.programme = [{ id: "pl", name: "Laufplan", items: ["run"], tage: [4], wochen: 2 }];
+      var fr = W.kalHinzu(tag(4), { art: "run", name: "Intervalle 6×400 m", km: 5 }); fr.prog = { id: "pl", i: 0 };
+      var r1 = lauf(tag(1), 5, "locker");
+      gleich([r1.termin, r1.terminArt, W.kalErledigt(fr)], [fr.id, "vor", true], "Di 5 km: Freitag vorgezogen");
+      W.go("#kalender"); await warte(80); W.kalBasis = W.kalTagDatum(tag(1)); W.kalAnsicht = "woche"; W.render(); await warte();
+      var seite = W.app.textContent;
+      wahr(/Vorgezogen für Fr/.test(seite) && /5,00 km · Locker/.test(seite), "Dienstag zeigt den Lauf: " + W.kalWoandersHTML(tag(1)).replace(/<[^>]+>/g, " "));
+      wahr(/Vorgezogen am Di[^·]*· Locker statt Intervalle/.test(W.kalEintragHTML(fr).replace(/<[^>]+>/g, " ")), "Freitag: „Vorgezogen am Di. · Locker statt Intervalle“: " + W.kalEintragHTML(fr).replace(/<[^>]+>/g, " "));
+      var r2 = lauf(tag(2), 6);
+      gleich(r2.termin, undefined, "zweiter Lauf Mi: ohne Termin"); wahr(/Ohne Termin · 6,00 km/.test(W.kalFreiHTML(tag(2)).replace(/<[^>]+>/g, " ")), "Mittwoch zeigt „Ohne Termin“");
+      var sum = W.kalSumme([0, 1, 2, 3, 4, 5, 6].map(tag)); gleich([sum.n, sum.ok, sum.frei], [1, 1, 1], "Woche: 1 Termin erledigt, 1 Lauf ohne Termin");
+      var offen = [0, 1, 2, 3, 4, 5, 6].map(tag).reduce(function (n, t) { return n + W.kalAn(t).filter(function (e) { return !W.kalErledigt(e); }).length; }, 0);
+      gleich(offen, 0, "Meine Woche zählt wie der Kalender: nichts mehr geplant");
+      var wo = W.wocheHTML({ kal: true, basis: W.kalTagDatum(tag(1)).getTime() }).replace(/<[^>]+>/g, " "); wahr(!/\d+\s*geplant/i.test(wo), "Meine Woche: kein offener Termin: " + wo);
+      /* Doppellauf Handy + Uhr (zusammengeführt) hakt genau einen Termin ab */
+      s.kalender = { e: [] }; s.runs = []; W.state.db.history = [];
+      var d1 = W.kalHinzu(tag(3), { art: "run", name: "Dauerlauf", km: 5 }), d2 = W.kalHinzu(tag(4), { art: "run", name: "Dauerlauf", km: 5 });
+      lauf(tag(1), 5, "", { uhrId: "uhr-1" });
+      gleich([W.kalErledigt(d1), W.kalErledigt(d2)], [true, false], "zusammengeführter Lauf: genau ein Termin");
+      /* Rad hakt nur Rad-Termine */
+      var rd = W.kalHinzu(tag(5), { art: "run", rad: true, name: "Rad" }); lauf(tag(6), 20, "", { art: "rad", id: "rad1" });
+      wahr(W.kalErledigt(rd) && !W.kalErledigt(d2), "Fahrt hakt den Rad-Termin, nicht den Lauf-Termin");
+    } finally { W.state.db = dbAlt; W.save(); W.kalBasis = null; W.go("#home"); await warte(50); }
+  });
   test("Test 22, A: Lauf gleichzeitig auf Handy und Uhr wird einer", function () {
     var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, toastAlt = W.showToast, runAlt = W.run, T0 = Date.now() - 86400000;
     function ort(sek) { return 52 + sek * 3 / 111195; }
@@ -2865,7 +2923,7 @@
 
   test("Test 22, D: Plan-BLOC an einem anderen Tag hakt seinen Plan-Termin ab", function () {
     var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings;
-    function tag(n) { return W.kalTagKey(Date.now() + n * 86400000); }
+    function tag(n) { return W.kalTagKey(W.kalPlus(W.kalMontag(Date.now()), 1 + n)); }   // ab dem Dienstag dieser Woche (Test 23, D: vorziehen nur bis Sonntag)
     function einheit(id, t, plan) { var x = { id: id, tag: t, plan: plan, name: plan === "pA" ? "Ganzkörper A" : "Ganzkörper B", ex: [{ id: "bench-press", s: [[40, 8]] }], saetze: 1, at: W.kalTagDatum(t).getTime(), zu: true }; W.einheitenListe().push(x); W.kalPlanNachholen(); return x; }
     function termine() { return W.kalListe().filter(function (e) { return e.prog; }); }
     try {

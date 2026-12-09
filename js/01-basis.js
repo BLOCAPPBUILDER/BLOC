@@ -201,6 +201,7 @@ function streckenSauber(r){
     if(x.ab !== undefined) x.ab = abSauber(x.ab);   // Intervalle (js/16c-laufart.js)
     if(x.typ !== undefined && typeof x.typ !== "string") x.typ = undefined;
     if(x.uhrId !== undefined && typeof x.uhrId !== "string") x.uhrId = undefined;   // mit einem Uhr-Lauf zusammengeführt (js/26-uhr.js)
+    if(x.termin !== undefined && typeof x.termin !== "string"){ x.termin = undefined; x.terminArt = undefined; }   // Test 23, H: Lauf-Termin an einem anderen Tag der Woche
     if(x.hr && x.hr.serie != null) x.hr.serie = Array.isArray(x.hr.serie) ? x.hr.serie.filter(function(q){ return Array.isArray(q) && zahl(q[0]) && zahl(q[1]) && q[1] >= 25 && q[1] <= 250; }).map(function(q){ return [Math.round(q[0]), Math.round(q[1])]; }) : undefined;
   });
 }

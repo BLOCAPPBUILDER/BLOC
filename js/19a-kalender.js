@@ -54,8 +54,11 @@ function kalAktivitaet(tag){
   var h = (state.db.history || []).filter(function(x){ return x && kalTagKey(x.at) === tag; }), timer = timerAlle().filter(function(x){ return kalTagKey(x.at) === tag; });
   var ein = typeof einheitenListe === "function" ? einheitenListe().filter(function(x){ return x && x.tag === tag && (x.ex || []).length; }) : [];
   var tagL = (state.db.settings.runs || []).filter(function(x){ return x && kalTagKey(x.at) === tag; }), rad = tagL.filter(runIstRad).length;   // Fahrten stehen im Verlauf als Run und zählen nur für Bike-Termine
+  /* Test 23, H: Läufe, die einen Lauf-Termin an einem anderen Tag der Woche abgehakt haben (x.termin), zählen an ihrem Tag nicht mehr */
+  var weg = tagL.filter(function(x){ var e = x.termin ? kalFinde(x.termin) : null; return e && e.tag !== tag; }), wegRad = weg.filter(runIstRad).length;
   return {
-    run:Math.max(h.filter(function(x){ return bereichVonEintrag(x) === "run"; }).length - rad, tagL.length - rad), rad:rad,
+    run:Math.max(0, Math.max(h.filter(function(x){ return bereichVonEintrag(x) === "run"; }).length - rad, tagL.length - rad) - (weg.length - wegRad)), rad:rad - wegRad,
+    laeufe:tagL.filter(function(x){ return weg.indexOf(x) < 0; }).sort(function(a, b){ return a.at - b.at; }),
     // Satz-Trainings (Verlaufseintrag mit studio) zählen erst als erledigt, wenn sie gespeichert sind (Test 5, R1, Entscheidung: beim Speichern)
     // Timer mit bekannter Quelle (Test 19, B) werden einzeln zugeordnet, ältere ohne Quelle haken wie bisher der Reihe nach ab
     train:Math.max(besuche(timer.filter(function(x){ return !x.q; })).length, ein.length),
@@ -102,8 +105,12 @@ function kalTimerGenug(x){ return x.p == null || x.p >= TIMER_AB; }
    Das Training merkt sich den Termin (x.termin, x.terminArt "nach" | "vor"); geprüft wird jedes Training einmal (x.ptg). */
 var kalPlanNachLaeuft = false;
 function kalPlanGruppe(e){ var p = e && e.prog && typeof programmFinde === "function" ? programmFinde(e.prog.id) : null; return p ? (p.gen && p.gruppe ? "g:"+p.gruppe : "p:"+p.id) : ""; }
+/* Test 23, D (Kevin): ein Training hakt höchstens einen Termin ab; ein zweites Training desselben BLOC am selben Tag ist ein Zusatztraining („Ohne Termin“);
+   nachgeholt wird der älteste verpasste Termin im laufenden Plan, vorgezogen nur bis Sonntag der laufenden Woche. */
+function kalSonntag(tag){ return kalTagKey(kalPlus(kalMontag(kalTagDatum(tag)), 6)); }
 function kalPlanTermin(x){
   var l = kalListe();
+  if(einheitenListe().some(function(y){ return y && y !== x && y.tag === x.tag && (y.plan || "") === x.plan && (y.ex || []).length && (y.at || 0) < (x.at || 0); })) return null;   // Zusatztraining
   if(l.some(function(e){ return e.tag === x.tag && (e.art === "plan" || e.art === "programm") && kalTerminPasst(e, x.plan); })) return null;   // am eigenen Tag steht ein passender Termin: wie bisher
   var spanne = {};
   l.forEach(function(e){
@@ -116,8 +123,37 @@ function kalPlanTermin(x){
     return e.prog && e.art === "programm" && typeof e.erledigt !== "boolean" && sp && x.tag >= sp[0] && x.tag <= sp[1] && kalTerminPasst(e, x.plan);
   }).sort(function(a, b){ return a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0; });
   function frei(e){ return !kalStatus(e.tag)[e.id]; }
-  return kand.filter(function(e){ return e.tag < x.tag && frei(e); })[0] || kand.filter(function(e){ return e.tag > x.tag && frei(e); })[0] || null;
+  var so = kalSonntag(x.tag);
+  return kand.filter(function(e){ return e.tag < x.tag && frei(e); })[0] || kand.filter(function(e){ return e.tag > x.tag && e.tag <= so && frei(e); })[0] || null;
 }
+/* Test 23, H (Kevin): ein Lauf (eine Radfahrt) ohne Termin am eigenen Tag hakt den offenen Lauf-Termin (Rad-Termin) derselben Woche ab:
+   erst einen verpassten (nachgeholt), sonst den nächsten (vorgezogen). Jeder Lauf höchstens einen Termin; geprüft wird jeder Lauf einmal (x.ptg). */
+var kalLaufNachLaeuft = false;
+function kalLaufNachholen(){
+  var runs = state.db.settings.runs || [];
+  if(kalLaufNachLaeuft || !runs.some(function(x){ return x && !x.ptg; })) return;
+  kalLaufNachLaeuft = true;
+  try{
+    runs.filter(function(x){ return x && !x.ptg; }).sort(function(a, b){ return a.at - b.at; }).forEach(function(x){
+      x.ptg = 1;
+      if(x.termin) return;
+      var tag = kalTagKey(x.at), rad = runIstRad(x), art = function(e){ return e.art === "run" && !!e.rad === rad; };
+      var amTag = kalAn(tag).filter(art).length, frueher = runs.filter(function(y){ return y && y !== x && kalTagKey(y.at) === tag && runIstRad(y) === rad && y.at < x.at && !y.termin; }).length;
+      if(frueher < amTag) return;   // am eigenen Tag ist ein Lauf-Termin frei: der zählt wie bisher
+      var mo = kalTagKey(kalMontag(kalTagDatum(tag))), so = kalSonntag(tag);
+      var kand = kalListe().filter(function(e){ return art(e) && e.tag !== tag && e.tag >= mo && e.tag <= so && typeof e.erledigt !== "boolean" && !kalStatus(e.tag)[e.id]; })
+        .sort(function(a, b){ return a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0; });
+      var e = kand.filter(function(q){ return q.tag < tag; })[0] || kand.filter(function(q){ return q.tag > tag; })[0];
+      if(e){ x.termin = e.id; x.terminArt = e.tag < tag ? "nach" : "vor"; }
+    });
+  } finally { kalLaufNachLaeuft = false; }
+  save();
+}
+function kalLaufText(x){   // „5,00 km · Locker“
+  var typ = x.typ && x.typ !== "frei" ? t((runIstRad(x) ? "rad_" : "rt_")+x.typ) : "";
+  return runKm(x.dist || 0)+" km"+(typ ? " · "+typ : "");
+}
+function kalLaufName(x){ return x.name || t("runHeuteN_"+(runIstRad(x) ? "rad" : x.art === "gehen" ? "gehen" : "lauf")); }
 function kalPlanNachholen(){
   if(kalPlanNachLaeuft || typeof einheitenListe !== "function") return;
   var offen = einheitenListe().filter(function(x){ return x && x.plan && !x.termin && !x.terminOffen && !x.ptg && (x.ex || []).length; });
@@ -135,7 +171,12 @@ function kalPlanNachholen(){
 /* Trainings dieses Tages, die einen Termin an einem anderen Tag abgehakt haben (nachgeholt oder vorgezogen): der Kalender zeigt sie am echten Tag */
 function kalWoandersHTML(tag){
   if(typeof einheitenListe !== "function") return "";
-  return einheitenListe().filter(function(x){ var e = x && x.tag === tag && x.termin ? kalFinde(x.termin) : null; return e && e.tag !== tag && (x.ex || []).length; }).map(function(x){
+  var laeufe = (state.db.settings.runs || []).filter(function(x){ var e = x && x.termin && kalTagKey(x.at) === tag ? kalFinde(x.termin) : null; return e && e.tag !== tag; }).map(function(x){
+    var e = kalFinde(x.termin);
+    return '<div class="kal-frei kal-frei-lauf" style="--kc:var(--run-color, #e5573f)"><i class="ke-balken"></i><span class="ke-text"><b>'+esc(kalLaufName(x))+'</b><small>'+
+      esc(t(e.tag > tag ? "kalFuerVor" : "kalFuerNach", { d:kalTagKurz(e.tag) })+" · "+kalLaufText(x))+'</small></span></div>';
+  }).join("");
+  return laeufe+einheitenListe().filter(function(x){ var e = x && x.tag === tag && x.termin ? kalFinde(x.termin) : null; return e && e.tag !== tag && (x.ex || []).length; }).map(function(x){
     var e = kalFinde(x.termin);
     return '<div class="kal-frei" style="--kc:var(--text-dim)"><i class="ke-balken"></i><span class="ke-text"><b>'+esc(x.name || t("trFrei"))+'</b><small>'+
       esc(t(e.tag > tag ? "kalFuerVor" : "kalFuerNach", { d:kalTagKurz(e.tag) })+" · "+satzName(x.saetze || 0))+'</small></span></div>';
@@ -145,11 +186,20 @@ function kalTagKurz(tag){ return kalTagDatum(tag).toLocaleDateString(currentLang
 /* Termin, den ein Training von einem anderen Tag abgehakt hat: „Vorgezogen am …“ bzw. „Nachgeholt am …“ */
 function kalWoherText(e){
   if(typeof einheitenListe !== "function") return "";
+  if(e.art === "run"){
+    var r = (state.db.settings.runs || []).filter(function(q){ return q && q.termin === e.id && kalTagKey(q.at) !== e.tag; })[0];
+    if(!r) return "";
+    var rt = kalTagKey(r.at), was = t(rt < e.tag ? "kalVorgezogen" : "kalNachgeholt", { d:kalTagKurz(rt) });
+    var pre = runIstRad(r) ? "rad_" : "rt_", typL = r.typ && r.typ !== "frei" ? t(pre+r.typ) : "";
+    var tTyp = (runIstRad(r) ? RAD_TYPEN : RUN_TYPEN).filter(function(ty){ var lab = t(pre+ty); return ty !== "frei" && lab && (e.name || "").toLowerCase().indexOf(lab.toLowerCase()) > -1; })[0];
+    if(typL) was += " · "+(tTyp && tTyp !== r.typ ? t("kalStatt", { a:typL, b:t(pre+tTyp) }) : typL);   // Laufart zählt nicht, wird aber gezeigt („Locker statt Intervalle“)
+    return was;
+  }
   var x = einheitenListe().filter(function(q){ return q && q.termin === e.id && q.tag !== e.tag && (q.ex || []).length; })[0];
   return x ? t(x.tag < e.tag ? "kalVorgezogen" : "kalNachgeholt", { d:kalTagKurz(x.tag) }) : "";
 }
 function kalAbgleich(tag){
-  kalPlanNachholen();
+  kalPlanNachholen(); kalLaufNachholen();
   var a = kalAktivitaet(tag), tr = a.train, rn = a.run, rd = a.rad, res = {}, offen = a.ein.slice(), liste = kalAn(tag);
   function planIds(e){
     if(e.art === "plan") return [e.ref];
@@ -187,22 +237,30 @@ function kalAbgleich(tag){
   // 3) Trainings mit BLOC-Bezug haken keinen Termin ohne Bezug ab (Test 15, A)
   offen.forEach(function(x){ if(x.plan) tr--; });
   // Läufe haken zuerst Run-Termine ab, übrige einen Trainingsplan mit Lauf (Test 20, C)
-  var rnFrei = rn - liste.filter(function(e){ return e.art === "run" && !e.rad; }).length, rdFrei = rd - liste.filter(function(e){ return e.art === "run" && e.rad; }).length;
-  function lauf(e){ var h = kalHaupt(e).map(progLaufArt); if(h.indexOf("run") > -1 && rnFrei > 0){ rnFrei--; return true; } if(h.indexOf("rad") > -1 && rdFrei > 0){ rdFrei--; return true; } return false; }
+  var lGemerkt = {}, verbr = { run:0, rad:0 };   // Test 23, H: Lauf-Termine, die ein Lauf von einem anderen Tag abgehakt hat; verbrauchte Läufe dieses Tages
+  (state.db.settings.runs || []).forEach(function(x){ if(x && x.termin && kalTagKey(x.at) !== tag) lGemerkt[x.termin] = 1; });
+  var rnFrei = rn - liste.filter(function(e){ return e.art === "run" && !e.rad && !lGemerkt[e.id]; }).length, rdFrei = rd - liste.filter(function(e){ return e.art === "run" && e.rad && !lGemerkt[e.id]; }).length;
+  function lauf(e){ var h = kalHaupt(e).map(progLaufArt); if(h.indexOf("run") > -1 && rnFrei > 0){ rnFrei--; verbr.run++; return true; } if(h.indexOf("rad") > -1 && rdFrei > 0){ rdFrei--; verbr.rad++; return true; } return false; }
   function mitLauf(e){ var h = kalHaupt(e).map(progLaufArt); return h.indexOf("run") > -1 || h.indexOf("rad") > -1; }
   liste.forEach(function(e){
     var auto = false;
     if(e.art === "sport"){ res[e.id] = e.erledigt === true; return; }   // fester Termin: nur von Hand abgehakt
-    if(e.art === "run"){ if(e.rad){ if(rd > 0){ rd--; auto = true; } } else if(rn > 0){ rn--; auto = true; } }
+    if(e.art === "run"){ if(lGemerkt[e.id]) auto = true; else if(e.rad){ if(rd > 0){ rd--; verbr.rad++; auto = true; } } else if(rn > 0){ rn--; verbr.run++; auto = true; } }
     else if(passt[e.id] || lauf(e)) auto = true;
     else if(tr > 0 && planIds(e).length === 0 && !mitLauf(e)){ tr--; auto = true; var j = -1; offen.forEach(function(x, k){ if(j < 0 && !x.plan) j = k; }); if(j > -1) offen.splice(j, 1); }   // Test 6 P13: Termine mit Plan haken nur ihr eigenes Training ab, andere Einheiten erscheinen „Ohne Termin“
     res[e.id] = e.erledigt === true ? true : e.erledigt === false ? false : auto;
   });
-  return { status:res, frei:offen };
+  /* Läufe und Fahrten, die hier keinen Termin abgehakt haben: stehen „Ohne Termin“ an ihrem Tag (wie Kraft) */
+  var lf = a.laeufe.filter(function(x){ return !runIstRad(x); }).slice(verbr.run).concat(a.laeufe.filter(runIstRad).slice(verbr.rad));
+  return { status:res, frei:offen, laeufe:lf };
 }
 function kalStatus(tag){ return kalAbgleich(tag).status; }   // { Eintrags-ID: erledigt? }
 function kalFreiHTML(tag){   // Trainings ohne Termin: kleine Zeile mit Häkchen
-  return kalAbgleich(tag).frei.map(function(x){
+  var ab = kalAbgleich(tag);
+  return ab.laeufe.map(function(x){
+    return '<div class="kal-frei kal-frei-lauf" style="--kc:var(--run-color, #e5573f)"><i class="ke-balken"></i><span class="ke-text"><b>'+esc(kalLaufName(x))+'</b><small>'+
+      esc(t("kalOhnePlan")+" · "+kalLaufText(x))+'</small></span></div>';
+  }).join("")+ab.frei.map(function(x){
     return '<div class="kal-frei" style="--kc:var(--text-dim)"><i class="ke-balken"></i><span class="ke-text"><b>'+esc(x.name || t("trFrei"))+'</b><small>'+
       esc(t("kalOhnePlan")+" · "+satzName(x.saetze || 0))+'</small></span></div>';
   }).join("")+kalWoandersHTML(tag);
@@ -221,7 +279,7 @@ function kalEntferne(id){
 /* Anzahl der Einträge und Run-Kilometer einer Reihe von Tagen (für die Kopfzeile) */
 function kalSumme(tage){
   var n = 0, km = 0, ok = 0, frei = 0;
-  tage.forEach(function(tag){ var ab = kalAbgleich(tag), st = ab.status; frei += ab.frei.length; kalAn(tag).forEach(function(e){ n++; if(st[e.id]) ok++; if(e.art === "run") km += e.km || 0; }); });
+  tage.forEach(function(tag){ var ab = kalAbgleich(tag), st = ab.status; frei += ab.frei.length + ab.laeufe.length; kalAn(tag).forEach(function(e){ n++; if(st[e.id]) ok++; if(e.art === "run") km += e.km || 0; }); });
   return { n:n, km:km, ok:ok, frei:frei };
 }
 /* Test 15, E: verpasst = Termin vor heute, nicht erledigt (und nicht von Hand als erledigt gesetzt) */
@@ -457,7 +515,7 @@ function renderKalender(){
         var key = kalTagKey(d), liste = kalAn(key), ausser = d.getMonth() !== kalBasis.getMonth();
         return '<button type="button" class="km-zelle'+(key === heute ? ' heute' : '')+(ausser ? ' aus' : '')+(key === kalAuswahl ? ' gewaehlt' : '')+'" data-kaltag="'+key+'" data-kaltap="'+key+'"><b>'+d.getDate()+'</b>'+
           '<span class="km-balken">'+liste.slice(0, 3).map(function(e){ return '<i class="'+(kalErledigt(e) ? 'ok' : '')+'" style="--kc:'+kalAufloesen(e).farbe+'"></i>'; }).join("")+
-            (liste.length < 3 ? kalAbgleich(key).frei.slice(0, 3 - liste.length).map(function(){ return '<i class="ok" style="--kc:var(--text-dim)"></i>'; }).join("") : '')+
+            (liste.length < 3 ? (function(ab){ return ab.laeufe.concat(ab.frei); })(kalAbgleich(key)).slice(0, 3 - liste.length).map(function(){ return '<i class="ok" style="--kc:var(--text-dim)"></i>'; }).join("") : '')+
             (liste.length > 3 ? '<em>+'+(liste.length-3)+'</em>' : '')+'</span></button>';
       }).join("")+'</div></div>';
   }
