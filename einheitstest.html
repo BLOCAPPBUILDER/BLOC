@@ -2754,6 +2754,44 @@
       W.statFortGran = "woche"; W.statGran = "woche";
     } finally { W.removeEventListener("error", mitschreiben); W.state.db = dbAlt; W.save(); W.go("#home"); await warte(50); }
   });
+  test("Test 23, E: Speicher voll – keine Meldung „gespeichert“, Knopf zur Sicherung; ab 80 % einmal pro Woche ein Hinweis", async function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, D = W.document, LS = W.localStorage, fuell = [], alt = { da: W.dateiAusgeben };
+    function warte(ms) { return new Promise(function (r) { setTimeout(r, ms || 30); }); }
+    function toast() { var e = D.getElementById("toast"); return e ? e.textContent : ""; }
+    function leeren() { fuell.forEach(function (k) { LS.removeItem(k); }); fuell = []; }
+    function fuellen() {   // bis auf wenige Zeichen voll
+      var stueck = 1 << 20, i = 0;
+      while (stueck >= 8) { var k = "zz-fuell-" + i; try { LS.setItem(k, "x".repeat(stueck)); fuell.push(k); i++; } catch (e) { stueck = stueck >> 1; } }
+    }
+    try {
+      W.dateiAusgeben = function () { return Promise.resolve(); };
+      var A = "leg-press", B = "butterfly";
+      s.studio = {}; s.einheiten = []; s.satzBasis = {}; delete s.rundeZu; s.stPlaene = [{ id: "sv", name: "Voll", ids: [A, B] }]; s.runs = []; delete s.speicherWarnAm;
+      var k = { plan: s.stPlaene[0], ids: [A, B] };
+      W.studioSatzLog(A, 60, 10); W.studioSatzLog(A, 60, 10); W.studioSatzLog(B, 30, 12); wahr(W.save(), "Ausgangsstand gespeichert");
+      fuellen(); wahr(fuell.length > 0, "Speicher gefüllt");
+      W.openTrainingSpeichern(k); D.querySelector("#overlayRoot [data-trok]").click(); await warte();
+      wahr(!/Training gespeichert/.test(toast()), "keine Meldung „Training gespeichert“: " + toast());
+      wahr(/Nicht gespeichert/.test(toast()) && D.querySelector("#toast [data-toastknopf]") && /Datei sichern/.test(D.querySelector("#toast [data-toastknopf]").textContent), "Hinweis mit Sicherungsknopf");
+      var platte = JSON.parse(LS.getItem(W.DB_KEY));
+      gleich((platte.settings.einheiten || []).length, 0, "nach Neuladen wäre kein Training da – und es wurde auch keins gemeldet");
+      var jetzt = Date.now(), ok = W.runSpeichern({ id: "voll1", start: jetzt - 1800000, dur: 1500000, dist: 5000, pts: [], splits: [300000, 600000, 900000, 1200000, 1500000] }); await warte();
+      wahr(ok === false && !/Lauf gespeichert/.test(toast()), "Lauf: keine Meldung „Lauf gespeichert“: " + toast());
+      wahr(D.querySelector("#toast [data-toastknopf]"), "Lauf: Sicherungsknopf");
+      gleich((JSON.parse(LS.getItem(W.DB_KEY)).settings.runs || []).length, 0, "Lauf nicht auf der Platte");
+      leeren(); W.state.db = JSON.parse(JSON.stringify(dbAlt)); s = W.state.db.settings; delete s.speicherWarnAm; W.save();
+      /* Vorwarnung: 85 % */
+      var belegt = 0; for (var i = 0; i < LS.length; i++) { var kk = LS.key(i); belegt += kk.length + LS.getItem(kk).length; }
+      LS.setItem("zz-fuell-85", "x".repeat(Math.max(0, Math.round(W.SPEICHER_MAX * 0.85) - belegt - 20))); fuell.push("zz-fuell-85");
+      W.speicherGeprueft = 0; W.speicherHinweisJetzt = false; W.go("#home"); W.render(); await warte();
+      wahr(D.querySelector(".speicher-fast [data-speicher-sichern]"), "Hinweis auf Heute bei 85 %");
+      W.speicherHinweisJetzt = false; W.speicherGeprueft = 0; W.render(); await warte();   // wie ein neuer Start der App
+      wahr(!D.querySelector(".speicher-fast"), "nicht bei jedem Öffnen");
+      W.state.db.settings.speicherWarnAm = Date.now() - 8 * 86400000; W.speicherGeprueft = 0; W.render(); await warte();
+      wahr(D.querySelector(".speicher-fast"), "eine Woche später wieder");
+      D.querySelector("[data-speicher-weg]").click(); await warte(); wahr(!D.querySelector(".speicher-fast"), "wegtippen");
+    } finally { leeren(); W.dateiAusgeben = alt.da; W.state.db = dbAlt; W.speicherHinweisJetzt = false; W.save(); var tt = D.getElementById("toast"); if (tt) tt.remove(); D.getElementById("overlayRoot").innerHTML = ""; }
+  });
   test("Test 22, A: Lauf gleichzeitig auf Handy und Uhr wird einer", function () {
     var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, toastAlt = W.showToast, runAlt = W.run, T0 = Date.now() - 86400000;
     function ort(sek) { return 52 + sek * 3 / 111195; }

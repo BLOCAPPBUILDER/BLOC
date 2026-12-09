@@ -215,7 +215,7 @@ function renderHome(){
   var nFav = favEntries().length;
   app.innerHTML =
     kopfNeuHTML() +
-    '<div class="woche-neu">'+wocheHTML()+'</div>'+runHeuteHTML()+heroNeuHTML()+installTipHTML()+backupTipHTML() +   // Kopf mit Foto, Woche darüber gelegt, heute geplant (die Bereiche stehen unter „Training“)
+    '<div class="woche-neu">'+wocheHTML()+'</div>'+runHeuteHTML()+heroNeuHTML()+installTipHTML()+speicherFastHTML()+backupTipHTML() +   // Kopf mit Foto, Woche darüber gelegt, heute geplant (die Bereiche stehen unter „Training“)
     builderKarteHTML() +   // Reihenfolge (Kevin 2026-12-07): Meine Woche, Workout-Builder, Favoriten
     '<div class="sec-head" data-favsek><div class="section-title">'+t("favorites")+'</div>'+
       (nFav > FAV_LIMIT && !favRondellAn(favEntries()) ? '<button type="button" class="sec-link" data-favall>'+(favShowAll ? t("favLess") : t("favAllShort"))+
@@ -242,7 +242,7 @@ function renderHome(){
   bindFavItems(renderHome);
   favRondellStart();   // Favoriten-Rondell (nur Design-Stil „Neu“)
   if(typeof paPlanEndeBinden === "function") paPlanEndeBinden(renderHome);
-  bindBackupTip();
+  bindBackupTip(); bindSpeicherFast();
   var wl = app.querySelector(".woche-link");
   if(wl){   // Meine Woche klappt nicht mehr auf, sondern führt direkt in den Kalender
     var zumKalender = function(){ kalBasis = null; kalAnsicht = "woche"; go("#kalender"); };

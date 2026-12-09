@@ -877,15 +877,8 @@ function einheitAnhangTrennen(){
   return e;
 }
 function einheitAnhangMelden(von){
-  var el = document.createElement("div"), alt = document.getElementById("toast");
-  if(alt) alt.remove();
-  el.id = "toast"; el.className = "toast toast-knopf"; el.setAttribute("role", "status");
   var zeit = new Date(von).toLocaleTimeString(currentLang() === "en" ? "en-GB" : "de-DE", { hour:"2-digit", minute:"2-digit" });
-  el.innerHTML = '<span>'+esc(t("trAngehaengt", { z:zeit }))+'</span><button type="button" data-treigen>'+esc(t("trEigenes"))+'</button>';
-  document.body.appendChild(el);
-  el.querySelector("[data-treigen]").addEventListener("click", function(){ el.remove(); if(einheitAnhangTrennen()){ showToast(t("trGetrennt")); render(); } });
-  setTimeout(function(){ el.classList.add("weg"); }, 6600);
-  setTimeout(function(){ el.remove(); }, 7000);
+  toastKnopf(t("trAngehaengt", { z:zeit }), t("trEigenes"), function(){ if(einheitAnhangTrennen()){ showToast(t("trGetrennt")); render(); } }, 7000).querySelector("button").setAttribute("data-treigen", "");
 }
 /* Was in der offenen Runde zu den Übungen eingetragen wurde (Sätze aus Karte und Timer; Übungen ohne Gewicht zählen mit, wenn sie seit dem letzten Speichern im Verlauf stehen).
    Die Dauer zählt nur die Verlaufseinträge seit dem letzten Speichern (settings.rundeZu) - die Pause zwischen zwei Trainings zählt nicht. */
@@ -980,8 +973,7 @@ function trainingSpeichern(k, notiz){
     uhrGespeichertMelden(sidD);
     dran.at = Date.now(); dran.zuAt = Date.now();
     if(notiz != null && String(notiz).trim()) dran.notiz = String(notiz).trim();
-    save();
-    setTimeout(function(){ einheitAnhangMelden(vonErst); }, 700);   // nach der eigenen Meldung „gespeichert“
+    if(save()) setTimeout(function(){ einheitAnhangMelden(vonErst); }, 700);   // nach der eigenen Meldung „gespeichert“
     return dran;
   }
   var e = vorh || { id:uid(), tag:einheitTagKey(trainingStart(k.ids) || Date.now()), plan:k.plan ? k.plan.id : "" };   // Test 11, E: das Training behält seinen Starttag
@@ -1044,7 +1036,8 @@ function openTrainingSpeichern(k, nachher){
     root.querySelector("[data-trok]").addEventListener("click", function(){
       trainingSpeichern(k, root.querySelector("#tr-notiz").value);
       satzBasisSetzen(k.ids);   // das Satz-Training beginnt danach von vorn
-      zu(); showToast(t("trGespeichert"));
+      zu();
+      if(saveOk){ showToast(t("trGespeichert")); speicherGeprueft = 0; } else speicherVollMelden();   // Test 23, E
       if(nachher) nachher();
     });
   }

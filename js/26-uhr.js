@@ -725,7 +725,7 @@ function uhrSaetzeAbholen(){
   if(!pl) return Promise.resolve(null);
   return pl.abholen().then(function(r){
     var l = (r && r.saetze) || [], uris = (r && r.uris) || [], erg = uhrUebernehmen(l);
-    if(save() === false) return erg;   // Speicher voll: auf der Uhr liegen lassen
+    if(save() === false){ speicherVollMelden(); return erg; }   // Speicher voll: auf der Uhr liegen lassen, nichts als übernommen melden (Test 23, E)
     if(l.length && typeof pl.bestaetigen === "function") pl.bestaetigen({ eintraege:l.map(function(j, i){ return { uri:uris[i] || "", json:j }; }) }).catch(function(){});
     uhrNachUebernahme(l, erg);
     return erg;

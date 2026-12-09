@@ -344,10 +344,11 @@ var state = { db: loadDB() };
 
 /* Speichern kann scheitern (Speicher voll, privates Fenster): dann nicht still „gespeichert“ vortäuschen, sondern warnen
    (höchstens alle 30 s, der Lauf schreibt alle paar Sekunden). Gibt true zurück, wenn es geklappt hat. */
-var speichernWarnung = 0;
+var speichernWarnung = 0, saveOk = true;   // saveOk: hat das letzte save() geklappt? (Test 23, E: keine Erfolgsmeldung, wenn nicht)
 function save(){
-  try{ localStorage.setItem(DB_KEY, JSON.stringify(state.db)); return true; }
+  try{ localStorage.setItem(DB_KEY, JSON.stringify(state.db)); saveOk = true; return true; }
   catch(e){
+    saveOk = false;
     if(Date.now() - speichernWarnung > 30000){
       speichernWarnung = Date.now();
       if(typeof showToast === "function") showToast(t("speichernFehler"));
