@@ -294,6 +294,7 @@ function tabLeiste(route){
     b.addEventListener("click", function(){
       var h = b.getAttribute("data-nav");
       if(navTop() === h) return;
+      if(h === "#kalender"){ kalBasis = null; kalAuswahl = null; }   // Test 22, C: über die Leiste geöffnet zeigt der Kalender die aktuelle Woche
       go(h);
       navStellen[navStack.length-1] = null;   // Leiste unten: die gewählte Hauptseite beginnt oben (BLOC-Kopf sichtbar, 2026-12-06, Kevin); Zurück (Pfeil/Geste) führt weiter an die alte Stelle (Test 20 M1)
       window.scrollTo(0, 0);

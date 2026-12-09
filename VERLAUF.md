@@ -3,6 +3,15 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-09 · Korrekturen aus Test 22 (Fassung 2026-12-09-2, Uhr 0.21)
+
+- **Lauf auf Handy und Uhr gleichzeitig (A):** Überschneidet sich ein Uhr-Lauf zeitlich zu mindestens 50 % mit einem Handy-Lauf derselben Art, entsteht kein zweiter Lauf. Strecke und Route kommen vom Gerät mit mehr GPS-Punkten, der Puls von der Uhr (Health Connect über die ganze Zeit). Meldung „Mit Handy-Lauf zusammengeführt“. Getrennte Läufe bleiben getrennt, dieselben Uhr-Daten noch einmal ändern nichts.
+- **Plan-BLOC an einem anderen Tag (D, Entscheidung Kevin):** hakt den ältesten offenen Termin dieses BLOC im Plan ab (nachgeholt), sonst den nächsten künftigen (vorgezogen). Nur innerhalb der Plan-Laufzeit. Der Kalender zeigt das Training am echten Tag („Vorgezogen für Do., 11.12.“) und den Termin als erledigt („Vorgezogen am Di., 9.12.“).
+- **Teil-Trainings am selben Tag (Entscheidung Kevin):** Ein zweites Training desselben BLOC mit nur fehlenden Übungen wird angehängt, Meldung „An Training von HH:MM angehängt“ mit „Als eigenes Training“ (trennt Sätze, Volumen, Verlauf wieder). Hat eine Übung schon Sätze, ist es ein neues Training. Die alte 45-Minuten-Regel entscheidet nicht mehr.
+- **Gleichnamige BLOCs (B):** Ein weiterer Plan hängt bei schon vergebenem Namen das Ziel an („Ganzkörper A · Kraft“), sonst „(2)“. Sprachwechsel übersetzt mit, bestehende BLOCs bleiben.
+- **Kalender (C):** Über die Leiste geöffnet oder nach einem Tageswechsel zeigt er wieder die aktuelle Woche.
+- **Kleinigkeiten:** 0 kg bei vorhandenem Arbeitsgewicht fragt nach; „Abbrechen“ bei „Wirklich … kg?“ setzt das Feld zurück. Uhr (Wear und Garmin) ohne Gewicht: „6 Wdh.“ statt „6 × 0 kg“. „Plugin … nicht verfügbar“ nur noch als Hinweis (console.info). Einheitstest kann mit `?nur=Text` einzelne Prüfungen laufen lassen.
+
 ## 2026-12-09 · Favoritenliste und lesbare Nachbarn im Rondell (Fassung 2026-12-09-1)
 
 - **Zahl im Favoriten-Rondell antippen:** öffnet alle Favoriten als Liste. Zeile antippen startet den Favoriten, der Stern nimmt ihn heraus (nochmal tippen holt ihn zurück, solange die Liste offen ist). Beim Schließen baut sich die Startseite neu auf.

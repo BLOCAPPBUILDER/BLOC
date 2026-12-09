@@ -412,7 +412,7 @@ function garminLaufTeil(o){
   if(erg.fertig.indexOf(id) > -1) garminSenden({ art:"lok", id:id });
   if(erg.neu.length){
     var d = erg.neu[erg.neu.length-1];
-    showToast(t(d.naht ? "uhrVerbunden" : runIstRad(d) ? "uhrFahrtDa" : "uhrLaufDa", { km:runKm(d.dist) }));
+    showToast(uhrLaufMeldung(d));
     setTimeout(function(){ uhrLaufZeigen(d); }, 1200);
     var seite = parseHash()[0] || "home", ov = document.getElementById("overlayRoot");
     if(["home", "kalender", "stats", "run", "bike"].indexOf(seite) > -1 && !runVor && !(ov && ov.innerHTML)){ var y = window.scrollY; render(); window.scrollTo(0, y); }
@@ -971,6 +971,35 @@ function uhrRestAnhaengen(x, o){
   if(x.hrOffen) setTimeout(function(){ runPulsHolen(x, false); }, 1500);
   return x;
 }
+/* Test 22, A: derselbe Lauf gleichzeitig auf Handy und Uhr. Überschneidet sich der Uhr-Lauf zeitlich zu mindestens 50 % mit einem Handy-Lauf
+   derselben Art (Run bzw. Bike), entsteht kein zweiter Lauf: Strecke und Route kommen vom Gerät mit mehr GPS-Punkten, der Puls von der Uhr (Health Connect). */
+function uhrLaufEnde(q){ return q.abbr || q.at + q.dur + (q.pause || 0); }
+function uhrHandyDoppel(o){
+  var von = +o.start, bis = +o.ende, rad = o.art === "rad";
+  if(!(bis > von)) return null;
+  var best = null, bestU = 0;
+  (state.db.settings.runs || []).forEach(function(q){
+    if(!q || q.uhrId || runIstRad(q) !== rad) return;
+    var u = Math.min(bis, uhrLaufEnde(q)) - Math.max(von, q.at);
+    if(u >= .5*(bis - von) && u > bestU){ best = q; bestU = u; }
+  });
+  return best;
+}
+function uhrMitHandyZusammen(q, o, id){
+  var d = uhrLaufRechnen(o);
+  if(d && d.dist >= 50 && runAusduennen(d.pts, 2.5).length > (q.pts || []).length){   // die Uhr hat die bessere Spur: ihre Strecke, Zeiten und Route
+    var h = (state.db.history || []).filter(function(e){ return e && e.b === "run" && e.at === q.at; })[0];
+    q.at = d.start; q.dur = Math.round(d.dur); q.dist = Math.round(d.dist); q.pts = runAusduennen(d.pts, 2.5); q.splits = d.splits;
+    if(d.hm != null && isFinite(d.hm)) q.hm = Math.max(0, Math.round(d.hm)); else delete q.hm;
+    if(d.pause > 1000) q.pause = Math.round(d.pause); else delete q.pause;
+    var pz = runPausenListe(d.start, d.pausenL); if(pz.length) q.pz = pz; else delete q.pz;
+    delete q.abbr; delete q.naht;
+    if(h){ h.at = q.at; h.dur = Math.round(q.dur/1000); }
+  }
+  q.uhrId = id;   // gemerkt: dieselben Uhr-Daten noch einmal ändern nichts (Abgleich über settings.uhrLaeufe)
+  if(IST_NATIV && state.db.settings.pulsHC && !q.hr){ delete q.hrLeer; q.hrOffen = { bis:Math.max(uhrLaufEnde(q), +o.ende), p:[] }; }   // Puls der Uhr über die ganze Zeit
+  return q;
+}
 /* { neu:[Läufe], fertig:[uri] } – fertig heißt gesichert (oder schon da bzw. unbrauchbar), dann darf die Übertragung weg */
 function uhrLaeufeUebernehmen(l){
   var s = state.db.settings, erg = { neu:[], fertig:[] };
@@ -988,6 +1017,19 @@ function uhrLaeufeUebernehmen(l){
       erg.fertig.push(x.uri);
       return;
     }
+    var doppel = uhrHandyDoppel(o);
+    if(doppel){
+      var vorher = JSON.stringify(doppel), hv = JSON.stringify(state.db.history || []);
+      try{ uhrMitHandyZusammen(doppel, o, id); }catch(e){ console.error("BLOC: Lauf der Uhr zusammenführen", e); return; }
+      var ul = s.uhrLaeufe || (s.uhrLaeufe = []); ul.push(id); if(ul.length > 60) ul.splice(0, ul.length - 60);
+      if(!save()){   // Speicher voll: nichts ändern, auf der Uhr liegen lassen
+        var alt = JSON.parse(vorher); Object.keys(doppel).forEach(function(k){ delete doppel[k]; }); Object.assign(doppel, alt); state.db.history = JSON.parse(hv); ul.pop();
+        return;
+      }
+      if(doppel.hrOffen) setTimeout(function(){ runPulsHolen(doppel, false); }, 1500);
+      erg.neu.push(Object.assign({}, doppel, { zus:1 })); erg.fertig.push(x.uri);   // Kopie mit Merker für die Meldung, der gespeicherte Lauf bleibt sauber
+      return;
+    }
     var d = null; try{ d = uhrLaufRechnen(o); }catch(e){ console.error("BLOC: Lauf der Uhr", e); return; }   // bei einem Fehler bleibt er liegen
     if(!d || d.dist < 50){ erg.fertig.push(x.uri); return; }
     if(!runSpeichern(d)) return;   // Speicher voll: auf der Uhr liegen lassen
@@ -996,11 +1038,14 @@ function uhrLaeufeUebernehmen(l){
   });
   return erg;
 }
+function uhrLaufMeldung(d){
+  return t(d.zus ? "uhrZusammen" : d.naht ? "uhrVerbunden" : runIstRad(d) ? "uhrFahrtDa" : "uhrLaufDa", { km:runKm(d.dist) });
+}
 /* Übernommener Lauf: einmal „Ansehen“ anbieten, nur wenn gerade nichts anderes offen ist und nichts läuft */
 function uhrLaufZeigen(d){
   var root = document.getElementById("overlayRoot"), seite = parseHash()[0] || "home";
   if(!root || root.innerHTML || run || runVor || playerState || ["home", "kalender", "stats", "run", "bike", "training"].indexOf(seite) < 0 || !runById(d.id)) return false;
-  var titel = t(d.naht ? "uhrVerbunden" : runIstRad(d) ? "uhrFahrtDa" : "uhrLaufDa", { km:runKm(d.dist) });
+  var titel = uhrLaufMeldung(d);
   root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet" role="dialog" aria-label="'+esc(titel)+'"><h3>'+esc(titel)+'</h3><p>'+esc(fmtUhr(d.dur)+" · "+runTempo(d, d.dur/1000, d.dist)+" "+runTempoEinheit(d))+'</p>'+
     '<div class="btn-row"><button class="btn btn-secondary" data-uhrspaeter>'+esc(t("uhrSpaeter"))+'</button><button class="btn btn-primary" data-uhransehen>'+esc(t("uhrAnsehen"))+'</button></div></div></div>';
   root.querySelector("[data-uhrspaeter]").addEventListener("click", function(){ root.innerHTML = ""; });
@@ -1019,7 +1064,7 @@ function uhrLaeufeHolen(){
     if(erg.neu.length){
       var d = erg.neu[erg.neu.length-1];
       setTimeout(function(){ uhrLaufZeigen(d); }, 1200);
-      showToast(t(d.naht ? "uhrVerbunden" : runIstRad(d) ? "uhrFahrtDa" : "uhrLaufDa", { km:runKm(d.dist) }));
+      showToast(uhrLaufMeldung(d));
       var seite = parseHash()[0] || "home", ov = document.getElementById("overlayRoot");
       if(["home", "kalender", "stats", "run", "bike"].indexOf(seite) > -1 && !run && !runVor && !(ov && ov.innerHTML)){ var y = window.scrollY; render(); window.scrollTo(0, y); }
     }

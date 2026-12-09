@@ -1968,9 +1968,28 @@
       gleich([s.einheiten[0].saetze, s.einheiten[1].saetze], [3, 2], "3 und 2 Sätze, nicht verschmolzen");
       gleich(W.studioZiel(id).saetze, 3, "Ziel bleibt bei 3 Sätzen");
       W.satzBasisSetzen([id]); W.studioSatzLog(id, 60, 10); W.trainingSpeichern(k, null);
-      gleich(s.einheiten.length, 2, "kurz nach dem Speichern weitertrainiert: an dasselbe Training angehängt");
-      gleich(s.einheiten[1].saetze, 3, "angehängt: 2 + 1 Sätze");
+      gleich(s.einheiten.length, 3, "Test 22: dieselbe Übung kurz danach noch einmal: eigenes Training");
     } finally { s.studio = alt.studio; s.einheiten = alt.einheiten; s.satzBasis = alt.satzBasis; s.rundeZu = alt.rundeZu; }
+  });
+  test("Test 22, Teil-Trainings: fehlende Übungen anhängen, wiederholte Übungen neu, „Als eigenes Training“ trennt", function () {
+    var s = W.state.db.settings, alt = { studio: s.studio, einheiten: s.einheiten, satzBasis: s.satzBasis, rundeZu: s.rundeZu, stPlaene: s.stPlaene }, A = "leg-press", B = "butterfly", toastAlt = W.showToast;
+    try {
+      W.showToast = function () {};
+      s.studio = {}; s.einheiten = []; s.satzBasis = {}; s.stPlaene = [{ id: "tz", name: "Teil", ids: [A, B] }];
+      var p = s.stPlaene[0], k = { plan: p, ids: [A, B] };
+      W.studioSatzLog(A, 60, 10); W.studioSatzLog(A, 60, 10); W.trainingSpeichern(k, null); W.satzBasisSetzen([A, B]);   // erst nur Übung 1
+      s.einheiten[0].zuAt = Date.now() - 3 * 3600000;   // drei Stunden später
+      W.studioSatzLog(B, 30, 12); var x = W.trainingSpeichern(k, null); W.satzBasisSetzen([A, B]);   // später nur Übung 2
+      gleich([s.einheiten.length, x === s.einheiten[0], x.saetze, x.ex.length], [1, true, 3, 2], "eine Einheit");
+      var vol = x.vol; W.einheitAnhangTrennen();
+      gleich([s.einheiten.length, s.einheiten[0].saetze, s.einheiten[0].ex.length, s.einheiten[1].saetze, s.einheiten[1].ex[0].id], [2, 2, 1, 1, B], "Als eigenes Training: sauber getrennt");
+      gleich(s.einheiten[0].vol + s.einheiten[1].vol, vol, "Volumen bleibt gleich");
+      gleich(W.einheitAnhangTrennen(), null, "nur einmal");
+      s.einheiten = []; s.studio = {};
+      [A, B].forEach(function (id) { W.studioSatzLog(id, 50, 10); }); W.trainingSpeichern(k, null); W.satzBasisSetzen([A, B]);
+      [A, B].forEach(function (id) { W.studioSatzLog(id, 50, 10); }); W.trainingSpeichern(k, null); W.satzBasisSetzen([A, B]);
+      gleich(s.einheiten.length, 2, "zweimal komplett: zwei Einheiten");
+    } finally { W.showToast = toastAlt; Object.keys(alt).forEach(function (q) { s[q] = alt[q]; }); var tt = W.document.getElementById("toast"); if (tt) tt.remove(); }
   });
   test("Kalender F8 und Trainingstage F7: gespeicherte Trainings haken Termine ab und erscheinen ohne Termin", function () {
     var s = W.state.db.settings, alt = { kalender:s.kalender, einheiten:s.einheiten, stPlaene:s.stPlaene, history:W.state.db.history };
@@ -2696,6 +2715,80 @@
     } finally { if (W.run) { W.run.watch = null; W.runStopWatch(); W.runWachen(false); } W.showToast = toastAlt; W.run = runAlt; W.state.db = dbAlt; W.save(); W.go("#home"); }
   });
 
+  test("Test 22, A: Lauf gleichzeitig auf Handy und Uhr wird einer", function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, toastAlt = W.showToast, runAlt = W.run, T0 = Date.now() - 86400000;
+    function ort(sek) { return 52 + sek * 3 / 111195; }
+    function lon(sek) { return 8 + 0.0003 * Math.sin(sek / 60); }   // Schlangenlinie, damit beim Ausdünnen Punkte bleiben
+    function handy(id, von, bis, schritt, o) { var pts = [], i; for (i = von; i <= bis; i += schritt) pts.push([ort(i), lon(i), i - von, 30]); return Object.assign({ id: id, start: T0 + von * 1000, dur: (bis - von) * 1000, dist: (bis - von) * 3, pts: pts, splits: [] }, o); }
+    function uhr(von, bis, o) { var f = [], ts = T0 + von * 1000, la = 0, lo = 0, i; for (i = von; i <= bis; i++) { var A = Math.round(ort(i) * 1e7), O = Math.round(lon(i) * 1e7); f.push([T0 + i * 1000 - ts, A - la, O - lo, 50, 300, 300, 30]); ts = T0 + i * 1000; la = A; lo = O; } return Object.assign({ v: 1, id: "uhr" + (T0 + von * 1000), start: T0 + von * 1000, ende: T0 + bis * 1000, art: "lauf", typ: "frei", werte: {}, p: [], f: f }, o); }
+    function holen(o) { return W.uhrLaeufeUebernehmen([{ uri: "u", json: JSON.stringify(o) }]); }
+    function neu() { s.runs = []; W.state.db.history = []; delete s.uhrLaeufe; delete s.runLive; }
+    try {
+      W.showToast = function () {}; W.run = null; s.pulsHC = false;
+      neu(); W.runSpeichern(handy("h", 0, 1680, 1)); var e = holen(uhr(0, 1740)), x = s.runs[0];   // Handy 18:00–18:28 (jede Sekunde), Uhr 18:00–18:29
+      gleich([s.runs.length, W.state.db.history.length, e.neu.length, e.fertig.length, x.id, x.uhrId, !!e.neu[0].zus, x.zus], [1, 1, 1, 1, "h", "uhr" + T0, true, undefined], "ein Lauf");
+      wahr(W.uhrLaufMeldung(e.neu[0]).indexOf("zusammengeführt") > -1, "Meldung");
+      var vor = JSON.stringify(s.runs); e = holen(uhr(0, 1740)); gleich([JSON.stringify(s.runs), e.neu.length, e.fertig.length], [vor, 0, 1], "dieselben Uhr-Daten ändern nichts");
+      neu(); W.runSpeichern(handy("h", 0, 1680, 420)); holen(uhr(0, 1740)); x = s.runs[0]; gleich([s.runs.length, x.id, W.state.db.history[0].dur], [1, "h", Math.round(x.dur / 1000)], "Uhr mit mehr Punkten: ihre Spur"); nah(x.dist, 5250, 120, "Strecke der Uhr"); wahr(x.pts.length > 5, "Route der Uhr");
+      neu(); W.runSpeichern(handy("h", 0, 1680, 1)); holen(uhr(3600, 5400)); gleich(s.runs.length, 2, "getrennte Läufe bleiben getrennt");
+      neu(); W.runSpeichern(handy("h", 0, 600, 1)); holen(uhr(300, 1740)); gleich(s.runs.length, 2, "nur kurz überschnitten: getrennt");
+      neu(); W.runSpeichern(handy("h", 0, 1680, 1, { art: "rad" })); holen(uhr(0, 1740)); gleich(s.runs.length, 2, "andere Art: getrennt");
+      neu(); W.runSpeichern(handy("h", 0, 1680, 1)); W.state.db.settings.pulsHC = 1; var natAlt = W.IST_NATIV, phAlt = W.runPulsHolen; W.IST_NATIV = true; W.runPulsHolen = function () {};
+      try { holen(uhr(0, 1740)); gleich([!!s.runs[0].hrOffen, s.runs[0].hrOffen && s.runs[0].hrOffen.bis], [true, T0 + 1740000], "Puls von der Uhr über die ganze Zeit"); } finally { W.IST_NATIV = natAlt; W.runPulsHolen = phAlt; s.pulsHC = false; }
+      gleich(W.dbAusRoh(JSON.parse(JSON.stringify(W.state.db))).settings.runs[0].uhrId, "uhr" + T0, "übersteht das Laden");
+    } finally { W.showToast = toastAlt; W.run = runAlt; W.state.db = dbAlt; W.save(); }
+  });
+
+  test("Test 22, D: Plan-BLOC an einem anderen Tag hakt seinen Plan-Termin ab", function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings;
+    function tag(n) { return W.kalTagKey(Date.now() + n * 86400000); }
+    function einheit(id, t, plan) { var x = { id: id, tag: t, plan: plan, name: plan === "pA" ? "Ganzkörper A" : "Ganzkörper B", ex: [{ id: "bench-press", s: [[40, 8]] }], saetze: 1, at: W.kalTagDatum(t).getTime(), zu: true }; W.einheitenListe().push(x); W.kalPlanNachholen(); return x; }
+    function termine() { return W.kalListe().filter(function (e) { return e.prog; }); }
+    try {
+      s.stPlaene = [{ id: "pA", name: "Ganzkörper A", ids: ["bench-press"] }, { id: "pB", name: "Ganzkörper B", ids: ["squat"] }];
+      s.programme = [{ id: "t1", name: "Tag 1", items: ["plan:pA"], gen: 1, gruppe: "g1", tage: [1] }, { id: "t2", name: "Tag 2", items: ["plan:pB"], gen: 1, gruppe: "g1", tage: [3] }];
+      s.kalender = { e: [] }; s.einheiten = [];
+      // Plan: Di = Tag 1 (A), Do = Tag 2 (B), zwei Wochen; heute ist der erste Dienstag (Tag 0)
+      [[0, "t1"], [2, "t2"], [7, "t1"], [9, "t2"]].forEach(function (q) { var e = W.kalHinzu(tag(q[0]), { art: "programm", ref: q[1] }); e.prog = { id: q[1], i: 0 }; });
+      var di = termine()[0], doo = termine()[1];
+      var x = einheit("e1", tag(0), "pB");   // Kai: am Dienstag den Tag-2-BLOC trainiert
+      gleich([W.kalErledigt(doo), W.kalErledigt(di), x.termin, x.terminArt], [true, false, doo.id, "vor"], "vorgezogen: der nächste B-Termin");
+      gleich(W.kalAbgleich(tag(0)).frei.length, 0, "nicht mehr „Ohne Termin“"); wahr(W.kalWoandersHTML(tag(0)).indexOf("Vorgezogen") > -1, "am echten Tag sichtbar");
+      wahr(W.kalEintragHTML(doo).indexOf("Vorgezogen am") > -1, "Termin zeigt „vorgezogen“");
+      gleich(termine().filter(W.kalErledigt).length, 1, "zählt als 1 erledigt");
+      var y = einheit("e2", tag(7), "pB");   // nächster Dienstag wieder B: der zweite B-Termin (Do, Tag 9)
+      gleich([y.termin, y.terminArt], [termine()[3].id, "vor"], "nächster künftiger");
+      s.einheiten = []; delete x.ptg;
+      var z = einheit("e3", tag(4), "pB"); gleich([z.termin, z.terminArt], [doo.id, "nach"], "ältester offener vergangener: nachgeholt");
+      var a = einheit("e4", tag(7), "pA"); gleich([a.termin, W.kalErledigt(termine()[2])], [undefined, true], "eigener Termin am Tag: wie bisher");
+      var n = einheit("e5", tag(12), "pB"); gleich(n.termin, undefined, "nach dem Planende nichts abhaken");
+      var v = einheit("e6", tag(-3), "pB"); gleich(v.termin, undefined, "vor dem Planstart nichts");
+      W.kalAbgleich(tag(0)); gleich(z.termin, doo.id, "einmal geprüft, bleibt");
+    } finally { W.state.db = dbAlt; W.save(); }
+  });
+
+  test("Test 22, B und C: zweiter Plan ohne gleichnamige BLOCs; Kalender springt nach Tageswechsel auf heute", function () {
+    var s0 = W.state.db.settings, vor = { programme: s0.programme, stPlaene: s0.stPlaene, kalender: s0.kalender, studio: s0.studio }, nowAlt = W.Date.now;
+    var a = { ziele: ["muskel"], niveau: "reg", schwer: "mittel", tage: [1, 3], dauer: 45, train: ["studio"], ausr: ["kh", "maschine"], impact: "gerne", einschr: [], bereiche: ["workout"], wochen: 6 };
+    try {
+      s0.programme = []; s0.stPlaene = []; s0.kalender = { e: [] }; s0.studio = {};
+      var r1 = W.paAnlegen(a, null), namen1 = W.stPlaene().map(function (x) { return x.name; });
+      var bestand = JSON.stringify(W.stPlaene());
+      W.paAnlegen(Object.assign({}, a, { ziele: ["kraft"] }), null); W.paAnlegen(a, null); W.paAnlegen(a, null);   // gleiches Ziel zweimal: erst „· Muskelaufbau“, dann „(2)“
+      var namen = W.stPlaene().filter(function (x) { return !x.entwurf; }).map(function (x) { return x.name; });
+      gleich(namen.length, namen1.length * 4, "vier Pläne");
+      gleich(namen.filter(function (n, i) { return namen.indexOf(n) !== i; }), [], "keine zwei BLOCs mit demselben Namen: " + namen.join(", "));
+      wahr(namen.some(function (n) { return / · Kraft$/.test(n); }), "Ziel angehängt"); wahr(namen.some(function (n) { return / \(2\)$/.test(n); }), "sonst (2)");
+      gleich(JSON.stringify(W.stPlaene().slice(0, namen1.length)), bestand, "bestehende BLOCs unverändert");
+      W.currentLang = (function (alt) { W.__langAlt = alt; return function () { return "en"; }; })(W.currentLang); W.paNamenSprache(); var en = W.stPlaene().map(function (x) { return x.name; }); W.currentLang = W.__langAlt; W.paNamenSprache();
+      wahr(en.some(function (n) { return / · Strength$/.test(n); }), "Sprachwechsel übersetzt den Zusatz: " + en.join(", "));
+      // C: Kalender auf eine andere Woche geblättert, dann ein neuer Tag
+      W.go("#kalender"); W.kalBlaettern(3); var weit = W.kalBasis.getTime(); W.renderKalender(); gleich(W.kalBasis.getTime(), weit, "am selben Tag bleibt die geblätterte Woche");
+      var t0 = nowAlt.call(W.Date); W.Date.now = function () { return t0 + 86400000; }; W.renderKalender();
+      gleich(W.kalTagKey(W.kalBasis), W.kalTagKey(t0 + 86400000), "neuer Tag: aktuelle Woche");
+    } finally { W.Date.now = nowAlt; Object.keys(vor).forEach(function (k) { s0[k] = vor[k]; }); W.kalBasis = null; W.save(); W.go("#home"); }
+  });
+
   test("Lauf: ein GPS-Empfänger vom Countdown bis zum Ende, GPS treibt den Takt", function () {
     var dbAlt = JSON.parse(JSON.stringify(W.state.db)), alt = { w: W.gpsWatch, c: W.gpsClear, v: W.gpsVorhanden, s: W.runSag, b: W.phaseBeep, t: W.showToast, n: W.runWachen }, an = 0, aus = 0, pos = null, hashAlt = W.location.hash;
     try {
@@ -3057,7 +3150,10 @@
     var ok = 0, schlecht = 0;
     try {
       await laden();
+      var nur = (location.search.match(/[?&]nur=([^&]*)/) || [])[1];   // ?nur=Text: nur Prüfungen, deren Name den Text enthält
+      if (nur) nur = decodeURIComponent(nur);
       for (var n = 0; n < T.length; n++) {
+        if (nur && T[n][0].indexOf(nur) < 0) continue;
         var li = eintrag(T[n][0]);
         try { var erg = T[n][1](); if (erg && erg.then) { await erg; await warte(250); } li.className = "ok"; li.textContent = "✓ " + T[n][0]; ok++; }
         catch (e) {

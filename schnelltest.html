@@ -1645,12 +1645,12 @@
         "gespeichertes Training: " + JSON.stringify(tr));
       W.exitPlayer();
       W.satzBasisSetzen(["leg-press"]);   // Speichern schließt die Runde (seit 2026-11-12)
-      W.studioSatzLog("leg-press", 62.5, 10);   // ein weiterer Satz: neue Runde, das gespeicherte Training bleibt, wie es war
+      W.studioSatzLog("butterfly", 30, 10);   // später noch die zweite Übung: neue Runde, das gespeicherte Training bleibt, wie es war
       pruefe(daten().settings.einheiten[0].saetze === 1, "gespeichertes Training darf sich nicht von selbst ändern");
-      W.trainingSpeichern({ plan: W.stPlanFind("p-prog"), ids: W.stPlanIds(W.stPlanFind("p-prog")) }, null);   // kurz danach wieder gespeichert: angehängt
-      W.satzBasisSetzen(["leg-press"]);
+      W.trainingSpeichern({ plan: W.stPlanFind("p-prog"), ids: W.stPlanIds(W.stPlanFind("p-prog")) }, null);   // Test 22: nur eine Übung, die noch fehlte - angehängt
+      W.satzBasisSetzen(["leg-press", "butterfly"]);
       var tr2 = daten().settings.einheiten;
-      pruefe(tr2.length === 1 && tr2[0].saetze === 2 && tr2[0].notiz === "Beine solide", "kurz nach dem Speichern weitertrainiert: wird angehängt: " + JSON.stringify(tr2.map(function (x) { return x.saetze; })));
+      pruefe(tr2.length === 1 && tr2[0].saetze === 2 && tr2[0].notiz === "Beine solide", "Teil-Training mit fehlender Übung: wird angehängt: " + JSON.stringify(tr2.map(function (x) { return x.saetze; })));
       W.go("#studioplan/p-prog");
       await bis(function () { return $(".tr-leiste [data-trsave]"); }, 3000, "Leiste Training speichern auf der Plan-Seite");
       pruefe(/Aktualisieren/.test($(".tr-leiste").textContent), "Leiste: " + $(".tr-leiste").textContent);

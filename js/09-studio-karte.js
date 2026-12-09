@@ -1119,8 +1119,14 @@ function satzKgStopp(id, kgIn, weiter, zurueck){
   if(!isFinite(x)) return false;
   if(x > 500){ kgIn.focus(); showToast(t("satzKgMax")); return true; }
   var e = studioEintrag(id), r = e && +e.kg > 0 ? +e.kg : 0;
-  if(r > 0 && !studioAssistiert(id) && x > r*1.3 && x - r > 5){
-    confirmSheet(t("satzKgFrage", { kg:studioKg(x) }), t("satzKgFrageText", { r:studioKg(r) }), t("satzKgJa"), weiter, zurueck);
+  /* Test 22, F: auch 0 kg bei vorhandenem Arbeitsgewicht fragt nach; „Abbrechen“ setzt das Feld auf den Wert von vorher zurück */
+  if(r > 0 && !studioAssistiert(id) && ((x > r*1.3 && x - r > 5) || x === 0)){
+    var vorher = String(kgIn.defaultValue || ""), vx = parseFloat(vorher.replace(",", "."));
+    if(!isFinite(vx) || vx === x) vorher = String(r).replace(".", currentLang() === "en" ? "." : ",");
+    confirmSheet(t("satzKgFrage", { kg:studioKg(x) }), t("satzKgFrageText", { r:studioKg(r) }), t("satzKgJa"), weiter, function(){
+      if(kgIn.isConnected){ kgIn.value = vorher; kgIn.dispatchEvent(new Event("input", { bubbles:true })); }
+      if(zurueck) zurueck();
+    });
     return true;
   }
   return false;
