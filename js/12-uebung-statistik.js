@@ -849,7 +849,7 @@ function einheitAnhaengen(plan, d){
   if(!gef) return null;
   d = d || trainingHeute(ids);
   var schon = {}; (gef.ex || []).forEach(function(y){ schon[y.id] = y.s.length ? 2 : 1; });
-  if(d.ex.length && d.ex.some(function(x){ return schon[x.id] === 2 || (schon[x.id] === 1 && !x.s.length); })) return null;   // eine Übung hat dort schon Sätze: neues Training (noch nichts Neues: das gespeicherte gilt, „Aktualisieren“)
+  if(d.ex.length && d.ex.some(function(x){ return x.s.length ? schon[x.id] === 2 : schon[x.id] === 1; })) return null;   // eine Übung hat dort schon Sätze: neues Training (noch nichts Neues: das gespeicherte gilt, „Aktualisieren“)
   return gef;
 }
 /* „Als eigenes Training“: das zuletzt angehängte Training wieder herauslösen (Sätze, Volumen, Verlauf) */

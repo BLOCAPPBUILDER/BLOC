@@ -145,7 +145,7 @@ class SatzBildschirm extends Bildschirm {
         zu((ue + r + w.uebungen.size()) % w.uebungen.size(), r);
     }
 
-    private String werte(Daten.Uebung u, int wd, float k) { return u.mitKg ? wd + (u.zeit ? " s" : "") + " × " + kg(k) + " kg" : wd + " " + u.einheit(); }
+    private String werte(Daten.Uebung u, int wd, float k) { return u.mitKg && k > 0 ? wd + (u.zeit ? " s" : "") + " × " + kg(k) + " kg" : wd + " " + u.einheit(); }
 
     @Override void zeichne(Canvas c, long jetzt) {
         if (w.uebungen.isEmpty()) { z.mitte(c, Texte.s("Keine Übungen", "No exercises"), 96, 96, 9, z.fett, Zeichner.WEISS); return; }
@@ -202,18 +202,19 @@ class SatzBildschirm extends Bildschirm {
         } else if (!pauseSicht) {
             if (fig != null) fig.zeichne(c, z.p, 96, 64, 34, ein, jetzt, true);
             // 10 × 60 kg
-            String sw = String.valueOf(wdh), sk = kg(kg), eh = u.mitKg ? "kg" : u.einheit();
+            boolean mk = u.mitKg && (kg > 0 || mod == 1);   // Test 22, G: ohne Gewicht „6 Wdh.“ statt „6 × 0 kg“ (beim Einstellen des Gewichts steht es da)
+            String sw = String.valueOf(wdh), sk = kg(kg), eh = mk ? "kg" : u.einheit();
             float gz = 17, ge = 7;
             if (mod > 0) {   // zwischen − und + bleibt weniger Platz: lange Zahlen (112,5 kg) kleiner
-                float voll = z.breite(sw, gz, z.fett, -0.03f) + (u.mitKg ? z.breite("×" + sk, gz, z.fett, -0.03f) : 0) + z.breite(eh, ge, z.normal, 0) + 2;
+                float voll = z.breite(sw, gz, z.fett, -0.03f) + (mk ? z.breite("×" + sk, gz, z.fett, -0.03f) : 0) + z.breite(eh, ge, z.normal, 0) + 2;
                 if (voll > 56) gz = Math.max(11, gz * 56 / voll);
             }
             float bw = z.breite(sw, gz, z.fett, -0.03f), bx = z.breite(u.zeit ? "s ×" : "×", ge, z.normal, 0),
-                  bk = u.mitKg ? z.breite(sk, gz, z.fett, -0.03f) : 0, be = z.breite(eh, ge, z.normal, 0);
-            float tot = bw + (u.mitKg ? bx + bk + 3 : 0) + be + 3, x0 = 96 - tot / 2, y = 94;
+                  bk = mk ? z.breite(sk, gz, z.fett, -0.03f) : 0, be = z.breite(eh, ge, z.normal, 0);
+            float tot = bw + (mk ? bx + bk + 3 : 0) + be + 3, x0 = 96 - tot / 2, y = 94;
             z.text(c, sw, x0, y, gz, z.fett, mod == 2 ? Zeichner.ORANGE : Zeichner.WEISS, -0.03f, android.graphics.Paint.Align.LEFT);
             float x = x0 + bw + 1.5f;
-            if (u.mitKg) {
+            if (mk) {
                 z.text(c, u.zeit ? "s ×" : "×", x, y, ge, z.normal, 0xBFFFFFFF, 0, android.graphics.Paint.Align.LEFT); x += bx + 1.5f;
                 z.text(c, sk, x, y, gz, z.fett, mod == 1 ? Zeichner.ORANGE : Zeichner.WEISS, -0.03f, android.graphics.Paint.Align.LEFT); x += bk + 1.5f;
             }

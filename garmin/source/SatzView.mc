@@ -79,7 +79,7 @@ class SatzView extends WatchUi.View {
     hidden function merken() { var x = u(); x["wdh"] = wdh; x["kg"] = kg; }
     hidden function zu(j) { merken(); i = j; laden(); wechsel = System.getTimer(); Tr.vib(20); }
     hidden function wechsle(r) { if (ue.size() < 2) { return; } zu((i + r + ue.size()) % ue.size()); }
-    hidden function werte(x, wd, k) { return mitKg(x) ? wd + (zeit(x) ? " s" : "") + " × " + Tr.kg(k) + " kg" : wd + " " + einheit(x); }
+    hidden function werte(x, wd, k) { return mitKg(x) && k > 0 ? wd + (zeit(x) ? " s" : "") + " × " + Tr.kg(k) + " kg" : wd + " " + einheit(x); }
 
     // Vorschlag vor Satz 1 (Test 20, L): erst annehmen oder ablehnen; UP = später, DOWN = nächste Übung
     hidden function tippOffen() { var x = u(); return x["tippKg"] != null && tippSpaeter != i && !pauseLaeuft && !korr && !ende && mod == 0 && n(x["id"]) == 0; }
@@ -312,7 +312,7 @@ class SatzView extends WatchUi.View {
             R.text(dc, 96, 64, R.fk, feldTxt, R.ORANGE, Graphics.TEXT_JUSTIFY_CENTER);
             var wert = mod == 1 ? Tr.kg(kg) : wdh.toString(), vf = R.schrift(22, true);
             R.text(dc, 96, 85, vf, wert, R.WEISS, Graphics.TEXT_JUSTIFY_CENTER);
-            var info = mod == 1 ? "kg · " + wdh + " " + einheit(x) : einheit(x) + (mitKg(x) ? " · " + Tr.kg(kg) + " kg" : "");
+            var info = mod == 1 ? "kg · " + wdh + " " + einheit(x) : einheit(x) + (mitKg(x) && kg > 0 ? " · " + Tr.kg(kg) + " kg" : "");   // Test 22, G: ohne Gewicht nur die Wiederholungen
             R.text(dc, 96, 105, R.fk, info, R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER);
             if (!gTasten) {
                 R.kreis(dc, 62, 82, 7, R.PILLE_MITTE); R.kreis(dc, 130, 82, 7, R.PILLE_MITTE);

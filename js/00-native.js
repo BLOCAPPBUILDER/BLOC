@@ -10,7 +10,7 @@ function nativPlugin(name){
   if(!nativPlugins[name]){
     try{ nativPlugins[name] = typeof window.Capacitor.registerPlugin === "function" ? window.Capacitor.registerPlugin(name) : (window.Capacitor.Plugins && window.Capacitor.Plugins[name]) || null; }
     catch(e){ nativPlugins[name] = null; }
-    if(!nativPlugins[name]) console.error("BLOC: Plugin " + name + " nicht verfügbar (capacitor.js geladen? npm run sync gelaufen?)");
+    if(!nativPlugins[name]) console.info("BLOC: Plugin " + name + " nicht verfügbar (capacitor.js geladen? npm run sync gelaufen?)");   // Test 22, E: nur Hinweis, kein Fehler
   }
   return nativPlugins[name];
 }

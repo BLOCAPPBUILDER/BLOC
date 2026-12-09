@@ -640,8 +640,9 @@ body.dz-mode{ user-select:none; -webkit-user-select:none; cursor:grabbing; }
   animation:fabIn .18s ease both; transition:opacity .35s;
 }
 .toast.weg{ opacity:0; }
-.toast.toast-knopf{ display:flex; align-items:center; gap:12px; pointer-events:auto; }   /* Meldung mit Knopf (Teil-Training angehängt) */
-.toast-knopf button{ border:none; background:none; color:var(--accent); font:inherit; font-weight:700; padding:6px 2px; cursor:pointer; white-space:nowrap; }
+.toast.toast-knopf{ left:0; right:0; margin:0 auto; display:flex; align-items:center; gap:14px; pointer-events:auto; width:max-content; text-align:left; padding:8px 10px 8px 18px; }
+.toast-knopf span{ min-width:0; }   /* Meldung mit Knopf (Teil-Training angehängt) */
+.toast-knopf button{ flex:none; border:none; background:none; color:var(--accent); font:inherit; font-weight:700; padding:6px 8px; cursor:pointer; white-space:nowrap; }
 /* Piktogramme: Strichfigur, zwei Posen im Wechsel */
 /* Strichstärken der Figur (2026-10-16, „Klein“): feiner als vorher (6 / 9,5 / 12,5 / 5 / 2); alles über diese Variablen, zum Zurücknehmen Werte ersetzen.
    Die Lücke um den vorderen Arm (Maske, js/02-bibliothek.js) folgt der Armstärke: Strich + 3 = gleiche Lücke wie früher. */
