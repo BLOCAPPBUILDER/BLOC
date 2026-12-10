@@ -106,7 +106,7 @@ function kalTimerGenug(x){ return x.p == null || x.p >= TIMER_AB; }
 var kalPlanNachLaeuft = false;
 function kalPlanGruppe(e){ var p = e && e.prog && typeof programmFinde === "function" ? programmFinde(e.prog.id) : null; return p ? (p.gen && p.gruppe ? "g:"+p.gruppe : "p:"+p.id) : ""; }
 /* Test 23, D (Kevin): ein Training hakt höchstens einen Termin ab; ein zweites Training desselben BLOC am selben Tag ist ein Zusatztraining („Ohne Termin“);
-   nachgeholt wird der älteste verpasste Termin im laufenden Plan, vorgezogen nur bis Sonntag der laufenden Woche. */
+   nachgeholt wird der jüngste verpasste Termin der laufenden Woche, sonst der Vorwoche (Test 24, A), vorgezogen nur bis Sonntag der laufenden Woche. */
 function kalSonntag(tag){ return kalTagKey(kalPlus(kalMontag(kalTagDatum(tag)), 6)); }
 function kalPlanTermin(x){
   var l = kalListe();
@@ -123,8 +123,9 @@ function kalPlanTermin(x){
     return e.prog && e.art === "programm" && typeof e.erledigt !== "boolean" && sp && x.tag >= sp[0] && x.tag <= sp[1] && kalTerminPasst(e, x.plan);
   }).sort(function(a, b){ return a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0; });
   function frei(e){ return !kalStatus(e.tag)[e.id]; }
-  var so = kalSonntag(x.tag);
-  return kand.filter(function(e){ return e.tag < x.tag && frei(e); })[0] || kand.filter(function(e){ return e.tag > x.tag && e.tag <= so && frei(e); })[0] || null;
+  /* Test 24, A (Kevin): nachgeholt wird der jüngste offene Termin dieses BLOC – erst in der laufenden Woche, dann in der Vorwoche; ältere bleiben „Verpasst“ */
+  var so = kalSonntag(x.tag), vorMo = kalTagKey(kalPlus(kalMontag(kalTagDatum(x.tag)), -7));
+  return kand.filter(function(e){ return e.tag < x.tag && e.tag >= vorMo && frei(e); }).reverse()[0] || kand.filter(function(e){ return e.tag > x.tag && e.tag <= so && frei(e); })[0] || null;
 }
 /* Test 23, H (Kevin): ein Lauf (eine Radfahrt) ohne Termin am eigenen Tag hakt den offenen Lauf-Termin (Rad-Termin) derselben Woche ab:
    erst einen verpassten (nachgeholt), sonst den nächsten (vorgezogen). Jeder Lauf höchstens einen Termin; geprüft wird jeder Lauf einmal (x.ptg). */

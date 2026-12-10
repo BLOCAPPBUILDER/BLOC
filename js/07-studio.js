@@ -510,11 +510,23 @@ function timerFabHTML(){
 /* Timer: eigene Seite (früher je ein Reiter in Air und Studio, mit derselben Liste). Erreichbar über die Schnellwahl auf der Startseite.
    Blöcke (eine Übung mit Runden, Arbeit, Pause) und Timer-Workouts (mehrere Blöcke hintereinander) in der Timer-Farbe (--ti-color);
    angelegt werden sie über das Plus. */
+/* Test 24, D: nach dem Neuladen in einem laufenden Timer – bleibt stehen (kein kurzer Toast), mit „Neu starten“ */
+function timerUnterbrochenHTML(){
+  var u = typeof timerUnterbrochen !== "undefined" ? timerUnterbrochen : null;
+  if(!u) return "";
+  var w = u.route === "play" ? findWorkout(u.id) : null, b = u.route === "playblock" ? findBlock(u.id) : null, name = w ? w.name : b ? b.name : "";
+  return '<div class="installtip timer-unterbrochen" role="status"><div><b>'+esc(t("timerUnterbrochenTitel"))+'</b><br>'+esc(t("timerUnterbrochen"))+
+    ((w || b) ? '<div style="margin-top:10px;"><button type="button" class="btn btn-primary" style="margin:0;width:auto;padding:11px 18px;font-size:14px;" data-tuneu>▶ '+esc(t("timerNeuStarten", { n:name || t("untitled") }))+'</button></div>' : '')+
+    '</div><button data-tuweg aria-label="'+esc(t("close"))+'">&times;</button></div>';
+}
 function renderIntervall(){
   var hw = hinweise("timer", ["timerHint"]);
   app.innerHTML = (themeIstDunkel() ? runHintergrundHTML("timer-bg") : "") + bereichKopfNeuHTML("intervall", t("tabTimer"), t("timerKicker"), hw.knopf, { klar:true }) +   // Zurück führt zu Training
-    timerPanelHTML(hw) + '<div style="height:90px"></div>' + timerFabHTML();
+    timerUnterbrochenHTML() + timerPanelHTML(hw) + '<div style="height:90px"></div>' + timerFabHTML();
   bindCommon();
+  var tuNeu = app.querySelector("[data-tuneu]"), tuWeg = app.querySelector("[data-tuweg]");
+  if(tuNeu) tuNeu.addEventListener("click", function(){ var u = timerUnterbrochen; timerUnterbrochen = null; go("#"+u.route+"/"+u.id); });
+  if(tuWeg) tuWeg.addEventListener("click", function(){ timerUnterbrochen = null; neu(); });
   function neu(){ var y = window.scrollY; renderIntervall(); window.scrollTo(0, y); }
   function on(sel, fn){ app.querySelectorAll(sel).forEach(function(el){ el.addEventListener("click", function(e){ e.stopPropagation(); fn(el, e); }); }); }
   on("[data-play]", function(el){ if(!el.disabled) go("#play/"+el.getAttribute("data-play")); });

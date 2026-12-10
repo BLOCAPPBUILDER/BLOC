@@ -350,7 +350,7 @@ function save(){
   try{ localStorage.setItem(DB_KEY, JSON.stringify(state.db)); saveOk = true; return true; }
   catch(e){
     saveOk = false;
-    if(Date.now() - speichernWarnung > 30000){
+    if(Date.now() - speichernWarnung > 30000 && !document.querySelector(".toast-knopf")){   // eine Meldung mit Knopf (z. B. „Jetzt als Datei sichern“) nicht überdecken (Test 24, B)
       speichernWarnung = Date.now();
       if(typeof showToast === "function") showToast(t("speichernFehler"));
     }

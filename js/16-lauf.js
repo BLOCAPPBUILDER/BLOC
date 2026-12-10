@@ -441,7 +441,7 @@ function runSichern(){   // alle 10 s eine Kopie, damit ein beendeter Browser de
   var r = run;
   if(!r || Date.now() - runSichernAm < 10000) return;
   runSichernAm = Date.now();
-  state.db.settings.runLive = { id:r.id, start:r.start, dur:runZeit(r), dist:r.dist, pts:r.pts, splits:r.splits, at:Date.now() };
+  state.db.settings.runLive = { id:r.id, start:r.start, dur:runZeit(r), dist:r.dist, pts:r.pts, splits:r.splits, at:Date.now(), art:r.art };   // art: für die Karte auf Heute (Test 24, C)
   var pauseL = (r.pausenL || []).concat(r.pauseAb ? [[r.pauseAb, Date.now()]] : []);
   if(pauseL.length){ state.db.settings.runLive.pause = r.pausenMs + (r.pauseAb ? Math.max(0, Date.now() - r.pauseAb) : 0); state.db.settings.runLive.pausenL = pauseL; }
   if(r.hasAlt) state.db.settings.runLive.hm = Math.round(r.hm || 0);
@@ -1045,11 +1045,13 @@ function runStreckeNeu(x){
 /* Test 20, I: Karte oben auf Heute, solange eine Aufzeichnung oder ihr Countdown läuft; Tippen führt zu ihr */
 function runHeuteText(){
   if(runVor) return [t("runHeuteStart", { s:Math.max(1, Math.ceil((runVor.ende - Date.now())/1000)) }), runVorText()];
+  var live = state.db.settings.runLive;
+  if(!run && live && live.dist >= 50) return [t("runBroken")+" · "+runKm(live.dist || 0)+" km", t("runHeuteBroken")];   // Test 24, C: nach einem Absturz auch auf Heute (wie „Training fortsetzen“)
   if(!run) return null;
   return [t(run.pauseAb ? "runHeutePause" : "runHeuteLaeuft", { n:t("runHeuteN_"+runArtVon(run)) })+" · "+runKm(run.dist)+" km", fmtUhr(runZeit(run))];
 }
 function runHeuteHTML(){
-  var x = runHeuteText(), rad = run ? runIstRad(run) : runArt() === "rad";
+  var x = runHeuteText(), live = state.db.settings.runLive, rad = run ? runIstRad(run) : live && live.dist >= 50 ? runIstRad(live) : runArt() === "rad";
   return x ? '<section class="geplant-neu" id="run-heute"><button type="button" class="gn-main" data-nav="'+(rad ? "#bike" : "#run")+'">'+
     '<span class="gn-play" aria-hidden="true">'+svgIcon(HOME_ICON[rad ? "bike" : "run"] || HOME_ICON.run)+'</span><span class="gn-text"><small>'+esc(t("runHeuteLabel"))+'</small><b data-rh="0">'+esc(x[0])+'</b><span data-rh="1">'+esc(x[1])+'</span></span>'+
     '<span class="gn-chev" aria-hidden="true">'+ICON_CHEV+'</span></button></section>' : "";
