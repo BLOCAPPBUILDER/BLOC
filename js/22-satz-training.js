@@ -399,6 +399,7 @@ function renderSatzTraining(planId, start){
     box.querySelector("[data-endhaupt]").addEventListener("click", function(){
       var e = null;
       try{ e = stilleSpeicherung(); }catch(err){ e = null; }   // auch wenn das Speichern hakt: nicht auf der Karte hängen bleiben
+      if(!saveOk) speicherVollMelden();   // Test 24, B: Speicher voll – ehrlich sagen, Sicherung anbieten
       if(e) progBericht.push(e);
       if(pw){
         studioPauseStop(); if(satzUhr){ clearInterval(satzUhr); satzUhr = 0; }

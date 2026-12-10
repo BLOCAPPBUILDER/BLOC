@@ -321,6 +321,7 @@ document.addEventListener("visibilitychange", function(){
   var y = window.scrollY; render(); window.scrollTo(0, y);
 });
 var renderErster = true;   // Test 23, C: der erste Aufbau nach dem Start (Neuladen)
+var timerUnterbrochen = null;   // Test 24, D: { route, id } – die Timer-Liste zeigt einen Hinweis mit „Neu starten“, bis man sie verlässt
 function render(){
   if(document.getElementById("playerRoot").innerHTML) return; // don't re-render behind active player
   var erster = renderErster; renderErster = false;
@@ -330,9 +331,10 @@ function render(){
   var route = parts[0] || "home";
   /* Test 23, C: nach dem Neuladen auf einem laufenden Timer (#play/…) startet er nicht von selbst neu – zur Timer-Liste mit Hinweis */
   if(erster && (route === "play" || route === "playblock")){
-    setTimeout(function(){ showToast(t("timerUnterbrochen")); }, 400);
+    timerUnterbrochen = { route:route, id:parts[1] || "" };
     return goErsetze("#intervall");
   }
+  if(route !== "intervall") timerUnterbrochen = null;
   if((route === "home" || route === "training" || route === "kalender") && typeof kalTerminVerlassen === "function") kalTerminVerlassen();
   tabLeiste(route);
   if(route==="home" || route==="training"){   // Filter und aufklappbare Bereiche (Air-Filter, Studio-Filter, Studio-Timer) beginnen bei jedem neuen Besuch zugeklappt

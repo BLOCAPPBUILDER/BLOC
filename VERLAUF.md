@@ -3,6 +3,13 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-10 · Korrekturen aus Test 24 (Fassung 2026-12-10-1)
+
+- **Nachholen (A):** Ein Plan-BLOC an einem anderen Tag holt den jüngsten offenen Termin der laufenden Woche nach, sonst den der Vorwoche. Ältere Termine bleiben „Verpasst“. Wer donnerstags den ausgelassenen Mittwoch trainiert, hakt diesen Mittwoch ab, nicht den der Vorwoche.
+- **Speicher voll im Satz-Training (B):** „Speichern, Fertig“ zeigt jetzt „Nicht gespeichert – Speicher voll.“ mit „Jetzt als Datei sichern“. Die allgemeine Warnung überdeckt eine Meldung mit Knopf nicht mehr.
+- **Unterbrochener Lauf (C):** steht nach einem Absturz auch auf Heute („Unterbrochener Lauf · 1,53 km“) und führt zur Run- bzw. Bike-Seite.
+- **Timer nach Neuladen (D):** Die Timer-Liste zeigt einen bleibenden Hinweis „Timer wurde unterbrochen“ mit „… neu starten“ statt einer kurzen Meldung.
+
 ## 2026-12-09 · Korrekturen aus Test 23 (Fassung 2026-12-09-3)
 
 - **Uhr geht vor (B):** Sätze von einer Uhr, die mehr als 5 Minuten vorgeht, kommen bei erneutem Abholen nicht mehr doppelt dazu. Der Schlüssel eines Satzes kommt aus der Original-Zeit der Uhr; die begrenzte Zeit dient nur noch für Tag und Reihenfolge.

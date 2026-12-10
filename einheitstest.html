@@ -2927,10 +2927,68 @@
         await geladen(fr); await warte(1200);
         var F = fr.contentWindow;
         gleich([F.document.getElementById("playerRoot").innerHTML === "", F.location.hash], [true, "#intervall"], mal + ". Neuladen: kein Selbststart, Timer-Liste");
-        wahr(/Timer wurde unterbrochen/.test((F.document.getElementById("toast") || {}).textContent || ""), mal + ". Neuladen: Hinweis");
+        wahr(/Timer wurde unterbrochen/.test(F.document.getElementById("app").textContent) && F.document.querySelector("[data-tuneu]"), mal + ". Neuladen: Hinweis bleibt stehen, mit „Neu starten“");
+        if (mal === 2) { F.document.querySelector("[data-tuneu]").click(); await warte(400); wahr(F.document.getElementById("playerRoot").innerHTML !== "", "„Neu starten“ startet den Timer"); F.stopPlayer && F.stopPlayer(); }
         if (mal === 1) { F.history.replaceState(null, "", "#play/" + w.id); F.location.reload(); await warte(300); }
       }
     } finally { if (fr) fr.remove(); W.state.db = dbAlt; W.save(); }
+  });
+  test("Test 24, A: Nachholen nimmt den jüngsten Termin der laufenden Woche, dann der Vorwoche; ältere bleiben verpasst", async function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, D = W.document;
+    function warte(ms) { return new Promise(function (r) { setTimeout(r, ms || 30); }); }
+    function tag(n) { return W.kalTagKey(W.kalPlus(W.kalMontag(Date.now()), n)); }
+    var nr = 0;
+    function training(t, plan) { var x = { id: "g" + (++nr), tag: t, plan: plan, name: plan === "pB" ? "Ganzkörper B" : "Ganzkörper A", ex: [{ id: "squat", s: [[60, 8]] }], saetze: 1, at: W.kalTagDatum(t).getTime(), zu: true }; W.einheitenListe().push(x); W.kalAbgleich(t); return x; }
+    try {
+      s.stPlaene = [{ id: "pA", name: "Ganzkörper A", ids: ["bench-press"] }, { id: "pB", name: "Ganzkörper B", ids: ["squat"] }];
+      s.programme = [{ id: "t1", name: "Tag 1", items: ["plan:pA"], gen: 1, gruppe: "g1", tage: [0] }, { id: "t2", name: "Tag 2", items: ["plan:pB"], gen: 1, gruppe: "g1", tage: [2] }];
+      s.kalender = { e: [] }; s.einheiten = []; s.runs = []; var B = {};
+      [0, 7, 14].forEach(function (m) { var a = W.kalHinzu(tag(m), { art: "programm", ref: "t1" }); a.prog = { id: "t1", i: 0 }; var b = W.kalHinzu(tag(m + 2), { art: "programm", ref: "t2" }); b.prog = { id: "t2", i: 0 }; B[m + 2] = b; });
+      var x = training(tag(10), "pB");   // Woche 1 und 2: Mittwoch ausgelassen, Donnerstag der Woche 2 trainiert
+      gleich([x.termin, x.terminArt, W.kalErledigt(B[9]), W.kalErledigt(B[2])], [B[9].id, "nach", true, false], "Donnerstag holt den Mittwoch dieser Woche nach, nicht den der Vorwoche");
+      wahr(/Nachgeholt für Mi/.test(W.kalWoandersHTML(tag(10)).replace(/<[^>]+>/g, " ")), "Kalender: „Nachgeholt für Mi.“");
+      var y = training(tag(15), "pB");   // Woche 3, Dienstag: Mittwoch der Woche 3 kommt erst; Vorwoche schon erledigt – vorgezogen
+      gleich([y.termin, y.terminArt], [B[16].id, "vor"], "nächste Woche: Mittwoch vorgezogen");
+      var z = training(tag(18), "pB");   // Woche 3, Freitag: Woche 3 und Vorwoche erledigt, Woche 1 ist zu alt
+      gleich([z.termin, W.kalErledigt(B[2])], [undefined, false], "Termin älter als die Vorwoche bleibt verpasst");
+      s.einheiten = []; nr = 10; var v = training(tag(8), "pB");   // Dienstag Woche 2: Vorwoche offen (Mi Woche 1) – jüngster offener der Vorwoche
+      gleich([v.termin, v.terminArt], [B[2].id, "nach"], "Vorwoche wird nachgeholt, wenn diese Woche noch nichts verpasst ist");
+    } finally { W.state.db = dbAlt; W.save(); }
+  });
+  test("Test 24, B: Speicher voll im Satz-Training (Speichern, Fertig) – Meldung mit Sicherungsknopf, nicht überdeckt", async function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, D = W.document, LS = W.localStorage, fuell = [];
+    function warte(ms) { return new Promise(function (r) { setTimeout(r, ms || 30); }); }
+    function leeren() { fuell.forEach(function (k) { LS.removeItem(k); }); fuell = []; }
+    try {
+      var A = "leg-press", B = "butterfly"; s.studio = {}; s.einheiten = []; s.satzBasis = {}; delete s.rundeZu; s.stPlaene = [{ id: "sv2", name: "BLOC Voll", ids: [A, B], updatedAt: 1, werte: {} }];
+      W.speichernWarnung = 0; wahr(W.save(), "Ausgangsstand gespeichert");
+      W.go("#satz/sv2/0"); await warte(250);
+      var stueck = 1 << 20, i = 0; while (stueck >= 8) { var k = "zz-fuell2-" + i; try { LS.setItem(k, "x".repeat(stueck)); fuell.push(k); i++; } catch (e) { stueck = stueck >> 1; } }
+      for (var j of [0, 1]) { var kn = D.querySelectorAll("#satzRoot [data-satzset]")[j]; for (var n = 0; n < 3; n++) { kn.click(); await warte(40); } }
+      D.querySelector("[data-satzfertig]").click(); await warte(150);
+      var ok = D.querySelector("#overlayRoot [data-ok]"); if (ok) { ok.click(); await warte(150); }
+      D.querySelector("[data-endhaupt]").click(); await warte(300);
+      var tEl = D.getElementById("toast");
+      wahr(tEl && /Nicht gespeichert/.test(tEl.textContent) && tEl.querySelector("[data-toastknopf]"), "Meldung mit Knopf: " + (tEl ? tEl.textContent : "keine"));
+      W.speichernWarnung = 0; W.save(); await warte(); tEl = D.getElementById("toast");
+      wahr(tEl && tEl.querySelector("[data-toastknopf]"), "allgemeine Warnung überdeckt sie nicht");
+      gleich((JSON.parse(LS.getItem(W.DB_KEY)).settings.einheiten || []).length, 0, "nichts gespeichert – und nichts behauptet");
+      var f = D.querySelector("[data-awfertig]"); if (f) f.click();
+    } finally { leeren(); W.state.db = dbAlt; W.save(); var tt = D.getElementById("toast"); if (tt) tt.remove(); D.getElementById("overlayRoot").innerHTML = ""; W.go("#home"); await warte(50); }
+  });
+  test("Test 24, C: unterbrochener Lauf steht auch auf Heute und führt zur Run-Seite", async function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, D = W.document;
+    function warte(ms) { return new Promise(function (r) { setTimeout(r, ms || 30); }); }
+    try {
+      s.runLive = { id: "abst", start: Date.now() - 900000, dur: 600000, dist: 1530, pts: [], splits: [], at: Date.now() - 60000 };
+      W.go("#home"); W.render(); await warte();
+      var k = D.getElementById("run-heute");
+      wahr(k && /Unterbrochener Lauf · 1,53 km/.test(k.textContent), "Karte auf Heute: " + (k ? k.textContent : "keine"));
+      k.querySelector("[data-nav]").click(); await warte(80);
+      gleich(W.location.hash, "#run", "führt zur Run-Seite"); wahr(/Unterbrochener Lauf/.test(W.app.textContent), "dort speichern oder verwerfen");
+      s.runLive.art = "rad"; W.go("#home"); W.render(); await warte(); gleich(D.querySelector("#run-heute [data-nav]").getAttribute("data-nav"), "#bike", "Fahrt führt zur Bike-Seite");
+      delete s.runLive; W.render(); await warte(); wahr(!D.getElementById("run-heute"), "ohne unterbrochenen Lauf keine Karte");
+    } finally { W.state.db = dbAlt; W.save(); W.go("#home"); await warte(50); }
   });
   test("Test 22, A: Lauf gleichzeitig auf Handy und Uhr wird einer", function () {
     var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, toastAlt = W.showToast, runAlt = W.run, T0 = Date.now() - 86400000;
@@ -2976,7 +3034,7 @@
       var y = einheit("e2", tag(7), "pB");   // nächster Dienstag wieder B: der zweite B-Termin (Do, Tag 9)
       gleich([y.termin, y.terminArt], [termine()[3].id, "vor"], "nächster künftiger");
       s.einheiten = []; delete x.ptg;
-      var z = einheit("e3", tag(4), "pB"); gleich([z.termin, z.terminArt], [doo.id, "nach"], "ältester offener vergangener: nachgeholt");
+      var z = einheit("e3", tag(4), "pB"); gleich([z.termin, z.terminArt], [doo.id, "nach"], "offener vergangener: nachgeholt");
       var a = einheit("e4", tag(7), "pA"); gleich([a.termin, W.kalErledigt(termine()[2])], [undefined, true], "eigener Termin am Tag: wie bisher");
       var n = einheit("e5", tag(12), "pB"); gleich(n.termin, undefined, "nach dem Planende nichts abhaken");
       var v = einheit("e6", tag(-3), "pB"); gleich(v.termin, undefined, "vor dem Planstart nichts");
