@@ -3,6 +3,14 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-13 · Dehnfiguren in echten Proportionen (Fassung 2026-12-13-7)
+
+- **Dehnung und Mobility:** 18 Figuren haben jetzt dieselben Arm- und Beinlängen wie alle anderen, darunter Kindhaltung, Hüftbeuger, Taube, World's Greatest, Couch Stretch, Oberschenkel vorn, Beinrückseite, Figure Four, Latissimus, Herabschauender Hund, Wade und Beinpendeln. Bisher waren die Arme dort bis zu 38 statt 24 lang, nur so erreichten die Hände Boden oder Fuß. Jetzt ändert sich dafür die Haltung wie beim echten Dehnen: tieferer Ausfallschritt, Oberkörper weiter vor, Oberschenkel näher zur Brust, Ferse am Gesäß mit Griff am Fußrücken. Wo die Hand die Wand sonst nicht erreicht, steht die Wand näher.
+- **Mountain Climbers:** Beim Beinwechsel hebt sich die Hüfte kurz bis auf Schulterhöhe, so wie beim echten Wechsel. Das Knie streift dadurch nicht mehr über den Boden.
+- **Bicycle Crunch:** Der Oberkörper bleibt nicht mehr die ganze Zeit oben. Zwischen den Seiten senkt er sich ab, oben rollt die Brustwirbelsäule ein und ein Ellbogen zieht zum anderen Knie.
+- **Heben vom Boden:** Power Clean, Clean and Press sowie Kettlebell- und Koffer-Kreuzheben beginnen mit tieferer Hüfte und gebeugten Knien. Die Arme sind gestreckt und normal lang, statt bis zur Last gedehnt zu sein.
+- **Prüfliste:** Die geänderten Figuren tragen den Vermerk „R5“. Damit stehen auch die Dehnübungen in der Liste.
+
 ## 2026-12-13 · Startseite ohne doppeltes „Baukasten“ (Fassung 2026-12-13-6)
 
 - **Workout-Builder auf Heute:** Das kleine „Baukasten“ über „Dein Workout, in einer Minute“ entfällt. Die Überschrift „Workout-Builder“ direkt darüber sagt schon dasselbe. Im Englischen entfällt entsprechend „Builder“ unter „Workout builder“.
