@@ -212,7 +212,7 @@ window.addEventListener("load", function(){ setTimeout(function(){
   /* Standbilder: bei Abläufen mit mehr Phasen (z. B. beide Seiten) alle Phasen, sonst A und B */
   function phasen(id){ var s = ILLU_SEQ[id]; return s ? s.k.map(function(q){ return svgQ(q, false, id); }).join("") : svg(ILLU[id],0,false,id)+svg(ILLU[id],1,false,id); }
   function phasen2(id, top){ var v = ILLU_VIEW2[id]; return v.seq ? v.seq.k.map(function(q){ return svgQ(q, top, id, true); }).join("") : svg(ILLU2[id],0,top,id,true)+svg(ILLU2[id],1,top,id,true); }
-  var ex = EXERCISES.filter(function(e){ return e.main !== "stretch" && ILLU[e.id]; });
+  var ex = EXERCISES.filter(function(e){ return (e.main !== "stretch" || UNSICHER[e.id] || OFFEN[e.id]) && ILLU[e.id]; });   /* Dehnübungen nur, wenn markiert */
   if(/[?&]neu=1/.test(location.search)) ex = ex.filter(function(e){ return UNSICHER[e.id] || OFFEN[e.id]; });   /* ?neu=1: nur gelb/rot markierte */
   if(/[?&]tief=1/.test(location.search)) ex = ex.filter(function(e){ return typeof ILLU_TIEFER !== "undefined" && (ILLU_TIEFER[e.id] || ILLU_TIEFER[e.id + "/2"]); });   /* ?tief=1: im Bild tiefer gesetzte (oben nichts mehr angeschnitten) */
   function rang(e){ return OFFEN[e.id] ? 0 : UNSICHER[e.id] ? 1 : 2; }
