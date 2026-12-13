@@ -545,7 +545,7 @@ var P_F     = Q(null,[50,20],[50,52],[[46,70,45,89,39,89],[54,70,55,89,61,89]],[
 var P_HANG  = Q(null,[50,38],[50,66],[[48,79,48,86],[52,79,52,86]],[[40,29.6,36,14],[60,29.6,64,14]], gBar(14,24,76), true);
 var P_PULL  = Q([50,6],[50,15],[50,43],[[48,56,48,63],[52,56,52,63]],[[38.1,29.9,36,14],[61.9,29.9,64,14]], gBar(14,24,76), true);
 var P_L0    = P_STH;
-var P_L1    = Q(null,[48,32],[48,62],[[66,63,66,89,74,89],[36,85,20,87,18,89]],[[55,48,49,57]]);
+var P_L1    = Q(null,[48,32],[48,62],[[66,63,66,89,74,89],[36,85,21,82,24,89]],[[55,48,49,57]]);   // hinterer Fuß auf dem Ballen (2026-12-13)
 var P_WALK1 = Q(null,[50,20],[50,50],[[57,69,62,89,70,89],[43,69,38,89,46,89]],[[52,34,53,47]]);
 
 /* Skater Jumps in der Vorderansicht (man steht der Figur gegenüber, der Oberkörper bleibt zu uns gedreht - die Bewegung läuft seitlich über das Bild):
@@ -657,8 +657,8 @@ var ILLU_POSES = {
 
   /* Beine */
   "air-squats":         [P_STF, P_SQ],
-  "split-squats":       [Q(null,[48,18],[48,48],[[58,68,64,89,72,89],[40,68,32,86,28,89]],[[55,33,49,43]]),
-                         Q(null,[48,32],[48,62],[[64,64,64,89,72,89],[38,82,26,86,22,89]],[[55,47,49,57]])],
+  "split-squats":       [Q(null,[48,18],[48,48],[[58,68,64,89,72,89],[40,68,31,84,35,89]],[[55,33,49,43]]),
+                         Q(null,[48,32],[48,62],[[64,64,64,89,72,89],[38,82,25,81,28,88.5]],[[55,47,49,57]])],
   "bulgarian-split-squats": [Q(null,[50,18],[50,48],[[58,68,62,89,70,89],[38,62,26,70,20,70]],[[57,33,51,43]], gBench(6,30,70)),
                          Q(null,[50,32],[50,62],[[66,64,66,89,74,89],[40,80,26,70,20,70]],[[57,47,51,57]], gBench(6,30,70))],
   "forward-lunges":     [qShift(P_L0, -14, 0), P_L1],  // Schritt nach vorn, der Körper wandert mit
@@ -986,7 +986,7 @@ Object.assign(ILLU_POSES, {
                         Q(null,[40,44],[36,72],[[55,64,72,70,73,62]],[[28,50,40,55]], gSitz(22,48,74)+gLinie("M77 58V78")+gRolle(82,52)+gGriff(40,55))],
   "lat-pulldown":      [Q(null,[50,34],[50,62],[[44,68,44,86],[56,68,56,86]],[[40,24,34,12],[60,24,66,12]], gLinie("M36 66H64M50 66V89")+gHand(34,12,'<path class="ip" d="M16 12H84"/>'), true),
                         Q(null,[50,34],[50,62],[[44,68,44,86],[56,68,56,86]],[[36,40,34,27],[64,40,66,27]], gLinie("M36 66H64M50 66V89")+gHand(34,27,'<path class="ip" d="M16 27H84"/>'), true)],
-  "back-extension":    [Q(null,[60,80],[50,54],[[38,66,26,78,22,72]],[[62,70,56,66]], gLinie("M20 86L52 58M16 80L26 86")+gRolle(55,57)),
+  "back-extension":    [Q(null,[69.7,73.7],[50,54],[[38,66,26,78,22,72]],[[67.6,63.7,60.5,62.6]], gLinie("M20 86L52 58M16 80L26 86")+gRolle(55,57)),
                         Q(null,[70,34],[50,54],[[38,66,26,78,22,72]],[[66,44,60,40]], gLinie("M20 86L52 58M16 80L26 86")+gRolle(55,57))],
   "leg-press":         [Q(null,[30,36],[44,62],[[56,44,70,58,72,50]],[[36,46,44,54]], gLinie("M6 72H66")+'<path class="ip gp" d="M75 40V72"/>'),
                         Q(null,[18,36],[32,62],[[51,59,70,58,72,50]],[[24,46,32,54]], gLinie("M6 72H66")+'<path class="ip gp" d="M75 40V72"/>')],
@@ -1069,7 +1069,7 @@ Object.assign(ILLU_POSES, {
                         Q(null,[18,36],[32,62],[[51,58,69,56,76,52]],[[24,46,32,54]], gLinie("M6 72H66")+gPlatte(76,52,1,-8))],
   /* Beinbeuger liegend: bäuchlings auf der Bank, Fersen ziehen das Polster zum Po */
   "lying-leg-curl":    [Q(null,[30,63],[54,64],[[70,65,86,66,89,72]],[[22,70,18,76]], gBench(16,72,70)+gPolster(86,61)+gGriff(18,76)),
-                        Q(null,[30,63],[54,64],[[70,65,62,48,56,46]],[[22,70,18,76]], gBench(16,72,70)+gPolster(64,44)+gGriff(18,76))],
+                        Q(null,[30,63],[54,64],[[70,65,62,48,65.8,42.5]],[[22,70,18,76]], gBench(16,72,70)+gPolster(57.6,50.4)+gGriff(18,76))],
   /* Rotary Torso (von vorn): sitzend, Arme am Polster, der Oberkörper dreht von einer Seite zur anderen */
   "rotary-torso":      [Q(null,[50,30],[50,60],[[43,64,40,82,36,86],[57,64,60,82,64,86]],[[42,40,34,45],[58,40,38,47]], gLinie("M36 62H64M50 62V89")+gQuer(36,46,5), true),
                         Q(null,[50,30],[50,60],[[43,64,40,82,36,86],[57,64,60,82,64,86]],[[42,40,62,47],[58,40,66,45]], gLinie("M36 62H64M50 62V89")+gQuer(64,46,5), true)],
@@ -1161,7 +1161,7 @@ var ILLU_VIEW2 = {
   /* Fliegende und Überzug von oben: seitlich weit auf gegen gerade über den Kopf */
   "db-fly":           { typ:"top", p:[qWith(V_ARCH,{ a:[[54,38,52,42],[46,38,48,42]], x:V_BANK+gDB(52,42)+gDB(48,42) }),
                                       qWith(V_ARCH,{ a:[[62,38,74,40],[38,38,26,40]], x:V_BANK+gDB(74,40)+gDB(26,40) })] },
-  "pullover":         { typ:"top", p:[qWith(V_ARCH,{ a:[[54,38,51,42],[46,38,49,42]], x:V_BANK+gDB(50,43) }),
+  "pullover":         { typ:"top", p:[qWith(V_ARCH,{ a:[[50.8,35.2,51,33.4],[49.2,35.2,49,33.4]], x:V_BANK+gDB(50,33.4) }),
                                       qWith(V_ARCH,{ a:[[54,24,52,12],[46,24,48,12]], x:V_BANK+gDB(50,10) })] },
   "spinal-twist":     { typ:"top",   p:[Q([44,15],[50,24],[50,56],[[66,58,62,74],[68,66,64,82]],[[36,27,20,27],[64,27,80,27]],"",true), null] }
 };
@@ -2336,7 +2336,7 @@ EQUIPS.splice(3, 0, { id:"band", de:"Widerstandsband", en:"Resistance band" });
     "Bauchlage, Band am Fuß, Ferse zum Gesäß", "Lie face down, band on your foot, heel to glute",
     1, 1, "kraft",
     [(function(){ var q = qWith(P_LF, {}); q.x = bl([6,86], fuss(q,0)); return q; })(),
-     (function(){ var q = qWith(P_LF, { l:[[70,86,62,67,56,63]] }); q.x = bl([6,86], fuss(q,0)); return q; })()],
+     (function(){ var q = qWith(P_LF, { l:[[70,86,62,67,63,61]] }); q.x = bl([6,86], fuss(q,0)); return q; })()],
     ["Auf den Bauch legen, das Band vorn befestigen oder mit den Händen halten und um einen Fuß legen.|Hüfte bleibt am Boden.|Die Ferse zum Gesäß ziehen, kurz halten und langsam strecken. Nach der Hälfte die Seite wechseln.",
      "Lie face down, anchor the band in front of you or hold it in your hands and loop it around one foot.|Keep your hips on the floor.|Pull your heel towards your glute, pause and extend slowly. Switch sides halfway."],
     ["Hüfte flach am Boden, Bauch leicht angespannt.|Langsam beugen und strecken.", "Das Becken hebt sich, um Schwung zu holen.",
@@ -2361,8 +2361,8 @@ EQUIPS.splice(3, 0, { id:"band", de:"Widerstandsband", en:"Resistance band" });
     1, 1, "kraft",
     // Rückenlage, Kopf links: das Arbeitsbein kommt mit angewinkeltem Knie zur Brust (Oberschenkel fast senkrecht, Unterschenkel nach oben vorn), die Hände
     // halten das Band am Fuß nah an der Brust; dann wird das Bein nach oben gestreckt. Das andere Bein steht angewinkelt am Boden.
-    [(function(){ var q = S([46,86], 180, [[-102,-48,[7,-2]],[-62,62]], [[-72,-22],[-78,-30]], null, { h:[14,83], len:22 }); q.x = bl(fuss(q,0), hand(q)); return q; })(),
-     (function(){ var q = S([46,86], 180, [[-100,-94,[6,-4]],[-62,62]], [[-72,-22],[-78,-30]], null, { h:[14,83], len:22 }); q.x = bl(fuss(q,0), hand(q)); return q; })()],
+    [(function(){ var q = S([46,86], 180, [[-102,-48,[-5.2,-4.7]],[-62,62]], [[-72,-22],[-78,-30]], null, { h:[14,83], len:22 }); q.x = bl(fuss(q,0), hand(q)); return q; })(),
+     (function(){ var q = S([46,86], 180, [[-100,-94,[-6.8,-0.5]],[-62,62]], [[-72,-22],[-78,-30]], null, { h:[14,83], len:22 }); q.x = bl(fuss(q,0), hand(q)); return q; })()],
     ["Auf den Rücken legen, ein Bein anwinkeln und das Band um den Fuß legen. Die Enden mit beiden Händen nah an der Brust halten.|Das andere Bein bleibt angewinkelt am Boden.|Das Bein nach oben strecken, kurz halten und langsam wieder beugen. Nach der Hälfte die Seite wechseln.",
      "Lie on your back, bend one leg and loop the band around the foot. Hold the ends in both hands close to your chest.|The other leg stays bent on the floor.|Extend your leg upwards, pause and bend slowly. Switch sides halfway."],
     ["Rücken und Kopf bleiben am Boden.|Bein langsam strecken, Knie nicht durchdrücken.", "Das Becken vom Boden heben, das Knie überstrecken oder das Band vom Fuß rutschen lassen – es schnellt zurück. Band um den Fußballen legen, bei Rutschgefahr abbrechen.",
@@ -5680,7 +5680,7 @@ ILLU_POSES["trap-bar-deadlift"] = [Q(null,[50, 40],[50, 64],[[36, 74, 38, 89, 32
 ILLU_POSES["rack-pull"] = [Q(null,[50,36],[50,60],[[40,74,42,89,36,89],[60,74,58,89,64,89]],[[44,54,41,68],[56,54,59,68]],'<path class="ip" d="M7 10V89M93 10V89M7 78H15M93 78H85"/><g class="gh" data-at="41,68"><path class="ip" d="M14 68H86"/><path class="ip" style="stroke-width:5" d="M16 60V76M84 60V76"/></g>',true,1), Q(null,[50,22],[50,52],[[43,70,41,89,35,89],[57,70,59,89,65,89]],[[42,41,41,56],[58,41,59,56]],'<path class="ip" d="M7 10V89M93 10V89M7 78H15M93 78H85"/><g class="gh" data-at="41,56"><path class="ip" d="M14 56H86"/><path class="ip" style="stroke-width:5" d="M16 48V64M84 48V64"/></g>',true,1)];
 ILLU_POSES["overhead-squat"] = [Q(null,[50,31],[50,58],[[44,73,42,89,36,89],[56,73,58,89,64,89]],[[40,24,32,13],[60,24,68,13]],'<g class="gh" data-at="32,13"><path class="ip" d="M10 11H90"/><path class="ip" style="stroke-width:5" d="M11.5 3V19M88.5 3V19"/></g>',true,1), Q(null,[50,45],[50,72],[[30,70,34,89,28,89],[70,70,66,89,72,89]],[[41,36,32,24],[59,36,68,24]],'<g class="gh" data-at="32,24"><path class="ip" d="M10 22H90"/><path class="ip" style="stroke-width:5" d="M11.5 14V30M88.5 14V30"/></g>',true,1)];
 ILLU_POSES["sissy-squat"] = [Q(null,[44,19],[44,46],[[45,65,44,84,52,89]],[[50,33,41,27],[38,33,48,28]],'<path class="ip" d="M32 88H60M32 88V82"/>',false,1), Q(null,[36,30],[49,55],[[60,72,44,84,52,89]],[[45,43,38,41],[43,45,40,37]],'<path class="ip" d="M32 88H60M32 88V82"/>',false,1)];
-ILLU_POSES["curtsy-lunge"] = [Q(null,[47,22],[47,50],[[49,70,49,89,57,89],[45,70,43,89,51,89]],[[53,36,53,29],[45,36,51,30]],"",false,1), Q(null,[47,38],[47,66],[[66,68,64,87,71,89],[36,82,20,85,15,88]],[[53,52,53,45],[45,52,51,46]],"",false,1)];
+ILLU_POSES["curtsy-lunge"] = [Q(null,[47,22],[47,50],[[49,70,49,89,57,89],[45,70,43,89,51,89]],[[53,36,53,29],[45,36,51,30]],"",false,1), Q(null,[47,38],[47,66],[[66,68,64,87,71,89],[36,82,21,80,24,88]],[[53,52,53,45],[45,52,51,46]],"",false,1)];
 ILLU_POSES["lateral-step-up"] = [Q(null,[44,27],[44,54],[[42,72,40,89,34,89],[58,64,62,79,66,79]],[[39,42,38,52],[49,42,50,52]],gBox(54,79,96),true,1), Q(null,[66,18],[66,45],[[56,62,52,78],[66,62,66,79,72,79]],[[61,33,60,43],[71,33,72,43]],gBox(54,79,96),true,1)];
 ILLU_POSES["box-jump"] = [Q(null,[31,36],[24,62],[[41,70,36,89,44,89]],[[24,50,16,58]],gBox(68,80,98),false,1), Q(null,[82,18],[82,44],[[84,62,82,80,90,80]],[[85,34,88,46]],gBox(68,80,98),false,1)];
 ILLU_POSES["lateral-box-jump"] = [Q(null,[38,34],[38,60],[[29,74,30,89,24,89],[47,74,46,89,52,89]],[[32,48,30,58],[44,48,46,58]],gBox(62,80,98),true,1), Q(null,[82,18],[82,44],[[77,62,75,80,69,80],[87,62,89,80,95,80]],[[76,33,74,44],[88,33,90,44]],gBox(62,80,98),true,1)];
@@ -5691,7 +5691,7 @@ ILLU_POSES["fire-hydrant"] = [Q(null,[64,62],[38,60],[[38,80,20,87,14,88],[38,80
 ILLU_POSES["cable-hip-abduction"] = [Q(null,[36,22],[36,52],[[42,70,42,89,48,89],[30,70,30,89,24,89]],[[26,36,13,42],[43,38,42,50]],'<path class="ip" d="M10 20V89"/><path class="ip" style="stroke-width:6" d="M5 32V58"/><circle class="ip" cx="10" cy="84" r="3"/><path class="ip" style="stroke-width:1.6" d="M10 84L42 87"/><path class="ip" d="M39 86H45"/>',true,1), Q(null,[36,22],[36,52],[[48,66,60,80,66,82],[30,70,30,89,24,89]],[[26,36,13,42],[43,38,42,50]],'<path class="ip" d="M10 20V89"/><path class="ip" style="stroke-width:6" d="M5 32V58"/><circle class="ip" cx="10" cy="84" r="3"/><path class="ip" style="stroke-width:1.6" d="M10 84L60 80"/><path class="ip" d="M57 78L63 82"/>',true,1)];
 ILLU_POSES["cable-hip-adduction"] = [Q(null,[36,22],[36,52],[[26,68,18,84,14,86],[40,70,40,89,46,89]],[[26,36,13,42],[43,38,42,50]],'<path class="ip" d="M10 20V89"/><path class="ip" style="stroke-width:6" d="M5 32V58"/><circle class="ip" cx="10" cy="84" r="3"/><path class="ip" style="stroke-width:1.6" d="M10 84L18 84"/>',true,1), Q(null,[36,22],[36,52],[[40,70,50,86,54,88],[40,70,40,89,46,89]],[[26,36,13,42],[43,38,42,50]],'<path class="ip" d="M10 20V89"/><path class="ip" style="stroke-width:6" d="M5 32V58"/><circle class="ip" cx="10" cy="84" r="3"/><path class="ip" style="stroke-width:1.6" d="M10 84L50 85"/>',true,1)];
 ILLU_POSES["band-lateral-walk"] = [Q(null,[50,30],[50,58],[[41,74,38,89,32,89],[59,74,62,89,68,89]],[[44,44,46,54],[56,44,54,54]],'<path class="ip" style="stroke-width:4.5" d="M40 73H60"/>',true,1), Q(null,[50,30],[50,58],[[38,74,32,89,26,89],[68,74,76,89,82,89]],[[44,44,46,54],[56,44,54,54]],'<path class="ip" style="stroke-width:4.5" d="M38 73H68"/>',true,1)];
-ILLU_POSES["barbell-lunge"] = [Q(null,[50,20],[50,50],[[52,70,54,89,60,89],[48,70,46,89,52,89]],[[44,36,49,25]],'<g class="gh" data-at="49,25"><circle class="ipf" cx="49" cy="26" r="7"/></g>',false,1), Q(null,[48,42],[48,70],[[66,70,66,89,74,89],[34,83,16,82,12,88]],[[43,58,49,46]],'<g class="gh" data-at="49,46"><circle class="ipf" cx="49" cy="47" r="7"/></g>',false,1)];
+ILLU_POSES["barbell-lunge"] = [Q(null,[50,20],[50,50],[[52,70,54,89,60,89],[48,70,46,89,52,89]],[[44,36,49,25]],'<g class="gh" data-at="49,25"><circle class="ipf" cx="49" cy="26" r="7"/></g>',false,1), Q(null,[48,42],[48,70],[[66,70,66,89,74,89],[34,83,17,80,20,88]],[[43,58,49,46]],'<g class="gh" data-at="49,46"><circle class="ipf" cx="49" cy="47" r="7"/></g>',false,1)];
 ILLU_POSES["power-clean"] = [Q(null,[58,45],[34,60],[[50,70,46,89,54,89],[46,70,44,89,50,89]],[[56,66,56,80]],'<g class="gh" data-at="56,80"><circle class="ipf" cx="56" cy="80" r="8"/></g>',false,1), Q(null,[50,30],[42,58],[[59,68,54,88],[56,68,51,88]],[[59,40,52,31]],'<g class="gh" data-at="52,31"><circle class="ipf" cx="52" cy="30" r="7"/></g>',false,1)];
 ILLU_POSES["clean-and-press"] = [Q(null,[58,45],[34,60],[[50,70,46,89,54,89],[46,70,44,89,50,89]],[[56,66,56,80]],'<g class="gh" data-at="56,80"><circle class="ipf" cx="56" cy="80" r="8"/></g>',false,1), Q(null,[50,28],[50,55],[[50,72,50,89,58,89],[47,72,46,89,52,89]],[[52,18,53,7]],'<g class="gh" data-at="53,7"><circle class="ipf" cx="53" cy="6" r="6"/></g>',false,1)];
 ILLU_POSES["decline-bench-press"] = [Q(null,[62,70],[34,62],[[16,56,10,70]],[[48,64,56,56]],'<path class="ip" d="M14 62L80 80M24 66V89M70 78V89"/><circle class="ipf" cx="12" cy="64" r="3"/><circle class="ipf" cx="16" cy="72" r="3"/><g class="gh" data-at="56,56"><circle class="ipf" cx="56" cy="56" r="8"/></g>',false,1), Q(null,[62,70],[34,62],[[16,56,10,70]],[[60,56,58,44]],'<path class="ip" d="M14 62L80 80M24 66V89M70 78V89"/><circle class="ipf" cx="12" cy="64" r="3"/><circle class="ipf" cx="16" cy="72" r="3"/><g class="gh" data-at="58,44"><circle class="ipf" cx="58" cy="44" r="8"/></g>',false,1)];
@@ -5725,7 +5725,7 @@ ILLU_POSES["heel-touches"] = [Q(null,[20,84],[46,85],[[58,67,62,87,69,88],[54,66
 ILLU_POSES["reverse-plank"] = [Q(null,[24.6,60.2],[51.2,71.8],[[68.6,79.4,86,87,92,85]],[[28,75,28,88],[31,75,31,88]],"",false,1)];
 ILLU_POSES["reverse-plank"][1] = qWith(ILLU_POSES["reverse-plank"][0],{ n:[22,72], p:[48,82], l:[[68,85,86,88,92,87]], a:[[25,80,25,88],[28,80,28,88]] });
 ILLU_POSES["plank-hip-dips"] = [Q(null,[20.4,71.6],[48.8,74.8],[[67.4,80.2,86,85,90,89],[67,79,86,84,90,88]],[[25,87,12,87]],"",false,1), Q(null,[22,73],[49,87],[[68,88,86,87,90,89],[68,86,86,86,90,89]],[[25,87,12,87]],"",false,1)];
-ILLU_POSES["db-side-bend"] = [Q(null,[50,20],[50,50],[[46,70,45,89,39,89],[54,70,55,89,61,89]],[[56,36,57,48],[44,36,43,48]],gDB(57,48),true,1), Q(null,[59,24],[50,50],[[46,70,45,89,39,89],[54,70,55,89,61,89]],[[60,41,61,54],[48,25,54,15]],gDB(61,54),true,1)];
+ILLU_POSES["db-side-bend"] = [Q(null,[50,20],[50,50],[[46,70,45,89,39,89],[54,70,55,89,61,89]],[[56,36,57,48],[44,36,43,48]],gDB(57,48),true,1), Q(null,[59,24],[50,50],[[46,70,45,89,39,89],[54,70,55,89,61,89]],[[60,41,61,54],[48.2,36.8,43.4,47.8]],gDB(61,54),true,1)];
 ILLU_POSES["hanging-leg-raise-twist"] = [Q(null,[50,30],[50,58],[[48,72,48,86],[52,72,52,86]],[[40,21,34,6],[60,21,66,6]],'<path class="ip" d="M22 6H78"/><path class="ip" style="stroke-width:5" d="M21 1V11M79 1V11"/>',true,1), Q(null,[50,30],[50,58],[[38,50,26,41],[40,51,29,43]],[[40,21,34,6],[60,21,66,6]],'<path class="ip" d="M22 6H78"/><path class="ip" style="stroke-width:5" d="M21 1V11M79 1V11"/>',true,1)];
 ILLU_POSES["jump-rope"] = [Q(null,[50,24],[50,53],[[47,69,46,84,40,85],[53,69,54,84,60,85]],[[41,40,36,52],[59,40,64,52]],gHand(36,52,'<path class="ip" d="M36 52C14 78 26 94 50 91C74 94 86 78 64 52"/>'),true,1), Q(null,[50,24],[50,53],[[48,70,48,89,42,89],[52,70,52,89,58,89]],[[41,40,36,52],[59,40,64,52]],gHand(36,52,'<path class="ip" d="M36 52C6 22 24 1 50 2C76 1 94 22 64 52"/>'),true,1)];
 /* Sprungseil: Boxer-Skip (Wechselhüpfen, ein Fuß leicht oben), Kniehub, Double Unders (hoher Sprung, Seil zweimal unter den Füßen) */
@@ -5763,7 +5763,7 @@ ILLU_POSES["ez-curl"] = [Q(null,[50,20],[50,50],[[44,70,41,89,36,89],[56,70,59,8
 ILLU_POSES["ez-reverse-curl"] = [Q(null,[50,20],[50,50],[[44,70,41,89,36,89],[56,70,59,89,64,89]],[[44,38,43,52],[56,38,57,52]],gHand(43,52,'<path class="ip" d="M32 52H36L40 55L44 49L48 55L52 49L56 55L60 49L64 52H68"/><path class="ip" d="M31 46V58M69 46V58"/>'),true,1), Q(null,[50,20],[50,50],[[44,70,41,89,36,89],[56,70,59,89,64,89]],[[42,38,46,27],[58,38,54,27]],gHand(46,27,'<path class="ip" d="M32 27H36L40 30L44 24L48 30L52 24L56 30L60 24L64 27H68"/><path class="ip" d="M31 21V33M69 21V33"/>'),true,1)];
 ILLU_POSES["cable-hammer-curl"] = [Q(null,[50,20],[50,50],[[50,70,50,89,58,89]],[[51,38,56,50],[50,38,55,51]],'<path class="ip" d="M5 30V89"/><circle class="ip" cx="10" cy="84" r="2.5"/><path class="ip gb" d="M10 84L56 50"/>'+gHand(56,50,'<path class="ip" d="M56 46V54"/>'),false,1), Q(null,[50,20],[50,50],[[50,70,50,89,58,89]],[[53,38,60,26],[52,38,59,27]],'<path class="ip" d="M5 30V89"/><circle class="ip" cx="10" cy="84" r="2.5"/><path class="ip gb" d="M10 84L60 26"/>'+gHand(60,26,'<path class="ip" d="M60 22V30"/>'),false,1)];
 ILLU_POSES["db-bulgarian-split-squat"] = [Q(null,[50,18],[50,48],[[56,68,58,89,66,89],[38,60,28,68,22,68]],[[53,34,52,46]],'<path class="ip" d="M6 71H32M9 71V89M29 71V89"/>'+gDB(52,46),false,1), Q(null,[50,32],[50,62],[[68,66,64,89,72,89],[38,78,28,68,22,68]],[[53,48,52,60]],'<path class="ip" d="M6 71H32M9 71V89M29 71V89"/>'+gDB(52,60),false,1)];
-ILLU_POSES["db-walking-lunge"] = [Q(null,[50,36],[50,66],[[68,72,68,89,76,89],[44,85,26,86,22,88]],[[52,52,52,64],[50,52,50,64]],gDB(52,64)+gDB(50,64),false,1)];
+ILLU_POSES["db-walking-lunge"] = [Q(null,[50,36],[50,66],[[68,72,68,89,76,89],[44,85,27,81,30,88.5]],[[52,52,52,64],[50,52,50,64]],gDB(52,64)+gDB(50,64),false,1)];
 ILLU_POSES["db-walking-lunge"][1] = qWith(ILLU_POSES["db-walking-lunge"][0],{ n:[50,22], p:[50,52], l:[[50,70,50,89,58,89],[46,70,44,89,50,89]], a:[[52,40,52,52],[50,40,50,52]] });
 ILLU_POSES["barbell-step-up"] = [Q(null,[46,26],[46,52],[[62,60,62,78,70,80],[46,70,44,89,52,89]],[[42,40,47,29]],'<path class="ip" d="M52 89V80H88V89"/>'+gHand(47,29,'<circle class="ipf" cx="47" cy="27" r="6"/>'),false,1), Q(null,[62,20],[62,46],[[63,63,62,79,70,80],[58,56,54,68,58,70]],[[58,34,63,23]],'<path class="ip" d="M52 89V80H88V89"/>'+gHand(63,23,'<circle class="ipf" cx="63" cy="21" r="6"/>'),false,1)];
 ILLU_POSES["kb-front-squat"] = [Q(null,[50,20],[50,50],[[43,70,40,89,35,89],[57,70,60,89,65,89]],[[41,36,48,32],[59,36,52,32]],gHand(48,32,'<circle class="ipf" cx="50" cy="36" r="6"/>'),true,1), Q(null,[50,40],[50,68],[[34,72,32,89,27,89],[66,72,68,89,73,89]],[[41,52,48,46],[59,52,52,46]],gHand(48,46,'<circle class="ipf" cx="50" cy="50" r="6"/>'),true,1)];
@@ -5812,10 +5812,10 @@ ILLU_POSES["db-incline-shrug"][1] = qWith(ILLU_POSES["db-incline-shrug"][0],{ n:
 ILLU_POSES["db-straight-arm-pullover"] = [Q([24, 66],[34, 67],[56, 69],[[72, 64, 74, 85, 81, 89]],[[35, 54, 36, 41]],'<path class="ip" d="M20 73H68M23 73V89M65 73V89"/><g class="gh" data-at="36,41"><path class="ip" d="M36 35v12M32 35h8M32 47h8"/></g>',false,1), Q([24, 66],[34, 67],[56, 69],[[72, 64, 74, 85, 81, 89]],[[25, 56, 12, 62]],'<path class="ip" d="M20 73H68M23 73V89M65 73V89"/><g class="gh" data-at="12,62"><path class="ip" d="M12 56v12M8 56h8M8 68h8"/></g>',false,1)];
 ILLU_POSES["db-squat"] = [Q(null,[50,20],[50,50],[[44,70,42,89,36,89],[56,70,58,89,64,89]],[[42,36,41,48],[58,36,59,48]],'<g class="gh" data-at="41,48"><circle class="ipf" cx="41" cy="48" r="4.5"/></g><g class="gh" data-at="59,48"><circle class="ipf" cx="59" cy="48" r="4.5"/></g>',true,1), Q(null,[50,40],[50,68],[[33,70,35,89,28,89],[67,70,65,89,72,89]],[[43,56,42,67],[57,56,58,67]],'<g class="gh" data-at="42,67"><circle class="ipf" cx="42" cy="67" r="4.5"/></g><g class="gh" data-at="58,67"><circle class="ipf" cx="58" cy="67" r="4.5"/></g>',true,1)];
 ILLU_POSES["db-box-squat"] = [Q(null,[50, 20],[50, 50],[[43, 70, 41, 89, 35, 89], [57, 70, 59, 89, 65, 89]],[[42, 35, 40, 49], [58, 35, 60, 49]],'<path class="ip" d="M26 89V70H74V89"/><g class="gh" data-at="40,51"><circle class="ipf" cx="40" cy="51" r="4"/></g><g class="gh" data-at="60,51"><circle class="ipf" cx="60" cy="51" r="4"/></g>',true,1), Q(null,[50, 36],[50, 63],[[35, 68, 34, 89, 28, 89], [65, 68, 66, 89, 72, 89]],[[42, 50, 38, 64], [58, 50, 62, 64]],'<path class="ip" d="M26 89V70H74V89"/><g class="gh" data-at="38,66"><circle class="ipf" cx="38" cy="66" r="4"/></g><g class="gh" data-at="62,66"><circle class="ipf" cx="62" cy="66" r="4"/></g>',true,1)];
-ILLU_POSES["db-lunge"] = [Q(null,[50, 20],[50, 50],[[50, 70, 50, 89, 58, 89]],[[52, 34, 53, 47]],'<g class="gh" data-at="53,49"><circle class="ipf" cx="53" cy="49" r="4"/></g>',false,1), Q(null,[48, 26],[46, 56],[[64, 68, 64, 89, 72, 89], [36, 75, 20, 84, 16, 88]],[[50, 41, 50, 53]],'<g class="gh" data-at="50,55"><circle class="ipf" cx="50" cy="55" r="4"/></g>',false,1)];
+ILLU_POSES["db-lunge"] = [Q(null,[50, 20],[50, 50],[[50, 70, 50, 89, 58, 89]],[[52, 34, 53, 47]],'<g class="gh" data-at="53,49"><circle class="ipf" cx="53" cy="49" r="4"/></g>',false,1), Q(null,[48, 26],[46, 56],[[64, 68, 64, 89, 72, 89], [36, 75, 19, 81, 22, 88.5]],[[50, 41, 50, 53]],'<g class="gh" data-at="50,55"><circle class="ipf" cx="50" cy="55" r="4"/></g>',false,1)];
 ILLU_POSES["db-single-leg-squat"] = [Q(null,[50, 20],[50, 50],[[50, 70, 50, 89, 58, 89], [68, 56, 86, 62, 91, 60]],[[60, 30, 72, 30]],'<g class="gh" data-at="72,30"><path class="ip" d="M66 30h12M66 26v8M78 26v8"/></g>',false,1), Q(null,[48, 46],[40, 72],[[56, 66, 50, 89, 58, 89], [58, 74, 76, 74, 80, 70]],[[60, 50, 72, 50]],'<g class="gh" data-at="72,50"><path class="ip" d="M66 50h12M66 46v8M78 46v8"/></g>',false,1)];
 ILLU_POSES["db-plyo-squat"] = [Q(null,[50, 36],[50, 62],[[30, 68, 38, 89, 32, 89], [70, 68, 62, 89, 68, 89]],[[41, 50, 38, 65], [59, 50, 62, 65]],'<g class="gh" data-at="38,67"><circle class="ipf" cx="38" cy="67" r="4"/></g><g class="gh" data-at="62,67"><circle class="ipf" cx="62" cy="67" r="4"/></g>',true,1), Q(null,[50, 20],[50, 48],[[45, 64, 44, 81, 38, 82], [55, 64, 56, 81, 62, 82]],[[43, 34, 41, 47], [57, 34, 59, 47]],'<g class="gh" data-at="41,49"><circle class="ipf" cx="41" cy="49" r="4"/></g><g class="gh" data-at="59,49"><circle class="ipf" cx="59" cy="49" r="4"/></g>',true,1)];
-ILLU_POSES["db-lying-leg-curl"] = [Q([12, 66],[22, 68],[48, 69],[[66, 70, 84, 71, 90, 72]],[[16, 72, 8, 72]],'<path class="ip" d="M12 73H62M16 73V89M58 73V89"/><g class="gf" data-at="85,71"><path class="ip" d="M85 65v12M81 65h8M81 77h8"/></g>',false,-1), Q([12, 66],[22, 68],[48, 69],[[66, 70, 65, 52, 59, 48]],[[16, 72, 8, 72]],'<path class="ip" d="M12 73H62M16 73V89M58 73V89"/><g class="gf" data-at="64,51"><path class="ip" d="M58 51h12M58 47v8M70 47v8"/></g>',false,-1)];
+ILLU_POSES["db-lying-leg-curl"] = [Q([12, 66],[22, 68],[48, 69],[[66, 70, 84, 71, 90, 72]],[[16, 72, 8, 72]],'<path class="ip" d="M12 73H62M16 73V89M58 73V89"/><g class="gf" data-at="85,71"><path class="ip" d="M85 65v12M81 65h8M81 77h8"/></g>',false,-1), Q([12, 66],[22, 68],[48, 69],[[66, 70, 65, 52, 65.3, 45.9]],[[16, 72, 8, 72]],'<path class="ip" d="M12 73H62M16 73V89M58 73V89"/><g class="gf" data-at="64,51"><path class="ip" d="M58 51h12M58 47v8M70 47v8"/></g>',false,-1)];
 ILLU_POSES["db-seated-calf-raise"] = [Q(null,[36, 30],[36, 60],[[56, 58, 58, 72, 67, 79]],[[43, 44, 55, 53]],'<path class="ip" d="M20 62H44M23 62V89M41 62V89"/><path class="ip" d="M52 89V79H82V89"/><g class="gh" data-at="55,52"><circle class="ipf" cx="55" cy="52" r="5"/></g>',false,1)];
 ILLU_POSES["db-seated-calf-raise"][1] = qWith(ILLU_POSES["db-seated-calf-raise"][0],{ l:[[56,56,58,69,67,79]], a:[[43,43,55,50]] });
 ILLU_POSES["db-wrist-curl-one-arm"] = [Q(null,[52, 42],[38, 68],[[58, 66, 58, 87, 66, 88]],[[58, 58, 72, 62]],'<path class="ip" d="M24 71H50M27 71V89M47 71V89"/><g class="gh" data-at="72,62"><circle class="ipf" cx="72" cy="62" r="5"/></g>',false,1), Q(null,[52, 42],[38, 68],[[58, 66, 58, 87, 66, 88]],[[58, 58, 71, 52]],'<path class="ip" d="M24 71H50M27 71V89M47 71V89"/><g class="gh" data-at="71,52"><circle class="ipf" cx="71" cy="52" r="5"/></g>',false,1)];
@@ -5848,7 +5848,7 @@ ILLU_POSES["wall-angel"] = [Q(null,[46, 22],[44, 52],[[50, 70, 50, 89, 58, 89]],
 ILLU_VIEW2["wall-angel"] = { typ:"front", p:[Q(null,[50,26],[50,56],[[47,73,47,89,42,89],[53,73,53,89,58,89]],[[36,30,36,17],[64,30,64,17]],"",true),
                                              Q(null,[50,26],[50,56],[[47,73,47,89,42,89],[53,73,53,89,58,89]],[[42,13,38,2],[58,13,62,2]],"",true)] };
 ILLU_POSES["boat-hold"] = [Q(null,[36, 56],[48, 84],[[62, 70, 78, 58]],[[48, 66, 62, 66]],"",false,1)];
-ILLU_POSES["lunge-with-rotation"] = [Q(null,[50, 20],[50, 50],[[50, 70, 50, 89, 58, 89]],[[56, 34, 62, 32]],"",false,1), Q(null,[48, 32],[48, 62],[[66, 63, 66, 89, 74, 89], [36, 85, 20, 87, 18, 89]],[[58, 42, 68, 38]],"",false,1)];
+ILLU_POSES["lunge-with-rotation"] = [Q(null,[50, 20],[50, 50],[[50, 70, 50, 89, 58, 89]],[[56, 34, 62, 32]],"",false,1), Q(null,[48, 32],[48, 62],[[66, 63, 66, 89, 74, 89], [36, 85, 21, 82, 24, 89]],[[58, 42, 68, 38]],"",false,1)];
 ILLU_POSES["shadow-boxing"] = [Q(null,[50, 22],[50, 52],[[46, 70, 40, 89, 32, 89], [56, 70, 64, 89, 72, 89]],[[58, 34, 62, 26], [48, 36, 52, 28]],"",false,1), Q(null,[50, 22],[50, 52],[[46, 70, 40, 89, 32, 89], [56, 70, 64, 89, 72, 89]],[[66, 30, 80, 30], [48, 36, 52, 28]],"",false,1)];
 ILLU_POSES["leg-swing"] = [Q(null,[46, 20],[46, 50],[[46, 70, 46, 89, 54, 89], [66, 60, 82, 56]],[[58, 30, 72, 42]],"<path class=\"ip\" d=\"M76 6V89\"/>",false,1), Q(null,[46, 20],[46, 50],[[46, 70, 46, 89, 54, 89], [40, 72, 26, 68]],[[58, 30, 72, 42]],"<path class=\"ip\" d=\"M76 6V89\"/>",false,1)];
 ILLU_POSES["hip-90-90-switch"] = (function(){   // Vorderansicht: Sitz, beide Knie 90° zu einer Seite, Oberkörper aufrecht, Hände stützen hinten
@@ -5857,8 +5857,8 @@ ILLU_POSES["hip-90-90-switch"] = (function(){   // Vorderansicht: Sitz, beide Kn
 })();
 ILLU_POSES["thread-the-needle"] = [Q(null,[66, 66],[40, 66],[[40, 88, 22, 88, 18, 89]],[[67, 78, 68, 89]],"",false,1), Q(null,[60, 74],[40, 66],[[40, 88, 22, 88, 18, 89]],[[67, 78, 68, 89], [54, 82, 40, 86]],"",false,1)];
 ILLU_POSES["lat-stretch"] = [Q([66, 70],[57, 66],[28, 72],[[44, 86, 24, 88]],[[70, 78, 86, 86]],'',false,1), Q([60, 74],[52, 70],[25, 76],[[44, 87, 22, 88]],[[66, 80, 80, 87]],'',false,1)];
-ILLU_POSES["knee-to-wall-ankle-mobilization"] = [Q(null,[46, 22],[46, 50],[[56, 69, 58, 89, 66, 89], [44, 70, 38, 89, 31, 89]],[[56, 34, 70, 40]],'<path class="ip" d="M80 6V89"/>',false,1), Q(null,[52, 28],[54, 58],[[73, 70, 64, 89, 72, 89], [43, 75, 33, 88, 26, 89]],[[64, 38, 77, 44]],'<path class="ip" d="M80 6V89"/>',false,1)];
-ILLU_POSES["archer-pull-up"] = [Q(null,[50, 30],[50, 58],[[48, 72, 48, 84], [52, 72, 52, 84]],[[36, 21, 24, 6], [64, 21, 76, 6]],'<path class="ip" d="M10 6H90"/>',true,1), Q([65, 9],[60, 16],[58, 44],[[57, 59, 58, 72], [61, 59, 62, 72]],[[78, 22, 76, 6], [44, 10, 28, 6]],'<path class="ip" d="M10 6H90"/>',true,1)];
+ILLU_POSES["knee-to-wall-ankle-mobilization"] = [Q(null,[46, 22],[46, 50],[[56, 69, 58, 89, 66, 89], [44, 70, 38, 89, 45, 89]],[[56, 34, 70, 40]],'<path class="ip" d="M80 6V89"/>',false,1), Q(null,[52, 28],[54, 58],[[73, 70, 64, 89, 72, 89], [43, 75, 33, 88, 40, 89]],[[64, 38, 77, 44]],'<path class="ip" d="M80 6V89"/>',false,1)];
+ILLU_POSES["archer-pull-up"] = [Q(null,[50, 30],[50, 58],[[48, 72, 48, 84], [52, 72, 52, 84]],[[36, 21, 24, 6], [64, 21, 76, 6]],'<path class="ip" d="M10 6H90"/>',true,1), Q([65, 9],[60, 16],[58, 44],[[57, 59, 58, 72], [61, 59, 62, 72]],[[44, 10, 28, 6], [78, 22, 76, 6]],'<path class="ip" d="M10 6H90"/>',true,1)];
 ILLU_POSES["pseudo-planche-push-up"] = [Q(null,[78, 56],[48, 70],[[32, 76, 16, 84, 12, 86]],[[72, 72, 68, 86]],'',false,1), Q(null,[76, 70],[48, 76],[[32, 80, 16, 86, 12, 87]],[[63, 77, 68, 87]],'',false,1)];
 ILLU_POSES["tuck-front-lever-hold"] = [Q(null,[50, 34],[22, 34],[[30, 46, 22, 52]],[[50, 20, 50, 6]],"<path class=\"ip\" d=\"M30 6H70\"/>",false,1)];
 ILLU_POSES["wall-handstand-hold"] = [Q(null,[47, 66],[52, 42],[[56, 27, 59, 12, 62, 9]],[[45, 78, 44, 89]],'<path class="ip" d="M65 6V89"/>',false,1), null];
@@ -5869,10 +5869,10 @@ ILLU_POSES["suitcase-carry"] = [Q(null,[50, 20],[50, 52],[[55, 70, 60, 87, 67, 8
 ILLU_POSES["landmine-row"] = [Q(null,[65, 40],[38, 54],[[48, 70, 46, 89, 53, 89], [40, 72, 34, 89, 41, 89]],[[66, 53, 68, 64]],'<path class="ip" d="M88 80L54 53"/><circle class="ipf" cx="88" cy="80" r="7"/><g class="gh" data-at="68,64"><circle class="ipf" cx="68" cy="64" r="2.5"/></g>',false,1), Q(null,[65, 40],[38, 54],[[48, 70, 46, 89, 53, 89], [40, 72, 34, 89, 41, 89]],[[55, 52, 60, 58]],'<path class="ip" d="M88 80L54 53"/><circle class="ipf" cx="88" cy="80" r="7"/><g class="gh" data-at="60,58"><circle class="ipf" cx="60" cy="58" r="2.5"/></g>',false,1)];
 ILLU_POSES["couch-stretch"] = [Q(null,[38, 40],[36, 68],[[58, 64, 62, 86, 69, 89], [20, 86, 15, 68, 14, 62]],[[50, 52, 58, 64], [48, 54, 56, 62]],gWall(12),false,1)];
 ILLU_POSES["couch-stretch"][1] = qWith(ILLU_POSES["couch-stretch"][0],{ n:[40,36], p:[40,64], l:[[60,62,63,86,70,89],[22,86,16,68,14,62]] });
-ILLU_POSES["hip-airplane"] = [Q(null,[70, 46],[42, 50],[[44, 70, 43, 89, 50, 89], [23, 52, 7, 46, 3, 44]],[[84, 46, 96, 46]],'',false,1), Q(null,[62, 30],[42, 50],[[44, 70, 43, 89, 50, 89], [26, 58, 12, 64, 9, 62]],[[58, 20, 57, 7], [55, 45, 51, 57]],'',false,1)];
+ILLU_POSES["hip-airplane"] = [Q(null,[70, 46],[42, 50],[[44, 70, 43, 89, 50, 89], [23, 52, 7, 46, 5.2, 50.7]],[[84, 46, 96, 46]],'',false,1), Q(null,[62, 30],[42, 50],[[44, 70, 43, 89, 50, 89], [26, 58, 12, 64, 14, 68.6]],[[58, 20, 57, 7], [55, 45, 51, 57]],'',false,1)];
 ILLU_POSES["single-arm-db-snatch"] = [Q(null,[50, 48],[50, 68],[[33, 72, 28, 88], [67, 72, 72, 88]],[[44, 63, 49, 76], [56, 63, 51, 76]],gDB(49, 76),true,1), Q(null,[50, 28],[50, 54],[[38, 70, 30, 88], [62, 70, 70, 88]],[[59, 19, 58, 6], [38, 36, 25, 42]],gDB(58, 6),true,1)];
 ILLU_POSES["band-pull-apart"] = [Q(null,[50, 22],[50, 52],[[45, 70, 42, 89, 36, 89], [55, 70, 58, 89, 64, 89]],[[38, 31, 46, 28], [62, 31, 54, 28]],'<path class="ip gb gv" d="M46 28L54 28" data-bd="h0|h1"/>',true,1), Q(null,[50, 22],[50, 52],[[45, 70, 42, 89, 36, 89], [55, 70, 58, 89, 64, 89]],[[37, 27, 24, 27], [63, 27, 76, 27]],'<path class="ip gb gv" d="M24 27L76 27" data-bd="h0|h1"/>',true,1)];
-ILLU_POSES["goblet-reverse-lunge"] = [Q(null,[50, 20],[50, 50],[[52, 70, 51, 89, 58, 89], [48, 70, 46, 89, 53, 89]],[[55, 36, 57, 28], [54, 36, 56, 29]],gHand(57, 28, '<path class="ip" d="M57 22V35M53 22H61M53 35H61"/>'),false,1), Q(null,[46, 30],[46, 60],[[66, 62, 66, 87, 73, 89], [34, 82, 20, 84, 15, 80]],[[51, 46, 53, 38], [50, 46, 52, 39]],gHand(53, 38, '<path class="ip" d="M53 32V45M49 32H57M49 45H57"/>'),false,1)];
+ILLU_POSES["goblet-reverse-lunge"] = [Q(null,[50, 20],[50, 50],[[52, 70, 51, 89, 58, 89], [48, 70, 46, 89, 53, 89]],[[55, 36, 57, 28], [54, 36, 56, 29]],gHand(57, 28, '<path class="ip" d="M57 22V35M53 22H61M53 35H61"/>'),false,1), Q(null,[46, 30],[46, 60],[[66, 62, 66, 87, 73, 89], [34, 82, 20, 80, 23, 88]],[[51, 46, 53, 38], [50, 46, 52, 39]],gHand(53, 38, '<path class="ip" d="M53 32V45M49 32H57M49 45H57"/>'),false,1)];
 ILLU_POSES["pogo-hops"] = [Q(null,[50, 22],[50, 52],[[46, 71, 45, 88, 45, 89], [54, 71, 55, 88, 55, 89]],[[42, 38, 40, 52], [58, 38, 60, 52]],'',true,1), Q(null,[50, 17],[50, 47],[[46, 66, 46, 82, 46, 86], [54, 66, 54, 82, 54, 86]],[[42, 33, 40, 47], [58, 33, 60, 47]],'',true,1)];
 ILLU_POSES["prone-w-raise"] = [Q(null,[24, 83],[52, 84],[[70, 86, 88, 87, 92, 89]],[[29, 87, 33, 89]],"<path class=\"ip\" d=\"M8 14L14 30L19 18L24 30L30 14\" style=\"stroke-width:2;opacity:.65\"/>",false,-1), Q(null,[24, 83],[52, 84],[[70, 86, 88, 87, 92, 89]],[[30, 79.5, 33, 75], [31, 80.5, 35, 76.5]],"<path class=\"ip\" d=\"M8 14L14 30L19 18L24 30L30 14\" style=\"stroke-width:2;opacity:.65\"/>",false,-1)];
 ILLU_POSES["bodyweight-curl"] = [Q(null,[34, 47],[58, 64],[[74, 76, 89, 87, 95, 89], [72, 77, 86, 88, 92, 89]],[[30, 41, 28, 30], [40, 40, 38, 30]],'<path class="ip" d="M18 30H52"/><path class="ip" d="M20 30V89M50 30V89"/>',false,1), Q(null,[40, 37],[61, 59],[[75, 73, 88, 87, 94, 89], [73, 74, 86, 88, 92, 89]],[[30, 42, 28, 30], [36, 38, 38, 30]],'<path class="ip" d="M18 30H52"/><path class="ip" d="M20 30V89M50 30V89"/>',false,1)];
@@ -5968,7 +5968,7 @@ ILLU_POSES["knee-to-chest-stretch"] = [Q(null,[20, 84],[50, 85],[[38, 69, 56, 64
 ILLU_POSES["knee-to-chest-stretch"][1] = qWith(ILLU_POSES["knee-to-chest-stretch"][0],{ l:[[64,68,74,87,82,88],[70,87,88,88,92,85]], a:[[37,88,49,88],[36,87,48,87]] });
 ILLU_POSES["standing-it-band-stretch"] = [Q(null,[43, 23],[52, 52],[[48, 70, 58, 89, 64, 89], [52, 70, 42, 89, 36, 89]],[[50, 15, 42, 5], [50, 40, 54, 52]],"",true,1)];
 ILLU_POSES["standing-it-band-stretch"][1] = qWith(ILLU_POSES["standing-it-band-stretch"][0],{ n:[50,20], a:[[52,12,50,3],[50,40,54,52]] });
-ILLU_POSES["supine-hamstring-stretch"] = [Q(null,[20, 84],[50, 85],[[54, 65, 58, 47, 64, 45], [70, 87, 88, 88, 92, 85]],[[38, 78, 51, 74], [40, 80, 52, 76]],"",false,1)];
+ILLU_POSES["supine-hamstring-stretch"] = [Q(null,[20, 84],[50, 85],[[54, 65, 58, 47, 51.8, 45.6], [70, 87, 88, 88, 92, 85]],[[38, 78, 51, 74], [40, 80, 52, 76]],"",false,1)];
 ILLU_POSES["supine-hamstring-stretch"][1] = qWith(ILLU_POSES["supine-hamstring-stretch"][0],{ l:[[60,68,70,87,78,88],[70,87,88,88,92,85]] });
 ILLU_POSES["thomas-stretch"] = [Q([16, 60],[26, 61],[48, 64],[[62, 68, 64, 84, 72, 89], [44, 52, 34, 54, 32, 60]],[[30, 62, 38, 50]],"<path class=\"ip\" d=\"M12 73H66M15 73V89M63 73V89\"/>",false,1)];
 ILLU_POSES["seated-straddle-stretch"] = [Q(null,[50, 50],[50, 76],[[34, 82, 22, 86], [66, 82, 78, 86]],[[44, 62, 36, 72], [56, 62, 64, 72]],"",true,1), Q(null,[50, 66],[50, 76],[[34, 82, 22, 86], [66, 82, 78, 86]],[[44, 72, 36, 84], [56, 72, 64, 84]],"",true,1)];
@@ -5980,7 +5980,7 @@ ILLU_POSES["warrior-i"] = [Q(null,[48, 22],[48, 54],[[62, 68, 64, 89, 72, 89], [
 ILLU_POSES["single-leg-hop"] = [Q(null,[50, 20],[50, 50],[[50, 70, 50, 89, 58, 89], [56, 68, 44, 66]],[[52, 34, 53, 47]],"",false,1), Q(null,[50, 14],[50, 44],[[50, 64, 50, 80, 58, 82], [56, 62, 44, 60]],[[52, 28, 53, 41]],"",false,1)];
 ILLU_POSES["alternate-leg-push-off"] = [Q(null,[40, 22],[40, 52],[[56, 58, 60, 74, 68, 74], [40, 71, 40, 89, 48, 89]],[[42, 36, 43, 49]],"<path class=\"ip\" d=\"M54 89V76H86V89\"/>",false,1), Q(null,[62, 16],[62, 40],[[56, 54, 52, 64, 56, 66], [66, 54, 76, 62, 80, 66]],[[64, 29, 65, 39]],"<path class=\"ip\" d=\"M54 89V76H86V89\"/>",false,1)];
 ILLU_POSES["single-leg-push-off"] = [Q(null,[40, 22],[40, 52],[[56, 58, 60, 74, 68, 74], [40, 71, 40, 89, 48, 89]],[[42, 36, 43, 49]],"<path class=\"ip\" d=\"M54 89V76H86V89\"/>",false,1), Q(null,[62, 16],[62, 42],[[62, 56, 62, 68, 70, 68], [52, 52, 44, 60, 48, 64]],[[64, 29, 65, 41]],"<path class=\"ip\" d=\"M54 89V76H86V89\"/>",false,1)];
-ILLU_POSES["neck-isometric"] = [Q(null,[40, 32],[40, 64],[[58, 65, 59, 86, 65, 88]],[[51, 38, 48, 25], [46, 50, 54, 60]],"<path class=\"ip\" d=\"M28 66H56M31 66V89M53 66V89M28 66V42\"/>",false,1), Q(null,[40, 32],[40, 64],[[58, 65, 59, 86, 65, 88]],[[27, 35, 33, 23], [24, 36, 32, 26]],"<path class=\"ip\" d=\"M28 66H56M31 66V89M53 66V89M28 66V42\"/>",false,1)];
+ILLU_POSES["neck-isometric"] = [Q(null,[40, 32],[40, 64],[[58, 65, 59, 86, 65, 88]],[[51, 38, 48, 25], [50, 37, 47, 26]],"<path class=\"ip\" d=\"M28 66H56M31 66V89M53 66V89M28 66V42\"/>",false,1), Q(null,[40, 32],[40, 64],[[58, 65, 59, 86, 65, 88]],[[27, 35, 33, 23], [24, 36, 32, 26]],"<path class=\"ip\" d=\"M28 66H56M31 66V89M53 66V89M28 66V42\"/>",false,1)];
 
 /* Hauptbereiche und Geräte der neuen Übungen */
 EX_MAIN_ROWS.stange += " chest-dip wide-grip-pull-up hanging-leg-raise-twist archer-pull-up tuck-front-lever-hold parallel-bar-knee-raise bodyweight-curl active-hang chest-to-bar-pull-up tuck-l-sit straight-bar-dip";
@@ -6555,7 +6555,7 @@ Object.keys(GERAET_NEU).forEach(function(id){ STUDIO_GERAET[id] = GERAET_NEU[id]
     P["butterfly-sit-up"] = [Object.assign({}, su[0], { l:fuss }), Object.assign({}, su[1], { l:fuss, a:[[56, 66, 62, 76]] })];
   }
   var g = P["glute-ham-raise"];
-  if(g && g[1]) P["glute-ham-raise"] = [g[0], Object.assign({}, g[1], { n:[58, 82], a:[[57, 72, 58, 80], [55, 72, 56, 79]] })];
+  if(g && g[1]) P["glute-ham-raise"] = [g[0], Object.assign({}, g[1], { n:[72.2, 74.2], a:[[66, 66.4, 71.2, 72.5], [64.3, 67.5, 68.9, 72.8]] })];
   var h = P["handstand-push-up"];
   if(h && h[1]){
     var wand = "<path class=\"ip\" d=\"M55 6V89\"/>";
@@ -6594,8 +6594,25 @@ Object.keys(GERAET_NEU).forEach(function(id){ STUDIO_GERAET[id] = GERAET_NEU[id]
       PR_T1 = qWith(PU_OBEN,{ a:[[69,48,70,35],[72,75,73,89]] }),
       PR_T2 = qWith(PU_OBEN,{ a:[[69,75,70,89],[72,48,73,35]] });
   ILLU_POSES["push-up-rotation"] = [PU_UNTEN, PR_T1];
-  ILLU_SEQ["push-up-rotation"] = { k:[PU_UNTEN, PU_OBEN, PR_T1, PU_OBEN, PU_UNTEN, PU_OBEN, PR_T2, PU_OBEN],
-    t:[[.12,.45],[0,.4],[.35,.4],[0,.5],[.12,.45],[0,.4],[.35,.4],[0,.5]] };
+  /* Arm i gestreckt zur Hand (hx, hy), Ellbogen mittig; nahe der Schulter wird er kurz - er zeigt dann zum Betrachter */
+  function armZu(q, i, hx, hy){
+    var sx = q.n[0] - .15*(q.n[0]-q.p[0]), sy = q.n[1] - .15*(q.n[1]-q.p[1]), a = q.a.map(function(x){ return x.slice(); });
+    a[i] = [ +((sx+hx)/2).toFixed(1), +((sy+hy)/2).toFixed(1), hx, hy ];
+    return qWith(q, { a:a });
+  }
+  /* Aufdrehen: Hand steigt auf der Senkrechten hx vom Boden über Schulterhöhe nach oben - drei Zwischenbilder */
+  function aufWeg(q, i, hx){
+    var sy = q.n[1] - .15*(q.n[1]-q.p[1]);
+    return [ armZu(q, i, hx, +(sy + 12).toFixed(1)), armZu(q, i, hx + 1, +(sy - .5).toFixed(1)), armZu(q, i, hx, +(sy - 13).toFixed(1)) ];
+  }
+  function drehFolge(ruhe, oben, i, hx, halt){   // ruhe → hoch → oben, halten, zurück
+    var w = aufWeg(ruhe, i, hx);
+    return { k:[ruhe, w[0], w[1], w[2], oben, w[2], w[1], w[0]],
+             t:[[halt,.16,"i"],[0,.1,"l"],[0,.1,"l"],[0,.16,"o"],[.35,.16,"i"],[0,.1,"l"],[0,.1,"l"],[0,.16,"o"]] };
+  }
+  var PR1 = drehFolge(PU_OBEN, PR_T1, 0, 70, 0), PR2 = drehFolge(PU_OBEN, PR_T2, 1, 73, 0);
+  ILLU_SEQ["push-up-rotation"] = { k:[PU_UNTEN].concat(PR1.k, [PU_OBEN, PU_UNTEN], PR2.k, [PU_OBEN]),
+    t:[[.12,.45]].concat(PR1.t.slice(0,7), [[0,.16,"o"],[0,.5]], [[.12,.45]], PR2.t.slice(0,7), [[0,.16,"o"],[0,.5]]) };
 
   /* Thorax-Rotation im hohen Stütz: beide Seiten */
   var HT = ILLU_POSES["high-plank-thoracic-rotation"];
@@ -6637,8 +6654,8 @@ Object.keys(GERAET_NEU).forEach(function(id){ STUDIO_GERAET[id] = GERAET_NEU[id]
 
   /* Renegade Row: zwei Hanteln, rudern im Wechsel */
   var RR_A = qWith(P_PH,{ a:[[69,75,70,89],[72,75,73,89]], x:gDB(70,87)+gDB(73,87) });
-  ILLU_POSES["renegade-row"] = [RR_A, qWith(P_PH,{ a:[[60,58,68,66],[72,75,73,89]], x:gDB(68,68)+gDB(73,87) })];
-  ILLU_SEQ["renegade-row"] = { k:[RR_A, ILLU_POSES["renegade-row"][1], RR_A, qWith(P_PH,{ a:[[69,75,70,89],[63,58,71,66]], x:gDB(70,87)+gDB(71,68) })],
+  ILLU_POSES["renegade-row"] = [RR_A, qWith(P_PH,{ a:[[55,56,59,68],[72,75,73,89]], x:gDB(59,70)+gDB(73,87) })];
+  ILLU_SEQ["renegade-row"] = { k:[RR_A, ILLU_POSES["renegade-row"][1], RR_A, qWith(P_PH,{ a:[[69,75,70,89],[58,56,62,68]], x:gDB(70,87)+gDB(62,70) })],
     t:[[.25,.55],[.2,.55],[.25,.55],[.2,.55]] };
 
   /* Schattenboxen: Jab (vordere Hand) und Cross (hintere Hand) */
@@ -6730,6 +6747,39 @@ Object.keys(GERAET_NEU).forEach(function(id){ STUDIO_GERAET[id] = GERAET_NEU[id]
     ILLU_VIEW2["weighted-russian-twist"] = { typ:RT2.typ, p:RT2.p.map(mitKB) };
     if(RT2.seq) ILLU_VIEW2["weighted-russian-twist"].seq = { k:RT2.seq.k.map(mitKB), t:RT2.seq.t };
   }
+
+  /* ── Runde 3 (2026-12-13): Prüfung aller Animationen (Boden, Seitentausch, Gelenkrichtung) ── */
+  /* Thorax-Rotation im hohen Stütz: Hand steigt senkrecht, beide Seiten */
+  var HT0 = ILLU_POSES["high-plank-thoracic-rotation"];
+  if(HT0 && HT0[1]){
+    var HTa = drehFolge(HT0[0], HT0[1], 0, 65, .25), HTb = drehFolge(HT0[0], qWith(HT0[1],{ a:[[65,74,65,88],[68,46.5,68,33.5]] }), 1, 68, .25);
+    ILLU_SEQ["high-plank-thoracic-rotation"] = { k:HTa.k.concat(HTb.k), t:HTa.t.concat(HTb.t) };
+  }
+  /* Hindu-Liegestütz: Hände und Füße bleiben stehen - herabschauender Hund, mit der Brust dicht über dem Boden nach vorn tauchen,
+     heraufschauender Hund, Hüfte zurück nach oben (vorher rutschten die Füße um eine halbe Körperlänge) */
+  var HP_DD = Q([57,81.5],[52.4,74.6],[28.8,55.3],[[20.4,70.6,12,86,9,89]],[[59.1,80.1,70,89]],"",false,1),
+      HP_DV = Q(null,[62,77],[36,62],[[27.4,76.8,12,86,9,89]],[[56.1,87.9,70,89]],"",false,1),
+      HP_UD = Q(null,[71.9,59],[46,79],[[29,82.5,12,86,9,89]],[[69,75.5,70,89]],"",false,1);
+  ILLU_POSES["hindu-push-up"] = [HP_DD, HP_UD];
+  ILLU_SEQ["hindu-push-up"] = { k:[HP_DD, HP_DV, HP_UD], t:[[.3,.55,"i"],[0,.45,"o"],[.35,.7]] };
+  /* 90/90-Hüftwechsel (Vorderansicht): Beine und Arme behalten ihre Seite, die Knie gehen über die Mitte nach oben */
+  var H9 = ILLU_POSES["hip-90-90-switch"];
+  if(H9 && H9[1]){
+    var h9A = H9[0], h9B = qWith(H9[1],{ l:[H9[1].l[1], H9[1].l[0]], a:h9A.a }), h9M = qWith(h9A,{ l:[[60,66,64,89],[40,66,36,89]] });
+    ILLU_POSES["hip-90-90-switch"] = [h9A, h9B];
+    ILLU_SEQ["hip-90-90-switch"] = { k:[h9A, h9M, h9B, h9M], t:[[.45,.45,"i"],[0,.45,"o"],[.45,.45,"i"],[0,.45,"o"]] };
+  }
+  /* Wechselcurl von vorn: der Unterarm zeigt auf dem Weg zum Betrachter (kurz) - die Hantel steigt senkrecht statt seitlich auszuschwingen */
+  var ADC = ILLU_VIEW2["alternating-db-curl"];
+  if(ADC && ADC.p && ADC.p[1]){
+    var adA = ADC.p[0], adB = ADC.p[1],
+        adM1 = qWith(adA,{ a:[[43,34,42.9,32.6],[57,34,57.1,35.4]], x:gDB(42.9,32.6)+gDB(57.1,35.4) }),
+        adM2 = qWith(adA,{ a:[[43,34,42.9,35.4],[57,34,57.1,32.6]], x:gDB(42.9,35.4)+gDB(57.1,32.6) });
+    ADC.seq = { k:[adA, adM1, adM2, adB, adM2, adM1], t:[[.3,.32,"i"],[0,.1,"l"],[0,.32,"o"],[.3,.32,"i"],[0,.1,"l"],[0,.32,"o"]] };
+  }
+  /* Handstand-Liegestütz: unten berührt der Kopf den Boden, statt darin zu stecken */
+  var HS = ILLU_POSES["handstand-push-up"];
+  if(HS && HS[1]) HS[1] = qWith(HS[1],{ n:[47.5,75], p:[47.5,56.4], l:[[48.5,40.5,51.2,23.5]], a:[[52.3,82.5,47.5,89]] });
 })();
 
 window.BLOC_DATEN = {
