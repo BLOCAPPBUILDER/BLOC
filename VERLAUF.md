@@ -3,6 +3,12 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-13 · Oben nichts mehr angeschnitten (Fassung 2026-12-13-4)
+
+- **Bildausschnitt:** Bei 78 Figuren ragte oben etwas an den Bildrand – der Kopf beim Klimmzug (Kinn über der Stange), beim Wadenheben und bei Sprüngen, Hantelscheiben und Kettlebells über dem Kopf, Band-Anker, Springseil, Hände an der Wand. Dort rutscht jetzt der ganze Ausschnitt samt Gerät und Boden um 0,5–6,5 Einheiten nach unten, sodass oben 1,5 Einheiten Luft bleiben; die Figur bleibt gleich groß, unten bleibt alles im Bild (`ILLU_TIEFER`, gemessen über die ganze Animation inklusive Strichbreiten und Geräte).
+- Absichtlich aus dem Bild laufende Teile (Kabeltürme, Latzug-Seile) bleiben, wie sie sind; die Schienen der Multipresse reichen jetzt über den Rand hinaus, damit sie beim Tiefersetzen nicht sichtbar enden.
+- **Figuren-Prüfliste:** neuer Link „nur tiefer gesetzte“ (`?tief=1`).
+
 ## 2026-12-13 · Prüfung aller Animationen (Fassung 2026-12-13-3)
 
 - **Automatische Prüfung aller 607 Übungen und 34 zweiten Ansichten** mit der Rechnung der App: Boden, Überschläge, Gelenkrichtung, Seitentausch, Bildrand, Symmetrie der Frontansichten, Takt der Wechsel-Abläufe (vorher ~600 Befunde, jetzt nur noch gewollte oder kosmetische).

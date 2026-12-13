@@ -560,6 +560,27 @@ var ILLU_OHNE_BODEN = { "muscle-ups":1, "pull-ups":1, "chin-ups":1, "commando-pu
   "rung-pull-ups":1, "wide-grip-pull-up":1, "archer-pull-up":1, "chest-to-bar-pull-up":1, "weighted-pull-up":1, "hanging-knee-raise":1, "hanging-leg-raise":1,
   "hanging-leg-raise-twist":1, "hanging-l-sit":1, "toes-to-bar":1, "windshield-wipers":1, "monkey-bar-traverse":1, "skin-the-cat":1, "tuck-front-lever-hold":1 };
 function illuBoden(id){ return ILLU_OHNE_BODEN[id] ? "" : '<path class="illu-floor" d="M6 91h88"/>'; }
+/* Bildausschnitt (2026-12-13): Ragt bei einer Figur oben etwas an den Bildrand – Kopf mit dem Kinn über der Stange, Hantel oder
+   Kettlebell über dem Kopf, Band-Anker, Springseil –, rutscht der ganze Ausschnitt samt Gerät und Boden so weit nach unten, dass oben
+   1,5 Einheiten Luft bleiben. Die Figur bleibt gleich groß, unten bleibt alles im Bild. Werte aus der Prüfung aller Animationen
+   (Kopf, Glieder mit Strichbreite, Geräte im echten SVG gemessen); Schlüssel "id/2" = zweite Ansicht. Absichtlich aus dem Bild
+   laufende Teile (Kabeltürme, Latzug-Seile, Schienen der Multipresse) zählen nicht. */
+var ILLU_TIEFER = {
+  "active-hang":1.5, "alternate-leg-push-off":1.5, "arnold-press":0.5, "assisted-pullup":3.5, "band-assisted-pull-up":2.5, "band-calf-raise":2.5,
+  "band-kneeling-crunch":5, "band-one-arm-press":1.5, "band-pull-down":4, "band-shoulder-press":1.5, "band-side-triceps":4,
+  "band-triceps-pressdown":4, "barbell-overhead-press":6.5, "barbell-push-press":5.5, "barbell-thruster":3.5, "boxer-skip":1.5,
+  "burpee-pull-ups":4.5, "cable-single-arm-shoulder-press":1.5, "calf-machine":1.5, "calf-raises":2.5, "chest-to-bar-pull-up":2.5, "chin-tuck":0.5,
+  "chin-ups":2.5, "clean-and-press":4.5, "commando-pull-ups":2.5, "commando-pull-ups/2":4, "db-alternating-press":1.5, "db-calf-raise":2.5,
+  "db-front-raise-overhead":2.5, "db-one-arm-shoulder-press":1.5, "db-one-arm-triceps-extension":1.5, "db-step-ups":1.5, "db-thruster":2.5,
+  "double-unders":1.5, "front-raise-overhead":2.5, "hanging-leg-raise-twist":3, "jump-rope":1.5, "jump-rope-high-knees":1.5, "kb-bottoms-up-press":1,
+  "kb-double-push-press":3, "kb-halo":3.5, "kb-overhead-squat":2, "kb-press":3.5, "kb-snatch":4.5, "kb-windmill":1.5, "lateral-shuffle":0.5,
+  "monkey-bar-traverse":1.5, "neck-stretch":2, "negative-pull-ups":2.5, "neutral-grip-pull-up":3.5, "overhead-squat":1, "pogo-hops":0.5,
+  "prone-towel-pull/2":2, "pull-ups":2.5, "push-press":2.5, "reverse-snow-angels/2":1, "rung-pull-ups":2, "shoulder-press":2.5,
+  "shoulder-press/2":2.5, "shrugs":1.5, "single-arm-db-snatch":1.5, "single-leg-calf-raise":2.5, "single-leg-hop":3.5, "single-leg-push-off":1.5,
+  "smith-calf-raise":1.5, "smith-overhead-press":5.5, "smith-shrug":1.5, "standing-it-band-stretch":2, "star-jumps":1, "stick-internal-rotation":0.5,
+  "triceps-curls":2.5, "turkish-get-up":3.5, "waiters-carry":4, "wall-angel":3, "wall-angel/2":3, "warrior-i":1, "weighted-pull-up":3.5,
+  "wide-grip-pull-up":3.5 };
+function illuViewBox(exId, view2){ var d = ILLU_TIEFER[exId + (view2 ? "/2" : "")] || 0; return d ? "0 " + (-d) + " 100 100" : "0 0 100 100"; }
 function gelenkeRichten(qs){
   if(!qs.length || qs[0].f) return qs;
   var P = qs.map(function(q){ var r = rigFromPose(q); return rigPoints(r, r, 0); });
@@ -617,7 +638,7 @@ Object.keys(ILLU_VIEW2).forEach(function(id){
 function illuStillHTML(exId, cls){
   var p = ILLU[exId];
   if(!p) return "";
-  return '<svg class="illu still '+(cls||"")+'" viewBox="0 0 100 100" aria-hidden="true">'+
+  return '<svg class="illu still '+(cls||"")+'" viewBox="'+illuViewBox(exId)+'" aria-hidden="true">'+
     illuBoden(exId)+'<g class="pose-a">'+illuIds(p[0])+'</g></svg>';
 }
 /* Bewegte Figur: zunächst Pose A als Standbild; sobald das SVG im Dokument hängt, baut
@@ -629,7 +650,7 @@ function illuHTML(exId, cls, view2){
   var p = view2 ? ILLU2[exId] : ILLU[exId];
   if(!p) return "";
   var anim = p[1] && !illuReduced, oben = view2 && ILLU_VIEW2[exId].typ === "top";
-  return '<svg class="illu '+(cls||"")+(anim ? " illu-anim" : " still")+'"'+(anim ? ' data-ex="'+exId+'"'+(view2 ? ' data-view="2"' : '') : '')+' viewBox="0 0 100 100" aria-hidden="true">'+
+  return '<svg class="illu '+(cls||"")+(anim ? " illu-anim" : " still")+'"'+(anim ? ' data-ex="'+exId+'"'+(view2 ? ' data-view="2"' : '') : '')+' viewBox="'+illuViewBox(exId, view2)+'" aria-hidden="true">'+
     (oben ? ILLU_MATTE : illuBoden(exId))+'<g class="pose-a">'+illuIds(p[0])+'</g></svg>';
 }
 

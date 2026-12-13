@@ -1025,8 +1025,8 @@ var ST_SCHRAEG = gLinie("M16 50L42 74M44 74V89");
 Object.assign(ILLU_POSES, {
   "hack-squat":        [Q(null,[46,21],[52,50],[[54,70,52,89,60,89]],[[44,30,46,22]], gLinie("M36 12L42 74M36 89H66")),
                         Q(null,[40,38],[42,64],[[60,62,54,89,62,89]],[[38,47,40,39]], gLinie("M36 12L42 74M36 89H66"))],
-  "smith-squat":       [qWith(ILLU_POSES["barbell-squat"][0], { x:gLinie("M24 0V89M72 0V89")+gScheibe(47,20,7) }),
-                        qWith(ILLU_POSES["barbell-squat"][1], { x:gLinie("M24 0V89M72 0V89")+gScheibe(43,35,7) })],
+  "smith-squat":       [qWith(ILLU_POSES["barbell-squat"][0], { x:gLinie("M24 -12V89M72 -12V89")+gScheibe(47,20,7) }),
+                        qWith(ILLU_POSES["barbell-squat"][1], { x:gLinie("M24 -12V89M72 -12V89")+gScheibe(43,35,7) })],
   "leg-press-single":  [qWith(ILLU_POSES["leg-press"][0],{ l:[[56,44,70,58,72,50],[62,66,60,84,66,86]] }),   // zweites Bein ruht unten
                         qWith(ILLU_POSES["leg-press"][1],{ l:[[51,59,70,58,72,50],[50,66,48,84,54,86]] })],
   "hip-thrust":        [Q(null,[28,62],[46,80],[[60,66,66,86,73,88]],[[36,70,46,75]], gBench(6,32,66)+gScheibe(46,74,6)),
@@ -6368,7 +6368,7 @@ Object.keys(PLAENE_INFO).forEach(function(id){ LIB_WORKOUT_INFO[id] = PLAENE_INF
   }
 
   /* ---------- Multipresse und Langhantel (Ergänzungen) ---------- */
-  var SM_R = gLinie("M24 0V89M72 0V89");
+  var SM_R = gLinie("M24 -12V89M72 -12V89");
   P["smith-overhead-press"] = [Q(null,[50,28],[50,56],[[50,72,50,89,58,89]],[[58,40,57,30]], SM_R+gScheibe(57,28,6)),
                                Q(null,[50,28],[50,56],[[50,72,50,89,58,89]],[[51.7,19,53.5,6]], SM_R+gScheibe(53.5,5,6))];
   P["smith-incline-press"] = [qWith(P["incline-db-press"][0], { x:ST_SCHRAEG+gLinie("M37 4V66")+gScheibe(34,49,6) }),
