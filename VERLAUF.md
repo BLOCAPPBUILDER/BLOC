@@ -3,6 +3,13 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-13 · Prüfung aller Animationen (Fassung 2026-12-13-3)
+
+- **Automatische Prüfung aller 607 Übungen und 34 zweiten Ansichten** mit der Rechnung der App: Boden, Überschläge, Gelenkrichtung, Seitentausch, Bildrand, Symmetrie der Frontansichten, Takt der Wechsel-Abläufe (vorher ~600 Befunde, jetzt nur noch gewollte oder kosmetische).
+- **Renderer:** Hände und Füße mit festem Halt laufen auf ihrem Weg (auf dem Boden mit kleinem Schrittbogen), Knie und Ellbogen per Zwei-Gelenk-Rechnung zur Beugeseite; nichts dreht mehr unter die Bodenlinie (Burpees, Ausfallschritte, Mountain Climbers); fehlt in einer Pose ein Bein oder Arm, liegt es wie im Standbild auf dem anderen (der Stand vor dem Ausfallschritt hatte das hintere Bein schon hinten); Sprunggelenk knickt nur zur richtigen Seite; kein Überschlag bei ungenau gezeichneten Gelenken.
+- **Ausfallschritte:** hinterer Fuß auf dem Ballen, Ferse oben (vorher Fußrücken am Boden) – Ausfallschritt vor/zurück/gehend, mit Hantel, Langhantel, Goblet, Curtsy, Split Squat, Smith.
+- **Neu gezeichnet bzw. korrigiert:** Hindu-Liegestütz (Hund – Abtauchen – heraufschauender Hund, Hände und Füße bleiben stehen), T-Liegestütz und Thorax-Rotation (Hand steigt senkrecht), Renegade Row (Hantel zur Hüfte), Archer-Klimmzug und 90/90-Wechsel (kein Seitentausch mehr), Wechselcurl und Überzug in der zweiten Ansicht (kein seitliches Ausschwingen), Seitbeuge mit Kurzhantel, Nacken isometrisch, Beinbeuger (Fuß und Polster), Rückenstrecker, Glute-Ham-Raise und Handstand-Liegestütz (Kopf nicht mehr im Boden), Knie-zur-Wand, Hip Airplane, Hamstring-Dehnung, Beinstrecken mit Band.
+
 ## 2026-12-13 · Weitere Wechsel-Übungen (Fassung 2026-12-13-2)
 
 - **Beide Seiten auch hier:** Ausfallschritt rückwärts mit Hantel, Ausfallschritt gehend mit Hanteln, Wechselsprung am Kasten (Landung mit dem anderen Fuß), Treppensteigen, Plank Steps (führende Hand wechselt), Plank Toe Touch, Schulterdrücken im Wechsel, Cross-Body-Hammercurl, Cross-Body-Crunch (jetzt Ellbogen zum *gegenüberliegenden* Knie), hängendes Beinheben mit Drehung.

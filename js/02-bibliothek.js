@@ -658,12 +658,14 @@ function rigFromPose(q){
            head:{ rel:hd[0]-nk[0], len:hd[1] },
            legs:q.l.map(function(l){ return kette(p, l, sa); }), arms:q.a.map(function(a){ return kette(s, a, ua); }) };
 }
-/* Fehlt in einer Pose ein Glied (oder ein Fuß), übernimmt sie es aus der anderen - es bleibt dann einfach stehen */
+/* Fehlt in einer Pose ein Glied, liegt es wie im Standbild deckungsgleich auf dem ersten (beide Beine bzw. Arme zusammen).
+   Früher kam es aus der anderen Pose - dann stand z. B. im Ausfallschritt das hintere Bein schon im Stand hinten,
+   oder ein Bein bewegte sich gar nicht (2026-12-13). Fehlt nur ein Fuß, kommt er weiter aus der anderen Pose. */
 function rigAlign(A, B){
   function glieder(la, lb){
     var n = Math.max(la.length, lb.length), a = [], b = [];
     for(var i=0;i<n;i++){
-      var ka = la[i] || lb[i], kb = lb[i] || la[i], m = Math.max(ka.length, kb.length), xa = [], xb = [];
+      var ka = la[i] || la[0] || lb[i], kb = lb[i] || lb[0] || la[i], m = Math.max(ka.length, kb.length), xa = [], xb = [];
       for(var j=0;j<m;j++){ xa.push(ka[j] || kb[j]); xb.push(kb[j] || ka[j]); }
       a.push(xa); b.push(xb);
     }
@@ -684,6 +686,7 @@ function gelenkLerp(a, b, t, sg){
   if(!sg) return angLerp(a, b, t);
   function v(x){ x = sg*x; while(x < -Math.PI/2) x += 2*Math.PI; while(x >= Math.PI*1.5) x -= 2*Math.PI; return x; }
   var va = v(a), vb = v(b);
+  if(Math.abs(vb - va) > 3.5) return angLerp(a, b, t);   // über 200°: eine Pose ist ungenau gezeichnet - lieber der kurze Weg als ein Überschlag
   return sg*(va + (vb-va)*t);
 }
 /* Blickrichtung einer Seitenansicht aus den Punkten aller Phasen: +1 / -1 (Vorzeichen der Ellbogenbeugung), 0 = unbekannt.
@@ -706,17 +709,18 @@ function rigPoints(A, B, t){
   var ua = sa + angLerp(A.up.rel, B.up.rel, t), s = vor(m, ua, L(A.up.len, B.up.len));
   var na = ua + angLerp(A.neck.rel, B.neck.rel, t), n = vor(s, na, L(A.neck.len, B.neck.len));
   var ha = na + angLerp(A.head.rel, B.head.rel, t), hl = L(A.head.len, B.head.len);
-  function kette(start, ka, kb, pa0, sg){
+  /* i 1 = Knie/Ellbogen; i 2 = Fuß: das Sprunggelenk knickt nur nach vorn (Fußspitze nie Richtung Wade), darum dort das umgekehrte Vorzeichen */
+  function kette(start, ka, kb, pa0, sg, bein){
     var pts = [], prev = start, pa = pa0;
     for(var i=0;i<ka.length;i++){
-      var a = pa + (i === 1 ? gelenkLerp(ka[i].rel, kb[i].rel, t, sg) : angLerp(ka[i].rel, kb[i].rel, t)), l = L(ka[i].len, kb[i].len);
+      var a = pa + (i === 1 ? gelenkLerp(ka[i].rel, kb[i].rel, t, sg) : i === 2 && bein ? gelenkLerp(ka[i].rel, kb[i].rel, t, -sg) : angLerp(ka[i].rel, kb[i].rel, t)), l = L(ka[i].len, kb[i].len);
       prev = [ prev[0] + Math.cos(a)*l, prev[1] + Math.sin(a)*l ];
       pts.push(prev); pa = a;
     }
     return pts;
   }
   return { p:p, m:m, n:n, s:s, h:vor(n, ha, hl),
-           legs:A.legs.map(function(k, i){ return kette(p, k, B.legs[i], sa, -(A.face || 0)); }),
+           legs:A.legs.map(function(k, i){ return kette(p, k, B.legs[i], sa, -(A.face || 0), true); }),
            arms:A.arms.map(function(k, i){ return kette(s, k, B.arms[i], ua, A.face || 0); }) };
 }
 /* Geräte, die die Hand hält (Hantel, Kettlebell), stecken in <g class="gh" data-at="x,y">,
@@ -785,12 +789,9 @@ function illuSetup(svg){
   /* Phasen: zwei Posen pendeln hin und her; Abläufe (ILLU_SEQ) laufen reihum durch */
   var qs = seq ? seq.k : [pp[0], pp[1]];
   var times = seq ? seq.t : [[ILLU_HOLD_A, ILLU_MOVE], [ILLU_HOLD_B, ILLU_MOVE]];
-  var R = qs.map(rigFromPose);
-  for(var pass=0; pass<2; pass++) for(var k=1; k<R.length; k++) rigAlign(R[0], R[k]);
+  var rig = illuRig(qs, !ILLU_OHNE_BODEN[id] && !(view2 && ILLU_VIEW2[id].typ === "top"), !!GELENK_AUSNAHMEN[id]), R = rig.R, P = rig.P;
   var gs = qs.map(function(q){ return gearSplit(q.x); });
   var bands = bandSplit(gs);   // Band-Linien laufen mit den Gliedern mit (siehe bandSplit)
-  var P = R.map(function(r){ return rigPoints(r, r, 0); });
-  if(!qs[0].f){ var blick = blickRichtung(P); R.forEach(function(r){ r.face = blick; }); }
   function naechsteHand(pts, at){
     var best = 0, bd = Infinity;
     pts.arms.forEach(function(k, i){
@@ -861,21 +862,17 @@ function illuSetup(svg){
     fig.bandEls[i] = svg.querySelector('[data-band="'+i+'"]');
     fig.bandRuhe[i] = Math.min.apply(null, bands.map(function(sp, k){ return bandLaenge(bandPunkte(sp[i], P[k])); }));
   });
-  /* Hände, die in allen Phasen am selben Punkt liegen (Stange, Boden, Bank), werden festgehalten: siehe handFest */
-  fig.pins = A.arms.map(function(k, i){
-    var e0 = P[0].arms[i] && P[0].arms[i][P[0].arms[i].length-1];
-    if(!e0 || k.length !== 2) return null;
-    return P.every(function(pt){ var e = pt.arms[i][pt.arms[i].length-1]; return Math.abs(e[0]-e0[0]) < .6 && Math.abs(e[1]-e0[1]) < .6; }) ? e0 : null;
-  });
+  /* Hände und Füße mit festem Halt (Stange, Bank, Boden) folgen ihrem Weg, statt mitzudrehen; Boden: siehe illuPunkte */
+  fig.wege = rig.wege; fig.boden = rig.boden; fig.sgArm = rig.sgArm; fig.sgBein = rig.sgBein;
   illuDraw(fig, { i:0, j:1 % R.length, t:0 });
   illuFigs.push(fig);
   if(illuIO) illuIO.observe(svg);
   if(!illuRaf) illuRaf = requestAnimationFrame(illuFrame);
 }
 /* Hand festhalten: Die Winkel-Überblendung lässt die Hand zwischen zwei Posen vom Griffpunkt abweichen (z. B. an der Klimmzugstange).
-   Liegt die Hand in allen Phasen am selben Punkt, wird der Ellbogen per Zwei-Gelenk-Rechnung (Oberarm/Unterarm-Länge bleiben)
+   Liegt die Hand an beiden Enden eines Übergangs am selben Punkt (siehe illuRig), wird der Ellbogen per Zwei-Gelenk-Rechnung (Oberarm/Unterarm-Länge bleiben)
    so gesetzt, dass die Hand genau dort bleibt; von den zwei möglichen Ellbogen-Lagen gewinnt die, die der Überblendung am nächsten ist. */
-function handFest(s, arm, ziel){
+function handFest(s, arm, ziel, sg){
   var el = arm[0], a = Math.hypot(el[0]-s[0], el[1]-s[1]), b = Math.hypot(arm[1][0]-el[0], arm[1][1]-el[1]);
   var dx = ziel[0]-s[0], dy = ziel[1]-s[1], d = Math.hypot(dx, dy) || 1e-6;
   d = Math.max(Math.abs(a-b) + 1e-3, Math.min(a + b - 1e-3, d));
@@ -884,12 +881,69 @@ function handFest(s, arm, ziel){
   var bx = s[0] + ux*x, by = s[1] + uy*x;
   var e1 = [ bx - uy*h, by + ux*h ], e2 = [ bx + uy*h, by - ux*h ];
   var e = Math.hypot(e1[0]-el[0], e1[1]-el[1]) <= Math.hypot(e2[0]-el[0], e2[1]-el[1]) ? e1 : e2;
+  /* sg: Beugeseite aus der Blickrichtung (Ellbogen und Knie knicken nur in eine Richtung) - ohne sg die Lage, die der Überblendung am nächsten ist */
+  if(sg){ var k1 = (e1[0]-s[0])*(ziel[1]-e1[1]) - (e1[1]-s[1])*(ziel[0]-e1[0]); e = Math.sign(k1) === sg ? e1 : e2; }
   return [ e, [ ziel[0], ziel[1] ] ];
 }
-/* b = { i: Phase, j: nächste Phase, t: 0..1 dazwischen } */
+/* Glied mit festem Halt: Hand bzw. Knöchel läuft auf einer Geraden von Pose zu Pose (auf dem Boden mit kleinem Bogen, wenn der Fuß
+   umgesetzt wird - Schritt, Sprung), Ellbogen bzw. Knie per Zwei-Gelenk-Rechnung. Die Fußspitze bleibt liegen oder dreht
+   zwischen den beiden Fußstellungen. Ohne das drehten Fuß und Unterschenkel zwischen zwei Bodenposen durch den Boden (Burpee, Ausfallschritt). */
+function gliedWeg(s, k, z, t, sg){
+  var ziel = [ z.a[0] + (z.b[0]-z.a[0])*t, z.a[1] + (z.b[1]-z.a[1])*t - z.hub*Math.sin(Math.PI*t) ];
+  var e = handFest(s, [k[0], k[1]], ziel, sg), out = [e[0], e[1]];
+  if(k.length > 2){
+    if(z.fs) out.push([z.fs[0], z.fs[1]]);
+    else if(z.va){
+      var wi = angLerp(Math.atan2(z.va[1], z.va[0]), Math.atan2(z.vb[1], z.vb[0]), t);
+      var la = Math.hypot(z.va[0], z.va[1]), l = la + (Math.hypot(z.vb[0], z.vb[1]) - la)*t;
+      out.push([ e[1][0] + Math.cos(wi)*l, e[1][1] + Math.sin(wi)*l ]);
+    } else out.push([ k[2][0] + e[1][0] - k[1][0], k[2][1] + e[1][1] - k[1][1] ]);
+  }
+  return out;
+}
+var ILLU_BODEN_Y = 89.6;
+/* Rig einer Figur aus ihren Phasen (App und Prüfseiten rechnen gleich): Winkelgerüste, Blickrichtung und je Übergang die Wege
+   der Hände und Füße, die festen Halt haben - an beiden Enden am selben Punkt (Stange, Bank) oder an beiden Enden auf dem Boden. */
+function illuRig(qs, boden, frei){
+  var R = qs.map(rigFromPose);
+  for(var pass=0; pass<2; pass++) for(var k=1; k<R.length; k++) rigAlign(R[0], R[k]);
+  var P = R.map(function(r){ return rigPoints(r, r, 0); }), face = 0;
+  if(!qs[0].f){ face = blickRichtung(P); R.forEach(function(r){ r.face = face; }); }
+  function gleich(a, b){ return !!a && !!b && Math.abs(a[0]-b[0]) < .6 && Math.abs(a[1]-b[1]) < .6; }
+  function unten(pt){ return !!pt && pt[1] >= 87.5; }
+  function weg(ca, cb, bein){
+    if(!ca || !cb || (bein ? ca.length < 2 : ca.length !== 2)) return null;
+    var ea = ca[1], eb = cb[1], fa = bein ? ca[2] : null, fb = bein ? cb[2] : null, fest = gleich(ea, eb);
+    if(!fest && !(boden && (unten(ea) || unten(fa)) && (unten(eb) || unten(fb)))) return null;
+    var d = Math.hypot(eb[0]-ea[0], eb[1]-ea[1]), z = { a:ea, b:eb, hub:0 };
+    if(!fest && d > 2 && !(fa && gleich(fa, fb))) z.hub = Math.min(bein ? 6 : 4, d*(bein ? .2 : .15));
+    if(fa && fb){ z.fs = gleich(fa, fb) ? fa : null; z.va = [fa[0]-ea[0], fa[1]-ea[1]]; z.vb = [fb[0]-eb[0], fb[1]-eb[1]]; }
+    return z;
+  }
+  var K = R.length;
+  var wege = P.map(function(pa, k){
+    var pb = P[(k+1) % K];
+    return { arms:pa.arms.map(function(a, i){ return weg(a, pb.arms[i], false); }),
+             legs:pa.legs.map(function(l, i){ return weg(l, pb.legs[i], true); }) };
+  });
+  return { R:R, P:P, wege:wege, boden:!!boden, sgArm: frei ? 0 : face, sgBein: frei ? 0 : -face };
+}
+/* Punkte einer Figur zum Zeitpunkt b = { i: Phase, j: nächste Phase, t: 0..1 }: Überblendung, Wege der Hände/Füße mit Halt,
+   zuletzt der Boden: was die Überblendung noch unter die Bodenlinie drehen würde, bleibt auf ihr liegen. */
+function illuPunkte(f, b){
+  var t = b.t, P = rigPoints(f.R[b.i], f.R[b.j], t), w = f.wege && b.j === (b.i + 1) % f.R.length ? f.wege[b.i] : null;
+  if(w){
+    w.arms.forEach(function(z, i){ if(z && P.arms[i]) P.arms[i] = gliedWeg(P.s, P.arms[i], z, t, f.sgArm); });
+    w.legs.forEach(function(z, i){ if(z && P.legs[i]) P.legs[i] = gliedWeg(P.p, P.legs[i], z, t, f.sgBein); });
+  }
+  if(f.boden){
+    var hoch = function(k){ return k.map(function(q){ return q[1] > ILLU_BODEN_Y ? [q[0], ILLU_BODEN_Y] : q; }); };
+    P.legs = P.legs.map(hoch); P.arms = P.arms.map(hoch);
+  }
+  return P;
+}
 function illuDraw(f, b){
-  var t = b.t, P = rigPoints(f.R[b.i], f.R[b.j], t);
-  if(f.pins) f.pins.forEach(function(z, i){ if(z && P.arms[i]) P.arms[i] = handFest(P.s, P.arms[i], z); });
+  var t = b.t, P = illuPunkte(f, b);
   f.spine.setAttribute("d", ptsD(P.p, [P.m, P.s]));
   f.brust.setAttribute("d", ptsD(P.s, [brustBis(P.s, P.m)]));
   f.neck.setAttribute("d", ptsD(P.s, [P.n]));
