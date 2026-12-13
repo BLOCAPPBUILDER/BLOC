@@ -3,6 +3,10 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-13 · Startseite ohne doppeltes „Baukasten“ (Fassung 2026-12-13-6)
+
+- **Workout-Builder auf Heute:** Das kleine „Baukasten“ über „Dein Workout, in einer Minute“ entfällt. Die Überschrift „Workout-Builder“ direkt darüber sagt schon dasselbe. Im Englischen entfällt entsprechend „Builder“ unter „Workout builder“.
+
 ## 2026-12-13 · Dieselbe Person überall (Fassung 2026-12-13-5)
 
 - **Vorderansichten nicht mehr verdreht:** Bisher bekam nur der vordere Arm eine dunkle Kontur, und die begann schon am Oberarm. Sie schnitt eine schräge Linie in die Brust, deshalb wirkte der Oberkörper gedreht. Jetzt behandelt der Zeichner beide Arme gleich: Die Kontur beginnt erst am Ellbogen, Hanteln beider Hände liegen vor dem Körper. Das gilt für alle 201 Vorderansichten.
