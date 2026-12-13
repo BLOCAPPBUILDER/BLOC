@@ -555,6 +555,11 @@ function exTippZeigen(ex, lang){
   return gedeckt < 0.75;
 }
 var GELENK_AUSNAHMEN = { "figure-four":1, "thomas-stretch":1, "chest-stretch":1, "spinal-twist":1, "butterfly-stretch":1, "wall-angel":1 };   // chest-stretch: die Korrektur klappte den Ellbogen nach oben an den Kopf (2026-11-13)
+/* Hang-Übungen an der Stange schweben frei: ohne Bodenlinie, sonst wirkt der Hang wie Stehen (2026-12-13) */
+var ILLU_OHNE_BODEN = { "muscle-ups":1, "pull-ups":1, "chin-ups":1, "commando-pull-ups":1, "dead-hang":1, "active-hang":1, "scapular-pull-ups":1, "negative-pull-ups":1,
+  "rung-pull-ups":1, "wide-grip-pull-up":1, "archer-pull-up":1, "chest-to-bar-pull-up":1, "weighted-pull-up":1, "hanging-knee-raise":1, "hanging-leg-raise":1,
+  "hanging-leg-raise-twist":1, "hanging-l-sit":1, "toes-to-bar":1, "windshield-wipers":1, "monkey-bar-traverse":1, "skin-the-cat":1, "tuck-front-lever-hold":1 };
+function illuBoden(id){ return ILLU_OHNE_BODEN[id] ? "" : '<path class="illu-floor" d="M6 91h88"/>'; }
 function gelenkeRichten(qs){
   if(!qs.length || qs[0].f) return qs;
   var P = qs.map(function(q){ var r = rigFromPose(q); return rigPoints(r, r, 0); });
@@ -613,7 +618,7 @@ function illuStillHTML(exId, cls){
   var p = ILLU[exId];
   if(!p) return "";
   return '<svg class="illu still '+(cls||"")+'" viewBox="0 0 100 100" aria-hidden="true">'+
-    '<path class="illu-floor" d="M6 91h88"/><g class="pose-a">'+illuIds(p[0])+'</g></svg>';
+    illuBoden(exId)+'<g class="pose-a">'+illuIds(p[0])+'</g></svg>';
 }
 /* Bewegte Figur: zunächst Pose A als Standbild; sobald das SVG im Dokument hängt, baut
    illuSetup() daraus ein Skelett, das zwischen den Posen nur die Gelenkwinkel dreht. */
@@ -625,7 +630,7 @@ function illuHTML(exId, cls, view2){
   if(!p) return "";
   var anim = p[1] && !illuReduced, oben = view2 && ILLU_VIEW2[exId].typ === "top";
   return '<svg class="illu '+(cls||"")+(anim ? " illu-anim" : " still")+'"'+(anim ? ' data-ex="'+exId+'"'+(view2 ? ' data-view="2"' : '') : '')+' viewBox="0 0 100 100" aria-hidden="true">'+
-    (oben ? ILLU_MATTE : '<path class="illu-floor" d="M6 91h88"/>')+'<g class="pose-a">'+illuIds(p[0])+'</g></svg>';
+    (oben ? ILLU_MATTE : illuBoden(exId))+'<g class="pose-a">'+illuIds(p[0])+'</g></svg>';
 }
 
 /* ---------- Skelett-Animation ----------
@@ -815,7 +820,7 @@ function illuSetup(svg){
     return gg;
   });
   var frontal = !!qs[0].f;
-  var html = view2 && ILLU_VIEW2[id].typ === "top" ? ILLU_MATTE : '<path class="illu-floor" d="M6 91h88"/>';
+  var html = view2 && ILLU_VIEW2[id].typ === "top" ? ILLU_MATTE : illuBoden(id);
   var gleich = gs.every(function(g){ return g.fest === gs[0].fest; });
   if(gleich || gs.length > 2) html += gs[0].fest;
   else html += '<g class="gx-a">'+gs[0].fest+'</g><g class="gx-b" style="opacity:0">'+gs[1].fest+'</g>';

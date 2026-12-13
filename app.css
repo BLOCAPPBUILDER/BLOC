@@ -1116,6 +1116,7 @@ input[type="range"]{ width:100%; height:32px; accent-color:var(--accent); cursor
 }
 .fc-chip .ico{ width:17px; height:17px; flex-shrink:0; }
 .fc-chip.on{ background:var(--sel-bg); border-color:var(--sel-bg); color:var(--sel-text); font-weight:600; }
+.fc-chip.kk-teil{ border-color:var(--sel-bg); box-shadow:inset 0 0 0 1px var(--sel-bg); font-weight:600; }   /* Muskel-Gruppe nur teilweise gewählt */
 /* Air-Filter: eine Karte mit Kopfzeile (Zusammenfassung), aufgeklappt Training, Ausrüstung, Sortierung und Fuß mit Zurücksetzen + Anzeigen */
 .air-filter{ padding:0; overflow:hidden; }
 .af-kopf{ display:flex; align-items:center; gap:12px; width:100%; min-height:60px; padding:12px 14px; border:none; background:none; color:var(--text); font:inherit; text-align:left; cursor:pointer; }

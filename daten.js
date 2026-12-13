@@ -6563,6 +6563,104 @@ Object.keys(GERAET_NEU).forEach(function(id){ STUDIO_GERAET[id] = GERAET_NEU[id]
   }
 })();
 
+/* ── Figuren-Korrekturen 2026-12-13 (Review aller Figuren): Butterfly-Polster sichtbar, gegengleiche Diagonalen (Bird Dog, Dead Bug),
+      beide Seiten bei Wechsel-Übungen, Hand-Release-Liegestütz, Knie-Polster an der Klimmzug-Maschine, Muscle-Up in drei Phasen.
+      Steht nach allen anderen Posen, damit nichts davon wieder überschrieben wird. ── */
+(function(){
+  /* Butterfly: die Unterarm-Polster liegen innen am Unterarm, damit beide sichtbar bleiben (Unterarme drücken gegen die Polster) */
+  function bfPolster(hx, hy, s){ return gHand(hx, hy, '<rect class="ipf" x="'+(hx+4*s-1.8)+'" y="'+(hy-2)+'" width="3.6" height="15" rx="1.8"/>'); }
+  var BF_SITZ = gLinie("M36 62H64M50 62V89"), BF_BEINE = [[43,64,40,82,36,86],[57,64,60,82,64,86]];
+  ILLU_POSES["butterfly"] = [
+    Q(null,[50,30],[50,60],BF_BEINE,[[38,36,37,24],[62,36,63,24]], BF_SITZ+bfPolster(37,24,1)+bfPolster(63,24,-1), true),
+    Q(null,[50,30],[50,60],BF_BEINE,[[43,40,44,28],[57,40,56,28]], BF_SITZ+bfPolster(44,28,1)+bfPolster(56,28,-1), true)];
+
+  /* Bird Dog: Arm und GEGENÜBERLIEGENDES Bein, danach die andere Diagonale */
+  var BD_A  = Q(null,[66,66],[40,66],[[40,88,22,88,18,89],[40,88,22,88,18,89]],[[67,78,68,89],[67,78,68,89]]),
+      BD_B1 = Q(null,[66,66],[40,66],[[40,88,22,88,18,89],[24,64,8,62]],[[80,60,92,56],[67,78,68,89]]),   // nahe Hand vor, fernes Bein zurück
+      BD_B2 = Q(null,[66,66],[40,66],[[24,64,8,62],[40,88,22,88,18,89]],[[67,78,68,89],[80,60,92,56]]);   // nahes Bein zurück, ferne Hand vor
+  ILLU_POSES["bird-dog"] = [BD_A, BD_B1];
+  ILLU_SEQ["bird-dog"] = { k:[BD_A, BD_B1, BD_A, BD_B2], t:[[.3,.75],[.5,.75],[.3,.75],[.5,.75]] };
+
+  /* Dead Bug: gegengleich (Arm nach hinten, anderes Bein nach vorn), Seiten im Wechsel */
+  var DB_A  = qWith(P_LB,{ l:[[52,66,68,66],[50,68,66,68]], a:[[22,70,22,58],[26,70,26,58]] }),
+      DB_B1 = qWith(P_LB,{ l:[[52,66,68,66],[68,82,88,80]], a:[[12,76,4,72],[26,70,26,58]] }),
+      DB_B2 = qWith(P_LB,{ l:[[68,82,88,80],[50,68,66,68]], a:[[22,70,22,58],[12,76,4,72]] });
+  ILLU_POSES["dead-bug"] = [DB_A, DB_B1];
+  ILLU_SEQ["dead-bug"] = { k:[DB_A, DB_B1, DB_A, DB_B2], t:[[.25,.75],[.4,.75],[.25,.75],[.4,.75]] };
+
+  /* Liegestütz mit Rotation (T-Liegestütz): nach jeder Wiederholung zur anderen Seite aufdrehen */
+  var PU_UNTEN = Q(null,[72,78],[44,82],[[28,85,12,87,9,89]],[[61,77,70,89],[64,77,73,89]],"",false,1),
+      PU_OBEN  = Q(null,[72,60],[44,72],[[28,78,12,86,9,89]],[[69,75,70,89],[72,75,73,89]],"",false,1),
+      PR_T1 = qWith(PU_OBEN,{ a:[[69,48,70,35],[72,75,73,89]] }),
+      PR_T2 = qWith(PU_OBEN,{ a:[[69,75,70,89],[72,48,73,35]] });
+  ILLU_POSES["push-up-rotation"] = [PU_UNTEN, PR_T1];
+  ILLU_SEQ["push-up-rotation"] = { k:[PU_UNTEN, PU_OBEN, PR_T1, PU_OBEN, PU_UNTEN, PU_OBEN, PR_T2, PU_OBEN],
+    t:[[.12,.45],[0,.4],[.35,.4],[0,.5],[.12,.45],[0,.4],[.35,.4],[0,.5]] };
+
+  /* Thorax-Rotation im hohen Stütz: beide Seiten */
+  var HT = ILLU_POSES["high-plank-thoracic-rotation"];
+  ILLU_SEQ["high-plank-thoracic-rotation"] = { k:[HT[0], HT[1], HT[0], qWith(HT[1],{ a:[[65,74,65,88],[68,46.5,68,33.5]] })], t:[[.25,.6],[.4,.6],[.25,.6],[.4,.6]] };
+
+  /* Liegestütz mit Handlösen: Brust ab auf den Boden, Hände kurz lösen, wieder aufsetzen, hochdrücken */
+  var HR_UNTEN = Q(null,[72,84],[44,85],[[28,86,12,87,9,89]],[[60,76,68,89],[63,76,71,89]],"",false,1),
+      HR_LOS   = Q(null,[72,84],[44,85],[[28,86,12,87,9,89]],[[62,72,68,83],[65,72,71,83]],"",false,1);
+  ILLU_POSES["hand-release-push-up"] = [PU_OBEN, HR_LOS];
+  ILLU_SEQ["hand-release-push-up"] = { k:[PU_OBEN, HR_UNTEN, HR_LOS, HR_UNTEN], t:[[.2,.6],[.08,.22],[.3,.22],[.05,.55]] };
+
+  /* Klimmzug-Maschine (assistiert): Knie auf dem orangen Polster, das Gegengewicht schiebt es mit nach oben */
+  var AP_GER = gBar(6,24,76)+gLinie("M24 6V89M76 6V89");
+  function apPolster(y){ return gFuss(50, y, '<rect class="ipf" x="38" y="'+(y-1.5)+'" width="24" height="4.5" rx="2.2"/>'); }
+  ILLU_POSES["assisted-pullup"] = [
+    Q(null,[50,30],[50,58],[[46,70,40,78],[54,70,60,78]],[[40,21,34,6],[60,21,66,6]], AP_GER+apPolster(73), true),
+    Q(null,[50,14],[50,42],[[46,54,40,62],[54,54,60,62]],[[36,21,34,6],[64,21,66,6]], AP_GER+apPolster(57), true)];
+
+  /* Muscle-Up: Zug zur Brust → Übergang (Ellbogen über die Stange) → Stütz; ohne Boden (ILLU_OHNE_BODEN) */
+  var MU_BAR = gBar(40,28,72),
+      MU_ZUG = Q([56,36],[50,44],[50,70],[[50,82,50,88]],[[40,48,46,40]], MU_BAR),
+      MU_UEB = Q(null,[55,33],[46,57],[[46,70,44,83]],[[42,28,48,40]], MU_BAR),
+      MU_STUETZ = Q(null,[50,18],[50,46],[[50,62,50,76]],[[53,31,54,40]], MU_BAR);
+  ILLU_POSES["muscle-ups"] = [MU_ZUG, MU_STUETZ];
+  ILLU_SEQ["muscle-ups"] = { k:[MU_ZUG, MU_UEB, MU_STUETZ, MU_UEB], t:[[.25,.3,"i"],[0,.3,"o"],[.4,.45,"i"],[0,.45,"o"]] };
+
+  /* Wechsel-Übungen: Ausgangslage → Seite 1 → Ausgangslage → Seite 2 (Seitenansicht: nah/fern tauschen, Frontansicht: spiegeln) */
+  function beideSeiten(id, front, t){
+    var f = front ? qSide : qSwap, p = ILLU_POSES[id];
+    if(p && p[1]) ILLU_SEQ[id] = { k:[p[0], p[1], p[0], f(p[1])], t:t || [[.3,.7],[.25,.7],[.3,.7],[.25,.7]] };
+  }
+  beideSeiten("reverse-lunges");
+  beideSeiten("forward-lunges");
+  beideSeiten("side-lunges", true);
+  beideSeiten("cossack-squats", true);
+  beideSeiten("spiderman-push-up", false, [[.15,.55],[.25,.55],[.15,.55],[.25,.55]]);
+  var WL = ILLU_POSES["walking-lunges"];
+  if(WL && WL[1]) ILLU_SEQ["walking-lunges"] = { k:[WL[0], WL[1], qSwap(WL[0]), qSwap(WL[1])], t:[[.25,.55],[0,.55],[.25,.55],[0,.55]] };
+
+  /* Renegade Row: zwei Hanteln, rudern im Wechsel */
+  var RR_A = qWith(P_PH,{ a:[[69,75,70,89],[72,75,73,89]], x:gDB(70,87)+gDB(73,87) });
+  ILLU_POSES["renegade-row"] = [RR_A, qWith(P_PH,{ a:[[60,58,68,66],[72,75,73,89]], x:gDB(68,68)+gDB(73,87) })];
+  ILLU_SEQ["renegade-row"] = { k:[RR_A, ILLU_POSES["renegade-row"][1], RR_A, qWith(P_PH,{ a:[[69,75,70,89],[63,58,71,66]], x:gDB(70,87)+gDB(71,68) })],
+    t:[[.25,.55],[.2,.55],[.25,.55],[.2,.55]] };
+
+  /* Schattenboxen: Jab (vordere Hand) und Cross (hintere Hand) */
+  var SB = ILLU_POSES["shadow-boxing"];
+  if(SB && SB[1]) ILLU_SEQ["shadow-boxing"] = { k:[SB[0], SB[1], SB[0], qWith(SB[0],{ a:[[58,34,62,26],[64,30,78,30]] })], t:[[.12,.16,"o"],[.06,.18],[.12,.16,"o"],[.06,.18]] };
+
+  /* Schulter-Tippen: im Wechsel beide Hände (Stütz und Liegestütz) */
+  var TAP1 = [[73,67,69,58],[72,75,73,89]], TAP2 = [[69,75,70,89],[76,67,72,58]];
+  ILLU_POSES["shoulder-tap-push-up"] = [PU_OBEN, qWith(PU_OBEN,{ a:TAP1 })];
+  ILLU_SEQ["shoulder-tap-push-up"] = { k:[PU_UNTEN, PU_OBEN, qWith(PU_OBEN,{ a:TAP1 }), PU_OBEN, PU_UNTEN, PU_OBEN, qWith(PU_OBEN,{ a:TAP2 }), PU_OBEN],
+    t:[[.12,.45],[0,.3],[.25,.3],[0,.45],[.12,.45],[0,.3],[.25,.3],[0,.45]] };
+  var PT = ILLU_POSES["plank-shoulder-taps"];
+  if(PT && PT[0]){
+    var PT_A = qWith(PT[0],{ a:[[69,75,70,89],[72,75,73,89]] });
+    ILLU_SEQ["plank-shoulder-taps"] = { k:[PT_A, qWith(PT_A,{ a:TAP1 }), PT_A, qWith(PT_A,{ a:TAP2 })], t:[[.15,.35],[.2,.35],[.15,.35],[.2,.35]] };
+  }
+
+  /* Einbeiniger Liegestütz: Beinwechsel oben im Stütz */
+  var SL = ILLU_POSES["single-leg-push-up"];
+  if(SL && SL[1]) ILLU_SEQ["single-leg-push-up"] = { k:[SL[0], SL[1], SL[0], qSwap(SL[0]), qSwap(SL[1]), qSwap(SL[0])], t:[[.15,.55],[.1,.5],[.1,.4],[.15,.55],[.1,.5],[.1,.4]] };
+})();
+
 window.BLOC_DATEN = {
   EX_ALIAS:EX_ALIAS,
   EX_GRIFF:EX_GRIFF,

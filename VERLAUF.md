@@ -3,6 +3,17 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-13 · Übungsfiguren und Muskel-Chips (Fassung 2026-12-13-1)
+
+- **Butterfly (Maschine):** Beide Unterarme liegen sichtbar an einem orangen Polster.
+- **Gegengleich und beide Seiten:** Bird Dog und Dead Bug zeigen Arm und *gegenüberliegendes* Bein und wechseln die Seite (vorher gleichseitig).
+- **Beide Seiten bei Wechsel-Übungen:** Liegestütz mit Rotation, Thorax-Rotation im Stütz, Ausfallschritte (vor, zurück, gehend, seitlich), Cossack Squats, Renegade Row (zwei Hanteln), Spiderman-Liegestütz, Schattenboxen (Jab + Cross), Schulter-Tippen (Stütz und Liegestütz), einbeiniger Liegestütz.
+- **Liegestütz mit Handlösen:** Brust ab auf den Boden, Hände kurz lösen, wieder aufsetzen, hochdrücken.
+- **Klimmzug-Maschine (assistiert):** oranges Knie-Polster, das mit hochfährt, dazu das Gestell.
+- **Muscle-Up:** drei Phasen Zug → Übergang → Stütz. Alle Hang-Übungen an der Stange zeigen keine Bodenlinie mehr.
+- **Muskel-Filter:** Ein Gruppen-Chip (Beine, Rücken …) bekommt einen Rand, wenn nur ein Teil seiner Zonen gewählt ist; Antippen ergänzt die Gruppe.
+- Die geänderten Figuren sind in der Figuren-Prüfliste gelb markiert.
+
 ## 2026-12-10 · Korrekturen aus Test 24 (Fassung 2026-12-10-1)
 
 - **Nachholen (A):** Ein Plan-BLOC an einem anderen Tag holt den jüngsten offenen Termin der laufenden Woche nach, sonst den der Vorwoche. Ältere Termine bleiben „Verpasst“. Wer donnerstags den ausgelassenen Mittwoch trainiert, hakt diesen Mittwoch ab, nicht den der Vorwoche.
