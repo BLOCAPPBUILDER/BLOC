@@ -476,6 +476,12 @@ function sortedExercises(cat, sort, equip, mains, zonen){
 /* Ferse: kurzes Stück hinter dem Knöchel, entgegen der Fußspitze */
 function fersePunkt(ankle, toe){ return [ +(ankle[0] + (ankle[0]-toe[0])*.55).toFixed(1), +(ankle[1] + (ankle[1]-toe[1])*.55).toFixed(1) ]; }
 function haloStart(s, e){ return [ +(s[0] + (e[0]-s[0])*.45).toFixed(1), +(s[1] + (e[1]-s[1])*.45).toFixed(1) ]; }
+/* Vorderansicht (f): Beide Arme werden gleich behandelt. Früher bekam nur der vordere Arm die Lücke, schon ab der Mitte des Oberarms –
+   in der Vorderansicht schnitt sie schräg in die Brust, und der Rumpf wirkte verdreht („man schaut auf die Schulter“).
+   Jetzt hat jeder Arm die Lücke erst ab dem Ellbogen (ein Unterarm vor dem Körper bleibt erkennbar), beide Arme liegen über dem Körper,
+   und der vordere Arm (Index 0) bleibt vor dem anderen. HALO_VORN_AB: ab welchem Anteil des Unterarms die Lücke beginnt (-1 = alte Darstellung, nur zum Vergleichen). */
+var HALO_VORN_AB = 0;
+function haloVornStart(e, h){ return [ e[0] + (h[0]-e[0])*HALO_VORN_AB, e[1] + (h[1]-e[1])*HALO_VORN_AB ]; }
 /* Bänder mit der Klasse gv (z. B. Band zwischen den Händen vor der Brust) werden über dem Körper gezeichnet, nicht dahinter */
 function qSVG(q){
   var vorn = "", x = (q.x || "").replace(/<path class="ip gb gv"[^>]*\/>/g, function(m){ vorn += m; return ""; });
@@ -517,6 +523,25 @@ function qSVG0(q){
   var b = brustBis(s, m);
   var rumpf = '<path class="tr" d="M'+p[0]+' '+p[1]+'L'+m[0]+' '+m[1]+'L'+s[0]+' '+s[1]+'"/><path class="br" d="M'+s[0]+' '+s[1]+'L'+b[0]+' '+b[1]+'"/>'+
     '<path class="nk" d="M'+s[0]+' '+s[1]+'L'+n[0]+' '+n[1]+'"/>';
+  var MASKE = '<mask id="@M@" maskUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="140"><rect x="-20" y="-20" width="140" height="140" fill="#fff"/>';
+  if(q.f && HALO_VORN_AB >= 0){
+    var beine = "";
+    q.l.forEach(function(l, i){ if(i>0) beine += limb(p, l, false); });
+    if(q.l[0]) beine += limb(p, q.l[0], false);
+    var kopfV = '<circle cx="'+h[0]+'" cy="'+h[1]+'" r="7"/>';
+    if(!q.a.length) return q.x + rumpf + beine + kopfV;
+    var haloV = function(a){
+      if(a.length < 4) return "";
+      var st = haloVornStart([a[0], a[1]], [a[2], a[3]]), d = "M"+(+st[0].toFixed(1))+" "+(+st[1].toFixed(1));
+      for(var k=2;k<a.length;k+=2) d += "L"+a[k]+" "+a[k+1];
+      return '<path d="'+d+'" stroke="#000" stroke-width="9" fill="none"/>';
+    };
+    var halos = "", hinterArme = "";
+    q.a.forEach(function(a, i){ halos += haloV(a); if(i>0) hinterArme += limb(s, a, false) + hand(a, false); });
+    var a0v = q.a[0], zweite = q.a.length > 1;
+    return q.x + MASKE + halos + '</mask>' + (zweite ? MASKE.replace("@M@", "@M@b") + haloV(a0v) + '</mask>' : '') +
+      '<g mask="url(#@M@)">'+rumpf+beine+'</g>'+kopfV+(zweite ? '<g mask="url(#@M@b)">'+hinterArme+'</g>' : '')+limb(s, a0v, false)+hand(a0v, false);
+  }
   var koerper = q.f ? rumpf : "";
   q.l.forEach(function(l, i){ if(i>0) koerper += limb(p, l, !q.f); });
   q.a.forEach(function(a, i){ if(i>0) koerper += limb(s, a, !q.f) + hand(a, !q.f); });
@@ -527,7 +552,7 @@ function qSVG0(q){
   if(!a0) return q.x + koerper + kopf;
   var hs = haloStart(s, a0), halo = "M"+hs[0]+" "+hs[1];
   for(var i=0;i<a0.length;i+=2) halo += "L"+a0[i]+" "+a0[i+1];
-  return q.x + '<mask id="@M@" maskUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="140"><rect x="-20" y="-20" width="140" height="140" fill="#fff"/>'+
+  return q.x + MASKE +
     '<path d="'+halo+'" stroke="#000" stroke-width="9" fill="none"/></mask><g mask="url(#@M@)">'+koerper+'</g>'+kopf+limb(s, a0, false)+hand(a0, false);
 }
 var illuMaskSeq = 0;
@@ -556,7 +581,7 @@ function exTippZeigen(ex, lang){
 }
 var GELENK_AUSNAHMEN = { "figure-four":1, "thomas-stretch":1, "chest-stretch":1, "spinal-twist":1, "butterfly-stretch":1, "wall-angel":1 };   // chest-stretch: die Korrektur klappte den Ellbogen nach oben an den Kopf (2026-11-13)
 /* Hang-Übungen an der Stange schweben frei: ohne Bodenlinie, sonst wirkt der Hang wie Stehen (2026-12-13) */
-var ILLU_OHNE_BODEN = { "muscle-ups":1, "pull-ups":1, "chin-ups":1, "commando-pull-ups":1, "dead-hang":1, "active-hang":1, "scapular-pull-ups":1, "negative-pull-ups":1,
+var ILLU_OHNE_BODEN = { "muscle-ups":1, "neutral-grip-pull-up":1, "pull-ups":1, "chin-ups":1, "commando-pull-ups":1, "dead-hang":1, "active-hang":1, "scapular-pull-ups":1, "negative-pull-ups":1,
   "rung-pull-ups":1, "wide-grip-pull-up":1, "archer-pull-up":1, "chest-to-bar-pull-up":1, "weighted-pull-up":1, "hanging-knee-raise":1, "hanging-leg-raise":1,
   "hanging-leg-raise-twist":1, "hanging-l-sit":1, "toes-to-bar":1, "windshield-wipers":1, "monkey-bar-traverse":1, "skin-the-cat":1, "tuck-front-lever-hold":1 };
 function illuBoden(id){ return ILLU_OHNE_BODEN[id] ? "" : '<path class="illu-floor" d="M6 91h88"/>'; }
@@ -848,25 +873,31 @@ function illuSetup(svg){
   else html += '<g class="gx-a">'+gs[0].fest+'</g><g class="gx-b" style="opacity:0">'+gs[1].fest+'</g>';
   var bandVorn = "";   // Bänder mit gv liegen vor dem Körper (z. B. zwischen den Händen vor der Brust)
   if(bands) bands[0].forEach(function(b, i){ var el = '<path class="ip gb'+(b.kabel ? ' gk' : '')+'" data-band="'+i+'"/>'; if(b.v) bandVorn += el; else html += el; });
-  var vorn = "";
+  var vorn = "", vornAndere = "", gleichVorn = frontal && HALO_VORN_AB >= 0;   // Vorderansicht: Geräte beider Hände/Füße vor dem Körper (sonst lag eine Hantel davor, die andere dahinter)
   gears.forEach(function(g, i){
     var el = '<g class="gear" data-g="'+i+'">'+g.svg+'</g>';
-    if(g.arm === 0 || g.leg === 0) vorn += el; else html += el;
+    if(g.arm === 0 || g.leg === 0) vorn += el; else if(gleichVorn && (g.arm > 0 || g.leg > 0)) vornAndere += el; else html += el;
   });
-  vorn += bandVorn;
+  vorn = vornAndere + vorn + bandVorn;
   var A = R[0];
   var hinten = frontal ? '' : ' class="lb"', hintenHand = frontal ? ' class="hd"' : ' class="hd lb"';
   var mid = "im"+(illuMaskSeq++), rumpf = '<path class="tr" data-spine="1"/><path class="br" data-brust="1"/><path class="nk" data-neck="1"/>';
   var koerper = frontal ? rumpf : "";
   var hintenFerse = frontal ? ' class="fs"' : ' class="fs lb"';
+  var vornNeu = frontal && HALO_VORN_AB >= 0, hinterArme = "";   // Vorderansicht: siehe HALO_VORN_AB
   A.legs.forEach(function(k, i){ if(i>0) koerper += '<path'+hinten+' data-leg="'+i+'"/>'+(k.length >= 3 ? '<path'+hintenFerse+' data-ferse="'+i+'"/>' : ''); });
-  A.arms.forEach(function(k, i){ if(i>0) koerper += '<path'+hinten+' data-arm="'+i+'"/><circle'+hintenHand+' r="3.3" data-hand="'+i+'"/>'; });
+  A.arms.forEach(function(k, i){ if(i>0){ var el = '<path'+hinten+' data-arm="'+i+'"/><circle'+hintenHand+' r="3.3" data-hand="'+i+'"/>'; if(vornNeu) hinterArme += el; else koerper += el; } });
   if(!frontal) koerper += rumpf;
   if(A.legs.length) koerper += '<path data-leg="0"/>'+(A.legs[0].length >= 3 ? '<path class="fs" data-ferse="0"/>' : '');
   var kopf = '<circle data-head="1" r="7"/>';
-  if(A.arms.length){
-    html += '<mask id="'+mid+'" maskUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="140"><rect x="-20" y="-20" width="140" height="140" fill="#fff"/>'+
-      '<path data-halo="1" stroke="#000" stroke-width="9" fill="none"/></mask><g mask="url(#'+mid+')">'+koerper+'</g>'+kopf+
+  var maske = function(id, inhalt){ return '<mask id="'+id+'" maskUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="140"><rect x="-20" y="-20" width="140" height="140" fill="#fff"/>'+inhalt+'</mask>'; };
+  var haloEl = function(i){ return '<path data-halo="'+i+'" stroke="#000" stroke-width="9" fill="none"/>'; };
+  if(A.arms.length && vornNeu){
+    html += maske(mid, A.arms.map(function(k, i){ return haloEl(i); }).join("")) + (hinterArme ? maske(mid+"b", haloEl(0)) : "") +
+      '<g mask="url(#'+mid+')">'+koerper+'</g>'+kopf+(hinterArme ? '<g mask="url(#'+mid+'b)">'+hinterArme+'</g>' : '')+
+      '<path data-arm="0"/><circle class="hd" r="3.3" data-hand="0"/>' + vorn;
+  } else if(A.arms.length){
+    html += maske(mid, haloEl(0)) + '<g mask="url(#'+mid+')">'+koerper+'</g>'+kopf+
       '<path data-arm="0"/><circle class="hd" r="3.3" data-hand="0"/>' + vorn;
   } else html += koerper + kopf + vorn;
   svg.innerHTML = html;
@@ -874,7 +905,7 @@ function illuSetup(svg){
               speed: seq ? 1 : (findExercise(id) || {}).main === "ausdauer" ? .7 : 1,
               legs:[], arms:[], gearEls:[],
               spine:svg.querySelector("[data-spine]"), head:svg.querySelector("[data-head]"),
-              neck:svg.querySelector("[data-neck]"), brust:svg.querySelector("[data-brust]"), fersen:[], halo:svg.querySelector("[data-halo]"), hands:[],
+              neck:svg.querySelector("[data-neck]"), brust:svg.querySelector("[data-brust]"), fersen:[], halos:[].slice.call(svg.querySelectorAll("[data-halo]")), vornNeu:vornNeu, hands:[],
               gxa:svg.querySelector(".gx-a"), gxb:svg.querySelector(".gx-b"), bands:bands, bandEls:[], bandRuhe:[] };
   A.legs.forEach(function(k, i){ fig.legs[i] = svg.querySelector('[data-leg="'+i+'"]'); fig.fersen[i] = svg.querySelector('[data-ferse="'+i+'"]'); });
   A.arms.forEach(function(k, i){ fig.arms[i] = svg.querySelector('[data-arm="'+i+'"]'); fig.hands[i] = svg.querySelector('[data-hand="'+i+'"]'); });
@@ -978,7 +1009,10 @@ function illuDraw(f, b){
     var e = k[k.length-1];
     if(f.hands[i]){ f.hands[i].setAttribute("cx", e[0].toFixed(1)); f.hands[i].setAttribute("cy", e[1].toFixed(1)); }
   });
-  if(f.halo && P.arms[0]) f.halo.setAttribute("d", ptsD(haloStart(P.s, P.arms[0][0]), P.arms[0]));
+  f.halos.forEach(function(el){
+    var k = P.arms[+el.getAttribute("data-halo")]; if(!k) return;
+    el.setAttribute("d", f.vornNeu ? (k.length > 1 ? ptsD(haloVornStart(k[0], k[1]), k.slice(1)) : "") : ptsD(haloStart(P.s, k[0]), k));
+  });
   f.gears.forEach(function(g, i){
     var hand = g.leg != null ? P.legs[g.leg][g.pt] : P.arms[g.arm][P.arms[g.arm].length-1], oa = g.o[b.i], ob = g.o[b.j];
     var ox = oa[0] + (ob[0]-oa[0])*t, oy = oa[1] + (ob[1]-oa[1])*t;
