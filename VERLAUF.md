@@ -3,6 +3,12 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-13 · Weitere Wechsel-Übungen (Fassung 2026-12-13-2)
+
+- **Beide Seiten auch hier:** Ausfallschritt rückwärts mit Hantel, Ausfallschritt gehend mit Hanteln, Wechselsprung am Kasten (Landung mit dem anderen Fuß), Treppensteigen, Plank Steps (führende Hand wechselt), Plank Toe Touch, Schulterdrücken im Wechsel, Cross-Body-Hammercurl, Cross-Body-Crunch (jetzt Ellbogen zum *gegenüberliegenden* Knie), hängendes Beinheben mit Drehung.
+- **Russian Twist mit Gewicht:** zweite Ansicht von vorn mit Kettlebell, wie beim Russian Twist.
+- **Figuren-Prüfliste:** „nur gelb markierte, alle Phasen“ (`?neu=1&still=1`) zeigt nur die geänderten Figuren mit allen Phasen; Hang-Übungen auch dort ohne Boden.
+
 ## 2026-12-13 · Übungsfiguren und Muskel-Chips (Fassung 2026-12-13-1)
 
 - **Butterfly (Maschine):** Beide Unterarme liegen sichtbar an einem orangen Polster.
