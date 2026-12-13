@@ -7078,6 +7078,89 @@ Object.keys(GERAET_NEU).forEach(function(id){ STUDIO_GERAET[id] = GERAET_NEU[id]
       if(S) S.k = S.k.map(bd);
       if(P) ILLU_POSES["bird-dog"] = S ? [S.k[0], S.k[1]] : P.map(function(q){ return q && bd(q); });
     })();
+
+    /* ── Runde 5 (2026-12-13): Dehnung, Mobility und letzte Ausreißer in Normlängen ── */
+    /* Bicycle Crunch: oben rollt die Brustwirbelsäule ein (unterer Rücken bleibt am Boden) und ein Ellbogen zieht zum Knie;
+       zwischen den Seiten senkt sich der Oberkörper ab, bis die Schultern knapp über dem Boden sind (vorher blieb er die ganze
+       Zeit gleich weit oben, Kevin 2026-12-13). Die Beine radeln: ein Knie zur Brust, das andere gestreckt über dem Boden. */
+    (function(){
+      var H = [50,84], M = [37,84];
+      function zuKopf(P, L, g){ g *= Math.PI/180; return [P[0] - L*Math.cos(g), P[1] - L*Math.sin(g)]; }
+      function zuFuss(P, L, g){ g *= Math.PI/180; return [P[0] + L*Math.cos(g), P[1] - L*Math.sin(g)]; }
+      function rumpf(gs, gn, gk, hand){
+        var s = zuKopf(M, 12.5, gs), n = zuKopf(s, 4.5, gn), h = zuKopf(n, 9, gk);
+        return { s:pt(s), n:pt(n), h:pt(h), hd:pt([h[0] + hand[0], h[1] + hand[1]]) };
+      }
+      function bein(gt, gu){ var k = zuFuss(H, 19, gt); return pt(k).concat(pt(zuFuss(k, 19, gu))); }
+      /* Ellbogen zum Knie in voller Länge; der offene Ellbogen zeigt zur Seite (verkürzt), knapp über der Linie Schulter–Hand */
+      function armVor(R){ var dx = R.hd[0]-R.s[0], dy = R.hd[1]-R.s[1], L = Math.hypot(dx, dy); return gelenk(R.s, R.hd, 11.8, 12.2, [R.s[0] - dy/L*10, R.s[1] + dx/L*10]).concat(R.hd); }
+      function armOffen(R){ var dx = R.hd[0]-R.s[0], dy = R.hd[1]-R.s[1], L = Math.hypot(dx, dy); return pt([R.s[0] + dx*.45 - dy/L*2.2, R.s[1] + dy*.45 + dx/L*2.2]).concat(R.hd); }
+      var OB = rumpf(35, 50, 70, [-3, 3.2]), UN = rumpf(6, 12, 12, [-2, 3]);
+      var E = bein(16, 10), P = bein(105, -8), MA = bein(62, 1), MB = bein(58, 5);
+      function q(R, l, a){ return Q(R.h, R.n, H, l, a, "", false, 1, M, R.s); }
+      var K0 = q(OB, [E, P], [armVor(OB), armOffen(OB)]), K1 = q(UN, [MA, MB], [armOffen(UN), armOffen(UN)]),
+          K2 = q(OB, [P, E], [armOffen(OB), armVor(OB)]), K3 = q(UN, [MB, MA], [armOffen(UN), armOffen(UN)]);
+      ILLU_POSES["bicycle-crunches"] = [K0, K2];
+      ILLU_SEQ["bicycle-crunches"] = { k:[K0, K1, K2, K3], t:[[.2,.45,"i"],[0,.45,"o"],[.2,.45,"i"],[0,.45,"o"]] };
+    })();
+
+    /* Dehnung und Mobility: Arme waren bis 38 statt 24 lang, Beine bis 50 statt 38 - nur so erreichten die Hände Boden oder Fuß.
+       In Normlängen ändert sich dafür die Haltung: tieferer Ausfallschritt (World's Greatest, Hüftbeuger, Couch), Oberkörper weiter
+       vor (Taube, Beinrückseite im Sitzen), Oberschenkel näher zur Brust (Figure Four, Beinrückseite liegend), Ferse am Gesäß mit
+       Griff am Fußrücken (Oberschenkel vorn); die Wand steht näher, wo die Hand sie sonst nicht erreicht (Wade, Beinpendeln). */
+    (function(){
+      ILLU_POSES["wrist-stretch"][0] = qWith(ILLU_POSES["wrist-stretch"][0], {a:[[61.7,26,73.8,24.5],[61.8,25,73,20.2]]});
+      ILLU_POSES["childs-pose"][0] = qWith(ILLU_POSES["childs-pose"][0], {h:[73,83.6],n:[65.2,79.1],p:[37,80.5],l:[[54,89,35,89,31,89]],a:[[70,85.3,81.8,88.3]],m:[48.8,75],s:[61,77.6]});
+      ILLU_POSES["hamstring-stretch"][0] = qWith(ILLU_POSES["hamstring-stretch"][0], {n:[53,66.7],p:[30,86],l:[[49,87,68,88.5,70.5,82.5]],a:[[56,79.5,66,86.5]]});
+      ILLU_POSES["hip-flexor-stretch"][0] = qWith(ILLU_POSES["hip-flexor-stretch"][0], {n:[45,41],p:[46,71],l:[[65,70,65,89,73,89],[40,89,21,89,19,89]],a:[[38.5,55.2,47,64]]});
+      ILLU_POSES["quad-stretch"][0] = qWith(ILLU_POSES["quad-stretch"][0], {l:[[45.1,68.4,41.8,49.6,39.3,43.6],[50,70,50,89,58,89]],a:[[43.5,34.4,41,46.3],[56,32,62,40]]});
+      ILLU_POSES["figure-four"][0] = qWith(ILLU_POSES["figure-four"][0], {n:[18,84],p:[48,84],l:[[38.5,67.5,57.5,67.5,62,63.5],[53,72.5,39.5,69.5]],a:[[31,75.8,43.2,75.8]]});
+      ILLU_POSES["pigeon-stretch"][0] = qWith(ILLU_POSES["pigeon-stretch"][0], {n:[63.2,60.9],p:[46,85.5],l:[[63,87,52,88.5],[27.5,88.5,8.5,89,5,89]],a:[[60.8,76.4,63.5,88.3]]});
+      ILLU_POSES["worlds-greatest"][0] = qWith(ILLU_POSES["worlds-greatest"][0], {n:[68.2,63.7],p:[40,74],l:[[58.5,71,62,89,70,89],[24,84,6,81,9,88.5]],a:[[60.5,76.6,63,88.5]]});
+      ILLU_POSES["worlds-greatest"][1] = qWith(ILLU_POSES["worlds-greatest"][1], {n:[68.2,63.7],p:[40,74],l:[[58.5,71,62,89,70,89],[24,84,6,81,9,88.5]],a:[[64.7,53.5,62.5,41.5],[60.5,76.6,63,88.5]]});
+      ILLU_POSES["lat-stretch"][0] = qWith(ILLU_POSES["lat-stretch"][0], {h:null,n:[69,77.3],p:[40,69.5],l:[[40,88.5,21,88.5]],a:[[67.8,87.5,80,88.5]]});
+      ILLU_POSES["lat-stretch"][1] = qWith(ILLU_POSES["lat-stretch"][1], {h:[71.8,83.9],n:[63.1,81.5],p:[35.4,70.1],l:[[40,88.5,21,88.5]],a:[[67.8,87.6,80,88.5]]});
+      ILLU_POSES["couch-stretch"][0] = qWith(ILLU_POSES["couch-stretch"][0], {n:[35.2,44.5],p:[30,74],l:[[48.5,70.5,50,89,58,89],[18,88.5,14.5,70,14,63.5]],a:[[36.5,60.5,46.5,67.5],[35.7,60.6,45,68.5]]});
+      ILLU_POSES["couch-stretch"][1] = qWith(ILLU_POSES["couch-stretch"][1], {n:[28.4,44],p:[30,74],l:[[48.5,70.5,50,89,58,89],[18,88.5,14.5,70,14,63.5]],a:[[32.3,59.8,40.5,68.8],[31.5,60,39,69.6]]});
+      ILLU_POSES["hip-airplane"][0] = qWith(ILLU_POSES["hip-airplane"][0], {a:[[77.5,48.1,89.6,46.6]]});
+      ILLU_POSES["sleeper-stretch"][0] = qWith(ILLU_POSES["sleeper-stretch"][0], {a:[[36,76,36,63],[37.4,78.2,37,66]]});
+      ILLU_POSES["sleeper-stretch"][1] = qWith(ILLU_POSES["sleeper-stretch"][1], {a:[[36,76,48,82],[36.9,77,48,82]]});
+      ILLU_POSES["supine-hamstring-stretch"][0] = qWith(ILLU_POSES["supine-hamstring-stretch"][0], {n:[20,84],p:[50,85],l:[[43.5,67.1,44.2,48.2,38.4,46.6],[70,87,88,88,92,85]],a:[[36.1,81.9,46.8,76.1],[35.9,81,47.6,77.6]]});
+      ILLU_POSES["supine-hamstring-stretch"][1] = qWith(ILLU_POSES["supine-hamstring-stretch"][1], {n:[20,84],p:[50,85],l:[[62.8,70.9,70,88.5,78,89],[70,87,88,88,92,85]],a:[[34.9,89.8,47,88.3],[35.9,87.4,48,88.5]]});
+      ILLU_POSES["side-lying-quad-stretch"][0] = qWith(ILLU_POSES["side-lying-quad-stretch"][0], {l:[[68,84.5,86,87,92,88.5],[68.4,77.1,50.5,70.6,47.5,66.5]],a:[[36.2,74,48,71]]});
+      ILLU_POSES["soleus-stretch"][0] = qWith(ILLU_POSES["soleus-stretch"][0], {a:[[52.6,34.6,64.7,33]],x:"<path class=\"ip\" d=\"M68 6V89\"/>"});
+      ILLU_POSES["soleus-stretch"][1] = qWith(ILLU_POSES["soleus-stretch"][1], {a:[[54.7,39.9,64.7,33]],x:"<path class=\"ip\" d=\"M68 6V89\"/>"});
+      ILLU_POSES["neck-isometric"][1] = qWith(ILLU_POSES["neck-isometric"][1], {a:[[27,35,33,23],[28.2,37.6,32,26]]});
+      ILLU_POSES["leg-swing"][0] = qWith(ILLU_POSES["leg-swing"][0], {l:[[46,70,46,89,54,89],[64.9,51.7,83.5,55.6]],a:[[54.9,32.3,66.5,36]],x:"<path class=\"ip\" d=\"M70 6V89\"/>"});
+      ILLU_POSES["leg-swing"][1] = qWith(ILLU_POSES["leg-swing"][1], {l:[[46,70,46,89,54,89],[36.5,66.5,18.1,61.5]],a:[[54.9,32.3,66.5,36]],x:"<path class=\"ip\" d=\"M70 6V89\"/>"});
+      ILLU_POSES["downward-dog"][0] = qWith(ILLU_POSES["pike-push-ups"][0], { x:ILLU_POSES["downward-dog"][0].x, b:ILLU_POSES["downward-dog"][0].b });   /* wie Pike oben: Rumpf und Arme in einer Linie */
+    })();
+
+    /* Mountain Climbers: beim Beinwechsel hebt sich die Hüfte kurz bis auf Schulterhöhe, damit das Knie über dem Boden nach vorn kommt
+       (vorher streifte es mitten im Wechsel den Boden: Hüfte 15,5 über dem Boden, Oberschenkel 19). Hände und Schultern
+       bleiben stehen, das Tempo bleibt gleich. */
+    (function(){
+      var S = ILLU_SEQ["mountain-climbers"]; if(!S || S.k.length !== 2) return;
+      var K0 = S.k[0], K1 = S.k[1], s = [K0.n[0] - (K0.n[0]-K0.p[0])*.15, K0.n[1] - (K0.n[1]-K0.p[1])*.15];
+      var hy = 66, H = [r1(s[0] - Math.sqrt(25.5*25.5 - (hy - s[1])*(hy - s[1]))), hy];
+      var u = [(s[0]-H[0])/25.5, (s[1]-H[1])/25.5], n = pt([s[0] + u[0]*4.5, s[1] + u[1]*4.5]), h = pt([n[0] + 8.5, n[1] - 3]);   /* Blick bleibt wie im Stütz */
+      function bein(gt, gu){
+        gt *= Math.PI/180; gu *= Math.PI/180;
+        var k = [H[0] + 19*Math.cos(gt), H[1] - 19*Math.sin(gt)], f = [k[0] + 19*Math.cos(gu), k[1] - 19*Math.sin(gu)];
+        return pt(k).concat(pt(f), pt([f[0] - 3, f[1] + 2]));
+      }
+      var vor = bein(-84, 166), zur = bein(-96, 172);   /* Knie kreuzen unter der Hüfte, Füße hinten kurz in der Luft */
+      S.k = [K0, qWith(K0, { h:h, n:n, p:H, l:[vor, zur] }), K1, qWith(K1, { h:h, n:n, p:H, l:[zur, vor] })];
+      S.t = [[.05,.13,"i"],[0,.13,"o"],[.05,.13,"i"],[0,.13,"o"]];
+    })();
+
+    /* Heben vom Boden (Power Clean, Clean and Press, Kettlebell- und Koffer-Kreuzheben): Arme waren 33 statt 24 lang, damit die
+       Hände die Last erreichten. Jetzt bleibt die Last, wo sie ist, und der Körper geht hin: Hüfte tiefer und weiter zurück,
+       Knie gebeugt, Schultern knapp vor der Stange, Arme gestreckt. */
+      ILLU_POSES["power-clean"][0] = qWith(ILLU_POSES["power-clean"][0], {n:[61.6,54.7],p:[34.2,66.9],l:[[52.7,71.2,46,89,54,89],[52.5,72,44,89,50,89]],a:[[54.4,67.9,56,80]]});
+      ILLU_POSES["clean-and-press"][0] = qWith(ILLU_POSES["clean-and-press"][0], {n:[61.6,54.7],p:[34.2,66.9],l:[[52.7,71.2,46,89,54,89],[52.5,72,44,89,50,89]],a:[[54.4,67.9,56,80]]});
+      ILLU_POSES["kb-deadlift"][0] = qWith(ILLU_POSES["kb-deadlift"][0], {n:[64.7,48.9],p:[36.5,59.1],l:[[51.1,71.4,44,89,52,89]],a:[[58.1,62,60,74]]});
+      ILLU_POSES["suitcase-deadlift"][0] = qWith(ILLU_POSES["suitcase-deadlift"][0], {n:[61.8,47.9],p:[36.4,63.8],l:[[54,71,48,89,56,89]],a:[[55.7,61.9,57,74]]});
   })();
 })();
 
