@@ -294,11 +294,11 @@ function heroNeuHTML(){
     '<span class="gn-text"><small>'+esc(label)+'</small><b>'+esc(titel)+'</b>'+(sub ? '<span>'+esc(sub)+'</span>' : '')+'</span>'+
     '<span class="gn-chev" aria-hidden="true">'+ICON_CHEV+'</span></button></section>';
 }
-/* Aussehen „New“: Workout-Builder auf Heute (Foto, zwei Wege in den Baukasten); ohne Workout (Fokus aus) entfällt er */
+/* Aussehen „New“: Workout-Builder auf Heute (Foto, zwei Wege in den Baukasten; ohne eigenes Stichwort über dem Satz, die Überschrift sagt es schon); ohne Workout (Fokus aus) entfällt er */
 function builderKarteHTML(){
   if(fokusAus("katalog")) return "";
   return '<div class="sec-head"><div class="section-title">'+esc(t("builderTitel"))+'</div></div>'+
-    '<section class="builder-neu"><div class="bn-text"><span class="bn-kicker">'+esc(t("builderKicker"))+'</span><b>'+esc(t("builderText"))+'</b></div>'+
+    '<section class="builder-neu"><div class="bn-text"><b>'+esc(t("builderText"))+'</b></div>'+
     '<div class="bn-knoepfe"><button type="button" class="btn btn-primary" data-builder="zufall">'+esc(t("builderZufall"))+'</button>'+
     '<button type="button" class="btn btn-secondary" data-builder="selber">'+esc(t("builderSelber"))+'</button></div></section>';
 }
