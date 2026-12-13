@@ -15,7 +15,7 @@ Sie ersetzt die vorhandenen Tests nicht, sondern ordnet sie ein:
 | `docs/DATENSCHUTZ-PRUEFUNG.md`, `docs/RECHTSPRUEFUNG-OFFEN.md` | Datenschutz und Recht | E5 |
 
 **Warum es diese Systematik braucht:** Am 13.12.2026 waren beide automatischen Tests grün (232/232 und 54/54).
-Ein Durchgang als neuer Nutzer fand trotzdem in gut einer Stunde **4 hohe und 12 mittlere Befunde**, zum Beispiel
+Ein Durchgang als neuer Nutzer fand trotzdem in gut einer Stunde **3 hohe und 13 mittlere Befunde**, zum Beispiel
 Sackgassen, ein verlorenes Training nach App-Abbruch und widersprüchliche Zahlen. Die Automatik prüft, ob Regeln
 *so funktionieren, wie sie gebaut sind*. Ob sie für Menschen *sinnvoll* sind, prüft sie nicht. Dafür sind die Ebenen E3 bis E5 da.
 
@@ -76,7 +76,7 @@ Angelehnt an das Qualitätsmodell der Norm ISO/IEC 25010, zugeschnitten auf BLOC
 - Jeder Befund zählt nur bei **einem** Kriterium, nämlich dort, wo er am meisten stört.
 - Wurde ein Bereich **nur in Stichproben** geprüft, gibt es **höchstens 4 Punkte** und den Vermerk „vorläufig“.
 - Halbe Punkte nur mit Begründung im Bericht.
-- **Gesamtnote** = gewichteter Mittelwert. Als Schulnote: 6 minus Punkte (3,3 Punkte ≈ Note 2,7).
+- **Gesamtnote** = gewichteter Mittelwert. Als Schulnote: 6 minus Punkte (3,4 Punkte ≈ Note 2,6).
 
 **Freigabe einer Store-Fassung** erst ab 4,0 Punkten und ohne offenen S1-Befund.
 Die Note ist absichtlich streng: Ein einziger S2-Befund drückt sein Kriterium auf 3 Punkte. So sagt sie zugleich, ob eine Fassung in den Store darf.
@@ -88,7 +88,7 @@ Die Note ist absichtlich streng: Ein einziger S2-Befund drückt sein Kriterium a
 | Grad | Bedeutung | Beispiel | Regel |
 |---|---|---|---|
 | **S1 kritisch** | Verlust gespeicherter Daten, Absturz, Gesundheitsrisiko, Datenschutzverstoß | Sicherung lässt sich nicht mehr einlesen | Release-Stopp |
-| **S2 hoch** | Funktion falsch, Sackgasse, Verlust eines laufenden Trainings, Falle ohne sichtbaren Ausgang | „Keine passenden Übungen“ bei einer typischen Auswahl | vor dem nächsten Release beheben |
+| **S2 hoch** | Funktion falsch, Sackgasse, Verlust eines laufenden Trainings, Falle ohne sichtbaren Ausgang | Training endet ohne Rückfrage, und es gibt keinen Weg zurück | vor dem nächsten Release beheben |
 | **S3 mittel** | verwirrend, widersprüchlich, unnötige Schritte | Heute zeigt 0 Min, Fortschritt 2 min | einplanen |
 | **S4 gering** | Text, Kosmetik | „1 Sätze“ | gesammelt beheben |
 
@@ -102,7 +102,7 @@ an der man zögert, zurück muss oder aufgeben würde.
 | Persona | Ausgangslage | Aufgabe | Prüfpunkte |
 |---|---|---|---|
 | **P1 Neu, ohne Geräte** | frisches Gerät, Einführung läuft | erstes Training heute | Einführung vollständig sichtbar? Erster Schritt danach klar? Großer ▶-Knopf führt zu einem Training? Zeit bis zum ersten Satz |
-| **P2 Zuhause mit Kurzhanteln und Band** | Profil „Fitter werden“ | Überrasch mich, dann Plan erstellen lassen | Werden Hanteln und Band genutzt? Keine „Keine passenden Übungen“-Sackgasse |
+| **P2 Zuhause mit Kurzhanteln und Band** | Profil „Fitter werden“ | Überrasch mich, dann Plan erstellen lassen | Findet die Person ohne Vorwissen den Weg zu ihren Hanteln (in BLOC: Trainingsart Fitnessstudio)? Rechnen Überrasch mich und Plan-Assistent die Geräte gleich? |
 | **P3 Studio mit Plan** | Plan-Assistent, 3 Tage, Fitnessstudio | 3 Wochen Training mit Gewichten (Datum vorstellen) | Steigerungsvorschlag, Leichtwoche, Nachholen, Plan-Ende, nächster Plan |
 | **P4 Läufer:in mit Uhr** | Android-App mit Wear OS oder Garmin (später Apple Watch) | Intervall-Lauf, Puls, Auswertung | Start von der Uhr, Sperrbildschirm, Auto-Pause, Ansagen, GPX |
 | **P5 Wiedereinstieg** | Stand mit 2 Wochen Pause und verpassten Terminen | wieder anfangen | Wie wirkt die Startseite? Viel Rot oder ein freundlicher Weg zurück? Leichtwoche? |
