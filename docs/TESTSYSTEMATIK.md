@@ -15,7 +15,7 @@ Sie ersetzt die vorhandenen Tests nicht, sondern ordnet sie ein:
 | `docs/DATENSCHUTZ-PRUEFUNG.md`, `docs/RECHTSPRUEFUNG-OFFEN.md` | Datenschutz und Recht | E5 |
 
 **Warum es diese Systematik braucht:** Am 13.12.2026 waren beide automatischen Tests grün (232/232 und 54/54).
-Ein Durchgang als neuer Nutzer fand trotzdem in gut einer Stunde **7 hohe und 9 mittlere Befunde**, zum Beispiel
+Ein Durchgang als neuer Nutzer fand trotzdem in gut einer Stunde **4 hohe und 12 mittlere Befunde**, zum Beispiel
 Sackgassen, ein verlorenes Training nach App-Abbruch und widersprüchliche Zahlen. Die Automatik prüft, ob Regeln
 *so funktionieren, wie sie gebaut sind*. Ob sie für Menschen *sinnvoll* sind, prüft sie nicht. Dafür sind die Ebenen E3 bis E5 da.
 
@@ -73,8 +73,13 @@ Angelehnt an das Qualitätsmodell der Norm ISO/IEC 25010, zugeschnitten auf BLOC
 | 2 | mehrere S2 |
 | 1 | mindestens ein S1 |
 
-Halbe Punkte sind erlaubt. **Gesamtnote** = gewichteter Mittelwert.
+- Jeder Befund zählt nur bei **einem** Kriterium, nämlich dort, wo er am meisten stört.
+- Wurde ein Bereich **nur in Stichproben** geprüft, gibt es **höchstens 4 Punkte** und den Vermerk „vorläufig“.
+- Halbe Punkte nur mit Begründung im Bericht.
+- **Gesamtnote** = gewichteter Mittelwert. Als Schulnote: 6 minus Punkte (3,3 Punkte ≈ Note 2,7).
+
 **Freigabe einer Store-Fassung** erst ab 4,0 Punkten und ohne offenen S1-Befund.
+Die Note ist absichtlich streng: Ein einziger S2-Befund drückt sein Kriterium auf 3 Punkte. So sagt sie zugleich, ob eine Fassung in den Store darf.
 
 ---
 
