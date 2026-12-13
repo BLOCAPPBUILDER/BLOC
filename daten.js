@@ -6659,6 +6659,77 @@ Object.keys(GERAET_NEU).forEach(function(id){ STUDIO_GERAET[id] = GERAET_NEU[id]
   /* Einbeiniger Liegestütz: Beinwechsel oben im Stütz */
   var SL = ILLU_POSES["single-leg-push-up"];
   if(SL && SL[1]) ILLU_SEQ["single-leg-push-up"] = { k:[SL[0], SL[1], SL[0], qSwap(SL[0]), qSwap(SL[1]), qSwap(SL[0])], t:[[.15,.55],[.1,.5],[.1,.4],[.15,.55],[.1,.5],[.1,.4]] };
+
+  /* ── Runde 2 (2026-12-13): weitere Übungen mit Wechsel je Wiederholung ── */
+  function beinTausch(q){ return Q(q.h, q.n, q.p, q.l.slice().reverse(), q.a, q.x, q.f, q.b, q.m, q.s); }   // nur die Beine tauschen, Hanteln bleiben an ihrer Hand
+  function hantelQ(x, y, d){ return '<g class="gh" data-at="'+x+','+y+'"><path class="ip gm" d="'+d+'"/></g>'; }
+
+  /* Ausfallschritte mit Gewicht: Beine im Wechsel */
+  var WR = ILLU_POSES["weighted-reverse-lunge"];
+  if(WR && WR[1]) ILLU_SEQ["weighted-reverse-lunge"] = { k:[WR[0], WR[1], WR[0], beinTausch(WR[1])], t:[[.3,.7],[.25,.7],[.3,.7],[.25,.7]] };
+  var DW = ILLU_POSES["db-walking-lunge"];
+  if(DW && DW[1]) ILLU_SEQ["db-walking-lunge"] = { k:[DW[0], DW[1], beinTausch(DW[0]), beinTausch(DW[1])], t:[[.25,.55],[0,.55],[.25,.55],[0,.55]] };
+
+  /* Wechselsprung am Kasten: in der Luft die Beine wechseln, mit dem anderen Fuß auf dem Kasten landen */
+  var AL = ILLU_POSES["alternate-leg-push-off"];
+  if(AL && AL[1]) ILLU_SEQ["alternate-leg-push-off"] = { k:[AL[0], AL[1], qSwap(AL[0]), qSwap(AL[1])], t:[[.12,.3,"o"],[.04,.3,"i"],[.12,.3,"o"],[.04,.3,"i"]] };
+
+  /* Treppensteigen: Führungsbein im Wechsel, Arme schwingen gegengleich */
+  var TS = ILLU_POSES["stair-climbing"];
+  if(TS && TS[1]) ILLU_SEQ["stair-climbing"] = { k:[TS[0], TS[1], TS[0], qSwap(TS[1])], t:[[.15,.45],[.15,.45],[.15,.45],[.15,.45]] };
+
+  /* Plank Steps: Unterarme → eine Hand → hoher Stütz → zurück; die führende Hand wechselt jede Wiederholung */
+  var PS_F  = Q(null,[70,72],[44,76],[[28,81,12,86,9,89]],[[67,89,84,89],[67,89,84,89]],"",false,1),
+      PS_H  = Q(null,[72,60],[44,72],[[28,78,12,86,9,89]],[[69,75,70,89],[72,75,73,89]],"",false,1),
+      PS_M1 = Q(null,[71,66],[44,74],[[28,80,12,86,9,89]],[[70,77,71,89],[67,89,84,89]],"",false,1),
+      PS_M2 = Q(null,[71,66],[44,74],[[28,80,12,86,9,89]],[[67,89,84,89],[72,77,73,89]],"",false,1);
+  ILLU_POSES["plank-steps"] = [PS_F, PS_H];
+  ILLU_SEQ["plank-steps"] = { k:[PS_F, PS_M1, PS_H, PS_M1, PS_F, PS_M2, PS_H, PS_M2], t:[[.2,.35],[.05,.35],[.2,.35],[.05,.35],[.2,.35],[.05,.35],[.2,.35],[.05,.35]] };
+
+  /* Plank Toe Touch: Hand zum Fuß der Gegenseite, im Wechsel */
+  var TT = ILLU_POSES["plank-toe-touch"];
+  if(TT && TT[1]) ILLU_SEQ["plank-toe-touch"] = { k:[TT[0], TT[1], TT[0], qSwap(TT[1])], t:[[.2,.5],[.25,.5],[.2,.5],[.25,.5]] };
+
+  /* Schulterdrücken im Wechsel */
+  var SD = ILLU_POSES["db-alternating-press"];
+  if(SD && SD[1]) ILLU_SEQ["db-alternating-press"] = { k:[SD[0], SD[1], SD[0],
+    qWith(SD[0],{ a:[[59,44,58,32],[42,19,41,6]], x:hantelQ(58,32,"M52 32h12M52 28v8M64 28v8")+hantelQ(41,6,"M35 6h12M35 2v8M47 2v8") })], t:[[.25,.6],[.25,.6],[.25,.6],[.25,.6]] };
+
+  /* Cross-Body-Hammercurl: im Wechsel quer zur Gegenschulter (beide Bahnen gestrichelt) */
+  var CH = ILLU_POSES["cross-body-hammer-curl"];
+  if(CH && CH[1]){
+    var CH_BAHN = '<path class="ip gm" d="M43 44C42 36 47 31 53 30" style="stroke-width:1.2;stroke-dasharray:2 2;opacity:.6"/><path class="ip gm" d="M57 44C58 36 53 31 47 30" style="stroke-width:1.2;stroke-dasharray:2 2;opacity:.6"/>';
+    var CH_A  = qWith(CH[0],{ x:hantelQ(42,46,"M42 41v10")+hantelQ(58,46,"M58 41v10")+CH_BAHN }),
+        CH_B1 = qWith(CH[1],{ x:hantelQ(56,28,"M56 23v10")+hantelQ(58,46,"M58 41v10")+CH_BAHN }),
+        CH_B2 = qWith(CH[0],{ a:[[43,34,42,46],[55,36,44,28]], x:hantelQ(42,46,"M42 41v10")+hantelQ(44,28,"M44 23v10")+CH_BAHN });
+    ILLU_POSES["cross-body-hammer-curl"] = [CH_A, CH_B1];
+    ILLU_SEQ["cross-body-hammer-curl"] = { k:[CH_A, CH_B1, CH_A, CH_B2], t:[[.25,.6],[.25,.6],[.25,.6],[.25,.6]] };
+  }
+
+  /* Cross-Body-Crunch: Ellbogen zum GEGENÜBERLIEGENDEN Knie (vorher gleichseitig), Seiten im Wechsel */
+  var CC = ILLU_POSES["cross-body-crunch"];
+  if(CC && CC[1]){
+    var CC_A  = qWith(CC[0],{ a:[[23,73,14,78],[23,73,14,78]] }),
+        CC_B1 = qWith(CC[1],{ l:[[60,70,70,89,78,89],[52,68,66,74,72,72]], a:[[36,72,25,70],[22,79,26,71]] }),   // naher Ellbogen → fernes Knie
+        CC_B2 = qWith(CC[1],{ l:[[52,68,66,74,72,72],[62,72,72,89,80,89]], a:[[22,79,26,71],[36,72,25,70]] });   // ferner Ellbogen → nahes Knie
+    ILLU_POSES["cross-body-crunch"] = [CC_A, CC_B1];
+    ILLU_SEQ["cross-body-crunch"] = { k:[CC_A, CC_B1, CC_A, CC_B2], t:[[.25,.6],[.3,.6],[.25,.6],[.3,.6]] };
+  }
+
+  /* Hängendes Beinheben mit Drehung: zu beiden Schultern */
+  beideSeiten("hanging-leg-raise-twist", true, [[.25,.7],[.3,.7],[.25,.7],[.3,.7]]);
+
+  /* Russian Twist mit Gewicht: zweite Ansicht von vorn wie beim Russian Twist, mit Kettlebell (zeigt beide Seiten) */
+  var RT2 = ILLU_VIEW2["russian-twists"];
+  if(RT2 && !ILLU_VIEW2["weighted-russian-twist"] && ILLU_POSES["weighted-russian-twist"]){
+    var mitKB = function(q){
+      var m = /data-at="([\d.]+),([\d.]+)"/.exec(q.x || ""); if(!m) return qWith(q, {});
+      var x = +m[1], y = +m[2];
+      return qWith(q,{ x:'<g class="gh" data-at="'+x+','+y+'"><circle class="ipf gm" cx="'+x+'" cy="'+(y+3.5)+'" r="5.5"/><path class="ip gm" d="M'+(x-4)+' '+y+'q4-6 8 0"/></g>' });
+    };
+    ILLU_VIEW2["weighted-russian-twist"] = { typ:RT2.typ, p:RT2.p.map(mitKB) };
+    if(RT2.seq) ILLU_VIEW2["weighted-russian-twist"].seq = { k:RT2.seq.k.map(mitKB), t:RT2.seq.t };
+  }
 })();
 
 window.BLOC_DATEN = {
