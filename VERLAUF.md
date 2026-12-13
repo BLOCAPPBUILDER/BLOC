@@ -3,6 +3,26 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-13 · Dieselbe Person überall (Fassung 2026-12-13-5)
+
+- **Vorderansichten nicht mehr verdreht:** Bisher bekam nur der vordere Arm eine dunkle Kontur, und die begann schon am Oberarm. Sie schnitt eine schräge Linie in die Brust, deshalb wirkte der Oberkörper gedreht. Jetzt behandelt der Zeichner beide Arme gleich: Die Kontur beginnt erst am Ellbogen, Hanteln beider Hände liegen vor dem Körper. Das gilt für alle 201 Vorderansichten.
+- **Hände und Füße am Boden:** Bei rund 30 Übungen schwebten Hände, Füße oder das Gesäß 2 bis 10 über dem Boden. Betroffen waren:
+  - Liegestütz erhöht (Hand), Nordic Curl, Pseudo-Planche, Fire Hydrant und die Kosaken-Kniebeuge (Ferse)
+  - Sitzpositionen an Maschinen, Schmetterling und Grätschsitz (Gesäß)
+  - Split Squat mit Band, die Seitlage-Übungen, Unterarmstütz mit Hüftdrehung und Einfädeln
+  - Hip Thrust einbeinig, Landmine und Jammer
+
+  Bei den Dips hängen die Füße jetzt mit gebeugten Knien deutlich in der Luft. Der Klimmzug im Neutralgriff hat keine Bodenlinie mehr.
+- **Einheitliche Längen:** Stütz, Liegestütz, Unterarmstütz, Kniebeuge, Ausfallschritt und Brücke hatten eigene Längen. Der Unterarm war bis zu 20,6 lang (Norm 12,2), der Unterschenkel bis zu 27,5 (Norm 19). In der Animation wuchsen Arme und Beine deshalb mit. Jetzt gelten überall die Längen der stehenden Figur.
+  - Liegestütz: Hände und Füße bleiben stehen, der Körper dreht um die Knöchel, unten zeigt der Ellbogen nach hinten.
+  - Kniebeuge: Oberschenkel waagerecht.
+  - Ausfallschritt: vorderes Schienbein senkrecht, hinteres Knie knapp über dem Boden.
+  - Brücke: oben liegen Schulter, Hüfte und Knie auf einer Linie, das Knie steht bei 90°.
+  - Pike-Liegestütz: oben bilden Rumpf und Arme eine Linie, unten ist der Kopf vor den Händen.
+
+  Das betrifft über 60 Übungen, darunter alle Liegestütz-Varianten, Plank, Mountain Climbers und Renegade Row. Dazu kommen heraufschauender Hund, Klappmesser, Krähe, Bird Dog und Handtuch-Rudern.
+- Die geänderten Figuren sind in der Figuren-Prüfliste gelb markiert (Hinweis „R4“).
+
 ## 2026-12-13 · Oben nichts mehr angeschnitten (Fassung 2026-12-13-4)
 
 - **Bildausschnitt:** Bei 78 Figuren ragte oben etwas an den Bildrand – der Kopf beim Klimmzug (Kinn über der Stange), beim Wadenheben und bei Sprüngen, Hantelscheiben und Kettlebells über dem Kopf, Band-Anker, Springseil, Hände an der Wand. Dort rutscht jetzt der ganze Ausschnitt samt Gerät und Boden um 0,5–6,5 Einheiten nach unten, sodass oben 1,5 Einheiten Luft bleiben; die Figur bleibt gleich groß, unten bleibt alles im Bild (`ILLU_TIEFER`, gemessen über die ganze Animation inklusive Strichbreiten und Geräte).
