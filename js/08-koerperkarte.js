@@ -353,7 +353,8 @@ function kkFilterHTML(attr, sel){
     '<div class="fc-chips kk-chips">'+kkReihe().map(function(z){ return filterChip(attr, z, sel.indexOf(z) > -1, "", kkName(z)); }).join("")+'</div></details>';
 }
 /* Muskel: Gruppen-Chips und Körperfigur sind eine Auswahl. Ein Chip (Brust, Rücken …) wählt alle Zonen seiner Gruppe, die Figur leuchtet entsprechend;
-   umgekehrt leuchtet ein Chip, sobald alle Zonen seiner Gruppe gewählt sind. Gespeichert werden nur Zonen (attrZone), die Chips (attrGrp) rechnen darauf um.
+   umgekehrt leuchtet ein Chip, sobald alle Zonen seiner Gruppe gewählt sind. Ist nur ein Teil gewählt (z. B. nur „Oberschenkel hinten“ bei Beine),
+   bekommt der Chip einen Rand (kk-teil, aria-pressed="mixed"); Antippen ergänzt dann die ganze Gruppe. Gespeichert werden nur Zonen (attrZone), die Chips (attrGrp) rechnen darauf um.
    opt.extra: weitere Chips (Cardio, Eigene), opt.glow: orangenes Leuchten hinter der Figur (Cardio & Ausdauer, kein einzelner Muskel). */
 function kkGrpZonen(grp){ return kkNorm(KK_GRUPPE_ZONEN[grp] || []); }
 function kkGrpAn(sel, grp){ var z = kkGrpZonen(grp); return z.length > 0 && z.every(function(x){ return sel.indexOf(x) > -1; }); }
@@ -368,7 +369,9 @@ function kkMuskelHTML(attrZone, attrGrp, sel, opt){
   var w = {};
   sel.forEach(function(z){ w[z] = 1; });
   var chips = MUSKEL_GRP.map(function(g){
-    return filterChip(attrGrp, g.id, kkGrpAn(sel, g.id), svgIcon(STUDIO_GRUPPEN_ICON[g.id] || CAT_ICON.weight), t(g.key));
+    var an = kkGrpAn(sel, g.id), teil = !an && kkGrpZonen(g.id).some(function(z){ return sel.indexOf(z) > -1; });
+    var h = filterChip(attrGrp, g.id, an, svgIcon(STUDIO_GRUPPEN_ICON[g.id] || CAT_ICON.weight), t(g.key));
+    return teil ? h.replace('class="fc-chip"', 'class="fc-chip kk-teil"').replace('aria-pressed="false"', 'aria-pressed="mixed"') : h;
   }).join("")+(opt.extra || "");
   var auf = !!state.db.settings.kkListeAuf;
   return '<div class="af-lbl kk-lblzeile'+(opt.ohneLabel ? ' kk-nur-schalter' : '')+'">'+(opt.ohneLabel ? '' : '<span>'+esc(t("kkMuskel"))+'</span>')+kkModusHTML()+'</div>'+
