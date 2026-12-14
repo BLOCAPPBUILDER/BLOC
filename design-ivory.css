@@ -535,13 +535,9 @@
 /* E3 Run: die große Gesamtzahl bekommt seitlich Luft, sonst schneidet der Rand des Glas-Felds (overflow:hidden, Rundung) das „km“ an */
 :root[data-stil="ivory"] .run-hero.run-mitte .rh-km{ padding:0 20px 0 16px; }
 
-/* Idee 2 (Kevin 14.12.): Wochenstart ohne große Null; Logo und Gruß etwas kleiner, damit „Heute geplant“ ohne Scrollen sichtbar ist */
+/* Idee 2 (Kevin 14.12.): Wochenstart ohne große Null; Logo und Gruß bleiben in ihrer Größe (Kevin) */
 .schw-neu{ margin-top:6px; font-size:34px; font-weight:200; line-height:1.05; letter-spacing:-.02em; }
 .schw-neu-sub{ margin-top:4px; font-size:13px; font-weight:600; color:var(--text-dim); }
-:root[data-stil="ivory"] .kopf-neu .marke-neu b{ font-size:clamp(30px, 8.6vw, 38px) !important; }
-:root[data-stil="ivory"] .kopf-neu .marke-neu small{ margin-top:2px; font-size:10.5px; }
-:root[data-stil="ivory"] .kopf-neu .kn-gruss{ margin-top:12px; }
-:root[data-stil="ivory"] .kopf-neu .kn-gruss b{ font-size:clamp(28px, 8vw, 34px) !important; }
 /* Idee 4: auch im hellen Design kräftiges Orange statt Pastell */
 :root[data-stil="ivory"] .kk .z rect{ fill:color-mix(in srgb, var(--accent) var(--p, 0%), var(--kk-grau)); }
 :root[data-stil="ivory"] .kk .z.viel rect{ fill:var(--accent); }
