@@ -73,8 +73,7 @@ function suchFilterKarteHTML(anzahl){
     zeigen:t(anzahl === 1 ? "srAnzeigen1" : "srAnzeigenN", { n:anzahl }),
     inhalt:filterSchrittHTML(1, t("trSchritt1"))+trainFotosHTML("data-srtrain", suchTrain)+
       filterSchrittHTML(2, t("stGerKopf"))+
-      '<div class="fc-chips af-ausr">'+AUSR_IDS.map(function(g){
-        return filterChip("data-srausr", g, suchAusr.indexOf(g) > -1, svgIcon(STUDIO_GERAET_ICON[g] || STUDIO_AUSR_ICON[g]), t("stGer_"+g)); }).join("")+'</div>'+
+      ausrChipsHTML("data-srausr", suchAusr, suchTrain)+
       filterSchrittHTML(3, t("trSchritt3"))+
       kkMuskelHTML("data-srzone", "data-srgrp", suchZonen, { ohneLabel:true })+
       (suchKat === "workouts" ? '' : filterSchrittHTML(4, t("schwSchritt"))+schwChipsHTML("data-srschw", suchSchw)) });
@@ -200,9 +199,9 @@ function renderSearch(){
   var zur = app.querySelector("[data-srreset]");
   if(zur) zur.addEventListener("click", function(){ suchTrain = []; suchAusr = []; suchZonen = []; suchSchw = []; renderSearch(); });
   app.querySelectorAll("[data-srlib]").forEach(function(b){ b.addEventListener("click", function(){ var c = b.getAttribute("data-srlib"); suchLib = c === "all" ? [] : selToggle(suchLib, c); renderSearch(); }); });
-  app.querySelectorAll("[data-srtrain]").forEach(function(b){ b.addEventListener("click", function(){ suchTrain = selToggle(suchTrain, b.getAttribute("data-srtrain")); renderSearch(); }); });
+  app.querySelectorAll("[data-srtrain]").forEach(function(b){ b.addEventListener("click", function(){ suchTrain = selToggle(suchTrain, b.getAttribute("data-srtrain")); suchAusr = ausrBereinigt(suchTrain, suchAusr); renderSearch(); }); });
   app.querySelectorAll("[data-srschw]").forEach(function(b){ b.addEventListener("click", function(){ suchSchw = selToggle(suchSchw, b.getAttribute("data-srschw")); renderSearch(); }); });
-  app.querySelectorAll("[data-srausr]").forEach(function(b){ b.addEventListener("click", function(){ suchAusr = selToggle(suchAusr, b.getAttribute("data-srausr")); renderSearch(); }); });
+  app.querySelectorAll("[data-srausr]").forEach(function(b){ b.addEventListener("click", function(){ var r = ausrTipp(suchTrain, suchAusr, b.getAttribute("data-srausr"), b.getAttribute("data-heimat")); suchTrain = r.train; suchAusr = r.ausr; renderSearch(); }); });
   app.querySelectorAll("[data-srzone]").forEach(function(b){ b.addEventListener("click", function(){ suchZonen = selToggle(suchZonen, b.getAttribute("data-srzone")); renderSearch(); }); });
   app.querySelectorAll("[data-srgrp]").forEach(function(b){ b.addEventListener("click", function(){ suchZonen = kkGrpToggle(suchZonen, b.getAttribute("data-srgrp")); renderSearch(); }); });
   zeigen();

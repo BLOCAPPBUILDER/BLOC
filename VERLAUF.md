@@ -3,6 +3,13 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-14 · Filter: Ausrüstung je Trainingsart (Fassung 2026-12-14-2)
+
+- **Grau = andere Trainingsart:** Wer im Filter eine oder mehrere Trainingsarten wählt, sieht Ausrüstung, die es dort nicht gibt, grau. Beispiel Calisthenic-Park: Multipresse, Kabelzug, Hanteln, Maschine, Kettlebell und Sprungseil sind grau, nur das Widerstandsband bleibt hell. So sieht man, wie die Ausrüstung eingeordnet ist.
+- **Zuordnung:** Multipresse, Kabelzug, Langhantel, Kurzhantel, Maschine und Kettlebell gehören zum Fitnessstudio, das Widerstandsband zum Fitnessstudio und zum Calisthenic-Park, das Sprungseil zum Körpergewicht. Gerechnet wird aus den Übungen selbst, neue Übungen ordnen sich also von allein ein.
+- **Mehrfachwahl bleibt:** Grau ist nicht gesperrt. Antippen wählt die Ausrüstung und nimmt ihre Trainingsart dazu. Wird eine Trainingsart abgewählt, fällt Ausrüstung heraus, die es dort nicht mehr gibt, sonst bliebe die Liste leer. Ein kurzer Hinweis unter den Chips erklärt das Grau.
+- **Überall gleich:** Baukasten, Übungs- und Workoutkatalog, Suche und „Überrasch mich“.
+
 ## 2026-12-14 · Letzte Figuren in echten Proportionen (Fassung 2026-12-14-1)
 
 - **Normlängen fast überall:** Die letzten 22 Figuren mit deutlich zu langen Armen oder Beinen haben jetzt dieselben Längen wie alle anderen. Starke Ausreißer (über 35 % zu lang) gibt es nur noch in der Seitenansicht von Klimmzug und Klimmzug im Neutralgriff: Dort ist der Unterarm zu lang.
