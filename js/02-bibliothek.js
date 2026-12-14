@@ -39,7 +39,7 @@ function libQuickWorkout(blocks, rest, name, id){
   }) };
 }
 function libWorkoutRun(lw){
-  var bl = lw.exercises.map(findExercise).filter(Boolean).map(function(ex){
+  var bl = schonIds(lw.exercises.filter(findExercise)).map(findExercise).filter(Boolean).map(function(ex){
     var b = exBlock(ex);
     // eigene Zeiten des Programms (z. B. High Pulse 40/20) - Dehnübungen behalten ihre Haltezeiten
     if(lw.tm && ex.cats.indexOf("stretch") < 0){ b.reps = lw.tm.reps; b.workSec = lw.tm.work; b.restSec = lw.tm.rest; }
@@ -238,7 +238,7 @@ function timingText(tm, sides){
   return tm.reps+'&times;'+tm.work+'s/'+tm.rest+'s';
 }
 function draftBlocks(d){
-  var items = stretchLast(d.items.filter(function(it){ return findExercise(it.ex); }), function(it){ return it.ex; });
+  var items = stretchLast(d.items.filter(function(it){ return findExercise(it.ex) && !it.schonWeg; }), function(it){ return it.ex; });
   return items.map(function(it, i){
     var ex = findExercise(it.ex), tm = itemTiming(d, it), next = items[i+1];
     // zwischen zwei Dehnübungen reichen 10 s zum Umsetzen
@@ -251,9 +251,9 @@ function draftRun(d){ return libQuickWorkout(draftBlocks(d), d.blockRest||0, d.n
 function draftCopy(d){ return JSON.parse(JSON.stringify(d)); }
 function draftFromLib(lw){
   if(lw.tm) return { key:"lib:"+lw.id, src:"lib", name:tplText(lw.name), mode:"uniform", reps:lw.tm.reps, work:lw.tm.work, rest:lw.tm.rest,
-           blockRest:lw.restAfterSec, items:lw.exercises.filter(findExercise).map(itemFromEx) };
+           blockRest:lw.restAfterSec, items:schonItems(lw.exercises.filter(findExercise).map(itemFromEx)), rsSig:schonSig() };
   return { key:"lib:"+lw.id, src:"lib", name:tplText(lw.name), mode:"individual", reps:6, work:30, rest:10,
-           blockRest:lw.restAfterSec, items:lw.exercises.filter(findExercise).map(itemFromEx) };
+           blockRest:lw.restAfterSec, items:schonItems(lw.exercises.filter(findExercise).map(itemFromEx)), rsSig:schonSig() };
 }
 /* eigene Workouts aus früheren Fassungen (nur Übungs-IDs + "rest") auf das neue Format bringen */
 function normMy(mw){
@@ -266,7 +266,7 @@ function normMy(mw){
 }
 function draftFromMy(mw){
   var d = draftCopy(normMy(mw));
-  d.key = "my:"+mw.id; d.src = "my";
+  d.key = "my:"+mw.id; d.src = "my"; d.items = schonItems(d.items); d.rsSig = schonSig();
   return d;
 }
 function findMy(id){
@@ -276,10 +276,10 @@ function findMy(id){
 }
 /* mitGewicht: das Workout stammt aus einem Plan (Sätze × Wiederholungen) - im Timer wird nach jedem Satz Gewicht und Wiederholungen eingetragen,
    auch bei Freiluft-Übungen mit Kurzhantel oder Kettlebell, und fließt in die Statistik */
-function myRun(mw){ var r = draftRun(normMy(mw)); if(mw.fromPlan) r.mitGewicht = true; return r; }
+function myRun(mw){ var k = draftCopy(normMy(mw)); k.items = schonItems(k.items); var r = draftRun(k); if(mw.fromPlan) r.mitGewicht = true; return r; }
 function createMyFromDraft(d){
   var mw = { id:uid(), name:d.name, mode:d.mode, reps:d.reps, work:d.work, rest:d.rest, blockRest:d.blockRest,
-             items:draftCopy(d.items), updatedAt:Date.now() };
+             items:schonSauber(d.items), updatedAt:Date.now() };
   if(d.ws) mw.ws = d.ws;   // „warm“ / „dehn“: gehört zu Mobility & Stretch (Reiter Meine dort), nicht zu Air
   if(!state.db.myWorkouts) state.db.myWorkouts = [];
   state.db.myWorkouts.push(mw); save();

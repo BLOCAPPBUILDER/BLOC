@@ -195,7 +195,7 @@ var PA_AUS = {
   handgelenk:/push-up|plank|bear|crawl|handstand|burpee|dip|pike|mountain|climber|ring|walkout|inchworm|downward|archer|clap|planche|support-hold/,
   /* Schonbereiche 14.12.2026 (BLOC-Schonen-Vorschlag.md): Hüfte nach VA/DoD-Leitlinie Arthrose 2020 (keine tiefen Kniebeugen, Ausfallschritte, Sprünge),
      Ellbogen nach Raman 2012 (keine schweren Griff-, Hang- und Schwungübungen), Nacken als vorsichtige BLOC-Auswahl (keine Last auf dem Kopf, kein schweres Überkopfdrücken) */
-  huefte:/deep-squat|pistol|cossack|overhead-squat|shrimp|sissy|lunge|split-squat|bulgarian|squat-hold|duck|jump|(^|-)hops?(-|$)|burpee|skater|plyo|tuck-jump|frogs($|-)|sprint|bound|box-jump|broad|pogo|star-jump/,
+  huefte:/deep-squat|hindu-squat|pistol|cossack|overhead-squat|shrimp|sissy|lunge|split-squat|bulgarian|squat-hold|duck|jump|(^|-)hops?(-|$)|burpee|skater|plyo|tuck-jump|frogs($|-)|sprint|bound|box-jump|broad|pogo|star-jump/,
   ellbogen:/pull-?ups?|chin-ups?|muscle-up|(^|-)hang|dead-hang|monkey|rung|toes-to-bar|reverse-curl|wrist-curl|skull|lying-triceps|swing|snatch|clean|farmer/,
   nacken:/handstand|headstand|neck-bridge|wrestler|zercher|barbell-overhead-press|smith-overhead-press|push-press|military|jerk/,
   sprung:/jump|hop|skater|sprint|fast-feet|high-knees|burpee|box|rope|calf-raise|lateral|bound|plyo|tuck-jump|star-jump|jack|mountain|boxer|stair/
@@ -235,6 +235,52 @@ function ruecksichtSetzen(e, an){
 }
 /* Kevin 14.12.: Ändert sich die Rücksicht, rechnet BLOC die Pläne aus dem Plan-Assistenten mit der neuen Schonung neu (wie „Plan anpassen“).
    Überrasch mich liest die Rücksicht ohnehin bei jedem Zusammenstellen. Gibt die Zahl der angepassten Pläne zurück. */
+/* Kevin 14.12.: BLOCs (Katalog, eigene, Timer) passen sich beim Anzeigen und Starten an die Rücksicht an.
+   Gespeichert bleibt das Original - ohne Rücksicht ist der BLOC wieder wie vorher. Der Ersatz ist fest (gleiche Übung bei jedem Öffnen):
+   gleiche Art (Kraft/Ausdauer), gleiche Trainingsart, keine zusätzliche Ausrüstung; bevorzugt gleiches Muster, Region und Muskelgruppe. */
+function schonErsatz(alt, liste, belegt){
+  var art = exTrainArt(alt), ausr = exAusr(alt), muster = exGrundMuster(alt), reg = exProfile(alt).region, grp = paTopGruppe(alt), best = null, bestP = -1;
+  EXERCISES.forEach(function(ex){
+    if(belegt[ex.id] || ex.main !== alt.main || exTrainArt(ex) !== art || ex.custom || ruecksichtAus(ex, liste) || libHidden("ex:"+ex.id)) return;
+    if(exAusr(ex).some(function(g){ return ausr.indexOf(g) < 0; })) return;
+    if(liste.indexOf("knie") > -1 && /squat|jack/.test(ex.id) && !/chair|box|bench/.test(ex.id)) return;   // wie im Plan-Assistenten: bei Knie als Ersatz keine freie Kniebeuge
+    var p = (muster && exGrundMuster(ex) === muster ? 4 : 0) + (exProfile(ex).region === reg ? 2 : 0) + (paTopGruppe(ex) === grp ? 2 : 0) + ((ex.level || 2) === (alt.level || 2) ? 1 : 0);
+    if(p > bestP || (p === bestP && ex.id < best.id)){ best = ex; bestP = p; }
+  });
+  return best;
+}
+function schonGrund(ex, liste){
+  for(var i = 0; i < liste.length; i++) if(ruecksichtAus(ex, [liste[i]])) return liste[i];
+  return liste[0];
+}
+/* Items eines BLOCs anpassen: Ersatz bekommt schonStatt (Original), ohne Ersatz schonWeg (fällt in diesem Durchgang weg) */
+function schonItems(items){
+  var liste = ruecksichtListe();
+  if(!liste.length) return items;
+  var belegt = {};
+  items.forEach(function(it){ belegt[it.ex] = true; });
+  return items.map(function(it){
+    var ex = findExercise(it.ex);
+    if(!ex || !ruecksichtAus(ex, liste)) return it;
+    var neu = schonErsatz(ex, liste, belegt), k = JSON.parse(JSON.stringify(it));
+    k.schonGrund = schonGrund(ex, liste);
+    if(neu){ belegt[neu.id] = true; k.schonStatt = it.ex; k.ex = neu.id; } else k.schonWeg = true;
+    return k;
+  });
+}
+function schonIds(ids){ return schonItems(ids.map(function(id){ return { ex:id }; })).filter(function(it){ return !it.schonWeg; }).map(function(it){ return it.ex; }); }
+/* Beim Speichern als eigener BLOC: das, was man sieht - ohne die Merker */
+function schonSauber(items){
+  return JSON.parse(JSON.stringify(items.filter(function(it){ return !it.schonWeg; }))).map(function(it){ delete it.schonStatt; delete it.schonGrund; return it; });
+}
+function schonSig(){ return ruecksichtListe().join(","); }
+function schonIHTML(it, i){
+  var r = t("rs_" + it.schonGrund);
+  var txt = it.schonWeg ? t("rsTauschWeg", { r:r, a:tplText(findExercise(it.ex).name) })
+    : t("rsTauschStatt", { r:r, a:tplText(findExercise(it.schonStatt).name), b:tplText(findExercise(it.ex).name) });
+  return infoIHTML("rs-t-" + i, txt, { klasse:"geaendert" });
+}
+
 function ruecksichtPlaeneAnpassen(){
   var l = ruecksichtListe(), gruppen = {}, n = 0;
   programmListe().forEach(function(p){ if(p && p.assi && p.gruppe && !gruppen[p.gruppe]) gruppen[p.gruppe] = p.assi; });

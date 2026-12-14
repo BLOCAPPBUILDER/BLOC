@@ -3578,6 +3578,31 @@
     } finally { s.programme = alt.p; s.kalender = alt.k; s.stPlaene = JSON.parse(alt.st); if (alt.r === undefined) delete s.ruecksicht; else s.ruecksicht = alt.r; W.save(); }
   });
 
+  test("Schonen im BLOC (Kevin 14.12.): Ersatz beim Anzeigen und Starten, Original bleibt gespeichert", function () {
+    var s = W.state.db.settings, alt = s.ruecksicht, lw = W.findLibWorkout("bw-advanced"), vorher = lw.exercises.join();
+    try {
+      s.ruecksicht = ["knie"];
+      var it = W.schonItems(lw.exercises.filter(W.findExercise).map(W.itemFromEx));
+      var getauscht = it.filter(function (x) { return x.schonStatt; });
+      wahr(getauscht.length >= 2, "belastende Übungen werden getauscht");
+      getauscht.forEach(function (x) {
+        wahr(!W.ruecksichtAus(W.findExercise(x.ex), ["knie"]), "Ersatz " + x.ex + " schont das Knie");
+        wahr(!/squat|jack/.test(x.ex) || /chair|box|bench/.test(x.ex), "bei Knie keine freie Kniebeuge als Ersatz: " + x.ex);
+        gleich(W.findExercise(x.ex).main, W.findExercise(x.schonStatt).main, "gleiche Art wie das Original");
+      });
+      gleich(JSON.stringify(W.schonItems(lw.exercises.filter(W.findExercise).map(W.itemFromEx))), JSON.stringify(it), "Ersatz ist bei jedem Öffnen gleich");
+      var run = W.libWorkoutRun(lw), ids = run.items.map(function (r) { return W.findBlock ? r.blockId : r; });
+      wahr(W.draftFromLib(lw).items.every(function (x) { return x.schonWeg || !W.ruecksichtAus(W.findExercise(x.ex), ["knie"]); }), "Deckblatt zeigt nur schonende Übungen zum Start");
+      gleich(lw.exercises.join(), vorher, "der gespeicherte BLOC bleibt unverändert");
+      var sauber = W.schonSauber(it);
+      wahr(sauber.every(function (x) { return !x.schonStatt && !x.schonGrund && !x.schonWeg; }), "Kopie speichern ohne Merker");
+      s.ruecksicht = [];
+      wahr(W.draftFromLib(lw).items.every(function (x) { return !x.schonStatt && !x.schonWeg; }), "ohne Rücksicht ist alles wie vorher");
+      s.ruecksicht = ["huefte"];
+      wahr(W.schonItems([{ ex: "split-squats" }]).every(function (x) { return x.ex !== "hindu-squat"; }), "Hüfte: keine Hindu-Kniebeuge als Ersatz");
+    } finally { if (alt === undefined) delete s.ruecksicht; else s.ruecksicht = alt; }
+  });
+
   function eintrag(name) { var li = document.createElement("li"); li.textContent = name + " …"; liste.appendChild(li); return li; }
   document.getElementById("los").addEventListener("click", async function () {
     var knopf = this;

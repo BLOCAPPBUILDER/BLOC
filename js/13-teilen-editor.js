@@ -434,7 +434,7 @@ function bauSpeichern(b){
 }
 function renderCover(kind, id){
   var key = kind+":"+(id||"");
-  if(!coverDraft || coverDraft.key !== key){
+  if(!coverDraft || coverDraft.key !== key || (coverDraft.rsSig != null && coverDraft.rsSig !== schonSig())){   // Rücksicht geändert: neu anpassen
     if(kind==="lib"){ var lw = findLibWorkout(id); if(!lw){ goErsetze("#library"); return; } coverDraft = draftFromLib(lw); }
     else if(kind==="my"){ var mw = findMy(id); if(!mw){ goErsetze("#library"); return; } coverDraft = draftFromMy(mw); }
     else { goErsetze("#library"); return; }
@@ -488,7 +488,7 @@ function renderDraftPage(d, cfg){
   var equip = selArr(s.buildEquips).filter(function(e){ return e !== "gym"; });   // „Fitnessstudio“ regelt die Trainingsart darüber
   var zonen = kkNorm(s.buildZonen);
   var run = draftRun(d);
-  var exs = d.items.map(function(it){ return findExercise(it.ex); }).filter(Boolean);
+  var exs = d.items.filter(function(it){ return !it.schonWeg; }).map(function(it){ return findExercise(it.ex); }).filter(Boolean);
   var cats = [];
   exs.forEach(function(ex){ ex.cats.forEach(function(c){ if(cats.indexOf(c)<0) cats.push(c); }); });
   var hasSides = exs.some(function(ex){ return ex.perSide; });
@@ -507,6 +507,11 @@ function renderDraftPage(d, cfg){
     var ex = findExercise(it.ex);
     if(!ex) return "";
     var tm = itemTiming(d, it);
+    if(it.schonWeg) return uebKachel({ bild:ex.id, name:tplText(ex.name), attr:'data-rsweg-item="'+i+'"', cat:exFarbe(ex), klasse:"wb-ablauf rs-weg",
+      innen:'<span class="wb-nr">×</span>', unter:'<span class="rs-statt">'+schonIHTML(it, i)+'</span>' });
+    if(it.schonStatt) return uebKachel({ bild:ex.id, name:tplText(ex.name), attr:'data-wbitem="'+i+'"', cat:exFarbe(ex), klasse:"wb-ablauf rs-getauscht",
+      innen:'<span class="wb-nr">'+(i+1)+'</span>',
+      unter:'<span class="rs-statt"><s>'+esc(tplText(findExercise(it.schonStatt).name))+'</s>'+schonIHTML(it, i)+'</span>' });
     return uebKachel({ bild:ex.id, name:tplText(ex.name), attr:'data-wbitem="'+i+'"', cat:exFarbe(ex), klasse:"wb-ablauf",
       innen:'<span class="wb-nr">'+(i+1)+'</span>',
       unter:exIstStudio(ex) ? (gymSatzKachel(ex.id) ? '<span class="st-sub an">'+esc(gymSatzKachel(ex.id))+'</span>' : '') : '<span class="st-sub">'+timingText(tm, ex.perSide)+'</span>' });   // Fitnessstudio: Gewicht × Wiederholungen nur nach Eintrag oder eigenem Ziel
@@ -738,8 +743,8 @@ function renderDraftPage(d, cfg){
   }
   app.querySelectorAll("[data-wbitem]").forEach(function(el){
     function los(){ ablaufMenue(parseInt(el.getAttribute("data-wbitem"))); }
-    el.addEventListener("click", los);
-    el.addEventListener("keydown", function(e){ if(e.key==="Enter" || e.key===" "){ e.preventDefault(); los(); } });
+    el.addEventListener("click", function(e){ if(e.target.closest(".info-i")) return; los(); });
+    el.addEventListener("keydown", function(e){ if(e.target.closest(".info-i")) return; if(e.key==="Enter" || e.key===" "){ e.preventDefault(); los(); } });
   });
   on("[data-wbordnen]", function(){ d.items = wbSinnvollOrdnen(d.items); speichern(); neu(); showToast(t("wbGeordnet")); });
 
