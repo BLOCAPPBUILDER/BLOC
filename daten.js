@@ -949,11 +949,12 @@ ILLU_SEQ["commando-pull-ups"] = { k:[CP_H, CP_L, CP_H, CP_R], t:[[.35,.7],[.3,.7
    Pull-up: Ellbogen beugen und nach unten ziehen, Kinn über die Stange.
    Scapular Pull-up: Arme gestreckt, nur Brust auf und Schultern weg von den Ohren - der Kopf kommt aus dem „Einsinken“ heraus. */
 /* Seitenansicht (Figur schaut nach rechts): Stange bei y = 15, Hände bei 21. Oben ist die Figur HINTER der Stange (Brust an der Stange),
-   Kopfmitte 9 -> Kinn auf Stangenhöhe, Kopf knapp hinter dem Stangenring, Ellbogen hinter der Rumpflinie. Im Hang 90° Kniebeugung, damit die Füße über dem Boden bleiben. */
+   Kopfmitte 9 -> Kinn auf Stangenhöhe, Kopf knapp hinter dem Stangenring, Ellbogen unter der Stange. Im Hang 90° Kniebeugung, damit die Füße über dem Boden bleiben.
+   Normlängen (Runde 7): Arm 11,8 + 12,2, Rumpf 30, Beine 19 + 19; im passiven Hang sitzt der Schulterpunkt nur 1,9 unter dem Hals (Schultern hochgezogen). */
 var PS_BAR = '<circle class="ip" cx="50" cy="15" r="4.4"/>';
-var PS_HANG = Q([53,36],[50,44],[50,72],[[53,85.5,42.5,87]],[[50,32.5,50,21]], PS_BAR);
-var PS_TOP  = Q([42,9],[40,18.5],[35,46],[[38,60,30,67]],[[37,32,50,21]], PS_BAR);
-var SS_AKT  = Q([47,33],[46,42],[50,70],[[53.5,83.5,43,85]],[[48,31.5,50,21]], PS_BAR);
+var PS_HANG = Q([52.5,34.5],[50,43.1],[50,73.1],[[53.3,91.8,34.6,95.1]],[[49.2,33.2,50,21]], PS_BAR, false, 1, null, [50,45]);
+var PS_TOP  = Q([41.6,9.3],[40,18.2],[34.3,47.6],[[37.6,66.4,18.9,69.7]],[[45.7,32.4,50,21]], PS_BAR);
+var SS_AKT  = Q([49,31.6],[47,40.3],[50.2,70.2],[[53.5,88.9,34.7,92.2]],[[48,33,50,21]], PS_BAR);
 /* ---------- Fitnessstudio: Geräte ----------
    Schlichte Gerätelinien (Sitz, Lehne, Rahmen). Griffe, Stangen und Hantelscheiben hält die Hand (gHand),
    damit sie in der Animation mitwandern. Seitlich mit Blick nach rechts, außer Latzug und Adduktoren (von vorn). */
@@ -7216,6 +7217,22 @@ Object.keys(GERAET_NEU).forEach(function(id){ STUDIO_GERAET[id] = GERAET_NEU[id]
       ILLU_POSES["cable-standing-row"][1] = mitG(ILLU_POSES["cable-standing-row"][1], {a:[[42.9,33.9,54.6,37.3]],x:"<path class=\"ip gm\" d=\"M94 12V89\"/><g class=\"gh\" data-at=\"54.6,37.3\"><path class=\"ip gm\" d=\"M54.6 33.3v8\"/></g><path class=\"ip gb gk\" d=\"M94 38L54.6 37.3\" data-bd=\"94,38|h0\"/>"});
       ILLU_POSES["barbell-jammer"][0] = mitG(ILLU_POSES["barbell-jammer"][0], {a:[[45,40.2,54,32]]});
       ILLU_POSES["barbell-jammer"][1] = mitG(ILLU_POSES["barbell-jammer"][1], {p:[50,51.5],a:[[68.6,26.9,74,16]],l:[[56,70,56,86,62,89],[43.3,69.3,40,88,46,88]]});
+
+    /* ── Runde 7 (2026-12-14): Archer-Liegestütz, Bear Crawl und Krabbengang zeigen beide Seiten ──
+       Seitenansicht: erst beugt der vordere (rechte) Arm, dann der hintere (linke), der andere streckt sich jeweils.
+       Von oben senkt sich der Körper erst zur rechten, dann zur linken Hand; beide Ansichten laufen im selben Takt. */
+    var ARCH_T = [[.38,.78],[.26,.78],[.38,.78],[.26,.78]];
+    var archA = ILLU_POSES["archer-push-ups"][0], archB = ILLU_POSES["archer-push-ups"][1];
+    ILLU_SEQ["archer-push-ups"] = { k:[archA, archB, archA, qSwap(archB)], t:ARCH_T };
+    var archV = ILLU_VIEW2["archer-push-ups"], archR = archV.p[1], archM = qMirror(archR);
+    archV.seq = { k:[archV.p[0], archR, archV.p[0], qWith(archM, { a:archM.a.slice().reverse(), l:archM.l.slice().reverse(), b:archR.b })], t:ARCH_T };
+    /* Bear Crawl und Krabbengang: gegengleich im Wechsel, erst rechte Hand mit linkem Fuß, dann linke Hand mit rechtem Fuß
+       (vorher bewegte sich nur eine Diagonale, beim Bear Crawl standen in der Ausgangspose Hand und Fuß derselben Seite vorn). */
+    var bcN = ILLU_POSES["bear-crawl"][0], bcA = qWith(bcN, { n:[72.7,66.5], p:[43,62], a:[[70.1,77.5,74,89],[63.9,76.8,64,89]], l:[[46.2,80.7,26,86,22,89],[45.9,79.8,26,86,22,89]] }), bcB = qWith(bcN, { n:[72.7,66.5], p:[43,62], a:[[66.2,77.4,70,89],[65,77.1,68,89]], l:[[51.6,78.9,32,86,28,89],[39.9,79.7,20,86,16,89]] });
+    ILLU_POSES["bear-crawl"] = [bcN, bcA];
+    ILLU_SEQ["bear-crawl"] = { k:[bcN, bcA, bcN, bcB], t:ARCH_T };
+    var cwC = qWith(ILLU_POSES["crab-walk"][0], { a:[[22.6,71.1,31,83],[34,73,34,87]], l:[[70,70,68,89,74,89],[75.7,59.5,81,79,87,82]] });
+    ILLU_SEQ["crab-walk"] = { k:[ILLU_POSES["crab-walk"][0], ILLU_POSES["crab-walk"][1], ILLU_POSES["crab-walk"][0], cwC], t:ARCH_T };
   })();
 })();
 

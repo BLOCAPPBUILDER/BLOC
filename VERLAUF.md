@@ -3,6 +3,14 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-14 · Klimmzug seitlich in Normlängen, Archer beidseitig (Fassung 2026-12-14-11)
+
+- **Klimmzug von der Seite** (auch Neutralgriff und Scapular Pull-up): Arme, Rumpf und Beine haben jetzt Normlängen. Oben war der Unterarm 17 statt 12 lang. Jetzt ist das Kinn über der Stange und die Ellbogen zeigen nach unten. Im passiven Hang sind die Schultern hochgezogen, beim Scapular Pull-up hebt sich der Körper aus dem Hang. Starke Längen-Ausreißer gibt es damit keine mehr.
+- **Kevin: Archer-Liegestütz zeigt beide Seiten.** Von oben senkt sich der Körper erst zur rechten, dann zur linken Hand. Von der Seite beugt erst der vordere, dann der hintere Arm.
+- **Bear Crawl und Krabbengang:** gegengleich im Wechsel, beide Diagonalen. Vorher bewegte sich nur eine, beim Bear Crawl standen in der Ausgangspose Hand und Fuß derselben Seite vorn.
+- **Prüfung „beide Seiten“:** 144 Übungen führt der Timer je Seite („Seite wechseln“). 118 davon zeigen in der Animation weiter nur eine Seite (z. B. Side Plank, einarmiges Rudern, Bulgarische Kniebeuge, Dehnungen). Vorschlag an Kevin: die zweite Seite als gespiegelte Figur.
+- Figuren-Prüfliste: sechs Einträge „2026-12-14 R7“.
+
 ## 2026-12-14 · Rücksicht symmetrisch (Fassung 2026-12-14-10)
 
 - Kevin: Die Kugeln bei „Rücksicht auf“ stehen symmetrisch, die untere Reihe (3) mittig unter der oberen (4).
