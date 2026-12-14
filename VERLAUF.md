@@ -3,6 +3,11 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-14 · Rücksicht symmetrisch (Fassung 2026-12-14-10)
+
+- Kevin: Die Kugeln bei „Rücksicht auf“ stehen symmetrisch, die untere Reihe (3) mittig unter der oberen (4).
+- Gesamttest, zweiter Durchgang: 4,1 von 5 (Bericht in OneDrive, Testberichte/BLOC-Gesamttest/BERICHT-Gesamttest-2026-12-14.md).
+
 ## 2026-12-14 · Rücksicht: Hinweis zur Verantwortung, ohne Rücken und Nacken (Fassung 2026-12-14-9)
 
 - Kevin: Das i bei „Rücksicht auf“ sagt jetzt, was Schonen heißt (BLOC meidet stark belastende Übungen, so gut es geht; ganz ausschließen lässt sich Belastung nicht), dass es keine ärztliche Abklärung ersetzt und dass man auf eigene Verantwortung trainiert. Das i bleibt dauerhaft stehen (dezent).
