@@ -300,6 +300,42 @@ function schwPasst(ex, fSchw){ return !fSchw || !fSchw.length || fSchw.indexOf(e
 function schwChipsHTML(attr, fSchw){ return '<div class="fc-chips af-schw">'+SCHW_IDS.map(function(a){ return filterChip(attr, a, fSchw.indexOf(a) > -1, '', t("schw_"+a)); }).join("")+'</div>'; }
 /* Trainingsart und Ausrüstung zusammen: beide müssen passen (innerhalb einer Gruppe genügt eine) */
 function studioFilterOk(id, fTrain, fAusr, fSchw){ var ex = findExercise(id); return !!ex && trainPasst(ex, fTrain) && ausrPasst(ex, fAusr) && schwPasst(ex, fSchw); }
+/* Ausrüstung je Trainingsart (Filter Schritt 2, Kevin 2026-12-14): Chips, die es in den gewählten Trainingsarten nicht gibt, werden grau.
+   So sieht man, wozu sie gehören: Multipresse, Kabelzug, Hanteln, Maschine und Kettlebell zum Fitnessstudio, das Band auch zum Calisthenic-Park,
+   das Sprungseil zum Körpergewicht. Grau heißt nicht gesperrt: Antippen wählt die Ausrüstung und nimmt ihre Trainingsart dazu (Mehrfachwahl bleibt).
+   Ändert sich die Trainingsart, fällt Ausrüstung heraus, die es in der neuen Auswahl nicht gibt. Nichts gewählt = alles. Gemeinsam für Baukasten,
+   Übungs- und Workoutkatalog, Suche und „Überrasch mich“. */
+function ausrFrei(fTrain){
+  var frei = {};
+  EXERCISES.forEach(function(ex){
+    if(ex.main === "stretch" || libHidden("ex:"+ex.id) || !trainPasst(ex, fTrain)) return;
+    exAusr(ex).forEach(function(g){ frei[g] = 1; });
+  });
+  return frei;
+}
+function ausrHeimat(g){   // Trainingsart mit den meisten Übungen für diese Ausrüstung
+  var n = {};
+  EXERCISES.forEach(function(ex){ if(ex.main !== "stretch" && exAusr(ex).indexOf(g) > -1){ var a = exTrainArt(ex); n[a] = (n[a] || 0) + 1; } });
+  return TRAIN_ARTEN.reduce(function(a, b){ return (n[b] || 0) > (n[a] || 0) ? b : a; });
+}
+function ausrChipsHTML(attr, fAusr, fTrain){
+  var frei = fTrain.length ? ausrFrei(fTrain) : null, grau = 0;
+  var chips = AUSR_IDS.map(function(g){
+    var an = fAusr.indexOf(g) > -1, aus = !!frei && !an && !frei[g], heim = aus ? ausrHeimat(g) : "", name = t("stGer_"+g);
+    if(aus) grau++;
+    return '<button type="button" class="fc-chip'+(an ? ' on' : '')+(aus ? ' grau' : '')+'" '+attr+'="'+g+'"'+(aus ? ' data-heimat="'+heim+'" aria-label="'+esc(name+" · "+t("ausrGrauArt", { art:t("trArt_"+heim) }))+'"' : '')+
+      ' aria-pressed="'+an+'">'+svgIcon(STUDIO_GERAET_ICON[g] || STUDIO_AUSR_ICON[g])+esc(name)+'</button>';
+  }).join("");
+  return '<div class="fc-chips af-ausr">'+chips+'</div>'+(grau ? '<p class="af-ausr-hint">'+esc(t("ausrGrauHint"))+'</p>' : '');
+}
+/* Antippen im Schritt 2: eine graue Ausrüstung nimmt ihre Trainingsart mit dazu */
+function ausrTipp(fTrain, fAusr, g, heimat){
+  var tr = selArr(fTrain).slice();
+  if(heimat && tr.length && tr.indexOf(heimat) < 0) tr.push(heimat);
+  return { train:tr, ausr:selToggle(fAusr, g) };
+}
+/* Nach dem Wechsel der Trainingsart: Ausrüstung, die es dort nicht gibt, fällt heraus */
+function ausrBereinigt(fTrain, fAusr){ fAusr = selArr(fAusr); if(!selArr(fTrain).length) return fAusr; var frei = ausrFrei(fTrain); return fAusr.filter(function(g){ return frei[g]; }); }
 /* Gerät im Fitnessstudio: Smith, Kabelzug, Langhantel, Kurzhantel, Maschine; Auswahl in settings.stGeraete (nur noch für die Suche und Tests) */
 function studioGeraetOk(id, fGer){ return !fGer.length || fGer.indexOf(STUDIO_GERAET[id]) > -1; }
 /* Ausrüstung und Studio-Geräte zusammen: wer beides wählt, bekommt Übungen, die zu einer der Wahlen passen */
@@ -391,8 +427,7 @@ function studioFilterHTML(gruppen, fGr, fTrain, fAusr, anzahl, zonen, opt){
     zeigen:filterZeigenText(anzahl, opt.art || "Ex"), extra:opt.extra,
     inhalt:(mitTrain ? filterSchrittHTML(nrV+1, t("trSchritt1"))+trainFotosHTML("data-sttrain", fTrain, opt.trainZahlen, opt.art === "Wo" ? "katOrtAnz" : "") : '')+
       filterSchrittHTML(nrV+(mitTrain ? 2 : 1), t("stGerKopf"))+
-      '<div class="fc-chips af-ausr">'+AUSR_IDS.map(function(g){
-        return filterChip("data-stausr", g, fAusr.indexOf(g) > -1, svgIcon(STUDIO_GERAET_ICON[g] || STUDIO_AUSR_ICON[g]), t("stGer_"+g)); }).join("")+'</div>'+
+      ausrChipsHTML("data-stausr", fAusr, fTrain)+
       filterSchrittHTML(nrV+(mitTrain ? 3 : 2), t("trSchritt3"))+
       kkMuskelHTML("data-stzone", "data-stgrp", zonen, { extra:extra, glow:fGr.indexOf("cardio") > -1, ohneLabel:true })+
       filterSchrittHTML(nrV+(mitTrain ? 4 : 3), t("schwSchritt"))+schwChipsHTML("data-stschw", fSchw) });
@@ -402,8 +437,8 @@ function studioFilterBinden(fGr, fTrain, fAusr, zonen, neuZeichnen){
   app.querySelectorAll("[data-stzone]").forEach(function(b){ b.addEventListener("click", function(){ s.stZonen = selToggle(zonen, b.getAttribute("data-stzone")); save(); neuZeichnen(); }); });
   app.querySelectorAll("[data-stgrp]").forEach(function(b){ b.addEventListener("click", function(){ s.stZonen = kkGrpToggle(zonen, b.getAttribute("data-stgrp")); save(); neuZeichnen(); }); });
   app.querySelectorAll("[data-stgr]").forEach(function(b){ b.addEventListener("click", function(){ s.stGruppen = selToggle(fGr, b.getAttribute("data-stgr")); save(); neuZeichnen(); }); });
-  app.querySelectorAll("[data-sttrain]").forEach(function(b){ b.addEventListener("click", function(){ s.stTrain = selToggle(fTrain, b.getAttribute("data-sttrain")); save(); neuZeichnen(); }); });
-  app.querySelectorAll("[data-stausr]").forEach(function(b){ b.addEventListener("click", function(){ s.stAusr = selToggle(fAusr, b.getAttribute("data-stausr")); save(); neuZeichnen(); }); });
+  app.querySelectorAll("[data-sttrain]").forEach(function(b){ b.addEventListener("click", function(){ s.stTrain = selToggle(fTrain, b.getAttribute("data-sttrain")); s.stAusr = ausrBereinigt(s.stTrain, fAusr); save(); neuZeichnen(); }); });
+  app.querySelectorAll("[data-stausr]").forEach(function(b){ b.addEventListener("click", function(){ var r = ausrTipp(fTrain, fAusr, b.getAttribute("data-stausr"), b.getAttribute("data-heimat")); s.stTrain = r.train; s.stAusr = r.ausr; save(); neuZeichnen(); }); });
   app.querySelectorAll("[data-stschw]").forEach(function(b){ b.addEventListener("click", function(){ s.stSchw = selToggle(studioSchwWahl(), b.getAttribute("data-stschw")); save(); neuZeichnen(); }); });
   // Auf/zu steht in den Einstellungen, damit die Karte beim Neuzeichnen (nach jedem Antippen) offen bleibt - Mehrfachauswahl ohne ständiges Aufklappen
   app.querySelectorAll("[data-sttoggle]").forEach(function(b){ b.addEventListener("click", function(){ s.stFilterOpen = !s.stFilterOpen; save(); neuZeichnen(); }); });

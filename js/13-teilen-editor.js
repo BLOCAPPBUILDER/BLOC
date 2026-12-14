@@ -1108,11 +1108,10 @@ function openSurprise(twId, modusStart){
     if(!tw && parseHash()[0] === "katalog" && !stPlanAktiv) renderKatalog();   // die Seite dahinter zeigt den evtl. geänderten Ort
     syncGuard();   // auf Heute: Wächter wieder weg, das nächste Zurück verlässt die App wie sonst auch
   }
-  /* Trainingsart (Fotokarten, Mehrfachwahl) und Ausrüstung: dieselben Schritte 1 und 2 wie im Filter des Baukastens */
+  /* Trainingsart (Fotokarten, Mehrfachwahl) und Ausrüstung: dieselben Schritte 1 und 2 wie im Filter des Baukastens (Ausrüstung außerhalb der gewählten Trainingsart grau, ausrChipsHTML in js/07-studio.js) */
   function trainAusrHTML(){
     return filterSchrittHTML(1, t("trSchritt1"))+trainFotosHTML("data-sptrain", p.train)+
-      filterSchrittHTML(2, t("stGerKopf"))+'<div class="fc-chips af-ausr">'+AUSR_IDS.map(function(g){
-        return filterChip("data-spausr", g, p.ausr.indexOf(g) > -1, svgIcon(STUDIO_GERAET_ICON[g] || STUDIO_AUSR_ICON[g]), t("stGer_"+g)); }).join("")+'</div>';
+      filterSchrittHTML(2, t("stGerKopf"))+ausrChipsHTML("data-spausr", p.ausr, p.train);
   }
   function zufallHTML(){
     return (tw ? '<div class="tm-hint" style="margin-top:0">'+esc(t("spFillHint", { n:tw.name || t("untitled") }))+'</div>'+
@@ -1162,8 +1161,8 @@ function openSurprise(twId, modusStart){
     on("[data-spzone]", function(b){ p.zonen = selToggle(kkNorm(p.zonen), b.getAttribute("data-spzone")); });
     on("[data-spcat]", function(b){ p.cats = selToggle(p.cats, b.getAttribute("data-spcat")); });
     on("[data-splevel]", function(b){ p.level = parseInt(b.getAttribute("data-splevel")); });
-    on("[data-sptrain]", function(b){ p.train = selToggle(p.train, b.getAttribute("data-sptrain")); });
-    on("[data-spausr]", function(b){ p.ausr = selToggle(p.ausr, b.getAttribute("data-spausr")); });
+    on("[data-sptrain]", function(b){ p.train = selToggle(p.train, b.getAttribute("data-sptrain")); p.ausr = ausrBereinigt(p.train, p.ausr); });
+    on("[data-spausr]", function(b){ var r = ausrTipp(p.train, p.ausr, b.getAttribute("data-spausr"), b.getAttribute("data-heimat")); p.train = r.train; p.ausr = r.ausr; });
     if(modus === "gewicht") genReglerBinden(root, g);
     var avoid = root.querySelector("#sp-avoid");
     if(avoid) avoid.addEventListener("change", function(e){ p.avoid = e.target.checked; });

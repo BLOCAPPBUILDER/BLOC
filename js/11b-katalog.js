@@ -148,7 +148,7 @@ var KAT_FOTO = { studio:"img/ort-fitnessstudio.jpg", frei:"img/ort-freiluft.jpg"
 function bauTrainHTML(){ return trainFotosHTML("data-bauort", studioTrainWahl()); }   // Karten der Trainingsart außerhalb des Filters (Auswahl im Workout-Entwurf)
 function bauTrainBinden(neu, box){
   (box || app).querySelectorAll("[data-bauort]").forEach(function(b){
-    b.addEventListener("click", function(){ state.db.settings.stTrain = selToggle(studioTrainWahl(), b.getAttribute("data-bauort")); save(); neu(); });
+    b.addEventListener("click", function(){ state.db.settings.stTrain = selToggle(studioTrainWahl(), b.getAttribute("data-bauort")); state.db.settings.stAusr = ausrBereinigt(state.db.settings.stTrain, studioAusrWahl()); save(); neu(); });
   });
 }
 /* Neuer Plan: wird erst mit „Speichern“ (unten im Plan-Bau) in „Meine“ aufgenommen; bis dahin ist er ein Entwurf (p.entwurf), den die Listen nicht zeigen.

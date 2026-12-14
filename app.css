@@ -1117,6 +1117,8 @@ input[type="range"]{ width:100%; height:32px; accent-color:var(--accent); cursor
 .fc-chip .ico{ width:17px; height:17px; flex-shrink:0; }
 .fc-chip.on{ background:var(--sel-bg); border-color:var(--sel-bg); color:var(--sel-text); font-weight:600; }
 .fc-chip.kk-teil{ border-color:var(--accent); font-weight:600; }   /* Muskel-Gruppe nur teilweise gewählt: Rand in Akzentfarbe wie die Zonen der Figur */
+.fc-chip.grau{ opacity:.38; }   /* Ausrüstung außerhalb der gewählten Trainingsart (Filter Schritt 2): grau, bleibt antippbar und nimmt dann die Trainingsart dazu */
+.af-ausr-hint{ margin:8px 2px 0; font-size:12.5px; line-height:1.35; color:var(--text-dim); }
 /* Air-Filter: eine Karte mit Kopfzeile (Zusammenfassung), aufgeklappt Training, Ausrüstung, Sortierung und Fuß mit Zurücksetzen + Anzeigen */
 .air-filter{ padding:0; overflow:hidden; }
 .af-kopf{ display:flex; align-items:center; gap:12px; width:100%; min-height:60px; padding:12px 14px; border:none; background:none; color:var(--text); font:inherit; text-align:left; cursor:pointer; }
