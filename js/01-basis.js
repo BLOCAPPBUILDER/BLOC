@@ -529,3 +529,42 @@ function besuche(list){
   out.forEach(function(b){ b.s = Math.max(0, (b.bis - b.von)/1000); });
   return out;
 }
+
+/* ---------- Das kleine i (Kevin 14.12.2026): Infos nicht als Textbalken, sondern als kleines i zum Aufziehen ----------
+   Normalfall: dezent im Hintergrund, ohne Leuchten. Nur wenn etwas Akutes ansteht, das zu einer Handlung führt (opt.akut), pulsiert es.
+   opt.einmal: reine Erklärung - ist sie einmal gelesen, verschwindet das i (settings.infoGelesen[id]).
+   opt.knopf / opt.aktion: ein Knopf im aufgezogenen Teil; die Aktion läuft über infoIAktionen[id].
+   Aufbau: <span class="info-i"> mit Knopf und Lasche; ein Tipp zieht die Lasche heraus, ein zweiter oder ein Tipp daneben schiebt sie zurück. */
+var infoIAktionen = {};
+function infoIGelesen(id){ var g = state.db.settings.infoGelesen; return !!(g && g[id]); }
+function infoIHTML(id, text, opt){
+  opt = opt || {};
+  if(opt.einmal && infoIGelesen(id)) return "";
+  if(opt.aktion) infoIAktionen[id] = opt.aktion;
+  return '<span class="info-i'+(opt.akut ? ' akut' : '')+(opt.links ? ' links' : '')+(opt.klasse ? ' '+opt.klasse : '')+'" data-infoi="'+esc(id)+'"'+(opt.einmal ? ' data-infoeinmal' : '')+'>'+
+    '<button type="button" class="ii-knopf" aria-expanded="false" aria-label="'+esc(t("infoI"))+'"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>'+
+    '<span class="ii-lasche" role="note">'+(text ? '<span class="ii-text">'+esc(text)+'</span>' : '')+
+      (opt.knopf ? '<button type="button" class="ii-aktion" data-infoiaktion>'+esc(opt.knopf)+'</button>' : '')+'</span></span>';
+}
+function infoIZu(ausser){
+  document.querySelectorAll(".info-i.offen").forEach(function(el){ if(el === ausser) return; el.classList.remove("offen"); var k = el.querySelector(".ii-knopf"); if(k) k.setAttribute("aria-expanded", "false"); });
+}
+document.addEventListener("click", function(e){
+  var ii = e.target.closest ? e.target.closest(".info-i") : null;
+  if(!ii){ infoIZu(null); return; }
+  var id = ii.getAttribute("data-infoi");
+  if(e.target.closest("[data-infoiaktion]")){
+    e.stopPropagation(); infoIZu(null);
+    if(infoIAktionen[id]) infoIAktionen[id]();
+    return;
+  }
+  if(!e.target.closest(".ii-knopf")) return;
+  e.stopPropagation(); e.preventDefault();
+  infoIZu(ii);
+  var auf = !ii.classList.contains("offen");
+  ii.classList.toggle("offen", auf); ii.classList.remove("akut");
+  var la = ii.querySelector(".ii-lasche");   // die Lasche bleibt ganz im Bild
+  if(la){ la.style.marginLeft = ""; if(auf){ var links = ii.getBoundingClientRect().left + la.offsetLeft, rechts = links + la.offsetWidth, rand = 12, dx = 0; if(rechts > window.innerWidth - rand) dx = window.innerWidth - rand - rechts; if(links + dx < rand) dx = rand - links; if(dx) la.style.marginLeft = dx + "px"; } }   // ohne Skalierung gemessen (die Lasche zieht gerade auf)
+  e.target.closest(".ii-knopf").setAttribute("aria-expanded", auf ? "true" : "false");
+  if(auf && ii.hasAttribute("data-infoeinmal")){ var s = state.db.settings; (s.infoGelesen || (s.infoGelesen = {}))[id] = 1; save(); }
+}, true);

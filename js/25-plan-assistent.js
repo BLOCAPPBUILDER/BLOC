@@ -23,7 +23,7 @@ var PAT = {
     q_tage:"An welchen Tagen willst du trainieren?", h_tage:"Tippe die Wochentage an. Jeder Tag wird ein eigenes Training. Zwei Krafttage pro Woche sind ein guter Start.",
     q_dauer:"Wie viel Zeit hast du pro Einheit?", h_dauer:"Das Aufwärmen zählt mit.",
     q_train:"Welche Trainingsart passt zu dir?", h_train:"Wie im Katalog, mehrere möglich. Körpergewicht geht immer dazu.",
-    q_ausr:"Welche Geräte hast du?", h_ausr:"Mehrere möglich. So kommen nur Übungen vor, die du auch ausführen kannst.", g_keine:"Keine Geräte", geraetFehlt:"Hinweis: {g} kommt im Plan nicht vor. Zur gewählten Trainingsart gibt es dafür keine passende Übung. Ergänze Fitnessstudio oder Calisthenic-Park als Trainingsart oder nimm das Gerät heraus.",
+    q_ausr:"Welche Geräte hast du?", h_ausr:"Mehrere möglich. So kommen nur Übungen vor, die du auch ausführen kannst.", g_keine:"Keine Geräte", geraetFehltN:"Hinweis: {g} kommen im Plan nicht vor. Zur gewählten Trainingsart gibt es dafür keine passenden Übungen. Ergänze Fitnessstudio oder Calisthenic-Park als Trainingsart oder nimm die Geräte heraus.", geraetFehlt:"Hinweis: {g} kommt im Plan nicht vor. Zur gewählten Trainingsart gibt es dafür keine passende Übung. Ergänze Fitnessstudio oder Calisthenic-Park als Trainingsart oder nimm das Gerät heraus.",
     q_bereiche:"Welche BLOC-Bereiche sollen im Plan vorkommen?", h_bereiche:"Mehrere möglich. Workout ist die Basis, dazu Run, Bike und Mobility & Stretch als eigener Tag.",
     q_einschr:"Gibt es etwas, worauf wir Rücksicht nehmen sollen?", h_einschr:"Betroffene Bewegungen werden durch Alternativen ersetzt. Das ersetzt keine ärztliche Beratung.",
     q_impact:"Wie sieht es mit Sprüngen aus?", h_impact:"Sprünge und harte Landungen belasten Gelenke.",
@@ -60,7 +60,7 @@ var PAT = {
     quelle:"Grundlage: WHO-Leitlinien 2020, ACSM Position Stand 2026 und weitere offene Studien (quellen.html). Zahlen für Sätze, Pausen und Steigerung sind Empfehlungen von BLOC.",
     infoTitel:"Hinweise zum Plan",
     mehrere:"Mehrere möglich", waehleMind:"Wähle mindestens eine Option.", bauen:"Plan wird zusammengestellt …", lokal:"Wird nur auf deinem Gerät erstellt.", spaeter:"Du kannst jedes Training danach wie gewohnt bearbeiten, auch durch langes Drücken auf die Karte.", uebernehmen:"Änderungen übernehmen", zurueckPfeil:"Zurück zur vorigen Frage",
-    leichtwoche:"Leichtwoche", lauf_w:"Geh-Lauf: {a} Min laufen, {b} Min gehen · {n}×", who:"Etwa {m} Minuten Training pro Woche, {k} Krafttage. WHO: 150 bis 300 Minuten moderate Aktivität und mindestens zwei Krafttage pro Woche.", schwerNein:"Für dein Niveau nicht vorgesehen",
+    leichtwoche:"Leichtwoche", lauf_w:"Geh-Lauf: {a} Min laufen, {b} Min gehen · {n}×", kraftTag1:"1 Krafttag", kraftTagN:"{k} Krafttage", who:"Etwa {m} Minuten Training pro Woche, {kt}. WHO: 150 bis 300 Minuten moderate Aktivität und mindestens zwei Krafttage pro Woche.", schwerNein:"Für dein Niveau nicht vorgesehen",
     ohneZug:"Für echtes Rudern fehlt dir Stange, Band oder Gerät – deshalb trainieren Übungen im Liegen den oberen Rücken. Mit einem Widerstandsband (unter „Geräte“ wählen) baut BLOC Rudern ein.",
     whoRest:"Den Rest bis 150 Minuten schaffst du nebenbei, z. B. mit zügigen Spaziergängen, Radfahren oder Treppen im Alltag.",
     endeTitel:"Plan geschafft", endeText:"{p}: {n} von {m} Trainings erledigt. Weiter mit denselben Übungen und deinen aktuellen Gewichten?",
@@ -82,7 +82,7 @@ var PAT = {
     q_tage:"Which days do you want to train?", h_tage:"Tap the weekdays. Each day becomes its own session. Two strength days a week are a good start.",
     q_dauer:"How much time per session?", h_dauer:"The warm-up is included.",
     q_train:"Which type of training suits you?", h_train:"As in the catalogue, several possible. Bodyweight is always included.",
-    q_ausr:"Which equipment do you have?", h_ausr:"Several possible. Only exercises you can actually do will appear.", g_keine:"No equipment", geraetFehlt:"Note: {g} does not appear in the plan. There is no matching exercise for the chosen training type. Add gym or calisthenics park as a training type, or remove the equipment.",
+    q_ausr:"Which equipment do you have?", h_ausr:"Several possible. Only exercises you can actually do will appear.", g_keine:"No equipment", geraetFehltN:"Note: {g} do not appear in the plan. There are no matching exercises for the chosen training type. Add gym or calisthenics park as a training type, or remove the equipment.", geraetFehlt:"Note: {g} does not appear in the plan. There is no matching exercise for the chosen training type. Add gym or calisthenics park as a training type, or remove the equipment.",
     q_bereiche:"Which BLOC areas should the plan include?", h_bereiche:"Several possible. Workout is the base, plus Run, Bike and Mobility & Stretch as its own day.",
     q_einschr:"Is there anything we should take into account?", h_einschr:"Affected movements are swapped for alternatives. This does not replace medical advice.",
     q_impact:"How about jumps?", h_impact:"Jumps and hard landings load the joints.",
@@ -119,7 +119,7 @@ var PAT = {
     quelle:"Basis: WHO guidelines 2020, ACSM position stand 2026 and further open studies (quellen.html). Numbers for sets, rest and progression are BLOC recommendations.",
     infoTitel:"Notes on the plan",
     mehrere:"Several possible", waehleMind:"Choose at least one option.", bauen:"Putting your plan together …", lokal:"Created on your device only.", spaeter:"You can edit every session as usual afterwards, also by long-pressing its card.", uebernehmen:"Apply changes", zurueckPfeil:"Back to the previous question",
-    leichtwoche:"Easy week", lauf_w:"Walk-run: {a} min run, {b} min walk · {n}×", who:"About {m} minutes of training per week, {k} strength days. WHO: 150 to 300 minutes of moderate activity and at least two strength days per week.", schwerNein:"Not planned for your level",
+    leichtwoche:"Easy week", lauf_w:"Walk-run: {a} min run, {b} min walk · {n}×", kraftTag1:"1 strength day", kraftTagN:"{k} strength days", who:"About {m} minutes of training per week, {kt}. WHO: 150 to 300 minutes of moderate activity and at least two strength days per week.", schwerNein:"Not planned for your level",
     ohneZug:"Real rows need a bar, band or machine – so exercises lying face down train your upper back. With a resistance band (choose it under equipment) BLOC adds rows.",
     whoRest:"You can cover the rest up to 150 minutes on the side, e.g. with brisk walks, cycling or taking the stairs.",
     endeTitel:"Plan completed", endeText:"{p}: {n} of {m} sessions done. Carry on with the same exercises and your current weights?",
@@ -1105,7 +1105,7 @@ function paOptName(s, id){ return s.t ? (id === "keine" ? pt("g_keine") : t(s.pr
 function paZusammen(a){
   var tn = a.tage.map(progTagName).join(" "), bereicheT = a.bereiche.map(function(b){
     var x = pt("b_" + b);
-    if(b === "run" && a.laufen) x += " (" + pt("l_" + a.laufen) + ")";
+    if(b === "run" && a.laufen) x += " · " + pt("l_" + a.laufen);   // S4: keine doppelte Klammer („Run (Einsteiger (Geh-Lauf))“)
     return x; }).join(", ");
   return [
     ["ziele", pt("k_ziele"), a.ziele.map(function(z){ return pt("z_" + z); }).join(", ") || "–"],
@@ -1174,8 +1174,8 @@ function paZeichnen(){
       (sp2.tage || []).forEach(function(tg){ (tg.teile || []).forEach(function(te){ ((te.bloc && te.bloc.ids) || []).forEach(function(id){ var ex = findExercise(id); if(ex) exAusr(ex).forEach(function(g){ benutzt[g] = true; }); }); }); });
       fehlt = a.ausr.filter(function(x){ return x !== "keine" && !benutzt[x]; });
     }
-    h += (fehlt.length ? '<p class="pa-warn" role="note">'+esc(pt("geraetFehlt", { g:fehlt.map(function(x){ return t("stGer_" + x); }).join(", ") }))+'</p>' : '')+
-      (sp2 ? '<div class="pa-vorschau"><b>'+esc(sp2.name)+'</b><small>'+esc(pt("einheitenSumme", { n:sp2.nTage, m:a.wochen }))+'</small><small>'+esc(pt("who", { m:sp2.minuten, k:sp2.kraftTage })+(sp2.minuten < 150 ? " "+pt("whoRest") : ""))+'</small></div>' : "")+
+    h += (fehlt.length ? '<p class="pa-warn" role="note">'+esc(pt(fehlt.length > 1 ? "geraetFehltN" : "geraetFehlt", { g:fehlt.map(function(x){ return t("stGer_" + x); }).join(", ") }))+'</p>' : '')+
+      (sp2 ? '<div class="pa-vorschau"><b>'+esc(sp2.name)+'</b><small>'+esc(pt("einheitenSumme", { n:sp2.nTage, m:a.wochen }))+'</small><small>'+esc(pt("who", { m:sp2.minuten, k:sp2.kraftTage, kt:pt(sp2.kraftTage === 1 ? "kraftTag1" : "kraftTagN", { k:sp2.kraftTage }) })+(sp2.minuten < 150 ? " "+pt("whoRest") : ""))+'</small></div>' : "")+
       '<div class="pa-liste">'+paZusammen(a).map(function(r){ return '<button type="button" class="pa-zeile" data-pa-sprung="'+r[0]+'"><span>'+esc(r[1])+'</span><b>'+esc(r[2])+'</b><i>'+esc(pt("aendern"))+'</i></button>'; }).join("")+'</div>'+
       '<details class="pa-mehr"'+(paEdit ? ' open' : '')+'><summary>'+esc(pt("mehr"))+'</summary><div class="pa-mehr-in"><div class="pa-label">'+esc(pt("alter"))+'</div><div class="pa-chips">'+
         [["u50", "a_u50"], ["50", "a_50"], ["65", "a_65"]].map(function(x){ return '<button type="button" class="pa-chip'+(a.alter === x[0] ? ' an' : '')+'" data-pa-alter="'+x[0]+'" aria-pressed="'+(a.alter === x[0])+'">'+esc(pt(x[1]))+'</button>'; }).join("")+

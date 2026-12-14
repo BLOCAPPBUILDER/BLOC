@@ -83,7 +83,7 @@
 :root[data-layout="new"] .tabbar .hauptknopf svg{ width:28px; height:28px; }
 :root[data-layout="new"] .tabbar .tab{ flex:1; min-width:0; max-width:none; border-radius:999px; padding:8px 2px 7px; }
 :root[data-layout="new"] .tabbar .tab > span:last-child{ max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-@media (max-width:359px){ :root[data-layout="new"] .tabbar .tab{ font-size:10px; } }
+@media (max-width:359px){ :root[data-layout="new"] .tabbar .tab{ font-size:10px; padding-left:0; padding-right:0; letter-spacing:-.02em; } :root[data-layout="new"] .tabbar .hauptknopf{ width:56px; height:56px; } }   /* S4: „Fortschritt“ auf 320 px ganz lesbar */
 /* Hauptseiten haben in New keinen Zurück-Pfeil (sie sind über die Leiste erreichbar) */
 :root[data-layout="new"] body.mit-tabs .topbar .back{ display:none; }
 :root[data-layout="new"] .tabbar .tab.active{ color:var(--text); background:color-mix(in srgb, var(--text) 9%, transparent); }   /* neutral statt orange (Kevin 2026-11-29) */
@@ -799,6 +799,10 @@ body:has(.satz-root) .fab, body:has(.satz-root) #tabbar{ display:none; }
 .satz-ende-glas p{ margin:0 0 16px; opacity:.85; }
 .satz-haken{ width:72px; height:72px; margin:0 auto; border-radius:50%; display:grid; place-items:center; font-size:38px; background:var(--accent); color:#fff; animation:satz-pop .6s cubic-bezier(.2,1.6,.4,1); }
 .satz-ende-glas .satz-weiter, .satz-ende-glas .satz-undo{ width:100%; margin-top:10px; }
+/* B-01: sichtbarer Weg zurück aus dem Abschluss */
+.satz-ende-glas{ position:relative; }
+.satz-ende-x{ position:absolute; top:10px; right:10px; width:44px; height:44px; border-radius:50%; border:1px solid rgba(255,255,255,.22); background:rgba(255,255,255,.1); color:inherit; font-size:24px; line-height:1; display:grid; place-items:center; cursor:pointer; }
+.satz-ende-zurueck{ display:block; width:100%; min-height:44px; margin-top:8px; border:0; background:none; color:inherit; opacity:.78; font:inherit; font-size:15px; cursor:pointer; }
 @media (prefers-reduced-motion: reduce){ .satz-saetze i.pop, .satz-los.ok, .satz-haken, .satz-ende{ animation:none; } }
 .satz-root > .satz-ende{ position:absolute; inset:0; z-index:5; }
 /* Fertig-Knopf unten im Satz-Training: grau, bis der letzte Satz eingetragen ist */

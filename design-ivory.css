@@ -257,6 +257,7 @@
 :root[data-stil="ivory"] .satz-root .satz-tab .satz-zaehler button{ height:50px; font-weight:300; }
 :root[data-stil="ivory"] .satz-root .satz-tab .satz-zaehler input{ font-size:28px; font-weight:200; letter-spacing:-.02em; }
 :root[data-stil="ivory"] .satz-root .satz-tab .satz-feld label{ font-size:10px; letter-spacing:.16em; font-weight:700; text-transform:uppercase; }
+:root[data-stil="ivory"]:not([data-glas]) .satz-fertigkarte .satz-los{ background:var(--accent); }   /* Ende-Karte im Hellen: weiße Schrift braucht den orangen Grund */
 :root[data-stil="ivory"] .satz-aktion .satz-los:not(.zusatz){ background:var(--accent); color:#fff; font-weight:600; border-radius:999px; }
 :root[data-stil="ivory"] .satz-aktion .satz-weiter{ background:#f3efe8; color:#1d1b18; font-weight:600; border-radius:999px; }
 :root[data-stil="ivory"] .satz-aktion .satz-los.zusatz{ border-radius:999px; font-weight:500; }

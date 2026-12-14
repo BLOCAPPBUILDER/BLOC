@@ -189,7 +189,13 @@ h1, h2, h3{ margin:0 0 4px; }
 .info-sheet h3{ margin:0; }
 .info-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
 .info-sub{ font-size:13px; color:var(--text-dim); margin-top:4px; }
-.info-x{ border:none; background:var(--surface-2); color:var(--text); width:38px; height:38px; border-radius:50%; font-size:22px; cursor:pointer; flex-shrink:0; }
+.info-x{ border:none; background:var(--surface-2); color:var(--text); width:38px; height:38px; border-radius:50%; font-size:22px; cursor:pointer; flex-shrink:0; position:relative; }
+.info-x::after{ content:""; position:absolute; inset:-4px; border-radius:50%; }
+.confirm-sheet .sheet-x{ position:absolute; top:12px; right:12px; z-index:3; }
+.la-sheet{ position:relative; }
+.la-sheet > .ik > summary{ padding-right:52px; }   /* das × oben rechts liegt nicht über dem ⓘ */
+.timer-unterbrochen .btn-primary{ background:var(--accent); color:var(--accent-text, #fff); border:0; }
+.timer-unterbrochen .btn-secondary{ background:transparent; border:1px solid var(--border); color:var(--text); }
 .info-live{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; padding:8px 8px 8px 12px; border-radius:12px; background:var(--surface-2); font-size:14px; }
 .info-live .tpl-adopt{ margin:0; }
 .info-gear{ display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin:0 0 10px; }
@@ -611,7 +617,9 @@ body.dz-mode{ user-select:none; -webkit-user-select:none; cursor:grabbing; }
 .intro-punkte{ display:flex; gap:6px; align-items:center; }
 .intro-punkte i{ width:7px; height:7px; border-radius:4px; background:var(--border); transition:width .2s ease, background .2s ease; }
 .intro-punkte i.an{ width:20px; background:var(--intro-farbe); }
-.intro-weg{ border:none; background:none; color:var(--text-dim); font:inherit; font-size:14px; padding:8px 2px; cursor:pointer; }
+.intro-weg{ border:none; background:none; color:var(--text-dim); font:inherit; font-size:14px; padding:8px 2px; min-height:44px; min-width:44px; cursor:pointer; }
+/* B-09: Kopf mit „Überspringen“ bleibt beim Scrollen oben stehen (320 × 568, große Schrift) */
+.intro-kopf{ position:sticky; top:-1px; z-index:2; background:inherit; }
 .intro-seite{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:12px 6px 22px; }
 .intro-ico{ width:88px; height:88px; border-radius:26px; display:flex; align-items:center; justify-content:center; margin-bottom:24px;
   background:color-mix(in srgb, var(--intro-farbe) 16%, transparent); color:var(--intro-farbe); }
@@ -2434,3 +2442,30 @@ details[open] > summary > .pg-pfeil{ transform:rotate(180deg); }
 .hilfe-frage[open] > summary::after{ content:"–"; }
 .hilfe-inhalt{ padding:0 16px 16px; }
 .hilfe-los{ margin-top:14px; width:100%; }
+
+/* Das kleine i (js/01-basis.js, infoIHTML): dezent; „akut“ pulsiert; die Lasche zieht sich aus dem i heraus */
+.info-i{ position:relative; display:inline-flex; vertical-align:middle; }
+.ii-knopf{ position:relative; width:44px; height:44px; margin:-8px; padding:0; border:0; background:none; color:var(--text-dim); display:grid; place-items:center; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.ii-knopf svg{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; opacity:.75; transition:opacity .2s ease, color .2s ease; }
+.info-i.offen .ii-knopf svg, .info-i.akut .ii-knopf svg{ opacity:1; color:var(--accent); }
+.info-i.akut .ii-knopf::before{ content:""; position:absolute; left:50%; top:50%; width:24px; height:24px; margin:-12px 0 0 -12px; border-radius:50%; border:2px solid var(--accent); animation:ii-puls 1.8s ease-out infinite; pointer-events:none; }
+@keyframes ii-puls{ 0%{ opacity:.8; transform:scale(.9); } 70%,100%{ opacity:0; transform:scale(1.7); } }
+.ii-lasche{ position:absolute; z-index:30; top:calc(100% + 6px); left:-10px; width:max-content; max-width:min(260px, 78vw); padding:10px 12px; border-radius:16px 16px 16px 6px;
+  background:var(--surface-2, #efe8dc); color:var(--text); border:1px solid var(--border); box-shadow:0 14px 34px rgba(0,0,0,.22);
+  font-size:13.5px; line-height:1.35; font-weight:500; text-align:left; white-space:normal;
+  opacity:0; visibility:hidden; transform:translateY(-6px) scale(.6); transform-origin:14px 0; transition:opacity .18s ease, transform .22s cubic-bezier(.2,.8,.3,1.2), visibility 0s .22s; }
+.info-i.links .ii-lasche{ left:auto; right:-10px; transform-origin:calc(100% - 14px) 0; border-radius:16px 16px 6px 16px; }
+.info-i.offen .ii-lasche{ opacity:1; visibility:visible; transform:none; transition:opacity .18s ease, transform .22s cubic-bezier(.2,.8,.3,1.2); }
+.ii-text{ display:block; }
+.ii-aktion{ display:block; margin-top:8px; min-height:40px; width:100%; padding:8px 12px; border:0; border-radius:12px; background:var(--accent); color:var(--accent-text, #fff); font:inherit; font-weight:650; cursor:pointer; }
+:root[data-theme="dark"] .ii-lasche, :root[data-glas] .ii-lasche{ background:#24262b; color:#f3efe8; border-color:rgba(255,255,255,.14); box-shadow:0 14px 34px rgba(0,0,0,.5); }
+@media (prefers-reduced-motion: reduce){ .info-i.akut .ii-knopf::before{ animation:none; opacity:.6; } .ii-lasche{ transition:none; } }
+
+/* S4: Tippflächen mindestens 44 × 44 px (iPhone), ohne das Aussehen zu ändern: kleine Knöpfe bekommen eine unsichtbare größere Fläche */
+.installtip > button{ width:44px; height:44px; margin:-8px -10px -8px 0; padding:0; }
+.installtip a{ display:inline-block; padding:13px 0; margin:-13px 0; }
+.kn-sym .iconbtn, .pa-x, .dd-nav .iconbtn, .rk-modus{ position:relative; }
+.kn-sym .iconbtn::after, .pa-x::after, .dd-nav .iconbtn::after, .rk-modus::after{ content:""; position:absolute; inset:-4px; border-radius:50%; }
+.fav-btn{ position:relative; } .fav-btn::after{ content:""; position:absolute; inset:-6px; border-radius:50%; }
+.kp-chip, .kt-add, .lib-tabs > button{ min-height:44px; }
+details > summary{ min-height:44px; box-sizing:border-box; }

@@ -112,6 +112,8 @@ function zurueckSchritt(){
   // 1. offenes Einblendfenster schließen (so, als hätte man daneben getippt)
   var ov = document.getElementById("overlayRoot");
   if(ov && ov.innerHTML && paGeste()){ syncGuard(); return; }   // Plan-Assistent: eine Frage zurück, Antworten bleiben
+  var io = ov && ov.querySelector(".intro-overlay");
+  if(io && io.introZurueck){ io.introZurueck(); syncGuard(); return; }   // B-09: Einführung blättert zurück
   if(ov && ov.innerHTML){
     var bg = ov.querySelector(".confirm-overlay");
     if(bg) bg.click();
@@ -122,6 +124,8 @@ function zurueckSchritt(){
   }
   // 1b. Neues, nicht gespeichertes Workout: erst fragen (Speichern · Verwerfen)
   if(bauVerlassenFrage() || exEditVerlassenFrage() || runVorFrage()){ syncGuard(); return; }
+  // 1b'. Satz-Training: Abschlusskarte offen → zurück ins Training (B-01)
+  if(satzEndeZurueck()){ syncGuard(); return; }
   // 1c. Plan-Bau und Gewichtung liegen auf der Katalogseite: Zurück geht erst zur Liste (wie der Pfeil oben), nicht gleich zur Startseite
   if(katPlanVerlassen()){ syncGuard(); return; }
   // 2. laufender Timer: nicht einfach weg - erst nachfragen
@@ -157,7 +161,7 @@ window.addEventListener("load", function(){
   syncGuard();
   applyTheme();
   render();
-  if(ERSTER_START && initial === "#home" && !state.db.settings.introGesehen) setTimeout(openIntro, 250);
+  if(initial === "#home" && introNochZeigen()) setTimeout(openIntro, 250);   // B-09: nie beendet und noch kein Training → beim nächsten Start wieder
   if(DB_GERETTET) setTimeout(function(){ showToast(t("datenGerettet")); }, 600);
   registerSW();
   maybeShowInstallTip();
@@ -261,6 +265,7 @@ function hauptAktionNeu(route){
     if(ph) return programmStarten(ph.p, ph.i);
     /* nichts im Kalender und in keinem Programm: Hinweis auf Trainingsplan bzw. Kalender-Eintrag */
     openActionSheet(t("keinePlaeneTitel"), [
+      { ico:ICON_UEBERRASCH, label:t("jetztTrainieren"), fn:function(){ openSurprise(); } },   // B-08: ohne Plan zuerst sofort trainieren (Überrasch mich mit den Profilwerten)
       { ico:P_PLUS, label:t("keinePlaeneAnlegen"), fn:function(){ go("#koerper"); } },
       { ico:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>', label:t("keinePlaeneKalender"), fn:function(){ go("#kalender"); } }
     ]);
@@ -330,8 +335,10 @@ function render(){
   var parts = parseHash();
   var route = parts[0] || "home";
   /* Test 23, C: nach dem Neuladen auf einem laufenden Timer (#play/…) startet er nicht von selbst neu – zur Timer-Liste mit Hinweis */
-  if(erster && (route === "play" || route === "playblock")){
-    timerUnterbrochen = { route:route, id:parts[1] || "" };
+  if(erster && (route === "play" || route === "playblock" || route === "playdraft")){   // B-03: auch Entwürfe aus Überrasch mich und Baukasten
+    var tl = state.db.settings.timerLauf;
+    if(tl && tl.src && tl.src.type === "draft" && tl.draft) coverDraft = tl.draft;
+    timerUnterbrochen = { route:route, id:parts[1] || "", lauf:!!(tl && tl.route === route) };
     return goErsetze("#intervall");
   }
   if(route !== "intervall") timerUnterbrochen = null;

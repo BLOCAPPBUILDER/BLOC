@@ -3414,6 +3414,68 @@
     });
   });
 
+  /* ---------- Optimierung 14.12.2026: Tests zu den Befunden aus dem Gesamttest ---------- */
+  test("B-06 / K-1: Heute und Fortschritt zählen nach derselben Regel – ein nicht gespeichertes Satz-Training zählt nirgends", function () {
+    var s = W.state.db.settings, alt = { einheiten: s.einheiten, histAlt: s.histAlt, statW: s.statW }, hAlt = W.state.db.history, jetzt = Date.now();
+    try {
+      s.einheiten = []; delete s.histAlt; s.statW = {};
+      W.state.db.history = [{ at: jetzt - 120000, ex: ["leg-press"], dur: 120, studio: jetzt - 120000, b: "timer" }];
+      var reihe = function () { var r = W.statWochenReihe(2, W.BEREICH_KEYS); return r[r.length - 1].n; };
+      gleich([W.wocheDaten().n, reihe(), W.verlaufGezaehlt().length], [0, 0, 0], "nicht gespeichert: Heute, Fortschritt und Verlauf zählen 0");
+      s.einheiten = [{ id: "k1", tag: W.kalTagKey(jetzt), at: jetzt, plan: "", name: "", ex: [{ id: "leg-press", s: [[60, 10]] }], saetze: 1 }];
+      gleich([W.wocheDaten().n, reihe()], [1, 1], "gespeichert: beide zählen 1");
+    } finally { s.einheiten = alt.einheiten; if (alt.histAlt === undefined) delete s.histAlt; else s.histAlt = alt.histAlt; s.statW = alt.statW; W.state.db.history = hAlt; }
+  });
+  test("K-3: Zähltexte stimmen mit 1 und 2 (Satz, Krafttag, Geräte-Hinweis, „LOS GEHT'S!“)", function () {
+    gleich([W.satzName(1), W.satzName(2)], ["1 Satz", "2 Sätze"], "Sätze");
+    gleich([W.pt("kraftTagN", { k: 2 }), W.pt("kraftTag1")], ["2 Krafttage", "1 Krafttag"], "Krafttage");
+    wahr(W.pt("who", { m: 90, k: 1, kt: W.pt("kraftTag1") }).indexOf("1 Krafttag.") > -1, "WHO-Satz mit einem Krafttag");
+    wahr(/kommen/.test(W.pt("geraetFehltN", { g: "A, B" })) && /kommt/.test(W.pt("geraetFehlt", { g: "A" })), "Geräte-Hinweis Einzahl/Mehrzahl");
+    gleich(W.t("letsGoBig"), "LOS GEHT'S!", "Los geht's mit Apostroph");
+  });
+  test("B-12 / K-4: Ein Lauf im Plan beschreibt sich wie sein Termin im Kalender", function () {
+    var s = W.state.db.settings, alt = { kalender: s.kalender, programme: s.programme }, heute = W.kalTagKey(Date.now());
+    try {
+      s.programme = [{ id: "g-k4", name: "Lauf", items: ["run"], tage: [0], wochen: 6 }];
+      s.kalender = { e: [{ id: "k4", tag: heute, art: "run", name: "Geh-Lauf: 2 Min laufen, 2 Min gehen · 6×", km: 0, at: 1, prog: { id: "g-k4", i: 0 } }] };
+      var plan = W.progEintragAufloesen(s.programme[0], "run"), kal = W.kalAufloesen(s.kalender.e[0]);
+      gleich([plan.name, plan.sub], [kal.name, kal.sub], "Plan-Karte = Kalender");
+      wahr(W.progZeileHTML(s.programme[0], "run", 0).indexOf("Geh-Lauf") > -1, "Plan-Karte zeigt den Geh-Lauf");
+    } finally { s.kalender = alt.kalender; s.programme = alt.programme; }
+  });
+  test("B-05: Der Plan-Bezug übersteht einen Neustart mitten im Satz-Training", function () {
+    var s = W.state.db.settings, alt = { programme: s.programme, stPlaene: s.stPlaene, satzProg: s.satzProg }, pk = W.progKontext;
+    try {
+      s.stPlaene = [{ id: "p-b05", name: "B05", ids: ["leg-press"] }];
+      s.programme = [{ id: "g-b05", name: "Plan", items: ["plan:p-b05"], tage: [0], wochen: 6 }];
+      W.progKontext = { pid: "g-b05", i: 0 }; W.satzProgSichern("p-b05");
+      wahr(s.satzProg && s.satzProg.pid === "g-b05", "Bezug gesichert");
+      W.progKontext = null;   // Neustart
+      W.satzProgSichern("p-b05");
+      wahr(W.programmKontextFuer("plan:p-b05"), "Bezug nach dem Neustart wieder da");
+      W.satzProgVergessen(); W.progKontext = null; W.satzProgSichern("p-b05");
+      wahr(!W.progKontext, "nach dem Speichern: kein alter Bezug");
+    } finally { s.programme = alt.programme; s.stPlaene = alt.stPlaene; if (alt.satzProg === undefined) delete s.satzProg; else s.satzProg = alt.satzProg; W.progKontext = pk; }
+  });
+  test("B-03: Überrasch-mich-Timer übersteht einen Abbruch – Stand gesichert, absolvierte Zeit zählt, nichts landet in der Bibliothek", function () {
+    var s = W.state.db.settings, hAlt = W.state.db.history, cd = W.coverDraft, my = JSON.stringify(W.state.db.myWorkouts || null), tl = s.timerLauf;
+    try {
+      W.state.db.history = [];
+      W.coverDraft = W.buildSurprise({ dur: 20, level: 2, train: ["body"], avoid: false });
+      wahr(W.coverDraft && W.coverDraft.items.length, "Überrasch mich liefert ein Workout");
+      var steps = W.buildSteps(W.workoutForSource({ type: "draft" })), arbeit = 0, idx = 0;
+      for (; idx < steps.length && arbeit < 120; idx++) if (steps[idx].phase === "work") arbeit += steps[idx].duration;
+      s.timerLauf = { route: "playdraft", id: "", src: { type: "draft" }, idx: idx, rest: 4000, at: Date.now(), draft: JSON.parse(JSON.stringify(W.coverDraft)) };
+      W.coverDraft = null;   // Neustart: der Entwurf ist aus dem Speicher weg
+      W.timerLaufVerbuchen();
+      gleich(W.state.db.history.length, 1, "die schon trainierte Zeit steht im Verlauf");
+      wahr(W.state.db.history[0].dur >= 120 && W.state.db.history[0].p > 0, "als Teil-Training mit Dauer");
+      wahr(!s.timerLauf, "der Stand ist danach weg");
+      wahr(W.coverDraft && W.coverDraft.items.length, "der Entwurf ist wieder da (für „Neu starten“)");
+      gleich(JSON.stringify(W.state.db.myWorkouts || null), my, "nichts ungefragt in der Bibliothek");
+    } finally { W.state.db.history = hAlt; W.coverDraft = cd; if (tl === undefined) delete s.timerLauf; else s.timerLauf = tl; }
+  });
+
   function eintrag(name) { var li = document.createElement("li"); li.textContent = name + " …"; liste.appendChild(li); return li; }
   document.getElementById("los").addEventListener("click", async function () {
     var knopf = this;

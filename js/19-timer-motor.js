@@ -153,6 +153,49 @@ function workoutForSource(source){
   return findWorkout(source.id);
 }
 
+/* B-03: Stand des laufenden Timers (auch eines Entwurfs aus Überrasch mich / Baukasten) in den Einstellungen sichern.
+   Nach einem Neustart bietet die Timer-Seite Fortsetzen, Neu starten und Verwerfen an; die schon absolvierte Zeit zählt. */
+function timerLaufMerken(){
+  var ps = playerState; if(!ps || !ps.source) return;
+  var st = ps.steps[ps.idx]; if(!st || st.phase === "done") return;
+  var h = (navStack.filter(function(x){ return /^#play/.test(x); }).pop() || "").replace(/^#/, "").split("/");
+  var rest = ps.paused ? ps.remainingMs : Math.max(0, ps.endAt - Date.now());
+  state.db.settings.timerLauf = { route:h[0] || "", id:h[1] || "", src:ps.source, idx:ps.idx, rest:Math.round(rest), at:Date.now(),
+    draft:ps.source.type === "draft" && coverDraft ? JSON.parse(JSON.stringify(coverDraft)) : null };
+  save();
+}
+function timerLaufVergessen(){ if(state.db.settings.timerLauf){ delete state.db.settings.timerLauf; save(); } }
+/* Gemerkten Lauf als Workout wiederherstellen (ein Entwurf kommt aus der Sicherung zurück) */
+function timerLaufWorkout(l){
+  if(!l || !l.src) return null;
+  if(l.src.type === "draft" && l.draft) coverDraft = l.draft;
+  var w = workoutForSource(l.src);
+  return w && w.items.length ? w : null;
+}
+/* Verwerfen / Neu starten: was schon trainiert ist, kommt in den Verlauf (wie beim Abbrechen mit „Beenden“) */
+function timerLaufVerbuchen(){
+  var l = state.db.settings.timerLauf, w = timerLaufWorkout(l);
+  timerLaufVergessen();
+  if(!w || playerState) return;
+  var steps = buildSteps(w);
+  playerState = { workout:w, steps:steps, idx:Math.min(l.idx, steps.length - 1), source:l.src };
+  try{ logHistory(true); } finally { playerState = null; }
+}
+/* Fortsetzen: Timer an der gemerkten Stelle öffnen, angehalten - ein Tipp auf ▶ läuft weiter */
+function timerLaufFortsetzen(){
+  var l = state.db.settings.timerLauf, w = timerLaufWorkout(l);
+  if(!w){ timerLaufVergessen(); return false; }
+  go("#" + (l.route || "playdraft") + (l.id ? "/" + l.id : ""));
+  if(!playerState) return false;
+  var steps = playerState.steps, idx = Math.min(l.idx, steps.length - 1), erl = playerState.erledigt = {};
+  for(var q = 0; q < idx; q++) if(steps[q].phase === "work") erl[q] = true;
+  playerState.idx = idx;
+  var dauer = (steps[idx].duration || 0)*1000, rest = Math.max(1000, Math.min(dauer, l.rest || dauer));
+  enterStep(idx, { quiet:true, sprung:true, startAt:Date.now() - (dauer - rest) });
+  var pb = document.getElementById("pl-playpause"); if(pb && !playerState.paused) pb.click();
+  return true;
+}
+
 function startPlayer(workoutId){ launchFromSource({ type:"workout", id:workoutId }); }
 function startBlockPlayer(blockId){ launchFromSource({ type:"block", id:blockId }); }
 
@@ -376,6 +419,7 @@ function enterStep(idx, opt){
 
   if(step.phase!=="done"){
     playerState.endAt = (opt.startAt || Date.now()) + step.duration*1000;
+    setTimeout(timerLaufMerken, 0);   // B-03: Stand sichern (übersteht Neuladen und Abstürze)
     playerState.remainingMs = playerState.endAt - Date.now();
     playerState.paused = false;
     document.getElementById("pl-next").innerHTML = nextStepPreview(idx);
@@ -390,6 +434,7 @@ function enterStep(idx, opt){
     tickLoop();
     timerAnzeigeMelden();
   } else {
+    timerLaufVergessen();
     releaseWakeLock();
     stopBgTicker();
     timerAnzeigeMelden();

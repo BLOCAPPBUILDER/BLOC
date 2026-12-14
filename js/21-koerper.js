@@ -413,8 +413,16 @@ function programmHeute(){
 
 /* ---------- Trainingspläne ---------- */
 var PG_ICON_PFEIL = '<path d="M7 10l5 5 5-5"/>';
-function progZeileHTML(p, ref, i){
+/* B-12: Ein Lauf im Plan beschreibt sich wie sein nächster Termin im Kalender (z. B. „Geh-Lauf: 2 Min laufen, 2 Min gehen · 6×“), nicht als „Dauerlauf · Frei“ */
+function progEintragAufloesen(p, ref){
   var o = kalAufloesen(progEintrag(ref));
+  if(!p || (ref !== "run" && ref !== "rad")) return o;
+  var heute = kalTagKey(Date.now()), e = kalListe().filter(function(x){ return x && x.art === "run" && x.prog && x.prog.id === p.id && x.tag >= heute; })
+    .sort(function(a, b){ return a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0; })[0];
+  return e ? kalAufloesen(e) : o;
+}
+function progZeileHTML(p, ref, i){
+  var o = progEintragAufloesen(p, ref);
   return '<li class="pg-eintrag'+(o.ok ? '' : ' fehlt')+'" style="--kc:'+o.farbe+'" data-pgz="'+esc(p.id)+':'+i+'" role="button" tabindex="0">'+
     '<i class="pg-nr">'+(i + 1)+'</i><span class="pg-text"><b>'+esc(o.name)+'</b><small>'+esc(o.ok ? o.sub : t("kalFehlt"))+'</small></span>'+
     '<span class="pg-los" aria-hidden="true">'+svgIcon(P_PLAY)+'</span></li>';

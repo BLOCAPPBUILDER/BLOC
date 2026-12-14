@@ -455,6 +455,16 @@ function kalHeuteSichtbar(){
   if(r.bottom > window.innerHeight - 112) window.scrollTo(0, Math.max(0, window.scrollY + r.bottom - (window.innerHeight - 132)));
 }
 /* Eine Woche bzw. einen Monat vor (+1) oder zurück (-1); per Knopf oder Wischen. gleiten: die Seite schiebt sich kurz in die Richtung des Wischens ein */
+/* B-11: Diese Woche ist leer, der Plan beginnt erst später (z. B. Plan am Sonntag angelegt): kleines i am Wochentitel, aufgezogen „Plan startet Mo, 14.12.“, Antippen springt hin */
+function kalPlanStartHTML(tage, heute){
+  var keys = tage.map(kalTagKey);
+  if(keys.indexOf(heute) < 0 || keys.some(function(k){ return kalAn(k).length; })) return "";
+  var bis = keys[6], naechst = kalListe().filter(function(e){ return e.tag > bis && (e.art === "programm" || e.prog); }).sort(function(a, b){ return a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0; })[0];
+  if(!naechst) return "";
+  var d = kalTagDatum(naechst.tag), lang = currentLang() === "en" ? "en-GB" : "de-DE";
+  var txt = d.toLocaleDateString(lang, { weekday:"short" }).replace(/\.$/, "")+", "+d.toLocaleDateString(lang, { day:"numeric", month:"numeric" });
+  return " "+infoIHTML("kal-planstart", "", { knopf:t("kalPlanStartet", { d:txt })+" ›", aktion:function(){ kalBasis = d; kalBlaettern(0, false); } });
+}
 function kalBlaettern(r, gleiten){
   if(!kalBasis) kalBasis = new Date();
   kalBasis = kalAnsicht === "monat" ? new Date(kalBasis.getFullYear(), kalBasis.getMonth()+r, 1, 12) : kalPlus(kalBasis, 7*r);
@@ -494,7 +504,7 @@ function renderKalender(){
       '<button type="button" data-kalansicht="woche" class="'+(!monat ? 'active' : '')+'">'+esc(t("kalWoche"))+'</button>'+
       '<button type="button" data-kalansicht="monat" class="'+(monat ? 'active' : '')+'">'+esc(t("kalMonat"))+'</button></div></div>'+
     '<div class="kal-nav"><button type="button" class="iconbtn" data-kalnav="-1" aria-label="'+esc(t("kalZurueck"))+'">&#8249;</button>'+
-      '<div class="kn-mitte">'+(monat ? '<b>'+esc(kopfText)+'</b>' : '<b>'+esc(t("kalKW", { n:kalKW(tage[0]) }))+'</b><small>'+esc(kopfText)+'</small>')+'</div>'+
+      '<div class="kn-mitte">'+(monat ? '<b>'+esc(kopfText)+'</b>' : '<b>'+esc(t("kalKW", { n:kalKW(tage[0]) }))+kalPlanStartHTML(tage, heute)+'</b><small>'+esc(kopfText)+'</small>')+'</div>'+
       '<button type="button" class="iconbtn" data-kalnav="1" aria-label="'+esc(t("kalVor"))+'">&#8250;</button></div>'+
     // Woche: Summe und die zwei Knöpfe „Woche kopieren“ / „Alle Einträge löschen“ (immer da, bei leerer Woche melden sie es per Hinweis); Monat: nur die Summe
     (!monat ? (sum.km > 0 ? '<div class="kal-summe">'+esc(runKm(sum.km*1000).replace(/[,.]00$/, "")+" km Run")+'</div>' : '')+

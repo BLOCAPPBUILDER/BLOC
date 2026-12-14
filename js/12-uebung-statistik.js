@@ -167,6 +167,12 @@ function logHistory(partial){
   state.db.history.push(eintrag);
   save();
 }
+/* B-06: eine Zählregel für Heute (Meine Woche), Fortschritt (Kacheln, Wochenreihe) und alles, was Trainings zählt.
+   Ein Satz-Training zählt erst, wenn es gespeichert ist (Verlaufseintrag mit studio, aber an dem Tag kein gespeichertes Training → zählt nirgends). */
+function verlaufGezaehlt(){
+  var gespeichert = {}; (typeof einheitenListe === "function" ? einheitenListe() : []).forEach(function(x){ if(x && x.tag) gespeichert[x.tag] = 1; });
+  return (state.db.history || []).filter(function(e){ return e && !(e.studio && !gespeichert[kalTagKey(e.at)]); });
+}
 /* Übungen der letzten n Tage (für den Generator) */
 /* Wochenzeile: welche Tage (Mo–So) trainiert, wie oft und wie lange - ohne Statistik, nur ein Blick */
 function wocheDaten(basis){   // basis: ein Tag der gewünschten Woche (Voreinstellung: heute)
@@ -174,8 +180,7 @@ function wocheDaten(basis){   // basis: ein Tag der gewünschten Woche (Voreinst
   var start = d.getTime() - ((d.getDay() + 6) % 7)*86400000;   // Montag 0:00
   var tage = [0,0,0,0,0,0,0], min = [0,0,0,0,0,0,0], n = 0, sek = 0;
   /* Test 7 S6: ein abgebrochenes Satz-Training (Verlaufseintrag mit studio, aber nichts gespeichert) zählt wie im Kalender nicht als Training */
-  var gespeichert = {}; (typeof einheitenListe === "function" ? einheitenListe() : []).forEach(function(x){ if(x && x.tag) gespeichert[x.tag] = 1; });
-  besucheAlle((state.db.history || []).filter(function(e){ return e && !(e.studio && !gespeichert[kalTagKey(e.at)]); })).forEach(function(b){   // ein Besuch = ein Training (Timer bis 60 Minuten Abstand)
+  besucheAlle(verlaufGezaehlt()).forEach(function(b){   // ein Besuch = ein Training (Timer bis 60 Minuten Abstand)
     if(b.von < start) return;
     var tag = Math.floor((b.von - start)/86400000);
     if(tag > 6) return;
@@ -415,7 +420,7 @@ function statWochenReihe(n, aktiv){
     } else Object.keys(w.a).forEach(function(b){ w.n += w.a[b].n; w.s += w.a[b].s; });
     idx[key] = w; out.push(w);
   }
-  var live = (state.db.history || []).filter(function(e){ return e && aktiv.indexOf(bereichVonEintrag(e)) > -1; });
+  var live = verlaufGezaehlt().filter(function(e){ return aktiv.indexOf(bereichVonEintrag(e)) > -1; });   // B-06
   statGruppen(aktiv).forEach(function(k){
     besuche(live.filter(function(e){ return statGruppe(bereichVonEintrag(e)) === k; })).forEach(function(b){
       var w = idx[wocheKey(b.von)]; if(!w) return;
@@ -559,7 +564,7 @@ function statModule(){
   var s = state.db.settings, jetzt = Date.now(), tag = 86400000, runs = s.runs || [];
   pruneHistory(state.db);
   var aktiv = BEREICH_KEYS.filter(function(k){ return !fokusAus(k); });
-  var hist = (state.db.history || []).filter(function(e){ return e && aktiv.indexOf(bereichVonEintrag(e)) > -1; });
+  var hist = verlaufGezaehlt().filter(function(e){ return aktiv.indexOf(bereichVonEintrag(e)) > -1; });   // B-06: dieselbe Regel wie Heute
   function eintraege(k, tage){ return hist.filter(function(e){ return statGruppe(bereichVonEintrag(e)) === k && e.at >= jetzt - tage*tag; }); }
   function bes(k, tage){ return besuche(hist.filter(function(e){ return statGruppe(bereichVonEintrag(e)) === k; })).filter(function(b){ return b.von >= jetzt - tage*tag; }); }
   function summe(l){ return l.reduce(function(a, b){ return a + b.s; }, 0); }

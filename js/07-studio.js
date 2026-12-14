@@ -549,10 +549,14 @@ function timerFabHTML(){
 function timerUnterbrochenHTML(){
   var u = typeof timerUnterbrochen !== "undefined" ? timerUnterbrochen : null;
   if(!u) return "";
-  var w = u.route === "play" ? findWorkout(u.id) : null, b = u.route === "playblock" ? findBlock(u.id) : null, name = w ? w.name : b ? b.name : "";
-  return '<div class="installtip timer-unterbrochen" role="status"><div><b>'+esc(t("timerUnterbrochenTitel"))+'</b><br>'+esc(t("timerUnterbrochen"))+
-    ((w || b) ? '<div style="margin-top:10px;"><button type="button" class="btn btn-primary" style="margin:0;width:auto;padding:11px 18px;font-size:14px;" data-tuneu>▶ '+esc(t("timerNeuStarten", { n:name || t("untitled") }))+'</button></div>' : '')+
-    '</div><button data-tuweg aria-label="'+esc(t("close"))+'">&times;</button></div>';
+  var w = u.route === "play" ? findWorkout(u.id) : null, b = u.route === "playblock" ? findBlock(u.id) : null, d = u.route === "playdraft" && coverDraft && coverDraft.items.length ? coverDraft : null;
+  var name = w ? w.name : b ? b.name : d ? (d.name || t("untitled")) : "", stil = 'style="margin:0;width:auto;min-height:44px;padding:10px 16px;font-size:14px;"';
+  /* B-03, wenig Text: Titel mit Name, darunter Fortsetzen · Neu starten; × verwirft (die schon trainierte Zeit zählt trotzdem) */
+  return '<div class="installtip timer-unterbrochen" role="status"><div><b>'+esc(t("timerUnterbrochenTitel"))+'</b>'+(name ? '<br>'+esc(name) : '')+
+    ((w || b || d) ? '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">'+
+      (u.lauf ? '<button type="button" class="btn btn-primary" '+stil+' data-tuweiter>▶ '+esc(t("timerFortsetzen"))+'</button>' : '')+
+      '<button type="button" class="btn '+(u.lauf ? 'btn-secondary' : 'btn-primary')+'" '+stil+' data-tuneu>↺ '+esc(t("timerNeuStartenKurz"))+'</button></div>' : '')+
+    '</div><button data-tuweg aria-label="'+esc(t("timerVerwerfen"))+'">&times;</button></div>';
 }
 function renderIntervall(){
   var hw = hinweise("timer", ["timerHint"]);
@@ -560,8 +564,10 @@ function renderIntervall(){
     timerUnterbrochenHTML() + timerPanelHTML(hw) + '<div style="height:90px"></div>' + timerFabHTML();
   bindCommon();
   var tuNeu = app.querySelector("[data-tuneu]"), tuWeg = app.querySelector("[data-tuweg]");
-  if(tuNeu) tuNeu.addEventListener("click", function(){ var u = timerUnterbrochen; timerUnterbrochen = null; go("#"+u.route+"/"+u.id); });
-  if(tuWeg) tuWeg.addEventListener("click", function(){ timerUnterbrochen = null; neu(); });
+  var tuWeiter = app.querySelector("[data-tuweiter]");
+  if(tuWeiter) tuWeiter.addEventListener("click", function(){ timerUnterbrochen = null; if(!timerLaufFortsetzen()) neu(); });
+  if(tuNeu) tuNeu.addEventListener("click", function(){ var u = timerUnterbrochen; timerUnterbrochen = null; timerLaufVerbuchen(); go("#"+u.route+(u.id ? "/"+u.id : "")); });
+  if(tuWeg) tuWeg.addEventListener("click", function(){ timerUnterbrochen = null; timerLaufVerbuchen(); neu(); });
   function neu(){ var y = window.scrollY; renderIntervall(); window.scrollTo(0, y); }
   function on(sel, fn){ app.querySelectorAll(sel).forEach(function(el){ el.addEventListener("click", function(e){ e.stopPropagation(); fn(el, e); }); }); }
   on("[data-play]", function(el){ if(!el.disabled) go("#play/"+el.getAttribute("data-play")); });
@@ -918,7 +924,7 @@ function planSaetzeSumme(ids){
   return ids.reduce(function(a, id){ return findExercise(id) ? a + studioZiel(id).saetze : a; }, 0);
 }
 function planSummeText(ids){
-  return planAnzahl(ids.length)+(ids.length ? " · "+t("planSaetzeGesamt", { n:planSaetzeSumme(ids) }) : "");
+  return planAnzahl(ids.length)+(ids.length ? " · "+satzName(planSaetzeSumme(ids)) : "");
 }
 /* fn() läuft nach jeder Änderung (Summe oben nachführen); gespeichert wird sofort. neuZeichnen: Seite neu aufbauen (nach dem Umschalten Satz ↔ Timer) */
 function planZeilenBinden(root, fn, neuZeichnen, p){

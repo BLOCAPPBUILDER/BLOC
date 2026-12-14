@@ -12,11 +12,26 @@ function satzBasisN(id){ var b = (state.db.settings.satzBasis || {})[id]; return
 function satzBasisSetzen(ids){
   var s = state.db.settings, o = s.satzBasis || (s.satzBasis = {}), tag = studioTag(Date.now()), jetzt = Date.now();
   ids.forEach(function(id){ var l = studioOffen(studioEintrag(id)); if(l){ l.zu = true; l.zuAt = jetzt; studioLogKuerzen(studioEintragAlle(id)); } o[id] = { tag:tag, n:0 }; });
-  s.rundeZu = jetzt;
+  s.rundeZu = jetzt + 1;   // was in derselben Millisekunde eingetragen wurde, gehört noch zur gespeicherten Runde (sonst zählte es doppelt)
   save();
 }
 /* Offene Runden der Übungen entfernen und das vorherige Arbeitsgewicht wiederherstellen; der Eintrag im Kurz-Verlauf fällt mit weg (Test 11, D) */
+/* B-05: Der Trainingsplan-Bezug (progKontext) wird mit dem laufenden Satz-Training gesichert. Kommt man nach einem Neustart
+   über „Training fortsetzen“ zurück, ist er wieder da (Chip, „Weiter mit …“, Rückweg zum Plan). Gilt nur am selben Tag. */
+function satzProgSichern(planId){
+  var sz = state.db.settings, heute = studioTag(Date.now());
+  if(progKontext && typeof programmKontextFuer === "function" && programmKontextFuer("plan:"+planId)){
+    sz.satzProg = { plan:planId, pid:progKontext.pid, i:progKontext.i, tag:heute }; save(); return;
+  }
+  var g = sz.satzProg;
+  if(g && g.plan === planId && g.tag === heute && !progKontext){
+    progKontext = { pid:g.pid, i:g.i };
+    if(!programmKontextFuer("plan:"+planId)){ progKontext = null; delete sz.satzProg; save(); }
+  }
+}
+function satzProgVergessen(){ if(state.db.settings.satzProg){ delete state.db.settings.satzProg; save(); } }
 function satzVerwerfen(ids){
+  satzProgVergessen();
   var start = Infinity, weg = [];
   ids.forEach(function(id){
     var l = studioOffen(studioEintrag(id)), g = studioEintragAlle(id), i = l && g ? g.log.indexOf(l) : -1;
@@ -199,7 +214,10 @@ function satzRingSetzen(karte, rest, vorbei){
   var h = satzHeute(karte.getAttribute("data-id")), n = (h ? h.s.length : 0) + 1, d = studioPause && studioPause.dauer ? studioPause.dauer : 90000;
   r.hidden = false; r.classList.toggle("vorbei", !!vorbei);
   r.querySelector(".sr-zahl").textContent = vorbei ? "0:00" : fmtTime(Math.max(0, Math.ceil(rest/1000)));
-  r.querySelector(".sr-dann").textContent = vorbei ? t("stPauseEnd") : t("satzRingDann", { n:n });
+  /* S4: Pausenuhr und Hauptknopf sagen dasselbe - sind die Ziel-Sätze drin, steht „Dann nächste Übung“ (bzw. „Dann fertig“ bei der letzten) statt „Dann Satz 4“ */
+  var id = karte.getAttribute("data-id"), alle = karte.parentNode ? karte.parentNode.children.length : 1, letzte = +karte.getAttribute("data-satzk") >= alle - 1;
+  var dann = n > satzZielSaetze(id) ? t(letzte ? "satzRingDannFertig" : "satzRingDannUebung") : t("satzRingDann", { n:n });
+  r.querySelector(".sr-dann").textContent = vorbei ? t("stPauseEnd") : dann;
   r.querySelector(".sr-fort").style.strokeDashoffset = vorbei ? 100 : (100 - Math.max(0, Math.min(1, rest/d))*100).toFixed(2);
 }
 function satzKarteHTML(id, i, n){
@@ -295,6 +313,7 @@ function renderSatzTraining(planId, start){
   var p = stPlanFind(planId), ids = p ? satzListe(p) : [];
   if(!p || !ids.length){ go("#katalog"); return; }
   start = clamp(parseInt(start) || 0, 0, ids.length - 1);
+  satzProgSichern(p.id);   // B-05: Plan-Bezug übersteht einen Neustart mitten im Training
   stPlanAktiv = p.id;   // Test 10, V1: es gelten die Werte des BLOCs, der gerade trainiert wird (nicht des zuletzt geöffneten)
   satzKontext = { leicht:planLeichtHeute(p.id), tipps:{}, plan:p, rpe:{} };
   satzKontext.danach = satzKontext.leicht ? leichtVarianten(ids) : {};
@@ -383,13 +402,16 @@ function renderSatzTraining(planId, start){
     var imPlan = !!programmKontextFuer("plan:"+p.id), pw = imPlan ? programmWeiter("plan:"+p.id) : null, d = trainingHeute(ids), box = document.createElement("div");
     var haupt = pw ? t("satzSpeichernWeiter", { n:pw.name }) : imPlan ? t("satzSpeichernAuswertung") : t("satzSpeichernFertig");
     box.className = "satz-ende";
-    box.innerHTML = '<div class="satz-ende-glas satz-fertigkarte" role="dialog" aria-label="'+esc(t("satzGeschafft"))+'"><div class="satz-ende-logo" aria-hidden="true">BLOC</div><div class="satz-haken" aria-hidden="true">✓</div>'+
-      '<h2>'+esc(p.name)+'</h2><p class="satz-kurz">'+esc(planAnzahl(d.ex.length)+" · "+t("planSaetzeGesamt", { n:d.saetze }))+'</p>'+
+    box.innerHTML = '<div class="satz-ende-glas satz-fertigkarte" role="dialog" aria-label="'+esc(t("satzGeschafft"))+'"><button type="button" class="satz-ende-x" data-endzurueck aria-label="'+esc(t("satzZurueckTraining"))+'">&times;</button><div class="satz-ende-logo" aria-hidden="true">BLOC</div><div class="satz-haken" aria-hidden="true">✓</div>'+
+      '<h2>'+esc(p.name)+'</h2><p class="satz-kurz">'+esc(planAnzahl(d.ex.length)+" · "+satzName(d.saetze))+'</p>'+
       satzKalibrierHTML(kal)+
       '<button type="button" class="satz-los" data-endhaupt>'+esc(haupt)+(pw ? ' ›' : '')+'</button>'+
+      '<button type="button" class="satz-ende-zurueck" data-endzurueck>'+esc(t("satzZurueckTraining"))+'</button>'+
       '</div>';
     root.appendChild(box);
     vibrate([60, 50, 60, 50, 140]); if(state.db.settings.sound) phaseBeep("done");
+    /* B-01: aus dem Abschluss zurück ins Training (X, Knopf, Android-Zurück) - nichts ist gespeichert, solange der Hauptknopf nicht getippt wurde */
+    box.querySelectorAll("[data-endzurueck]").forEach(function(b){ b.addEventListener("click", function(){ box.remove(); abschlussGezeigt = false; }); });
     box.querySelectorAll("[data-kalib]").forEach(function(b){ b.addEventListener("click", function(){
       var v = b.getAttribute("data-kalib").split(":"), leicht = v[1] === "leicht", ziel = v[0] === "*" ? kal.ids : [v[0]], texte = [];
       ziel.forEach(function(id){ texte.push(satzKalibrierText(id, studioKalibrieren(id, leicht))); });
@@ -401,6 +423,7 @@ function renderSatzTraining(planId, start){
       try{ e = stilleSpeicherung(); }catch(err){ e = null; }   // auch wenn das Speichern hakt: nicht auf der Karte hängen bleiben
       if(!saveOk) speicherVollMelden();   // Test 24, B: Speicher voll – ehrlich sagen, Sicherung anbieten
       if(e) progBericht.push(e);
+      satzProgVergessen();   // gespeichert: der Bezug muss keinen Neustart mehr überstehen
       if(pw){
         studioPauseStop(); if(satzUhr){ clearInterval(satzUhr); satzUhr = 0; }
         box.remove();
@@ -447,7 +470,7 @@ function renderSatzTraining(planId, start){
   }
   root.querySelector("[data-satzexit]").addEventListener("click", verlassen);
   progChipBinden(root, "plan:"+p.id, function(){ studioPauseStop(); if(satzUhr){ clearInterval(satzUhr); satzUhr = 0; } });
-  root.querySelector("[data-satzsave]").addEventListener("click", function(){ if(!root.querySelector(".satz-ende")) abschluss(); });
+  root.querySelector("[data-satzsave]").addEventListener("click", fertigTippen);   // B-01: ✓ oben wie „Fertig“ unten (mit Rückfrage, wenn Sätze fehlen)
   function pauseZeigen(){
     var el = root.querySelector(".satz-pause:not([hidden])");
     if(!studioPause){ if(el && !el.classList.contains("vorbei")){ el.classList.add("vorbei"); el.querySelector("b").textContent = t("stPauseEnd"); satzRingSetzen(el.closest(".satz-karte"), 0, true); } return; }
@@ -554,13 +577,14 @@ function renderSatzTraining(planId, start){
   Array.prototype.forEach.call(wisch.children, bindKarte);
   if(satzUhr) clearInterval(satzUhr);
   satzUhr = setInterval(function(){ if(!document.getElementById("satzRoot")){ clearInterval(satzUhr); satzUhr = 0; return; } pauseZeigen(); }, 300);
-  root.querySelector("[data-satzfertig]").addEventListener("click", function(){
+  root.querySelector("[data-satzfertig]").addEventListener("click", fertigTippen);
+  function fertigTippen(){
     if(root.querySelector(".satz-ende")) return;
     if(alleFertig() || letzteFertig()) return abschluss();
     var soll = 0, ist = 0; ids.forEach(function(sid){ soll += satzZielSaetze(sid); var h = satzHeute(sid); ist += h ? Math.min(h.s.length, satzZielSaetze(sid)) : 0; });
     if(!ist){ showToast(t("satzNochNichts")); return; }
     confirmSheet(t("satzFruehTitel"), t("satzFruehText", { x:ist, y:soll }), t("satzFruehOk"), abschluss);   // früher aufhören: mit Rückfrage speichern
-  });
+  }
   punkteFertig();
   geheZu(start, false);
   requestAnimationFrame(function(){ geheZu(start, false); });   // nach dem ersten Layout nochmals, falls die Breite erst jetzt feststeht
@@ -572,4 +596,11 @@ function satzStandardHTML(tipps){
   return '<div class="satz-std"><b>'+esc(t("satzNaechstesMal"))+'</b><small>'+esc(t("satzNaechstesHint"))+'</small>'+
     ids.map(function(id){ var ex = findExercise(id), tp = tipps[id], ab = tp.art === "runter" || tp.art === "wdhRunter" || tp.art === "pause" || tp.art === "zeitRunter" || tp.art === "stufeZurueck";
       return '<div class="satz-vgl"><span class="satz-vgl-n">'+esc(ex ? tplText(ex.name) : id)+'</span><span class="satz-vgl-b '+(ab ? 'runter' : 'hoch')+'">'+esc(studioTippKurz(tp))+'</span></div>'; }).join("")+'</div>';
+}
+
+/* B-01: Android-Zurück auf der Abschlusskarte führt zurück ins Training (statt nach Heute) */
+function satzEndeZurueck(){
+  var b = document.querySelector("#satzRoot > .satz-ende [data-endzurueck]");
+  if(!b) return false;
+  b.click(); return true;
 }
