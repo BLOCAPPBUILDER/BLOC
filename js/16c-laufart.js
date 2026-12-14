@@ -128,8 +128,10 @@ function runDockHTML(geplant){
 }
 function laufSheet(titel, html, bind){
   var root = document.getElementById("overlayRoot");
-  root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet la-sheet" role="dialog" aria-label="'+esc(titel)+'">'+html+'</div></div>';
+  /* B-01 / U6: sichtbarer Ausgang ohne Zurück-Taste (iPhone) */
+  root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet la-sheet" role="dialog" aria-label="'+esc(titel)+'"><button type="button" class="info-x sheet-x" data-sheetzu aria-label="'+esc(t("close"))+'">&times;</button>'+html+'</div></div>';
   function zu(neu){ root.innerHTML = ""; if(neu){ var y = window.scrollY; renderRun(); window.scrollTo(0, y); } }
+  root.querySelector("[data-sheetzu]").addEventListener("click", function(){ zu(true); });
   root.querySelector(".confirm-overlay").addEventListener("click", function(ev){ if(ev.target.classList.contains("confirm-overlay")) zu(true); });
   bind(root, zu);
 }

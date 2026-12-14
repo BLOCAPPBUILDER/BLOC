@@ -65,13 +65,20 @@ function introSeiten(){
       text:t("in5", { p:LIB_WORKOUTS.filter(libIstWarmDehn).length, d:Object.keys(wsEx).length }) }
   ];
 }
+/* B-09: Die Einführung kommt von selbst, bis sie mit Fertig oder Überspringen beendet wurde - aber nur, solange es noch kein Training gibt */
+function introNochZeigen(){
+  var s = state.db.settings;
+  if(s.introGesehen) return false;
+  var hatTraining = (state.db.history || []).length || (Array.isArray(s.einheiten) && s.einheiten.length) || (s.runs || []).length || (Array.isArray(s.histAlt) && s.histAlt.length);
+  return ERSTER_START || !hatTraining;
+}
 function openIntro(){
   var seiten = introSeiten(), nr = 0, root = document.getElementById("overlayRoot"), sprache0 = currentLang(), name0 = state.db.settings.name || "";
-  function schliessen(){
+  function schliessen(gesehen){
     introProfilSpeichern(root);   // was auf der Seite „Über dich“ schon eingetippt ist, geht nicht verloren
     root.innerHTML = "";
     if(currentLang() !== sprache0 || (state.db.settings.name || "") !== name0) render();   // Sprache oder Name geändert: die Seite dahinter neu zeichnen
-    if(!state.db.settings.introGesehen){ state.db.settings.introGesehen = true; }
+    if(gesehen !== false) state.db.settings.introGesehen = true;   // B-09: nur Fertig und Überspringen merken „gesehen“
     save();
   }
   function blaettern(d){ var n = nr + d; if(n < 0 || n >= seiten.length) return; if(!introProfilSpeichern(root)) return; nr = n; draw(); }   // bei ungültigem Wert bleibt man auf der Seite „Über dich“ (mit Fehlerzeile)
@@ -87,9 +94,9 @@ function openIntro(){
         '<button type="button" class="btn btn-primary" data-introweiter>'+esc(t(letzte ? "letsGo" : "introNext"))+'</button></div>'+
     '</div></div>';
     var sheet = root.querySelector(".intro-sheet");
-    root.querySelector("[data-introweiter]").addEventListener("click", function(){ if(letzte) schliessen(); else blaettern(1); });
+    root.querySelector("[data-introweiter]").addEventListener("click", function(){ if(letzte) schliessen(true); else blaettern(1); });
     var z = root.querySelector("[data-introzurueck]"); if(z) z.addEventListener("click", function(){ blaettern(-1); });
-    var w = root.querySelector("[data-introweg]"); if(w) w.addEventListener("click", schliessen);
+    var w = root.querySelector("[data-introweg]"); if(w) w.addEventListener("click", function(){ schliessen(true); });
     niveauBinden(root); zielBinden(root); koerperInfoBinden(root);   // Trainer-Niveau und Ziel (Seite „Über dich“), Fragezeichen
     root.querySelectorAll("[data-introlang]").forEach(function(b){   // Sprache wählen: gilt sofort für die ganze App, die Einführung zeichnet sich neu
       b.addEventListener("click", function(){
@@ -97,7 +104,8 @@ function openIntro(){
         seiten = introSeiten(); draw();
       });
     });
-    root.querySelector(".intro-overlay").addEventListener("click", function(e){ if(e.target.classList.contains("intro-overlay")) schliessen(); });   // daneben tippen, Android-Zurück
+    /* B-09: Tippen daneben schließt nicht mehr. Android-Zurück blättert zurück, auf der ersten Seite schließt es (ohne „gesehen“: sie kommt beim nächsten Start wieder) */
+    root.querySelector(".intro-overlay").introZurueck = function(){ if(nr) blaettern(-1); else schliessen(false); };
     // wischen: nach links weiter, nach rechts zurück
     var x0 = null;
     sheet.addEventListener("touchstart", function(e){ x0 = e.touches[0].clientX; }, { passive:true });
@@ -106,7 +114,8 @@ function openIntro(){
       var dx = e.changedTouches[0].clientX - x0; x0 = null;
       if(Math.abs(dx) > 50) blaettern(dx < 0 ? 1 : -1);
     });
-    root.querySelector("[data-introweiter]").focus();
+    try{ root.querySelector("[data-introweiter]").focus({ preventScroll:true }); }catch(e){}   // B-09: Fokus ohne Springen - Überschrift und „Überspringen“ bleiben sichtbar
+    sheet.scrollTop = 0;
   }
   draw();
 }

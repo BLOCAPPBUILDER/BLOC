@@ -90,6 +90,7 @@ function bindPlayPause(){
     } else {
       playerState.remainingMs = Math.max(0, playerState.endAt - Date.now());
       playerState.paused = true;
+      timerLaufMerken();
       schedCancel();
       btn.querySelector("span").innerHTML = ICON_PLAY;
       if(playerState.rafId) cancelAnimationFrame(playerState.rafId);
@@ -162,6 +163,7 @@ function exitPlayer(){
   schedCancel();
   stopBgTicker();
   if(playerState && playerState.steps[playerState.idx].phase!=="done") logHistory(true);
+  timerLaufVergessen();   // B-03: beendet - nichts mehr fortzusetzen
   if(playerState && playerState.rafId) cancelAnimationFrame(playerState.rafId);
   playerState = null;
   timerAnzeigeMelden();   // Anzeige in der Benachrichtigungsleiste weg

@@ -552,7 +552,7 @@
       // Core = Bauch & Rumpf plus Beine & Po: der Chip schaltet die Zonen beider Gruppen
       klick('[data-stgrp="rumpf"]');
       await bis(function () { return $('[data-stgrp="rumpf"].on') && $(".af-body") && $$("[data-stzone].on").length >= 2; }, 2000, "Übungen: Chip Core wählt die Zonen");
-      pruefe(/Core/.test($('[data-stgrp="rumpf"]').textContent) && $('[data-stgrp="bauch"]') && $('[data-stgrp="beine"]') && $('[data-stgrp="po"]'), "Chips: Core (Körpermitte), Bauch, Beine und Po sind getrennte Muskelgruppen");
+      pruefe(/Rumpf/.test($('[data-stgrp="rumpf"]').textContent) && $('[data-stgrp="bauch"]') && $('[data-stgrp="beine"]') && $('[data-stgrp="po"]'), "Chips: Core (Körpermitte), Bauch, Beine und Po sind getrennte Muskelgruppen");
       pruefe($('[data-studio="plank"]:not([data-ortfremd])') && $('[data-studio="ab-crunch-machine"]:not([data-ortfremd])') && !$('[data-studio="air-squats"]:not([data-ortfremd])') && !$('[data-studio="push-ups"]:not([data-ortfremd])'), "Core (Bauch, Hüfte, unterer Rücken) zeigt nicht Planke und Bauchmaschine ohne Kniebeuge und Liegestütze");
       klick('[data-streset]');
       await bis(function () { return !$('[data-stgrp].on') && !$('[data-stzone].on'); }, 2000, "Übungen: Zurücksetzen (Core)");
@@ -2132,6 +2132,112 @@
       klick(await bis(function () { return $("details.kat-gr:not([open]) > summary"); }, 2000, "zugeklappte Gruppe"));
       await bis(function () { return $("details.kat-gr[open] .lib-card .pg-figs svg"); }, 3000, "Übungsfiguren erscheinen beim Aufklappen");
       pruefe($(".ort-foto.on[data-sttrain=\"studio\"]") && getComputedStyle($(".ort-foto.on[data-sttrain=\"studio\"]")).borderTopColor !== getComputedStyle($(".ort-foto[data-sttrain=\"cali\"]")).borderTopColor, "Karte Fitnessstudio (gewählt) hat eine andere Farbe als die nicht gewählten Karten");
+    }],
+    /* ---------- Optimierung 14.12.2026: Schritte zu den Befunden aus dem Gesamttest ---------- */
+    ["B-01: ✓ oben fragt wie „Fertig“; die Ende-Karte hat X und „Zurück zum Training“, auch die Zurück-Taste führt zurück", async function () {
+      await heim();
+      W.stPlaene().push({ id: "p-b01", name: "BLOC B01", ids: ["push-ups", "air-squats"], updatedAt: Date.now() }); W.save();
+      W.progKontext = null;
+      W.go("#satz/p-b01/0");
+      await bis(function () { return $$(".satz-karte").length === 2; }, 3000, "Satz-Training B01");
+      W.studioSatzLog("push-ups", 0, 10);
+      klick("[data-satzsave]");
+      await bis(function () { return $("#overlayRoot .confirm-sheet"); }, 2000, "Rückfrage nach ✓");
+      pruefe(!$("[data-endhaupt]"), "✓ hat ohne Rückfrage beendet");
+      klick(await bis(function () { return $$("#overlayRoot button").filter(function (b) { return /Speichern/.test(b.textContent); })[0]; }, 2000, "Speichern in der Rückfrage"));
+      await bis(function () { return $("[data-endhaupt]"); }, 2000, "Ende-Karte");
+      pruefe($(".satz-ende-x[data-endzurueck]") && $(".satz-ende-zurueck[data-endzurueck]"), "X und „Zurück zum Training“ fehlen");
+      klick(".satz-ende-zurueck");
+      pruefe(!$(".satz-ende") && $("#satzRoot"), "„Zurück zum Training“ führt nicht zurück");
+      klick("[data-satzfertig]");
+      await bis(function () { return $("#overlayRoot .confirm-sheet"); }, 2000, "Rückfrage nach Fertig");
+      klick(await bis(function () { return $$("#overlayRoot button").filter(function (b) { return /Speichern/.test(b.textContent); })[0]; }, 2000, "Speichern"));
+      await bis(function () { return $("[data-endhaupt]"); }, 2000, "Ende-Karte 2");
+      W.zurueckSchritt();
+      pruefe(!$(".satz-ende") && $("#satzRoot"), "Zurück-Taste führt nicht ins Training");
+      pruefe(!(W.einheitenListe() || []).some(function (e) { return e.name === "BLOC B01"; }), "Zurück hat gespeichert");
+      W.satzVerwerfen(["push-ups", "air-squats"]);
+      W.go("#home");
+    }],
+    ["B-01 / U6: Jedes Fenster hat einen sichtbaren Ausgang (iPhone ohne Zurück-Taste)", async function () {
+      await heim();
+      var tag = W.kalTagKey(Date.now()), ohne = [];
+      var faelle = {
+        "Auswahl": function () { W.openActionSheet("T", [{ ico: W.P_PLUS, label: "A", fn: function () {} }]); },
+        "Rückfrage": function () { W.confirmSheet("T", "x", "OK", function () {}); },
+        "Überrasch mich": function () { W.openSurprise(); },
+        "Kalender: Hinzufügen": function () { W.kalHinzuMenue(tag); },
+        "Kalender: Lauf": function () { W.kalRunSheet(tag); },
+        "Kalender: Woche kopieren": function () { W.kalKopierenSheet([tag]); },
+        "Übungsinfo": function () { W.openExInfo("push-ups", false); },
+        "Gewicht": function () { W.openGewichtSheet("leg-press", function () {}); },
+        "Hinweise": function () { W.openHinweise(); },
+        "Was ist was": function () { W.openWasIstWas(); },
+        "Bereiche": function () { W.openBereicheSheet(); },
+        "Körperdaten": function () { W.openKoerperSheet(); },
+        "Töne": function () { W.openSoundSheet(); },
+        "Scheiben": function () { W.openScheibenSheet(); },
+        "Timer: Plus": function () { W.openTimerPlus(); },
+        "Laufart": function () { W.laufartSheet(); },
+        "Radart": function () { W.radTypSheet(); },
+        "Einführung": function () { W.openIntro(); }
+      };
+      var AUSGANG = /×|Abbrechen|Schließen|Zurück|Fertig|Verstanden|Überspringen|Speichern|OK\b/;
+      for (var k in faelle) {
+        $("#overlayRoot").innerHTML = "";
+        try { faelle[k](); } catch (e) { ohne.push(k + " (Fehler: " + e.message + ")"); continue; }
+        await warte(150);
+        if (!$("#overlayRoot").innerHTML) continue;
+        var da = $$("#overlayRoot button, #overlayRoot a").some(function (b) { return sichtbar(b) && AUSGANG.test((b.textContent || "") + " " + (b.getAttribute("aria-label") || "")); });
+        if (!da) ohne.push(k);
+      }
+      $("#overlayRoot").innerHTML = "";
+      pruefe(!ohne.length, "ohne sichtbaren Ausgang: " + ohne.join(", "));
+    }],
+    ["B-08: Großer ▶-Knopf ohne Plan bietet zuerst „Jetzt trainieren“ an", async function () {
+      await heim();
+      var alt = { k: W.state.db.settings.kalender, p: W.state.db.settings.programme };
+      W.state.db.settings.kalender = { e: [] }; W.state.db.settings.programme = []; W.render();
+      try {
+        klick(await bis(function () { return $(".tabbar .hauptknopf"); }, 2000, "Hauptknopf"));
+        var erst = await bis(function () { return $$("#overlayRoot button")[0]; }, 2000, "Auswahl");
+        pruefe(/Jetzt trainieren/.test(erst.textContent), "erste Zeile: " + erst.textContent);
+        klick(erst);
+        await bis(function () { return /zusammenstellen|Überrasch/.test(($("#overlayRoot") || {}).textContent || ""); }, 2000, "Überrasch mich öffnet sich");
+        $("#overlayRoot").innerHTML = "";
+      } finally { W.state.db.settings.kalender = alt.k; W.state.db.settings.programme = alt.p; W.save(); }
+    }],
+    ["B-09: Einführung – Tippen daneben schließt nicht, ohne Fertig kommt sie wieder, der Kopf bleibt sichtbar", async function () {
+      var s = W.state.db.settings, hAlt = W.state.db.history, eAlt = s.einheiten, rAlt = s.runs, haAlt = s.histAlt;
+      W.state.db.history = []; s.einheiten = []; s.runs = []; delete s.histAlt; s.introGesehen = false; W.save();
+      await heim();
+      s = W.state.db.settings;
+      await bis(function () { return $("#overlayRoot .intro-sheet"); }, 3000, "Einführung ohne Training und ohne „gesehen“");
+      klick("[data-introweiter]");
+      pruefe($(".intro-kopf").getBoundingClientRect().top >= 0 && sichtbar($("[data-introweg]")), "Kopf mit „Überspringen“ nicht sichtbar");
+      $(".intro-overlay").dispatchEvent(new W.MouseEvent("click", { bubbles: true }));
+      pruefe($("#overlayRoot .intro-sheet"), "Tippen daneben hat geschlossen");
+      W.zurueckSchritt(); W.zurueckSchritt();
+      pruefe(!$("#overlayRoot .intro-sheet") && !W.state.db.settings.introGesehen, "Zurück auf Seite 1 schließt, ohne „gesehen“ zu merken");
+      await heim();
+      await bis(function () { return $("#overlayRoot .intro-sheet"); }, 3000, "Einführung kommt beim nächsten Start wieder");
+      klick("[data-introweg]");
+      pruefe(W.state.db.settings.introGesehen, "Überspringen merkt „gesehen“");
+      W.state.db.history = hAlt; W.state.db.settings.einheiten = eAlt; W.state.db.settings.runs = rAlt; if (haAlt !== undefined) W.state.db.settings.histAlt = haAlt; W.save();
+    }],
+    ["B-11: Leere Woche, Plan startet später – kleines i am Wochentitel, Antippen springt hin", async function () {
+      await heim();
+      var s = W.state.db.settings, alt = s.kalender, mo = W.kalMontag(new Date()), naechst = W.kalTagKey(W.kalPlus(mo, 7));
+      s.kalender = { e: [{ id: "b11", tag: naechst, art: "programm", ref: "x", at: 1, prog: { id: "x", i: 0 } }] }; W.kalBasis = null; W.save();
+      try {
+        W.go("#kalender");
+        var ii = await bis(function () { return $('.kal-nav .info-i[data-infoi="kal-planstart"]'); }, 2000, "i am Wochentitel");
+        pruefe(!ii.classList.contains("akut"), "das i blinkt, obwohl nichts akut ist");
+        klick(ii.querySelector(".ii-knopf"));
+        pruefe(ii.classList.contains("offen") && /Plan startet/.test(ii.textContent), "Lasche zieht nicht heraus");
+        klick(ii.querySelector("[data-infoiaktion]"));
+        await bis(function () { return $('.kal-tag[data-kaltag="' + naechst + '"]'); }, 2000, "springt zur Plan-Woche");
+      } finally { s.kalender = alt; W.kalBasis = null; W.save(); W.go("#home"); }
     }],
     ["Keine Skriptfehler", async function () {
       pruefe(!fehler.length, fehler.slice(0, 3).join(" | "));

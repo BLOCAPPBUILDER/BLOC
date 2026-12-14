@@ -216,6 +216,9 @@ function woEquipText(exs){
     var txt = exEquipText(ex);
     if(need.indexOf(txt) < 0) need.push(txt);
   });
+  /* S4: „Fitnessstudio / Kurzhantel · Kurzhantel“ nennt Kurzhantel doppelt. „/“ heißt „oder“: wer die engere Angabe (Kurzhantel) erfüllt, erfüllt auch die weitere - die weitere fällt weg */
+  function teile(x){ return x.split(" / "); }
+  need = need.filter(function(x, i){ var a = teile(x); return !need.some(function(y, j){ if(j === i) return false; var b = teile(y); return b.length < a.length && b.every(function(q){ return a.indexOf(q) > -1; }); }); });
   return need.length ? need.join(" \u00b7 ") : equipName("none");
 }
 

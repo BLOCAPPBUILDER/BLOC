@@ -3,6 +3,20 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-14 · Gesamttest Phase 1: Korrekturen (Fassung 2026-12-14-3)
+
+- **Training nicht aus Versehen beenden (B-01):** Das ✓ oben fragt wie „Fertig“ unten nach, wenn noch Sätze fehlen. Die Ende-Karte hat ein X und „Zurück zum Training“, die Zurück-Taste führt ebenfalls zurück. Jedes Fenster hat einen sichtbaren Ausgang (Lauf- und Fahrtart bekamen ein ×).
+- **Timer übersteht einen Abbruch (B-03):** Auch Überrasch mich und Baukasten merken sich ihren Stand. Nach einem Neustart: Fortsetzen, Neu starten oder × (Verwerfen). Schon trainierte Zeit zählt, nichts landet ungefragt in der Bibliothek.
+- **Plan-Bezug übersteht einen Neustart (B-05)** mitten im Satz-Training.
+- **Eine Zahl überall (B-06):** Heute und Fortschritt zählen nach derselben Regel; ein nicht gespeichertes Satz-Training zählt nirgends.
+- **▶ ohne Plan (B-08):** zuerst „Jetzt trainieren“ (BLOC zusammenstellen).
+- **Einführung (B-09):** springt nicht mehr nach unten, Tippen daneben schließt nicht, ohne Fertig/Überspringen kommt sie beim nächsten Start wieder (solange es kein Training gibt).
+- **Das kleine i:** neuer Baustein für Infos statt Textbalken; dezent, blinkt nur bei Akutem. Erster Einsatz im Kalender (B-11): leere Woche, Plan startet später → i am Wochentitel, „Plan startet Mo, 21.12. ›“ springt hin.
+- **Plan-Karte = Kalender (B-12):** Läufe beschreiben sich wie ihr Termin („Geh-Lauf: …“ statt „Dauerlauf · Frei“).
+- **Einheitliche Muskel-Namen:** „Po“ statt „Gesäß“ in der Muskelkarte, „Rumpf“ statt „Core“ in den Filtern (neben „Bauch“); die Karte sagt weiter „Bauch & Rumpf“.
+- **Kleinigkeiten (S4):** 1 Satz / 1 Krafttag, Geräte-Hinweis in der Mehrzahl, „LOS GEHT'S!“, keine doppelte Klammer und keine doppelte Kurzhantel, „Fortschritt“ auf 320 px lesbar, Tippflächen mindestens 44 px, Pausenuhr sagt „Dann nächste Übung“ wie der Knopf, kürzerer Eingabehinweis.
+- **Tests:** Einheitstest B-03, B-05, B-06/K-1, B-12/K-4, K-3; Schnelltest B-01, B-01/U6 (alle Fenster mit Ausgang), B-08, B-09, B-11. Dazu eine Zeitlücke beim Speichern behoben (Sätze in derselben Millisekunde zählten doppelt).
+
 ## 2026-12-14 · Filter: Ausrüstung je Trainingsart (Fassung 2026-12-14-2)
 
 - **Grau = andere Trainingsart:** Wer im Filter eine oder mehrere Trainingsarten wählt, sieht Ausrüstung, die es dort nicht gibt, grau. Beispiel Calisthenic-Park: Multipresse, Kabelzug, Hanteln, Maschine, Kettlebell und Sprungseil sind grau, nur das Widerstandsband bleibt hell. So sieht man, wie die Ausrüstung eingeordnet ist.
