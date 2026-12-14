@@ -79,6 +79,8 @@ function fkSpeichern(ids){ state.db.settings.fortschrittKacheln = ids; save(); }
 function fkZahlenHTML(Z){
   if(!Z.length) return "";
   return '<section class="fk-blick" aria-label="'+esc(t("fkBlick"))+'"><h2 class="fk-blick-titel">'+esc(t("fkBlick"))+'</h2><div class="fk-blick-raster">'+Z.map(function(z){
+    // Idee 1: ohne Daten keine große Null, sondern ein Satz, wie sich die Kachel füllt
+    if(z.leer) return '<button type="button" class="card fz-mini fz-leer" data-zahl="'+esc(z.id)+'" aria-label="'+esc(z.titel+": "+z.leer)+'"><span class="fz-ico">'+svgIcon(z.ico)+'</span><span class="fz-leertext">'+esc(z.leer)+'</span><small>'+esc(z.titel)+'</small></button>';
     return '<button type="button" class="card fz-mini" data-zahl="'+esc(z.id)+'" aria-label="'+esc(z.titel+": "+z.wert+" "+z.einheit)+'"><span class="fz-ico">'+svgIcon(z.ico)+'</span><span class="fz-wert"><b>'+esc(z.wert)+'</b><span>'+esc(z.einheit)+'</span></span><small>'+esc(z.titel)+'</small></button>';
   }).join("")+'</div></section>';
 }
@@ -128,7 +130,7 @@ function renderFortschritt(){
   app.innerHTML =
     topbar(t("tabFortschritt"), { back:"#home", right:kopfSymboleNeu() }).replace('class="topbar', 'class="topbar fk-topbar') +   // Kopfzeile ohne Streifen: scrollt mit, damit Inhalte nicht darunter durchlaufen
     fkRubrikenHTML()+
-    (eigen ? fkZahlenHTML(st.zahlen) : "")+
+    (eigen ? fkZahlenHTML(st.zahlen)+fkKurveHTML(st.wochen, st.ziel) : "")+
     (wahl.length ? '<div class="fk-raster">'+wahl.map(function(id){ return fkKachelHTML(id, M); }).join("")+'</div>'
                  : '<div class="card fk-leerseite">'+svgIcon('<path d="M4 4v16h16"/><path d="M8 15l3.5-4.5 3 2.5L20 7"/>')+'<p>'+esc(t(eigen ? "fkLeer" : "fkNoData"))+'</p></div>')+
     '<button type="button" class="btn btn-secondary fk-hinzu" data-fkhinzu>'+ICON_PLUS+' '+esc(t("fkHinzu"))+'</button>'+
@@ -136,6 +138,7 @@ function renderFortschritt(){
   var zurueck = app.querySelector(".topbar .back"); if(zurueck) zurueck.classList.add("zeigen");
   bindCommon();
   st.bind(neu); dd.bind(neu);
+  app.querySelectorAll("[data-fkkurve]").forEach(function(b){ b.addEventListener("click", function(){ state.db.settings.fkKurveN = +b.getAttribute("data-fkkurve"); save(); neu(); }); });
   app.querySelectorAll("[data-zahl]").forEach(function(b){ b.addEventListener("click", function(){ fkZahlTippen(b.getAttribute("data-zahl"), st, st.zahlen); }); });
   var hinzu = app.querySelector("[data-fkhinzu]"); if(hinzu) hinzu.addEventListener("click", function(){ fkWaehlenSheet(eigen ? null : rub, M); });
   app.querySelectorAll("[data-fkrub]").forEach(function(b){ b.addEventListener("click", function(){

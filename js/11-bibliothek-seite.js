@@ -19,6 +19,10 @@ function showToast(text){
   setTimeout(function(){ el.classList.add("weg"); }, 2600);
   setTimeout(function(){ el.remove(); }, 3000);
 }
+/* Idee 3: Zerstörendes überall gleich - sofort ausführen, dann 8 Sekunden „Rückgängig“ statt einer Rückfrage vorher */
+function loeschenRueckgaengig(text, zurueck){
+  toastKnopf(text, t("rueckgaengig"), function(){ zurueck(); showToast(t("wiederDa")); }, 8000);
+}
 /* Meldung mit einem Knopf (z. B. „Als eigenes Training“, „Jetzt als Datei sichern“); bleibt ms lang stehen */
 function toastKnopf(text, knopf, fn, ms){
   var el = document.createElement("div"), alt = document.getElementById("toast");

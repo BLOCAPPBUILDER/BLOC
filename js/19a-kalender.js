@@ -509,7 +509,8 @@ function renderKalender(){
     // Woche: Summe und die zwei Knöpfe „Woche kopieren“ / „Alle Einträge löschen“ (immer da, bei leerer Woche melden sie es per Hinweis); Monat: nur die Summe
     (!monat ? (sum.km > 0 ? '<div class="kal-summe">'+esc(runKm(sum.km*1000).replace(/[,.]00$/, "")+" km Run")+'</div>' : '')+
       '<div class="kal-aktionen"><button type="button" class="btn btn-secondary kal-kopieren" data-kalkopieren>'+svgIcon('<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/>')+' '+esc(t("kalKopieren"))+'</button>'+
-        '<button type="button" class="btn btn-secondary kal-kopieren" data-kalloeschen>'+svgIcon('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/>')+' '+esc(t("kalAlleLoeschen"))+'</button></div>' : '')+
+        // Idee 3 (Kevin 14.12.): Löschen steht nicht gleichwertig daneben, sondern klein und grau im „…“-Menü - mit Rückgängig statt Rückfrage
+        '<button type="button" class="iconbtn kal-mehr" data-kalloeschen aria-label="'+esc(t("kalMehr"))+'">'+svgIcon('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>')+'</button></div>' : '')+
     (monat ? '<div class="kal-summe">'+esc((sum.n - vpN - unN > 0 ? t("kalGeplant", { n:sum.n - vpN - unN })+(vpN ? " · "+t("kalVerpasstN", { n:vpN }) : "")+(sum.ok ? " · "+t("kalErledigtN", { n:sum.ok }) : "")+(sum.km > 0 ? " · "+runKm(sum.km*1000).replace(/[,.]00$/, "")+" km Run" : "") : sum.frei ? "" : t("kalNichtsGeplant"))+
       (sum.frei ? (sum.n ? " · " : "")+t("kalOhnePlanN", { n:sum.frei }) : ""))+'</div>' : '');
   if(!monat){
@@ -714,15 +715,15 @@ function kalLoeschenMenue(keys, nWoche){
   var nAlle = kalListe().length;
   if(!nAlle){ showToast(t("kalNichtsZuLoeschen")); return; }
   function sicher(tageKeys, n){
-    confirmSheet(t("kalLoeschenFrage", { n:n }), t("kalLoeschenText"), t("kalLoeschenOk"), function(){
-      var gone = kalAlleLoeschen(tageKeys);
-      showToast(t("kalGeloescht", { n:gone })); kalNeu();
-    });
+    var vorher = JSON.stringify(state.db.settings.kalender || { e:[] });
+    var gone = kalAlleLoeschen(tageKeys);
+    kalNeu();
+    loeschenRueckgaengig(t("kalGeloescht", { n:gone }), function(){ state.db.settings.kalender = JSON.parse(vorher); save(); kalNeu(); });
   }
   var acts = [];
   if(nWoche) acts.push({ ico:P_TRASH, label:t("kalLoeschenWoche", { n:nWoche }), danger:true, fn:function(){ sicher(keys, nWoche); } });
   if(nAlle > nWoche) acts.push({ ico:P_TRASH, label:t("kalLoeschenAlle", { n:nAlle }), danger:true, fn:function(){ sicher(null, nAlle); } });
-  openActionSheet(t("kalAlleLoeschen"), acts);
+  openActionSheet(t("kalMehr"), acts);
 }
 function kalKopierenSheet(tage, kopfText, anzahl){
   var root = document.getElementById("overlayRoot");

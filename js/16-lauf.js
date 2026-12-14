@@ -1016,6 +1016,40 @@ function runHintergrundHTML(klasse){
   return '<div class="run-bg'+(klasse ? ' '+klasse : '')+'" aria-hidden="true"><i style="background-image:url('+"img/neu-p-freiluft-meer.jpg"+')"></i>'+'</div>';
 }
 /* Strecke mit Zwischenwerten (Modern, Lauf-Details): weiße Linie, Punkte bei jedem Kilometer, daran kleine Glas-Chips „1 km · 5:44“ */
+/* Idee 9 (Kevin 14.12.): Strecke ohne Kartendienst auf BLOCs Höhenlinien. Die Linien (alle 5 Hm) schätzt BLOC aus den eigenen Höhenpunkten des Handys:
+   auf der Strecke stimmen sie, daneben sind sie angenähert (gewichtetes Mittel der nächsten Punkte). Ohne genug Höhenpunkte: ruhiges BLOC-Muster dahinter. */
+function runHoehenlinien(pts, xy, W, H){
+  var hp = [];
+  pts.forEach(function(p){ if(p[3] != null && isFinite(p[3])){ var q = xy(p); hp.push([q[0], q[1], p[3]]); } });
+  if(hp.length < 8) return "";
+  var schritt = Math.max(1, Math.ceil(hp.length/160)), s = hp.filter(function(_, i){ return i % schritt === 0; });
+  var mn = Infinity, mx = -Infinity; s.forEach(function(q){ mn = Math.min(mn, q[2]); mx = Math.max(mx, q[2]); });
+  if(mx - mn < 5) return "";
+  var NX = 60, NY = Math.round(NX*H/W), dx = W/NX, dy = H/NY, g = [];
+  for(var j = 0; j <= NY; j++){ g.push([]); for(var i = 0; i <= NX; i++){
+    var px = i*dx, py = j*dy, sw = 0, sv = 0, nah = null;
+    for(var k = 0; k < s.length; k++){ var d2 = (s[k][0]-px)*(s[k][0]-px) + (s[k][1]-py)*(s[k][1]-py); if(d2 < 1){ nah = s[k][2]; break; } var w = 1/(d2*d2); sw += w; sv += w*s[k][2]; }
+    g[j].push(nah != null ? nah : sv/sw);
+  } }
+  var d = "", start = Math.ceil(mn/5)*5;
+  for(var h = start; h < mx; h += 5){
+    for(j = 0; j < NY; j++) for(i = 0; i < NX; i++){
+      var a = g[j][i], b = g[j][i+1], c = g[j+1][i+1], e = g[j+1][i], p0 = [], kanten = [[a, b, i*dx, j*dy, (i+1)*dx, j*dy], [b, c, (i+1)*dx, j*dy, (i+1)*dx, (j+1)*dy], [c, e, (i+1)*dx, (j+1)*dy, i*dx, (j+1)*dy], [e, a, i*dx, (j+1)*dy, i*dx, j*dy]];
+      kanten.forEach(function(k){ if((k[0] < h) !== (k[1] < h)){ var f = (h - k[0])/(k[1] - k[0]); p0.push([k[2] + f*(k[4]-k[2]), k[3] + f*(k[5]-k[3])]); } });
+      for(var m = 0; m + 1 < p0.length; m += 2) d += "M"+p0[m][0].toFixed(1)+" "+p0[m][1].toFixed(1)+"L"+p0[m+1][0].toFixed(1)+" "+p0[m+1][1].toFixed(1);
+    }
+  }
+  return d ? '<path class="rs-hl" d="'+d+'"/>' : "";
+}
+/* Tempo je Abschnitt: 0 = langsamster, 1 = schnellster Teil des Laufs (geglättet über ~100 m) */
+function runTempoFarben(pts){
+  var v = [];
+  for(var i = 1; i < pts.length; i++){ var j = i, m = 0; while(j > 1 && m < 100){ m += runMeter(pts[j-1], pts[j]); j--; } var dt = (pts[i][2] || 0) - (pts[j][2] || 0); v.push(dt > 0 && m > 0 ? m/dt : null); }
+  var ok = v.filter(function(x){ return x != null; }).sort(function(a, b){ return a - b; });
+  if(ok.length < 4) return null;
+  var lo = ok[Math.floor(ok.length*.1)], hi = ok[Math.floor(ok.length*.9)];
+  return v.map(function(x){ return x == null || hi <= lo ? .5 : Math.max(0, Math.min(1, (x - lo)/(hi - lo))); });
+}
 function runStreckeNeu(x){
   var pts = x.pts || [];
   if(pts.length < 2) return '<div class="run-leer">'+esc(t("runRoutePh"))+'</div>';
@@ -1037,10 +1071,14 @@ function runStreckeNeu(x){
     if(j % schritt === 0) chips += '<span class="rs-chip'+(m.p[0]/W > .62 ? ' links' : '')+'" style="left:'+(m.p[0]/W*100).toFixed(1)+'%;top:'+(m.p[1]/H*100).toFixed(1)+'%"><b>'+m.km+' km</b><small>'+esc(fmtUhrRund(m.dauer))+(runIstRad(x) ? '' : ' /km')+'</small></span>';
   });
   var a = xy(pts[0]), z = xy(pts[pts.length-1]);
-  return '<div class="run-strecke"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(t("runRoute"))+'">'+
-    teile.map(function(pl){ return '<path d="'+runKurve(pl)+'" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'; }).join("")+
+  var hl = runHoehenlinien(pts, xy, W, H), tf = runTempoFarben(pts), tempo = "";
+  if(tf) for(i = 1; i < pts.length; i++){ if(i === ni) continue; var q0 = xy(pts[i-1]), q1 = xy(pts[i]);
+    tempo += '<path d="M'+q0[0].toFixed(1)+' '+q0[1].toFixed(1)+'L'+q1[0].toFixed(1)+' '+q1[1].toFixed(1)+'" style="--t:'+Math.round(tf[i-1]*100)+'%"/>'; }
+  return '<div class="run-strecke'+(hl ? ' mit-hl' : ' ohne-hl')+'"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(t("runRoute"))+'">'+hl+
+    (tempo ? '<g class="rs-tempo">'+tempo+'</g>' : teile.map(function(pl){ return '<path d="'+runKurve(pl)+'" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'; }).join(""))+
     (ni ? (function(a, b){ return '<path d="M'+a[0].toFixed(1)+' '+a[1].toFixed(1)+'L'+b[0].toFixed(1)+' '+b[1].toFixed(1)+'" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round" opacity=".55"/>'; })(xy(pts[ni-1]), xy(pts[ni])) : '')+punkte+
-    '<circle cx="'+a[0].toFixed(1)+'" cy="'+a[1].toFixed(1)+'" r="5.5" class="rs-start"/><circle cx="'+z[0].toFixed(1)+'" cy="'+z[1].toFixed(1)+'" r="9" class="rs-ring"/><circle cx="'+z[0].toFixed(1)+'" cy="'+z[1].toFixed(1)+'" r="5" class="rs-ziel"/></svg>'+chips+'</div>';
+    '<circle cx="'+a[0].toFixed(1)+'" cy="'+a[1].toFixed(1)+'" r="5.5" class="rs-start"/><circle cx="'+z[0].toFixed(1)+'" cy="'+z[1].toFixed(1)+'" r="9" class="rs-ring"/><circle cx="'+z[0].toFixed(1)+'" cy="'+z[1].toFixed(1)+'" r="5" class="rs-ziel"/></svg>'+chips+
+    (tf ? '<div class="rs-leg"><span>'+esc(t("runTempoLangsam"))+'</span><i></i><span>'+esc(t("runTempoSchnell"))+'</span></div>' : '')+'</div>';
 }
 /* Test 20, I: Karte oben auf Heute, solange eine Aufzeichnung oder ihr Countdown läuft; Tippen führt zu ihr */
 function runHeuteText(){
@@ -1469,7 +1507,7 @@ function renderRunDetail(id){
     '<div class="card run-notiz"><input type="text" id="run-name" maxlength="40" value="'+esc(x.name || "")+'" placeholder="'+esc(t("runNamePh"))+'" aria-label="'+esc(t("runNamePh"))+'">'+
       '<textarea id="run-note" rows="2" maxlength="400" placeholder="'+esc(t("runNotePh"))+'" aria-label="'+esc(t("runNotePh"))+'">'+esc(x.note || "")+'</textarea></div>'+
     '<i id="run-hr-platz" hidden></i>'+runHrKarte(x)+
-    '<div class="section-title">'+esc(t("runRoute"))+'</div>'+runStreckeNeu(x)+
+    '<div class="section-title rs-titel">'+esc(t("runRoute"))+infoIHTML("run-ohnekarte", t("runOhneKarte"), { einmal:true })+'</div>'+runStreckeNeu(x)+
     (sp.length ? '<div class="section-title">'+esc(t("runSplits"))+'</div><div class="card run-kms">'+runKmZeilen(x)+'</div>' : '')+
     '<button type="button" class="btn btn-secondary" data-rungpx style="margin-top:14px;">'+esc(t("runGpx"))+'</button>'+
     '<div style="height:40px"></div>';
