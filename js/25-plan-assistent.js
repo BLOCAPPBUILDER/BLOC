@@ -308,9 +308,27 @@ function ruecksichtBinden(wurzel, nachher){
     b.addEventListener("click", function(){ ruecksichtSetzen(b.getAttribute("data-rsweg"), false); showToast(t("ruecksichtWeg", { r:t("rs_" + b.getAttribute("data-rsweg")) })); if(nachher) nachher(); });
   });
 }
-/* Heute, ganz unten (Kevin 14.12.): alle Bereiche zum Antippen - an = geschont; Plan, Zufall und Vorschläge passen sich an */
+/* Heute, ganz unten (Kevin 14.12.): alle Bereiche zum Antippen - an = geschont; Plan, Zufall und Vorschläge passen sich an.
+   Kevin 14.12. (Variante C): Glas-Kugeln wie im Favoriten-Rondell, darin die BLOC-Figur mit dem Gelenk in Orange; an = oranger Ring und Punkt wie der vordere Favorit */
+var RS_GELENK = { knie:[[43,146],[57,146]], huefte:[[41,104],[59,104]], schulter:[[33,47],[67,47]], ellbogen:[[27,75],[73,75]], nacken:[[50,37]], ruecken:[[50,78]], handgelenk:[[24,101],[76,101]], sprung:[[43,184],[57,184]] };
+function rsFigurSVG(e){
+  if(e === "impact") return '<svg class="rs-fig" viewBox="0 0 100 200" aria-hidden="true"><circle class="rs-kopf" cx="50" cy="40" r="13"/>'+
+    '<path class="rs-k" d="M50 56 L50 110 M50 66 L30 46 M50 66 L70 46 M50 110 L40 146 L44 168 M50 110 L60 146 L56 168"/>'+
+    '<path class="rs-gl-l" d="M18 186 L82 186 M26 162 L74 122"/></svg>';
+  return '<svg class="rs-fig" viewBox="0 0 100 200" aria-hidden="true"><circle class="rs-kopf" cx="50" cy="17" r="13"/>'+
+    '<path class="rs-k" d="M50 34 L50 100 M33 47 L67 47 M33 47 L27 75 L24 101 M67 47 L73 75 L76 101 M50 100 L41 104 L43 146 L43 184 L37 190 M50 100 L59 104 L57 146 L57 184 L63 190"/>'+
+    (RS_GELENK[e] || []).map(function(p){ return '<circle class="rs-gl" cx="'+p[0]+'" cy="'+p[1]+'" r="9"/>'; }).join("")+'</svg>';
+}
+function ruecksichtKugelnHTML(){
+  var l = ruecksichtListe();
+  return '<div class="rs-kugeln">'+RUECKSICHT_IDS.map(function(e){ var an = l.indexOf(e) > -1, name = t("rs_" + e);
+    return '<button type="button" class="rs-kg'+(an ? ' an' : '')+'" data-rs="'+e+'" aria-pressed="'+an+'"><span class="rs-kugel">'+rsFigurSVG(e)+'<i class="rs-punkt"></i></span>'+
+      '<span class="rs-name">'+esc(name).replace(/(.)(gelenk)$/, "$1&shy;$2")+'</span></button>'; }).join("")+'</div>';
+}
 function ruecksichtHeuteHTML(){
-  return '<div class="rs-heute"><div class="rs-heute-t">'+esc(t("ruecksichtTitel"))+infoIHTML("rs-heute", t("ruecksichtSub"), { einmal:true })+'</div>'+ruecksichtWahlHTML()+'</div>';
+  var n = ruecksichtListe().length;
+  return '<div class="rs-heute"><div class="rs-heute-t">'+esc(t("ruecksichtTitel"))+infoIHTML("rs-heute", t("ruecksichtSub"), { einmal:true })+
+    '<span class="rs-zahl">'+(n ? esc(t("rsAktiv", { n:n })) : '')+'</span></div>'+ruecksichtKugelnHTML()+'</div>';
 }
 function ruecksichtText(){ var l = ruecksichtListe(); return l.length ? t("ruecksichtKurz", { l:l.map(function(e){ return t("rs_" + e); }).join(", ") }) : ""; }
 /* Test 9 U4a (Sportwissenschaftler): bei Kraft/Muskelaufbau kein springender Rumpf (Plank Jacks, Mountain Climber) auf Krafttagen, sondern ruhige Rumpfübungen */

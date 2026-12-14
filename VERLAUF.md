@@ -3,6 +3,12 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-14 · Rücksicht als Glas-Kugeln, Rondell ab einem Favoriten (Fassung 2026-12-14-8)
+
+- Kevin (Variante C): „Rücksicht auf“ auf Heute als Glas-Kugeln wie im Favoriten-Rondell, darin die BLOC-Figur mit dem Gelenk in Orange. Aktiv: oranger Ring und Punkt wie der vordere Favorit, daneben „2 aktiv“. In den Einstellungen bleiben die Text-Knöpfe.
+- Kevin: Das Favoriten-Rondell erscheint schon ab einem Favoriten („1 Favorit“).
+- Die Favoriten-Reihe schnitt den Kachel-Schatten hart ab (heller Kasten, schiefe Unterkante); sie hat jetzt Platz dafür.
+
 ## 2026-12-14 · Logo und Gruß wieder in alter Größe (Fassung 2026-12-14-7)
 
 - Kevin: Das BLOC-Logo und der Gruß auf Heute behalten ihre bisherige Größe. Die Verkleinerung aus Idee 2 ist zurückgenommen, „Neue Woche“ bleibt.
