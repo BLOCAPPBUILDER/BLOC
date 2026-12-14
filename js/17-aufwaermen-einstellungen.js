@@ -227,7 +227,8 @@ var EINST_ICON = {
   daten:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
   quellen:'<path d="M5 4.5h10a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3z"/><path d="M5 16.5a3 3 0 0 1 3-3h10"/>',
   schutz:'<path d="M12 3l7 3v5.5c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5V6z"/><path d="M9 12l2 2 4-4"/>',
-  impressum:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><path d="M12 7.5v.01"/>'
+  impressum:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><path d="M12 7.5v.01"/>',
+  ruecksicht:'<path d="M12 20s-7-4.3-7-9.8A4 4 0 0 1 12 8a4 4 0 0 1 7 2.2C19 15.7 12 20 12 20z"/><path d="M9.5 12.5h5M12 10v5"/>'
 };
 var ICON_UPLOAD = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 19h16"/></svg>';
 function einstKopf(ico, titel){
@@ -263,6 +264,7 @@ function koerperFormHTML(s, opt){
       return '<button type="button" data-kpal="'+x[0]+'" class="'+(+k.pal === x[0] ? "active" : "")+'">'+esc(t(x[1]))+'</button>'; }).join("")+'</div>'+
     '<div class="label" style="margin:10px 0 6px">'+esc(t("niveauTitel"))+'</div>'+niveauWahlHTML()+
     '<div class="label" style="margin:10px 0 6px">'+esc(t("zielTitel"))+'</div>'+zielWahlHTML()+
+    (opt.ohneName ? '' : '<div class="label rs-label" style="margin:10px 0 6px">'+esc(t("ruecksichtTitel"))+infoIHTML("rs-profil", t("ruecksichtInfo"), { einmal:true })+'</div>'+ruecksichtWahlHTML())+   // B-10
     '<div style="font-size:12px;color:var(--text-dim);margin-top:10px">'+esc(t("koerperHint"))+'</div></div>';
 }
 /* Körperdaten binden (in der Statistik-Ansicht, siehe openKoerperSheet): Zahlen prüfen, nur sinnvolle Werte speichern (sonst leer = keine Schätzung) */
@@ -303,6 +305,7 @@ function koerperBinden(wurzel){
       wurzel.querySelectorAll("[data-ksex]").forEach(function(x){ x.classList.toggle("active", x === b); });
     });
   });
+  ruecksichtBinden(wurzel);   // B-10: Rücksicht an/aus
   wurzel.querySelectorAll("[data-kpal]").forEach(function(b){
     b.addEventListener("click", function(){
       s.koerper = s.koerper || {}; s.koerper.pal = +b.getAttribute("data-kpal"); save();
@@ -342,6 +345,7 @@ function renderSettings(){
       themeBtn("system",t("thSystem"))+themeBtn("light",t("thLight"))+themeBtn("dark",t("thDark"))+
     '</div>'+
     '</div>'+
+    '<div class="card rs-karte">'+einstKopf(EINST_ICON.ruecksicht, t("ruecksichtTitel")).replace(/<\/div>$/, infoIHTML("rs-einst", t("ruecksichtSub"), { einmal:true, links:true })+'</div>')+ruecksichtWahlHTML()+'</div>'+   // B-10: sichtbar an- und abwählbar
     zeile('data-koerperzeile role="button" tabindex="0"', t("koerperTitel"), t("koerperRowSub"))+
     '<div class="card">'+einstKopf(EINST_ICON.training, t("optTraining"))+
       '<div class="range-row"><div class="label">'+t("volume")+' <span id="f-volume-label">'+Math.round(s.volume*100)+'%</span></div>'+
@@ -425,7 +429,7 @@ function renderSettings(){
   bindToggle("f-voice", function(v){ s.voice=v; save(); });
   function settingsNeu(){ var y = window.scrollY; renderSettings(); window.scrollTo(0, y); }
   bindToggle("f-tipps", function(v){ s.tippsAus = !v; save(); settingsNeu(); });
-  niveauBinden(app); zielBinden(app); koerperInfoBinden(app);
+  niveauBinden(app); zielBinden(app); koerperInfoBinden(app); ruecksichtBinden(app.querySelector(".rs-karte"));
   bindToggle("f-rpe", function(v){ s.anstrengung = v ? (anstrengungModus() || "rpe") : ""; save(); settingsNeu(); });
   app.querySelectorAll("[data-rpemodus]").forEach(function(b){ b.addEventListener("click", function(){ s.anstrengung = b.getAttribute("data-rpemodus"); save(); settingsNeu(); }); });
 

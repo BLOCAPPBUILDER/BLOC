@@ -1327,3 +1327,40 @@ function openExInfo(exId, live, lib){
   }
 }
 
+
+/* Bewegungsmuster, gemeinsam für Plan-Assistent und „Überrasch mich“ (B-07):
+   knie (Kniebeuge & Co.), huefte (Hüftbeuge), vDruck/hDruck (Drücken senkrecht/waagerecht), vZug/hZug (Ziehen senkrecht/waagerecht).
+   Erst die einzeln geprüften Übungen (Prüfliste 14.12.2026), dann die Regeln nach dem Namen. */
+var EX_MUSTER = {
+  "incline-db-press":"hDruck", "landmine-press":"vDruck", "db-alternating-press":"vDruck", "db-palms-in-press":"vDruck", "kb-press":"vDruck", "db-w-press":"vDruck",
+  "db-thruster":"knie", "barbell-thruster":"knie", "clean-and-press":"huefte", "assisted-pullup":"vZug",
+  "face-pull":"hZug", "band-pull-apart":"hZug", "prone-towel-pull":"hZug",
+  "rack-pull":"huefte", "power-clean":"huefte", "hang-clean":"huefte", "kb-clean":"huefte", "kb-snatch":"huefte", "single-arm-db-snatch":"huefte",
+  "kb-sumo-high-pull":"huefte", "hip-hinge-drill":"huefte", "hamstring-walkout":"huefte", "sled-push":"knie", "pistol-assist":"knie"
+};
+function paMuster(id){
+  if(EX_MUSTER[id]) return EX_MUSTER[id];
+  if(/squat|lunge|split|step-up|leg-press|hack/.test(id)) return "knie";
+  if(/deadlift|rdl|good-morning|hip-thrust|bridge|pull-through|swing|back-extension|hyperextension/.test(id)) return "huefte";
+  if(/shoulder-press|overhead-press|military|arnold|push-press|pike/.test(id)) return "vDruck";
+  if(/bench|chest-press|push-up|floor-press/.test(id) || (/(^|-)dips?(-|$)/.test(id) && !/hip-dips?/.test(id))) return "hDruck";   // Hüft-Dips im Stütz sind Rumpf
+  if(/pull-?down|pull-ups?|chin-ups?/.test(id)) return "vZug";
+  if(/(^|-)rows?(-|$)/.test(id)) return "hZug";
+  return "";
+}
+/* Die fünf Grundmuster für ein ausgewogenes Workout: Kniebeuge, Hüftbeuge, Drücken, Ziehen, Rumpf (Rumpf über die Region „core“) */
+var GRUND_MUSTER = ["knie", "huefte", "druck", "zug", "rumpf"];
+function exGrundMuster(ex){
+  if(!ex || ex.main === "ausdauer") return "";   // Sprungkniebeuge & Co. sind Ausdauer, kein Kraftmuster
+  var m = paMuster(ex.id);
+  if(m === "knie" || m === "huefte") return m;
+  if(m === "vDruck" || m === "hDruck") return "druck";
+  if(m === "vZug" || m === "hZug") return "zug";
+  if(ex.main === "rumpf" || (ex.main === "kraft" && exProfile(ex).region === "core")) return "rumpf";
+  return "";
+}
+/* Isolationsübung (Kraft, ein Gelenk, kein Muster): gibt ihre Muskelgruppe zurück, sonst "" */
+function exIsoGruppe(ex){
+  if(!ex || ex.main !== "kraft" || paMuster(ex.id) || exGrundMuster(ex) === "rumpf") return "";
+  return PA_ISO_NAME.test(ex.id) || !paMehrgelenk(ex) ? (paTopGruppe(ex) || "") : "";
+}

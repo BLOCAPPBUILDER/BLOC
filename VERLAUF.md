@@ -3,6 +3,24 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-14 · Gesamttest Phase 2: Geräte, Überrasch mich, Schonen (Fassung 2026-12-14-4)
+
+- **Ausgewogenes Überrasch mich (B-07):** Zuerst kommen die Grundmuster dran: Kniebeuge, Hüftbeuge, Drücken, Ziehen, Rumpf. Pro Muskelgruppe gibt es höchstens eine Isolationsübung. Danach schließt BLOC die Lücken der Muskelkarte, zur Not mit einem Tausch, und das erst nach der Burpee-Regel.
+  - In 200 Testworkouts à 20 Minuten hat jedes mindestens vier von fünf Mustern und keine Lücke.
+  - Die Muster (`paMuster`) stehen jetzt gemeinsam in js/02-bibliothek.js, ergänzt um die geprüften Übungen aus der Prüfliste. Hüft-Dips zählen nicht mehr als Drücken, Sprungübungen (Ausdauer) nicht als Kraftmuster.
+- **Kein Fokus geht still verloren (B-04):** Fehlt ein gewählter Fokus in allen Kraft-BLOCs, sagt ein blinkendes i am fertigen Plan in einem Satz, warum (Sport, zu wenig Tage, Einschränkung), mit „Plan anpassen“. Bleibt nach den Einschränkungen gar keine Übung, blinkt das i schon vor dem Erstellen an der Fokus-Zeile.
+- **Schonen („Rücksicht auf“) gilt überall (B-10):**
+  - Die Rücksicht ist jetzt eine Profil-Einstellung. Antippen geht ganz unten auf Heute, in den Einstellungen und in den Körperdaten.
+  - Sie gilt in Überrasch mich (auch beim Burpee), bei der Gewichtung, beim Tauschen, bei Kraft für Läufer und als Vorauswahl im Plan-Assistenten.
+  - Ändert sie sich, rechnet BLOC Pläne aus dem Plan-Assistenten neu. Frühere Antworten aus dem Plan-Assistenten werden übernommen. In Überrasch mich steht klein „Rücksicht: Knie“.
+- **Neue Schonbereiche:** Hüfte (VA/DoD-Leitlinie Arthrose 2020), Ellbogen (Raman 2012) und Nacken (vorsichtige BLOC-Auswahl). Quellen und Listen stehen in BLOC-Schonen-Vorschlag.md.
+- **Knie nach Prüfliste:** Sprungkniebeuge mit Kurzhantel, Bulgarische und einbeinige Kniebeuge, Überkopf-Kniebeugen, Hackenschmidt-Kniebeuge und Beinstrecken an der Maschine fallen weg. Kniebeugen plant der Assistent bei Knie nicht mehr automatisch ein, nur noch zum Stuhl oder zur Bank.
+- **Geräte-Hinweis (B-02):** Passt eine gewählte Ausrüstung nicht zur Trainingsart (z. B. Körpergewicht + Kurzhantel aus einer älteren Wahl), blinkt am Schritt Ausrüstung ein i mit „Fitnessstudio dazunehmen“. Die stumme Meldung entfällt. Die strenge Geräte-Regel bleibt.
+- **i-Baustein:** Die Lasche übernimmt keine Großbuchstaben ihrer Umgebung mehr. Der Zahlkreis der Filterschritte formt nur noch die Zahl.
+- **Tests:**
+  - Einheitstest: B-04, B-07 (200 Workouts), B-10, Schonbereiche und Plan neu rechnen.
+  - Schnelltest: B-02 und B-10 (Heute und Einstellungen).
+
 ## 2026-12-14 · Gesamttest Phase 1: Korrekturen (Fassung 2026-12-14-3)
 
 - **Training nicht aus Versehen beenden (B-01):** Das ✓ oben fragt wie „Fertig“ unten nach, wenn noch Sätze fehlen. Die Ende-Karte hat ein X und „Zurück zum Training“, die Zurück-Taste führt ebenfalls zurück. Jedes Fenster hat einen sichtbaren Ausgang (Lauf- und Fahrtart bekamen ein ×).

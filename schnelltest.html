@@ -2225,6 +2225,45 @@
       pruefe(W.state.db.settings.introGesehen, "Überspringen merkt „gesehen“");
       W.state.db.history = hAlt; W.state.db.settings.einheiten = eAlt; W.state.db.settings.runs = rAlt; if (haAlt !== undefined) W.state.db.settings.histAlt = haAlt; W.save();
     }],
+    ["B-02: Überrasch mich – Körpergewicht plus Kurzhantel zeigt ein blinkendes i mit „Fitnessstudio dazunehmen“, danach ein Workout mit Kurzhantel", async function () {
+      await heim();
+      var s = W.state.db.settings, alt = s.surprise, rs = s.ruecksicht;
+      s.surprise = { dur: 20, level: 2, mains: [], cats: [], zonen: [], train: ["body"], ausr: ["kh"], avoid: false }; s.ruecksicht = []; W.save();
+      try {
+        W.openSurprise();
+        var ii = await bis(function () { return $('#overlayRoot [data-infoi="sp-ausrfremd"]'); }, 2000, "i am Schritt Ausrüstung");
+        pruefe(ii.classList.contains("akut"), "das i blinkt nicht, obwohl es akut ist");
+        klick("[data-spgo]");
+        await warte(400);
+        pruefe($("#overlayRoot .sp-sheet") && ii.classList.contains("offen"), "statt der stummen Meldung zieht das i auf");
+        pruefe(/Fitnessstudio dazunehmen/.test(ii.textContent), "Knopf „Fitnessstudio dazunehmen“ fehlt");
+        klick(ii.querySelector("[data-infoiaktion]"));
+        await bis(function () { return !$('#overlayRoot [data-infoi="sp-ausrfremd"]'); }, 2000, "das i ist danach weg");
+        klick("[data-spgo]");
+        await bis(function () { return W.coverDraft && W.coverDraft.items && W.coverDraft.items.length; }, 3000, "Workout entsteht");
+        pruefe(W.coverDraft.items.some(function (it) { return W.exAusr(W.findExercise(it.ex)).indexOf("kh") > -1; }), "kein Kurzhantel-Workout");
+      } finally { s.surprise = alt; if (rs === undefined) delete s.ruecksicht; else s.ruecksicht = rs; W.save(); $("#overlayRoot").innerHTML = ""; W.go("#home"); }
+    }],
+    ["B-10: Schonen in den Einstellungen und ganz unten auf Heute antippen – an und wieder aus", async function () {
+      await heim();
+      var s = W.state.db.settings, alt = s.ruecksicht;
+      try {
+        s.ruecksicht = []; W.save();
+        W.go("#settings");
+        var knie = await bis(function () { return $('.rs-karte [data-rs="knie"]'); }, 2000, "Karte „Rücksicht auf“ in den Einstellungen");
+        klick(knie);
+        pruefe(JSON.stringify(W.state.db.settings.ruecksicht) === '["knie"]' && knie.classList.contains("an"), "Knie lässt sich anwählen");
+        await heim();
+        var hk = await bis(function () { return $('.rs-heute [data-rs="knie"].an'); }, 2000, "Heute ganz unten: Knie ist an");
+        pruefe(sichtbar(hk) && hk.getBoundingClientRect().height >= 36, "Chip zu klein oder unsichtbar");
+        pruefe($$('.rs-heute [data-rs]').length === W.RUECKSICHT_IDS.length, "alle Bereiche stehen zum Antippen da");
+        klick(hk);
+        await bis(function () { return $('.rs-heute [data-rs="knie"]:not(.an)'); }, 2000, "Knie ist nach dem Tippen aus");
+        pruefe(!W.state.db.settings.ruecksicht.length, "Knie ist aus");
+        klick('.rs-heute [data-rs="nacken"]');
+        await bis(function () { return $('.rs-heute [data-rs="nacken"].an'); }, 2000, "Nacken lässt sich auf Heute anwählen");
+      } finally { if (alt === undefined) delete s.ruecksicht; else s.ruecksicht = alt; W.save(); W.go("#home"); }
+    }],
     ["B-11: Leere Woche, Plan startet später – kleines i am Wochentitel, Antippen springt hin", async function () {
       await heim();
       var s = W.state.db.settings, alt = s.kalender, mo = W.kalMontag(new Date()), naechst = W.kalTagKey(W.kalPlus(mo, 7));

@@ -128,7 +128,8 @@ function laeuferAnlegen(o){
 /* Vorbelegung aus den Antworten des letzten Plans aus dem Plan-Assistenten */
 function laeuferVorgabe(){
   var a = programmListe().filter(function(p){ return p && p.assi; }).map(function(p){ return p.assi; }).pop() || {};
-  return { einschr:(Array.isArray(a.einschr) ? a.einschr : []).filter(function(e){ return LAEUFER_ERSATZ[e]; }), kh:(a.ausr || []).indexOf("kh") > -1, einstieg:trainerNiveau() === "einsteiger" };
+  // B-10: Rücksicht aus dem Profil (dort stehen auch die Antworten des Plan-Assistenten)
+  return { einschr:ruecksichtListe().filter(function(e){ return LAEUFER_ERSATZ[e]; }), kh:(a.ausr || []).indexOf("kh") > -1, einstieg:trainerNiveau() === "einsteiger" };
 }
 function laeuferSheet(){
   var root = document.getElementById("overlayRoot"), o = laeuferVorgabe(), offen = false;
