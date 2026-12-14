@@ -3,6 +3,22 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-14 · Letzte Figuren in echten Proportionen (Fassung 2026-12-14-1)
+
+- **Normlängen fast überall:** Die letzten 22 Figuren mit deutlich zu langen Armen oder Beinen haben jetzt dieselben Längen wie alle anderen. Starke Ausreißer (über 35 % zu lang) gibt es nur noch in der Seitenansicht von Klimmzug und Klimmzug im Neutralgriff: Dort ist der Unterarm zu lang.
+- **Core am Boden:** Hollow Hold, Hollow Rock, Swimmers und Dead Bug haben Arme in Normlänge, bei Hollow Rock und Swimmers ist auch der Rumpf nicht mehr verkürzt. Beim Seitstütz auf den Knien liegt der Unterarm unter der Schulter, der obere Arm zeigt zur Decke.
+- **Calisthenics:**
+  - L-Sit: Die Parallettes sind höher, die waagerechten Beine schweben klar über dem Boden.
+  - Wall Walk: Die Hände wandern näher zur Wand, oben steht der Körper etwa 45° schräg.
+  - Bear Crawl, Froschstand, Pike-Liegestütz mit erhöhten Füßen, Pistol mit Halt und Hangeln stehen in echten Proportionen. Beim Hangeln greifen die Hände nah an den Sprossen.
+- **Maschinen und Kabel:**
+  - Trizepsmaschine: Der Oberarm liegt auf einem schrägen Polster.
+  - Brustdrücken im Stand am Kabelzug: Die Hände drücken von der Brust nach vorn, das Kabel geht mit dem Griff.
+  - Rudern am Kabelzug: hinten Ellbogen hinter dem Rumpf, ohne doppelten Kabelstrich.
+  - Dazu Schultermaschine, Barbell Jammer und Pullover mit gestreckten Armen. Beim Pullover gehen die Arme hinten schräg unter die Bank, statt die Hantel auf dem Kopf abzulegen.
+- **Arme und Handgelenk:** Beim Hammer-Curl auf der Schrägbank hängt der Oberarm ruhig, beim Handgelenkstrecken liegt der Unterarm auf dem Oberschenkel. Das Handtuch-Rudern im Sitzen hat die Füße näher am Körper.
+- **Prüfliste:** Die geänderten Figuren tragen den Vermerk „R6“.
+
 ## 2026-12-13 · Dehnfiguren in echten Proportionen (Fassung 2026-12-13-7)
 
 - **Dehnung und Mobility:** 18 Figuren haben jetzt dieselben Arm- und Beinlängen wie alle anderen, darunter Kindhaltung, Hüftbeuger, Taube, World's Greatest, Couch Stretch, Oberschenkel vorn, Beinrückseite, Figure Four, Latissimus, Herabschauender Hund, Wade und Beinpendeln. Bisher waren die Arme dort bis zu 38 statt 24 lang, nur so erreichten die Hände Boden oder Fuß. Jetzt ändert sich dafür die Haltung wie beim echten Dehnen: tieferer Ausfallschritt, Oberkörper weiter vor, Oberschenkel näher zur Brust, Ferse am Gesäß mit Griff am Fußrücken. Wo die Hand die Wand sonst nicht erreicht, steht die Wand näher.

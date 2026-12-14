@@ -7161,6 +7161,61 @@ Object.keys(GERAET_NEU).forEach(function(id){ STUDIO_GERAET[id] = GERAET_NEU[id]
       ILLU_POSES["clean-and-press"][0] = qWith(ILLU_POSES["clean-and-press"][0], {n:[61.6,54.7],p:[34.2,66.9],l:[[52.7,71.2,46,89,54,89],[52.5,72,44,89,50,89]],a:[[54.4,67.9,56,80]]});
       ILLU_POSES["kb-deadlift"][0] = qWith(ILLU_POSES["kb-deadlift"][0], {n:[64.7,48.9],p:[36.5,59.1],l:[[51.1,71.4,44,89,52,89]],a:[[58.1,62,60,74]]});
       ILLU_POSES["suitcase-deadlift"][0] = qWith(ILLU_POSES["suitcase-deadlift"][0], {n:[61.8,47.9],p:[36.4,63.8],l:[[54,71,48,89,56,89]],a:[[55.7,61.9,57,74]]});
+
+    /* ── Runde 6 (2026-12-14): die letzten deutlichen Ausreißer in Normlängen ──
+       Core, Stütz, Hängen, Maschinen und Kabel: Arme waren bis 42 statt 24 lang, Beine bis 50 statt 38, einzelne Rümpfe 22 statt 30.
+       Wo Hand oder Fuß frei ist, rückt sie zur Schulter (Arm gestreckt); wo sie an Boden, Stange, Wand oder Griff bleiben muss,
+       geht der Körper hin (tiefer, höher, näher). Was die Hand hält, wandert mit (mitG); Stange, Polster und Kabel sind angepasst. */
+    function mitG(q, o){ var n = qWith(q, o); if(!("x" in o)) n.x = geraeteMit(q.x, q, n); return n; }
+    function xTausch(q, a, b){ return qWith(q, { x:(q.x || "").split(a).join(b) }); }
+      ILLU_POSES["hollow-hold"][0] = mitG(ILLU_POSES["hollow-hold"][0], {a:[[18.9,74.6,7.5,70.2]]});
+      ILLU_POSES["dead-bug"][0] = mitG(ILLU_POSES["dead-bug"][0], {a:[[23.6,72.5,22.4,60.4],[25.3,72.2,26,60.1]]});
+      ILLU_POSES["dead-bug"][1] = mitG(ILLU_POSES["dead-bug"][1], {a:[[16.2,77.7,5.1,72.6],[25.3,72.2,26,60.1]]});
+      ILLU_SEQ["dead-bug"].k[0] = mitG(ILLU_SEQ["dead-bug"].k[0], {a:[[23.6,72.5,22.4,60.4],[25.3,72.2,26,60.1]]});
+      ILLU_SEQ["dead-bug"].k[1] = mitG(ILLU_SEQ["dead-bug"].k[1], {a:[[16.2,77.7,5.1,72.6],[25.3,72.2,26,60.1]]});
+      ILLU_SEQ["dead-bug"].k[2] = mitG(ILLU_SEQ["dead-bug"].k[2], {a:[[23.6,72.5,22.4,60.4],[25.3,72.2,26,60.1]]});
+      ILLU_SEQ["dead-bug"].k[3] = mitG(ILLU_SEQ["dead-bug"].k[3], {a:[[23.6,72.5,22.4,60.4],[16.2,77.7,5.1,72.6]]});
+      ILLU_POSES["shadow-boxing"][0] = mitG(ILLU_POSES["shadow-boxing"][0], {a:[[58,34,62,26],[48,36,52,28]]});
+      ILLU_POSES["shadow-boxing"][1] = mitG(ILLU_POSES["shadow-boxing"][1], {a:[[61.6,28.6,73.8,29.3],[48,36,52,28]]});
+      ILLU_SEQ["shadow-boxing"].k[0] = mitG(ILLU_SEQ["shadow-boxing"].k[0], {a:[[58,34,62,26],[48,36,52,28]]});
+      ILLU_SEQ["shadow-boxing"].k[1] = mitG(ILLU_SEQ["shadow-boxing"].k[1], {a:[[61.6,28.6,73.8,29.3],[48,36,52,28]]});
+      ILLU_SEQ["shadow-boxing"].k[2] = mitG(ILLU_SEQ["shadow-boxing"].k[2], {a:[[58,34,62,26],[48,36,52,28]]});
+      ILLU_SEQ["shadow-boxing"].k[3] = mitG(ILLU_SEQ["shadow-boxing"].k[3], {a:[[58,34,62,26],[61.6,28.7,73.8,29.5]]});
+      ILLU_POSES["shoulder-press-machine"][1] = mitG(ILLU_POSES["shoulder-press-machine"][1], {a:[[45.2,27,47,14.9]]});
+      ILLU_POSES["hollow-rock"][0] = mitG(ILLU_POSES["hollow-rock"][0], {n:[22.3,72.5],a:[[16.1,68.6,4.7,64.3]]});
+      ILLU_POSES["hollow-rock"][1] = mitG(ILLU_POSES["hollow-rock"][1], {n:[18.3,79.4],a:[[12,74,2,70]]});
+      ILLU_POSES["swimmers"][0] = mitG(ILLU_POSES["swimmers"][0], {n:[22.3,79.4],a:[[16,75,6,70],[15.9,84.7,4.1,88]]});
+      ILLU_POSES["swimmers"][1] = mitG(ILLU_POSES["swimmers"][1], {n:[22.3,79.4],a:[[15.9,84.7,4.1,88],[16,75,6,70]]});
+      ILLU_POSES["db-straight-arm-pullover"][0] = mitG(ILLU_POSES["db-straight-arm-pullover"][0], {h:null,n:[30.1,66.3],p:[60,69],l:[[76,64,78,85,85,89]],a:[[37.8,55.3,39.5,43.3]]});
+      ILLU_POSES["db-straight-arm-pullover"][1] = mitG(ILLU_POSES["db-straight-arm-pullover"][1], {h:null,n:[30.1,66.3],p:[60,69],l:[[76,64,78,85,85,89]],a:[[23.8,71.5,13.4,77.9]]});
+      ILLU_POSES["l-sit"][0] = mitG(xTausch(ILLU_POSES["l-sit"][0], "M52 80H62M54 80V89M60 80V89", "M52 72H62M54 72V89M60 72V89"), {h:null,n:[57.5,42.2],p:[51,71.5],l:[[69.3,66.5,69,85.5,75,89]],a:[[55.9,58.3,57,70.5]]});
+      ILLU_POSES["l-sit"][1] = mitG(xTausch(ILLU_POSES["l-sit"][1], "M52 80H62M54 80V89M60 80V89", "M52 72H62M54 72V89M60 72V89"), {h:null,n:[57.5,42.2],p:[51,71.5],l:[[70,71.5,89,71.5,91.5,67.9]],a:[[55.9,58.3,57,70.5]]});
+      ILLU_POSES["side-plank-knees"][0] = mitG(ILLU_POSES["side-plank-knees"][0], {h:null,n:[28.3,73.7],p:[58.1,77.3],l:[[75,86,86,88]],a:[[32.8,86,22.7,88],[32.8,62.4,32.8,50.2]]});
+      ILLU_POSES["side-plank-knees"][1] = mitG(ILLU_POSES["side-plank-knees"][1], {h:null,n:[28.7,72.3],p:[56,84.7],l:[[75,86,86,88]],a:[[32.8,86,22.7,88],[32.8,62.4,32.8,50.2]]});
+      ILLU_POSES["bear-crawl"][0] = mitG(ILLU_POSES["bear-crawl"][0], {n:[69.7,66.5],p:[40,62],a:[[65.7,77.6,70,89],[61.6,77,64,89]]});
+      ILLU_POSES["bear-crawl"][1] = mitG(ILLU_POSES["bear-crawl"][1], {n:[72.7,66.5],p:[43,62],a:[[70.1,77.5,74,89],[63.9,76.8,64,89]]});
+      ILLU_POSES["wall-walk"][0] = mitG(ILLU_POSES["wall-walk"][0], {n:[62.6,68.9],p:[45.2,44.5],l:[[28.6,53.8,12,63,11,59]],a:[[61.5,76.9,60,89]]});
+      ILLU_POSES["wall-walk"][1] = mitG(ILLU_POSES["wall-walk"][1], {n:[48.7,68.4],p:[27.5,47.2],l:[[20.3,29.7,13,12.1,11,8.1]],a:[[47.3,76.9,46,89]]});
+      ILLU_POSES["frog-stand"][0] = mitG(ILLU_POSES["frog-stand"][0], {n:[76.9,70.1],p:[47.4,64.9],l:[[63.8,74.5,45.2,70.5,41.2,74.5]],a:[[64,77.5,68,89]]});
+      ILLU_POSES["elevated-pike-push-up"][0] = mitG(ILLU_POSES["elevated-pike-push-up"][0], {n:[57.4,70.9],p:[47.1,42.7],l:[[31.4,53.4,15.6,64,10.6,64]],a:[[61.3,77.1,64,89]]});
+      ILLU_POSES["elevated-pike-push-up"][1] = mitG(ILLU_POSES["elevated-pike-push-up"][1], {n:[61.9,71.8],p:[48.5,45],l:[[32.1,54.5,15.6,64,10.6,64]],a:[[67.1,77.2,64,89]]});
+      ILLU_POSES["pistol-assist"][0] = mitG(xTausch(ILLU_POSES["pistol-assist"][0], "M82 24V89", "M72 24V89"), {a:[[58.2,33,70,36]]});
+      ILLU_POSES["pistol-assist"][1] = mitG(xTausch(ILLU_POSES["pistol-assist"][1], "M82 24V89", "M72 24V89"), {a:[[57.9,53.8,70,52]],l:[[59,72.3,50,89,58,89],[58,74,76,74,80,70]]});
+      ILLU_POSES["monkey-bar-traverse"][0] = mitG(ILLU_POSES["monkey-bar-traverse"][0], {h:[58.2,20.3],n:[50,24],p:[50,52],l:[[51.7,70.9,37.1,83.1]],a:[[44.9,17.6,41,6],[55.1,17.6,59,6]]});
+      ILLU_POSES["monkey-bar-traverse"][1] = mitG(ILLU_POSES["monkey-bar-traverse"][1], {h:[64.2,20.3],n:[56,24],p:[56,52],l:[[57.7,70.9,43.1,83.1]],a:[[61.1,17.6,65,6],[50.9,17.6,47,6]]});
+      ILLU_POSES["triceps-extension-machine"][0] = mitG(xTausch(ILLU_POSES["triceps-extension-machine"][0], "M50 50L63 50", "M43 42.9L52 47.8"), {a:[[52.4,44,52.4,31.8]]});
+      ILLU_POSES["triceps-extension-machine"][1] = mitG(xTausch(ILLU_POSES["triceps-extension-machine"][1], "M50 50L63 50", "M43 42.9L52 47.8"), {a:[[52.4,44,63.1,49.8]]});
+      ILLU_POSES["towel-row"][0] = mitG(xTausch(ILLU_POSES["towel-row"][0], "L77 83", "L69.5 83.5"), {l:[[51.6,76.9,68,86.5,71,79.5]]});
+      ILLU_POSES["towel-row"][1] = mitG(xTausch(ILLU_POSES["towel-row"][1], "L77 83", "L69.5 83.5"), {l:[[51.6,76.9,68,86.5,71,79.5]]});
+      ILLU_POSES["incline-hammer-curl"][0] = mitG(ILLU_POSES["incline-hammer-curl"][0], {a:[[30.2,62.7,35,73.9]]});
+      ILLU_POSES["incline-hammer-curl"][1] = mitG(ILLU_POSES["incline-hammer-curl"][1], {a:[[30.2,62.7,42,59.7]]});
+      ILLU_POSES["reverse-wrist-curl"][0] = mitG(ILLU_POSES["reverse-wrist-curl"][0], {n:[62.4,44.1],p:[40,64],l:[[59,64,60,83,66.5,88]],a:[[52.1,56.6,64,59.1]]});
+      ILLU_POSES["reverse-wrist-curl"][1] = mitG(ILLU_POSES["reverse-wrist-curl"][1], {n:[62.4,44.1],p:[40,64],l:[[59,64,60,83,66.5,88]],a:[[52.1,56.6,64.2,55.3]]});
+      ILLU_POSES["standing-cable-chest-press"][0] = mitG(ILLU_POSES["standing-cable-chest-press"][0], {n:[52,23],p:[50,53],l:[[58.5,70,58,89,66,89],[43.1,70.7,38,89,46,89]],a:[[52.6,39.3,60.5,30],[48.4,38.8,58.5,32]],x:"<path class=\"ip gm\" d=\"M10 14V89\"/><circle class=\"ip gm\" cx=\"12\" cy=\"30\" r=\"2.5\"/><path class=\"ip gb gk\" d=\"M14 30L60.5 30\" data-bd=\"14,30|h0\"/><g class=\"gh\" data-at=\"60.5,30\"><path class=\"ip gm\" d=\"M60.5 26V34\"/></g>"});
+      ILLU_POSES["standing-cable-chest-press"][1] = mitG(ILLU_POSES["standing-cable-chest-press"][1], {n:[52,23],p:[50,53],l:[[58.5,70,58,89,66,89],[43.1,70.7,38,89,46,89]],a:[[63.1,30.4,75.3,29.5],[61.4,34.2,73.3,31.5]],x:"<path class=\"ip gm\" d=\"M10 14V89\"/><circle class=\"ip gm\" cx=\"12\" cy=\"30\" r=\"2.5\"/><path class=\"ip gb gk\" d=\"M14 30L75.3 29.5\" data-bd=\"14,30|h0\"/><g class=\"gh\" data-at=\"75.3,29.5\"><path class=\"ip gm\" d=\"M75.3 25.5V33.5\"/></g>"});
+      ILLU_POSES["cable-standing-row"][1] = mitG(ILLU_POSES["cable-standing-row"][1], {a:[[42.9,33.9,54.6,37.3]],x:"<path class=\"ip gm\" d=\"M94 12V89\"/><g class=\"gh\" data-at=\"54.6,37.3\"><path class=\"ip gm\" d=\"M54.6 33.3v8\"/></g><path class=\"ip gb gk\" d=\"M94 38L54.6 37.3\" data-bd=\"94,38|h0\"/>"});
+      ILLU_POSES["barbell-jammer"][0] = mitG(ILLU_POSES["barbell-jammer"][0], {a:[[45,40.2,54,32]]});
+      ILLU_POSES["barbell-jammer"][1] = mitG(ILLU_POSES["barbell-jammer"][1], {p:[50,51.5],a:[[68.6,26.9,74,16]],l:[[56,70,56,86,62,89],[43.3,69.3,40,88,46,88]]});
   })();
 })();
 
