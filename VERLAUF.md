@@ -3,6 +3,19 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-14 · BLOCs passen sich der Schonung an (Fassung 2026-12-14-5)
+
+- **Umkehrbarer Tausch:** Ist eine Rücksicht aktiv, tauscht BLOC in fertigen und eigenen BLOCs belastende Übungen beim Anzeigen und Starten gegen einen schonenden Ersatz (`schonItems` in js/25-plan-assistent.js).
+  - Der Ersatz ist fest: gleiche Art, keine zusätzlichen Geräte, bevorzugt gleiches Muster, gleiche Region und Muskelgruppe.
+  - Bei Knie gibt es als Ersatz keine freie Kniebeuge.
+  - Gespeichert bleibt das Original. Ohne Rücksicht ist der BLOC wieder wie vorher.
+  - Wechselt die Rücksicht, baut sich das Deckblatt neu auf.
+- **Zeichen (Kevin):** Unter dem Ersatz steht das Original durchgestrichen, daneben ein oranges i ohne Blinken, das den Tausch erklärt. Gibt es keinen Ersatz, bleibt die Übung grau und durchgestrichen mit × und fällt im Training weg.
+- **Kopie speichern:** Gespeichert wird der angezeigte Stand, ohne Merker.
+- **Hüfte:** Auch die Hindu-Kniebeuge fällt weg.
+- **i-Baustein:** Im hellen Modus ist die aufgeklappte Erklärung deckend. In Kacheln liegt sie über den Nachbarn.
+- **Tests:** Einheitstest „Schonen im BLOC“, Schnelltest „Schonen im BLOC“.
+
 ## 2026-12-14 · Gesamttest Phase 2: Geräte, Überrasch mich, Schonen (Fassung 2026-12-14-4)
 
 - **Ausgewogenes Überrasch mich (B-07):** Zuerst kommen die Grundmuster dran: Kniebeuge, Hüftbeuge, Drücken, Ziehen, Rumpf. Pro Muskelgruppe gibt es höchstens eine Isolationsübung. Danach schließt BLOC die Lücken der Muskelkarte, zur Not mit einem Tausch, und das erst nach der Burpee-Regel.

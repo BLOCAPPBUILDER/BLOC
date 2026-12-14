@@ -2264,6 +2264,27 @@
         await bis(function () { return $('.rs-heute [data-rs="nacken"].an'); }, 2000, "Nacken lässt sich auf Heute anwählen");
       } finally { if (alt === undefined) delete s.ruecksicht; else s.ruecksicht = alt; W.save(); W.go("#home"); }
     }],
+    ["Schonen im BLOC: Übung durchgestrichen mit orangem i, Ersatz startet", async function () {
+      await heim();
+      var s = W.state.db.settings, alt = s.ruecksicht;
+      try {
+        s.ruecksicht = ["knie"]; W.save(); W.coverDraft = null;
+        W.go("#cover/lib/bw-advanced");
+        var k = await bis(function () { return $('.rs-getauscht'); }, 2000, "getauschte Kachel auf dem Deckblatt");
+        pruefe(k.querySelector('.rs-statt s') && sichtbar(k.querySelector('.rs-statt s')), "Original steht durchgestrichen da");
+        var ii = k.querySelector('.info-i.geaendert');
+        pruefe(ii && getComputedStyle(ii.querySelector('.ii-knopf svg')).opacity === "1", "oranges i am Tausch");
+        pruefe(!ii.classList.contains("akut"), "das i blinkt nicht");
+        klick(ii.querySelector('.ii-knopf'));
+        await warte(250);
+        pruefe(ii.classList.contains("offen") && /Rücksicht auf Knie/.test(ii.textContent), "i erklärt den Tausch");
+        pruefe(!$('.act-sheet'), "i öffnet kein Übungsmenü");
+        s.ruecksicht = []; W.save();
+        W.go("#library"); await warte(200); W.go("#cover/lib/bw-advanced");
+        await bis(function () { return $('.fig-grid .wb-ablauf'); }, 2000, "Deckblatt ohne Rücksicht");
+        pruefe(!$('.rs-getauscht, .rs-weg'), "ohne Rücksicht ist der BLOC wieder wie vorher");
+      } finally { if (alt === undefined) delete s.ruecksicht; else s.ruecksicht = alt; W.save(); W.go("#home"); }
+    }],
     ["B-11: Leere Woche, Plan startet später – kleines i am Wochentitel, Antippen springt hin", async function () {
       await heim();
       var s = W.state.db.settings, alt = s.kalender, mo = W.kalMontag(new Date()), naechst = W.kalTagKey(W.kalPlus(mo, 7));
