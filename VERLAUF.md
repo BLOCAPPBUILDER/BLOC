@@ -3,6 +3,11 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-14 · Rücksicht: Hinweis zur Verantwortung, ohne Rücken und Nacken (Fassung 2026-12-14-9)
+
+- Kevin: Das i bei „Rücksicht auf“ sagt jetzt, was Schonen heißt (BLOC meidet stark belastende Übungen, so gut es geht; ganz ausschließen lässt sich Belastung nicht), dass es keine ärztliche Abklärung ersetzt und dass man auf eigene Verantwortung trainiert. Das i bleibt dauerhaft stehen (dezent).
+- Kevin: Rücken und Nacken stehen nicht mehr zur Wahl (Heute, Einstellungen, Plan-Assistent). Gespeicherte Werte werden beim Lesen herausgefiltert; die Regeln bleiben im Code. Die Kugeln stehen jetzt 4 + 3.
+
 ## 2026-12-14 · Rücksicht als Glas-Kugeln, Rondell ab einem Favoriten (Fassung 2026-12-14-8)
 
 - Kevin (Variante C): „Rücksicht auf“ auf Heute als Glas-Kugeln wie im Favoriten-Rondell, darin die BLOC-Figur mit dem Gelenk in Orange. Aktiv: oranger Ring und Punkt wie der vordere Favorit, daneben „2 aktiv“. In den Einstellungen bleiben die Text-Knöpfe.
