@@ -254,7 +254,10 @@ function schwingenHTML(w, keys, titel, summe, geplant, plan){
   var svg = '<svg class="schw-svg" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><defs>'+
     '<linearGradient id="schwA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".5"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient>'+
     '<linearGradient id="schwB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--schw-alt)" stop-opacity=".38"/><stop offset="1" stop-color="var(--schw-alt)" stop-opacity="0"/></linearGradient></defs>'+
-    flaeche(vor2, "url(#schwB)", "var(--schw-alt2)", 1) + flaeche(vor1, "url(#schwB)", "var(--schw-alt)", 1.3) + flaeche(ist, "url(#schwA)", "var(--accent)", 2.6);
+    flaeche(vor2, "url(#schwB)", "var(--schw-alt2)", 1) +
+    // Idee 2: zu Wochenbeginn bleibt die Vorwoche als feine, gestrichelte Ziel-Linie stehen
+    (w.n ? flaeche(vor1, "url(#schwB)", "var(--schw-alt)", 1.3) : flaeche(vor1, "url(#schwB)", "var(--schw-alt)", 1.5).replace(/stroke-linecap="round"/, 'stroke-linecap="round" stroke-dasharray="4 4"')) +
+    flaeche(ist, "url(#schwA)", "var(--accent)", 2.6);
   if(heuteMin && w.heute > -1){
     var b = [x(w.heute), y(ist[w.heute] + heuteMin)], a = ist[w.heute] >= 1 || !w.heute ? [x(w.heute), y(ist[w.heute])] : [x(w.heute-1), y(ist[w.heute-1])];
     svg += '<path d="M'+a[0]+' '+a[1]+' L'+b[0]+' '+b[1]+'" stroke="var(--schw-plan)" stroke-width="2.4" stroke-dasharray="3 4" fill="none"/>'+
@@ -268,8 +271,12 @@ function schwingenHTML(w, keys, titel, summe, geplant, plan){
   /* Geplante Tage (Kalender, noch nicht erledigt) bekommen einen Kreis um den Buchstaben (Kevin 2026-12-07) */
   var tage = namen.map(function(n, i){ var k = (i === w.heute ? 'h' : '')+(plan && plan[i] ? ' p' : ''); return '<span'+(k ? ' class="'+k.trim()+'"' : '')+(plan && plan[i] ? ' title="'+esc(t("schwGeplant"))+'"' : '')+'>'+esc(n)+'</span>'; }).join("");
   return '<div class="woche woche-link schwingen" data-wocheauf="1" role="button" tabindex="0" aria-label="'+esc(titel+": "+summe+" – "+t("tabKalender"))+'">'+
-    '<div class="schw-kopf"><div><div class="schw-k">'+esc(titel)+'</div><div class="schw-gross">'+gross+'<small>'+esc(einh)+'</small></div></div>'+
-    '<div class="schw-stat"><div><b>'+w.n+'</b><span>'+esc(t("schwTrainings"))+'</span></div><div><b>'+geplant+'</b><span>'+esc(t("schwGeplant"))+'</span></div></div></div>'+
+    (w.n
+      ? '<div class="schw-kopf"><div><div class="schw-k">'+esc(titel)+'</div><div class="schw-gross">'+gross+'<small>'+esc(einh)+'</small></div></div>'+
+        '<div class="schw-stat"><div><b>'+w.n+'</b><span>'+esc(t("schwTrainings"))+'</span></div><div><b>'+geplant+'</b><span>'+esc(t("schwGeplant"))+'</span></div></div></div>'
+      // Idee 2 (Kevin 14.12.): ohne Training in dieser Woche keine große Null, sondern „Neue Woche“ mit dem Geplanten bzw. dem Wochenziel
+      : '<div class="schw-kopf schw-neuwoche"><div><div class="schw-k">'+esc(titel)+'</div><div class="schw-neu">'+esc(t("schwNeueWoche"))+'</div>'+
+        '<div class="schw-neu-sub">'+esc(geplant ? t(geplant === 1 ? "schwNeuGeplant1" : "schwNeuGeplant", { n:geplant }) : t("schwNeuZiel", { n:clamp(Math.round(+state.db.settings.wochenZiel) || 3, 1, 7) }))+'</div></div></div>')+
     svg+'<div class="schw-tage">'+tage+'</div>'+
     '<div class="schw-leg"><span><i class="a"></i>'+esc(t("schwDiese"))+'</span><span><i class="b"></i>'+esc(t("schwLetzte"))+'</span><span><i class="c"></i>'+esc(t("schwVorletzte"))+'</span>'+(geplant ? '<span><i class="p"></i>'+esc(t("schwGeplant").toLowerCase())+'</span>' : '')+'</div></div>';
 }
@@ -353,7 +360,8 @@ function statFortschrittHTML(){
         anzVon:kdA ? Math.max(0, kdA.kg - u0) : u0, anzBis:kdA ? Math.max(0, kdA.kg - u1) : u1, effektiv:!!kdA, at:log[log.length-1].at });
       return;
     }   // Halteübung: Sekunden statt Wdh. (Test 3, P5)
-    l.push({ id:id, ex:ex, name:tplText(ex.name), gr:statFortRubrik(ex), n:log.length, mitKg:mitKg, volP:volP, zeit:zeit, von:mitKg ? Math.round(erst.rm3*10)/10 : erst.wdh, bis:mitKg ? Math.round(jetzt.rm3*10)/10 : jetzt.wdh, best:mitKg ? jetzt.rm3 > erst.rm3 && jetzt.rm3 >= best.rm3 : jetzt.wdh > erst.wdh && jetzt.wdh >= best.wdh, at:log[log.length-1].at });
+    var reihe = log.slice(-12).map(function(r){ var b = studioBestwerte([r]); return mitKg ? b.rm3 || 0 : b.wdh || 0; }).filter(function(v){ return v > 0; });   // Idee 5: Mini-Linie erste → jetzt
+    l.push({ id:id, ex:ex, name:tplText(ex.name), gr:statFortRubrik(ex), n:log.length, reihe:reihe, mitKg:mitKg, volP:volP, zeit:zeit, von:mitKg ? Math.round(erst.rm3*10)/10 : erst.wdh, bis:mitKg ? Math.round(jetzt.rm3*10)/10 : jetzt.wdh, best:mitKg ? jetzt.rm3 > erst.rm3 && jetzt.rm3 >= best.rm3 : jetzt.wdh > erst.wdh && jetzt.wdh >= best.wdh, at:log[log.length-1].at });
   });
   var kopf = '<summary><b>'+esc(t("statFort"))+'</b><span class="sk-sub">'+esc(t("statFortSub"))+'</span><span class="sk-chev">'+ICON_CHEV+'</span></summary>';
   var tag = '<details class="card stat-karte stat-kal stat-falt stat-fort" data-statfalt="logbuch"'+(statOffen.logbuch ? ' open' : '')+'>';
@@ -372,7 +380,7 @@ function statFortschrittHTML(){
     if(volAuf) d = 0.0001;
     var delta = x.assist ? (d > 0 ? (x.effektiv ? "+" : "−")+studioKg(d)+" kg" : d < 0 ? (x.effektiv ? "−" : "+")+studioKg(-d)+" kg" : t("statFortGleich")) : fehlt ? "–" : volAuf ? t("statFortVol", { p:x.volP }) : d > 0 ? "+"+studioKg(d)+einheit+(p ? " (+"+p+" %)" : "") : d < 0 ? "−"+studioKg(-d)+einheit : t("statFortGleich");
     return uebKachel({ bild:x.id, name:x.name, attr:'data-sfuebung="'+esc(x.id)+'"', cat:studioFarbe(x.ex), ico:exSymbol(x.ex),
-      unter:'<span class="st-sub an">'+esc(x.assist ? t(x.effektiv ? "statFortEffektiv" : "statFortAssist")+" "+studioKg(x.anzVon)+" → "+studioKg(x.anzBis)+" kg" : (x.mitKg ? t("statFort1rm")+" " : "")+(x.von > 0 || !x.mitKg ? studioKg(x.von) : "–")+" → ")+(x.assist ? '' : (x.best ? '<b class="sf-best">' : '')+esc((x.bis > 0 || !x.mitKg ? studioKg(x.bis) : "–")+einheit)+(x.best ? '</b>' : ''))+'</span><span class="sf-delta'+(d > 0 ? ' auf' : d < 0 ? ' ab' : '')+'">'+esc(delta)+'</span>'+
+      unter:sfMiniLinie(x.reihe)+'<span class="st-sub an">'+esc(x.assist ? t(x.effektiv ? "statFortEffektiv" : "statFortAssist")+" "+studioKg(x.anzVon)+" → "+studioKg(x.anzBis)+" kg" : (x.mitKg ? t("statFort1rm")+" " : "")+(x.von > 0 || !x.mitKg ? studioKg(x.von) : "–")+" → ")+(x.assist ? '' : (x.best ? '<b class="sf-best">' : '')+esc((x.bis > 0 || !x.mitKg ? studioKg(x.bis) : "–")+einheit)+(x.best ? '</b>' : ''))+'</span><span class="sf-delta'+(d > 0 ? ' auf' : d < 0 ? ' ab' : '')+'">'+esc(delta)+'</span>'+
         '<span class="sf-einh">'+esc((statFortGr ? "" : statFortRubrikName(x.gr)+" · ")+t("statFortEinh", { n:x.n }))+'</span>' });
   }).join("");
   var rest = sicht.length - statFortAnz;
@@ -470,6 +478,36 @@ function statBalken(vals, labels, kurz, farbe, best){   // best: der höchste Ba
   return '<div class="bscroll"><div class="bchart'+(farbe ? ' farbe' : '')+'"'+(farbe ? ' style="--c:'+farbe+'"' : '')+'>'+vals.map(function(v, i){
     return '<div class="bc'+(i === vals.length-1 ? ' jetzt' : '')+(i === bi ? ' best' : '')+(v ? '' : ' leer')+'" style="--i:'+Math.max(0, i - Math.max(0, vals.length - 12))+'"><span class="bw">'+(v ? esc(kurz(v)) : "")+'</span><span class="bs"><i style="height:'+(v ? Math.max(5, Math.round(100*v/mx)) : 0)+'%"></i></span><small>'+esc(labels[i])+'</small></div>';
   }).join("")+'</div></div>';
+}
+/* Idee 5: kleine Linie je Übung (erste → jetzt), ohne Achsen und Bestenliste; der letzte Punkt in Orange */
+function sfMiniLinie(v){
+  if(!v || v.length < 2) return "";
+  var mn = Math.min.apply(null, v), mx = Math.max.apply(null, v), sp = Math.max(mx - mn, mx*.05 || 1), W = 72, H = 20;
+  var p = v.map(function(x, i){ return [(3 + i*(W - 6)/(v.length - 1)).toFixed(1), (H - 3 - (x - mn)/sp*(H - 6)).toFixed(1)]; }), l = p[p.length - 1];
+  return '<svg class="sf-mini" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><polyline points="'+p.map(function(q){ return q.join(","); }).join(" ")+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<circle cx="'+l[0]+'" cy="'+l[1]+'" r="2.6" fill="var(--accent)"/></svg>';
+}
+/* Idee 5 (Kevin 14.12.): Fortschritt mit Kurve - dieselbe weiche Wochenkurve wie auf Heute, Minuten je Woche über 4 oder 12 Wochen; Wochenziel geschafft = Punkt gefüllt */
+function fkKurveHTML(wochen, ziel){
+  var n = state.db.settings.fkKurveN === 12 ? 12 : 4, w = (wochen || []).slice(-n);
+  if(!w.some(function(x){ return x.n; })) return "";
+  var W = 320, H = 110, B = H - 16, mx = Math.max(30, Math.max.apply(null, w.map(function(x){ return x.s/60; })));
+  function x(i){ return 14 + i*(W - 28)/Math.max(1, w.length - 1); }
+  function y(m){ return B - m/mx*(H - 40); }
+  var p = w.map(function(q, i){ return [x(i), y(q.s/60)]; }), d = "M"+p[0][0].toFixed(1)+" "+p[0][1].toFixed(1);
+  for(var i = 0; i < p.length - 1; i++){
+    var p0 = p[i-1] || p[i], p1 = p[i], p2 = p[i+1], p3 = p[i+2] || p2;
+    d += " C"+(p1[0]+(p2[0]-p0[0])/6).toFixed(1)+" "+Math.min(B, p1[1]+(p2[1]-p0[1])/6).toFixed(1)+","+(p2[0]-(p3[0]-p1[0])/6).toFixed(1)+" "+Math.min(B, p2[1]-(p3[1]-p1[1])/6).toFixed(1)+","+p2[0].toFixed(1)+" "+p2[1].toFixed(1);
+  }
+  var lang0 = currentLang() === "en" ? "en-GB" : "de-DE", letzt = w[w.length - 1];
+  function datum(ms){ return new Date(ms).toLocaleDateString(lang0, { day:"numeric", month:"numeric" }); }
+  var svg = '<svg class="fk-kurve-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(t("fkKurveTitel"))+'"><defs><linearGradient id="fkKv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".45"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>'+
+    '<path d="'+d+' L'+x(w.length - 1)+' '+B+' L'+x(0)+' '+B+'Z" fill="url(#fkKv)"/><path d="'+d+'" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round"/>'+
+    p.map(function(q, i){ var ok = w[i].n >= ziel; return '<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="'+(i === p.length - 1 ? 5 : 3.6)+'" fill="'+(ok ? 'var(--accent)' : 'var(--schw-punkt, var(--surface))')+'" stroke="var(--accent)" stroke-width="1.8"/>'; }).join("")+
+    '<text x="'+x(0)+'" y="'+(H - 2)+'" class="schw-t2">'+esc(datum(w[0].ab))+'</text><text x="'+x(w.length - 1)+'" y="'+(H - 2)+'" text-anchor="end" class="schw-t2">'+esc(t("fkKurveJetzt"))+'</text></svg>';
+  return '<section class="card fk-kurve"><div class="fk-kurve-kopf"><div><b>'+esc(t("fkKurveTitel"))+'</b><small>'+esc(t("fkKurveSub", { m:Math.round(letzt.s/60), n:letzt.n }))+'</small></div>'+
+    '<span class="stat-seg">'+[4, 12].map(function(k){ return '<button type="button" data-fkkurve="'+k+'" class="'+(n === k ? 'active' : '')+'">'+esc(t("fkKurveW", { n:k }))+'</button>'; }).join("")+'</span></div>'+svg+
+    '<div class="fk-kurve-leg"><span><i class="voll"></i>'+esc(t("fkKurveZiel"))+'</span></div></section>';
 }
 function statPz(sek){ var s = Math.round(sek); return Math.floor(s/60)+":"+("0"+s%60).slice(-2); }
 function statMin(sek){ return sek > 0 && sek < 30 ? "<1" : String(Math.round(sek/60)); }
@@ -613,14 +651,25 @@ function statModule(){
   function sumK(l, k){ return l.reduce(function(a, x){ return a + (+x[k] || 0); }, 0); }
   var kmGesamt = sumK(fahrten, "dist"), hmGesamt = sumK(hmL, "hm");
   var Z = [];
-  Z.push({ id:"serie", ico:'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', titel:t("fk_serie"), wert:String(folgeTage), einheit:t(folgeTage === 1 ? "fkTag" : "fkTage"),
-    sub:folgeTage ? (heuteDa ? t("fkHeuteDa") : t("fkHeuteNoch")) : t("fkSerieNeu"), sub2:t(Math.max(bestFolge, folgeTage) === 1 ? "fkRekordTag1" : "fkRekordTage", { n:Math.max(bestFolge, folgeTage) }) });
-  Z.push({ id:"tage", ico:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>', titel:t("fk_tage"), wert:String(Object.keys(tageSet).length), einheit:t(Object.keys(tageSet).length === 1 ? "fkTag" : "fkTage"), sub:t("fkTageSub", { n:trainingsGesamt(gesamt, besA) }) });
+  /* Idee 1 (Kevin 14.12.): statt „Tage am Stück“ zählt BLOC Wochen, in denen das eigene Wochenziel geschafft wurde.
+     Die laufende Woche zählt mit, sobald sie geschafft ist; solange sie offen ist, bricht sie die Serie nicht. */
+  var pw = 0, pwBest = 0, pwLauf = 0, wi = voll.length - 1, wocheDa = wi >= 0 && voll[wi].n >= ziel;
+  if(wi >= 0 && !wocheDa) wi--;
+  while(wi >= 0 && voll[wi].n >= ziel){ pw++; wi--; }
+  voll.forEach(function(w){ pwLauf = w.n >= ziel ? pwLauf + 1 : 0; if(pwLauf > pwBest) pwBest = pwLauf; });
+  pwBest = Math.max(pwBest, pw);
+  var nWoche = voll.length ? voll[voll.length - 1].n : 0;
+  Z.push({ id:"serie", ico:'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', titel:t("fk_serie"), wert:String(pw), einheit:t(pw === 1 ? "fkWoche" : "fkWochen"),
+    leer:pw ? "" : t("fkSerieLeer", { z:ziel }),
+    sub:pw ? (wocheDa ? t("fkWocheDa") : t("fkWocheNoch", { n:Math.max(0, ziel - nWoche) })) : t("fkSerieLeer", { z:ziel }),
+    sub2:pwBest > pw ? t(pwBest === 1 ? "fkRekordWoche1" : "fkRekordWochen", { n:pwBest }) : "" });
+  Z.push({ id:"tage", ico:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>', titel:t("fk_tage"), wert:String(Object.keys(tageSet).length), einheit:t(Object.keys(tageSet).length === 1 ? "fkTag" : "fkTage"), sub:t("fkTageSub", { n:trainingsGesamt(gesamt, besA) }),
+    leer:Object.keys(tageSet).length ? "" : t("fkTageLeer") });
   Z.push({ id:"zeit", ico:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 3h5"/>', titel:t("fk_zeit"),
-    wert:zeitGesamt >= 3600 ? (Math.round(zeitGesamt/360)/10).toLocaleString(lang0) : String(Math.round(zeitGesamt/60)), einheit:zeitGesamt >= 3600 ? t("fkStunden") : "min", sub:t("fkZeitSub") });
+    wert:zeitGesamt >= 3600 ? (Math.round(zeitGesamt/360)/10).toLocaleString(lang0) : String(Math.round(zeitGesamt/60)), einheit:zeitGesamt >= 3600 ? t("fkStunden") : "min", sub:t("fkZeitSub"), leer:zeitGesamt >= 60 ? "" : t("fkTageLeer") });
   Z.push({ id:"kg", ico:'<path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/>', titel:t("fk_kg"),
     wert:kgGesamt >= 10000 ? (Math.round(kgGesamt/100)/10).toLocaleString(lang0) : Math.round(kgGesamt).toLocaleString(lang0), einheit:kgGesamt >= 10000 ? "t" : "kg",
-    sub:kgGesamt > 0 ? (kgGesamt >= 10000 ? t("fkKgSubKg", { kg:Math.round(kgGesamt).toLocaleString(lang0) }) : t("fkKgSub", { t:(Math.round(kgGesamt/100)/10).toLocaleString(lang0) })) : t("fkKgLeer") });
+    sub:kgGesamt > 0 ? (kgGesamt >= 10000 ? t("fkKgSubKg", { kg:Math.round(kgGesamt).toLocaleString(lang0) }) : t("fkKgSub", { t:(Math.round(kgGesamt/100)/10).toLocaleString(lang0) })) : t("fkKgLeer"), leer:kgGesamt > 0 ? "" : t("fkKgLeerKurz") });
   if(aktiv.indexOf("run") > -1 && fahrten.length) Z.push({ id:"km", ico:'<circle cx="14" cy="4.5" r="2"/><path d="M6 21l3-6 3 2v5M9 15l1-4 4-1 2 3 3 1M10 11L8 8"/>', titel:t("fk_km"), wert:runKm(kmGesamt), einheit:"km", sub:t("fkKmSub", { n:fahrten.length }) });
   if(aktiv.indexOf("run") > -1 && radL.length) Z.push({ id:"radkm", ico:HOME_ICON.bike, titel:t("fk_radkm"), wert:runKm(sumK(radL, "dist")), einheit:"km", sub:t("fkRadkmSub", { n:radL.length }) });
   if(aktiv.indexOf("run") > -1 && hmGesamt > 0) Z.push({ id:"hm", ico:'<path d="M3 19l6-10 4 6 3-4 5 8z"/>', titel:t("fk_hm"), wert:Math.round(hmGesamt).toLocaleString(lang0), einheit:"m", sub:t("fkHmSub") });
@@ -631,7 +680,7 @@ function statModule(){
     function je(liste, feld){ return b.map(function(x){ return liste.filter(function(e){ return e.at >= x.ab && e.at < x.bis; }).reduce(function(a, e){ return a + (+e[feld] || 0); }, 0); }); }
     var tageMs = Object.keys(tageSet).map(function(k){ var q = k.split("-"); return { at:new Date(+q[0], +q[1], +q[2], 12).getTime(), n:1 }; });
     var vals, kurz = function(v){ return String(Math.round(v*10)/10); };
-    if(id === "serie") vals = je(tageMs, "n");
+    if(id === "serie") vals = b.map(function(x){ return x.n; });
     else if(id === "tage"){ vals = b.map(function(x){ return x.n; }); }
     else if(id === "zeit"){ vals = b.map(function(x){ return x.s; }); kurz = statMin; }
     else if(id === "kg"){ vals = je(einheitenListe(), "vol"); kurz = function(v){ return Math.round(v).toLocaleString(lang0); }; }
@@ -783,7 +832,7 @@ function statModule(){
     statTrainingsBinden(neu);
     statFortBinden(neu);   // Logbuch: Gewichte und Verläufe je Übung
   }
-  return { M:M, zahlen:Z, graph:zahlGraph, bind:bind, bereiche:folge.map(function(r){ return r.k; }) };
+  return { M:M, zahlen:Z, graph:zahlGraph, wochen:voll, ziel:ziel, bind:bind, bereiche:folge.map(function(r){ return r.k; }) };
 }
 function recentExercises(days){
   var since = Date.now() - days*86400000, out = {};

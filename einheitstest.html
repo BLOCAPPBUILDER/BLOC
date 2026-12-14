@@ -549,7 +549,7 @@
       var e2 = W.kalHinzu(W.kalTagKey(W.kalPlus(mo, 4)), { art: "run", name: "Lauf", km: 5 });
       var d = document.createElement("div");
       d.innerHTML = W.wocheHTML();   // Startseite: Woche als Schwingen, geplante Tage mit Kreis um den Buchstaben
-      wahr(d.querySelector(".schw-svg") && /2\s*geplant/.test(d.textContent), "Schwingen mit Summe des Geplanten");
+      wahr(d.querySelector(".schw-svg") && /2\s*(Trainings\s*)?geplant/.test(d.textContent), "Schwingen mit Summe des Geplanten");
       gleich(d.querySelectorAll(".schw-tage .p").length, 2, "zwei geplante Tage als Kreis");
       wahr(d.querySelector(".woche-link[data-wocheauf]") && !d.querySelector("[aria-expanded]"), "Startseiten-Karte führt in den Kalender und klappt nicht auf");
       e2.erledigt = true;
@@ -3601,6 +3601,30 @@
       s.ruecksicht = ["huefte"];
       wahr(W.schonItems([{ ex: "split-squats" }]).every(function (x) { return x.ex !== "hindu-squat"; }), "Hüfte: keine Hindu-Kniebeuge als Ersatz");
     } finally { if (alt === undefined) delete s.ruecksicht; else s.ruecksicht = alt; }
+  });
+
+  test("Ideen 1–9 (14.12.): Plan-Wochen, Höhenlinien, Lücke füllen, Mini-Linie", function () {
+    // Idee 9: Höhenlinien nur mit genug Höhenpunkten und mindestens 5 Hm Unterschied
+    var pts = [], i;
+    for (i = 0; i < 60; i++) pts.push([53.5 + i * 0.0002, 10 + Math.sin(i / 9) * 0.002, i * 3, 20 + i * 0.5]);
+    function xy(p) { return [(p[1] - 9.99) * 10000, (53.52 - p[0]) * 10000]; }
+    wahr(/class="rs-hl"/.test(W.runHoehenlinien(pts, xy, 300, 260)), "Höhenlinien bei 30 Hm Unterschied");
+    var flach = pts.map(function (p) { return [p[0], p[1], p[2], 20]; });
+    gleich(W.runHoehenlinien(flach, xy, 300, 260), "", "flach: keine Linien (dann BLOC-Muster)");
+    gleich(W.runHoehenlinien(pts.map(function (p) { return [p[0], p[1], p[2], null]; }), xy, 300, 260), "", "ohne Höhenwerte keine Linien");
+    var tf = W.runTempoFarben(pts);
+    wahr(tf && tf.length === pts.length - 1 && tf.every(function (v) { return v >= 0 && v <= 1; }), "Tempo-Farben zwischen 0 und 1");
+    // Idee 5: Mini-Linie nur ab zwei Werten
+    gleich(W.sfMiniLinie([50]), "", "ein Wert: keine Linie");
+    wahr(/polyline/.test(W.sfMiniLinie([50, 55, 60])), "Linie ab zwei Werten");
+    // Idee 4: Lücke füllen schlägt eine Übung vor, die die Zone als Hauptmuskel trainiert und keine neuen Geräte braucht
+    var d = { items: [{ ex: "air-squats" }, { ex: "push-ups" }] }, ex = W.kkLueckeUebung(d, "waden");
+    wahr(ex && W.kkTeile(ex).haupt.waden, "Vorschlag trainiert die Waden: " + (ex && ex.id));
+    wahr(ex && W.exAusr(ex).length === 0, "ohne Geräte, wie der BLOC");
+    // Idee 1: Plan-Wochen zählen Wochen mit geschafftem Wochenziel
+    var z = W.statModule().zahlen.filter(function (x) { return x.id === "serie"; })[0];
+    wahr(z && /Plan-Wochen|Plan weeks/.test(z.titel), "Kachel heißt Plan-Wochen am Stück");
+    wahr(z && (z.wert === "0" ? !!z.leer : !z.leer), "ohne geschaffte Woche ein Satz statt einer Null");
   });
 
   function eintrag(name) { var li = document.createElement("li"); li.textContent = name + " …"; liste.appendChild(li); return li; }

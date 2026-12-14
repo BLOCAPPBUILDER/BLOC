@@ -3,6 +3,17 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-14 · Ideen 1, 2, 3, 4, 5, 7, 9 aus dem Design-Vergleich (Fassung 2026-12-14-6)
+
+- **1 Leere Kacheln:** „Tage am Stück“ wird „Plan-Wochen am Stück“: Gezählt werden Wochen mit geschafftem Wochenziel. Die laufende Woche zählt, sobald sie geschafft ist. Kacheln ohne Daten zeigen einen Satz statt einer großen Null (`z.leer`, js/24-fortschritt.js).
+- **2 Wochenstart:** Ohne Training in der Woche steht auf Heute „Neue Woche“ mit dem Geplanten oder dem Wochenziel. Die Vorwoche bleibt als gestrichelte Ziel-Linie. Logo und Gruß sind etwas kleiner, damit „Heute geplant“ früher sichtbar ist.
+- **3 Löschen leiser:** Im Kalender steckt „Alle Einträge löschen“ im „…“-Menü neben „Woche kopieren“. Es löscht sofort, ohne Rückfrage, und bietet 8 Sekunden „Rückgängig“ (`loeschenRueckgaengig`).
+- **4 Muskelkarte:** Alle Karten sind kräftiger. Zonen ab 60 % sind volles Orange, auch im hellen Design statt Pastell. Lücken sind gestrichelt umrandet. Im Kopf von BLOCs ist die Karte 25 % größer. Lücken sind antippbar: Eine passende Übung kommt hier dazu (gleiche Geräte, Rücksicht beachtet), oder BLOC schlägt einen neuen BLOC für die Zone vor (`kkLueckeMenue`).
+- **5 Verlauf:** Auf Fortschritt (Generell) steht die Kurve „Dein Verlauf“: Minuten je Woche über 4 oder 12 Wochen, ein gefüllter Punkt heißt Wochenziel geschafft. Im Logbuch hat jede Übung eine Mini-Linie von der ersten Runde bis jetzt.
+- **7 Timer:** Figur und Ring sind 20 % größer, der Übungsname ist kräftiger. Unter 700 px Höhe bleibt die alte Größe.
+- **9 Strecke auf Höhenlinien:** Nach dem Lauf liegt die Strecke auf Höhenlinien alle 5 Hm. Sie werden aus den eigenen Höhenpunkten geschätzt, mit gewichtetem Mittel und Marching Squares (`runHoehenlinien`). Die Farbe zeigt das Tempo, dazu gibt es eine Legende. Ohne genug Höhenpunkte liegt das BLOC-Muster dahinter. Das i „Ohne Kartendienst“ ist dezent und erscheint einmal. Die Live-Karte bleibt unverändert.
+- **Tests:** Einheitstest „Ideen 1–9“. Der Kalender-Klicktest prüft „…“-Menü und Rückgängig.
+
 ## 2026-12-14 · BLOCs passen sich der Schonung an (Fassung 2026-12-14-5)
 
 - **Umkehrbarer Tausch:** Ist eine Rücksicht aktiv, tauscht BLOC in fertigen und eigenen BLOCs belastende Übungen beim Anzeigen und Starten gegen einen schonenden Ersatz (`schonItems` in js/25-plan-assistent.js).

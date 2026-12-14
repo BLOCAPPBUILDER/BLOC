@@ -1832,16 +1832,16 @@
       await warte(300);
       pruefe(daten().settings.kalender.e.length === nNach, "Zweites Kopieren legt nichts doppelt an");
       var n0 = daten().settings.kalender.e.length;
-      // Alle Einträge löschen: erst Wahl (Woche / ganzer Kalender), dann Rückfrage; „Abbrechen“ löscht nichts
+      // Idee 3: Löschen steckt im „…“-Menü; es löscht sofort, „Rückgängig“ holt alles zurück
+      pruefe(!$(".kal-aktionen .btn[data-kalloeschen]") && $(".kal-aktionen .kal-mehr[data-kalloeschen]"), "Löschen ist kein großer Knopf mehr, sondern im …-Menü");
       klick($("[data-kalloeschen]"));
       klick(await bis(function () { return $("#overlayRoot [data-act]"); }, 2000, "Wahl: nur diese Woche / ganzer Kalender"));
-      await bis(function () { return $("#overlayRoot [data-cancel]"); }, 2000, "Rückfrage vor dem Löschen");
-      klick($("#overlayRoot [data-cancel]"));
-      await warte(200);
-      pruefe(daten().settings.kalender.e.length === n0, "Abbrechen löscht nichts");
+      await bis(function () { return daten().settings.kalender.e.length < n0; }, 2000, "Einträge der Woche gelöscht");
+      var rk = await bis(function () { return $("#toast [data-toastknopf]"); }, 2000, "Meldung mit „Rückgängig“");
+      klick(rk);
+      await bis(function () { return daten().settings.kalender.e.length === n0; }, 2000, "Rückgängig holt alle Einträge zurück");
       klick($("[data-kalloeschen]"));
       klick(await bis(function () { return $("#overlayRoot [data-act]"); }, 2000, "Wahl noch einmal"));
-      klick(await bis(function () { return $("#overlayRoot [data-ok]"); }, 2000, "Löschen bestätigen"));
       await bis(function () { return daten().settings.kalender.e.length < n0; }, 2000, "Einträge der Woche gelöscht");
     }],
     ["Wissensaustausch: acht Rubriken, jede Überschrift genau einmal", async function () {
@@ -2018,7 +2018,8 @@
       await bis(function () { return $(".fk-raster"); }, 3000, "Fortschritt");
       pruefe($$(".fk-blick .fz-mini").length === 4, "vier Zahlen auf einen Blick (ohne Läufe kein km/hm): " + $$(".fk-blick .fz-mini").length);
       var serie = $('.fz-mini[data-zahl="serie"] .fz-wert b'), kg = $('.fz-mini[data-zahl="kg"] .fz-wert b');
-      pruefe(serie && serie.textContent === "4", "Tage am Stück (Verlauf heute bis vorgestern plus gespeichertes Training vor 3 Tagen): " + (serie && serie.textContent));
+      var zs = W.statModule().zahlen.filter(function (z) { return z.id === "serie"; })[0];   // Idee 1: Plan-Wochen am Stück (Wochen mit geschafftem Wochenziel), ohne Woche ein Satz statt einer Null
+      pruefe(zs && (zs.leer ? $('.fz-mini.fz-leer[data-zahl="serie"]') : serie && serie.textContent === zs.wert), "Plan-Wochen am Stück: " + (zs && (zs.leer || zs.wert)));
       pruefe(kg && /4\.000|4,000|4000/.test(kg.textContent), "Gehobenes Gewicht insgesamt: " + (kg && kg.textContent));
       pruefe($('.fk[data-fk="logbuch"] .stat-fort'), "Gewichte & Verläufe je Übung als Kachel");
       // Antippen: kein Diagramm auf der Seite -> Fenster mit Balken; Monat/Jahr umschaltbar

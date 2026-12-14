@@ -214,9 +214,11 @@ function koerperSVG(seite, wert, opt){
   opt = opt || {}; wert = wert || {};
   var karte = kkKarte(), sel = selArr(opt.sel), s = '<svg class="kk" viewBox="0 0 100 200" role="img" aria-label="'+esc(t(seite === "vorn" ? "kkVorn" : "kkHinten"))+'">'+
     '<circle class="hd" cx="50" cy="14" r="10"/><rect class="hd" x="45" y="23" width="10" height="8" rx="3"/>';
+  var luecke = selArr(opt.luecke);
   Object.keys(karte[seite]).forEach(function(z){
     var v = Math.max(0, Math.min(1, wert[z] || 0)), an = sel.indexOf(z) > -1;
-    s += '<g class="z'+(v ? ' an' : '')+(an ? ' sel' : '')+'" style="--p:'+Math.round(v*100)+'%"'+(opt.attr ? ' '+opt.attr+'="'+z+'" role="button" tabindex="0" aria-pressed="'+an+'" aria-label="'+esc(kkName(z))+'"' : '')+'>'+
+    // Idee 4 (Kevin 14.12.): überall kräftiger - viel trainierte Zonen in vollem Orange, Lücken gestrichelt umrandet
+    s += '<g class="z'+(v ? ' an' : '')+(v >= .6 ? ' viel' : '')+(an ? ' sel' : '')+(luecke.indexOf(z) > -1 ? ' luecke' : '')+'" style="--p:'+Math.round(Math.min(1, v*1.25)*100)+'%"'+(opt.attr ? ' '+opt.attr+'="'+z+'" role="button" tabindex="0" aria-pressed="'+an+'" aria-label="'+esc(kkName(z))+'"' : '')+'>'+
       karte[seite][z].map(function(r){ return '<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" rx="'+r[4]+'"/>'; }).join("")+'</g>';
   });
   return s+'</svg>';
@@ -304,8 +306,9 @@ function kkSumme(ids, auchDehnen){
 function kkStufe(summe){ return 1 - Math.pow(.55, summe || 0); }
 function kkSummeHTML(ids){
   var sum = kkSumme(ids), w = {}, leer = [];
-  kkReihe().forEach(function(z){ w[z] = kkStufe(sum[z]); if(kkWichtig(z) && (sum[z] || 0) < .3) leer.push(kkName(z)); });
-  return '<div class="kk-summe">'+kkModusHTML()+koerperPaar(w)+'<p class="kk-note">'+esc(leer.length ? t("kkLuecken", { n:leer.join(", ") }) : t("kkAlle"))+'</p></div>';
+  var lz = [];
+  kkReihe().forEach(function(z){ w[z] = kkStufe(sum[z]); if(kkWichtig(z) && (sum[z] || 0) < .3){ leer.push(kkName(z)); lz.push(z); } });
+  return '<div class="kk-summe">'+kkModusHTML()+koerperPaar(w, { luecke:lz })+'<p class="kk-note">'+esc(leer.length ? t("kkLuecken", { n:leer.join(", ") }) : t("kkAlle"))+'</p></div>';
 }
 /* Ganz kleine Körperfigur (vorn und hinten) für Workout-Karten im Katalog: nur die Silhouetten mit den trainierten Zonen, ohne Text. exs = Übungen (Objekte) */
 function kkMiniHTML(exs){
@@ -326,11 +329,47 @@ function kkKopfHTML(ids, auchDehnen, opt){   // opt.ohneModus: ohne Schalter „
     if(v >= schwelle) viel.push(z); else if(v < .3){ if(kkWichtig(z)) leer.push(z); } else rand.push(z);
   });
   function zeile(kl, key, zonen){ return zonen.length ? '<div class="kk-zeile '+kl+'"><b>'+esc(t(key))+'</b> '+esc(zonen.map(kkName).join(", "))+'</div>' : ''; }
-  return '<div class="kk-kopf">'+koerperPaar(w)+'<div class="kk-kopf-txt">'+
+  // Idee 4: jede Lücke ist antippbar - BLOC schlägt vor, wie sie sich füllt (andere Apps färben nur ein, BLOC baut weiter)
+  function lueckenZeile(zonen){ return '<div class="kk-zeile luecke"><b>'+esc(t("kkLueckeKurz"))+'</b> '+zonen.map(function(z){
+    return '<button type="button" class="kk-lueckeknopf" data-kkluecke="'+z+'">'+esc(kkName(z))+'</button>'; }).join(" ")+'</div>'; }
+  return '<div class="kk-kopf">'+koerperPaar(w, { luecke:leer })+'<div class="kk-kopf-txt">'+
     zeile("viel", "kkViel", viel)+zeile("rand", "kkRand", rand)+
-    (leer.length ? zeile("luecke", "kkLueckeKurz", leer) : '<div class="kk-zeile ok">'+esc(t("kkKeineLuecke"))+'</div>')+
+    (leer.length ? lueckenZeile(leer) : '<div class="kk-zeile ok">'+esc(t("kkKeineLuecke"))+'</div>')+
     (opt && opt.ohneModus ? '' : kkModusHTML())+'</div></div>';
 }
+/* Idee 4: Lücke antippen. Auf einem BLOC: eine passende Übung hier ergänzen; überall: einen neuen BLOC für die Zone vorschlagen (Überrasch mich mit dieser Zone) */
+function kkLueckeUebung(d, zone){
+  var drin = {}, ausr = {};
+  d.items.forEach(function(it){ drin[it.ex] = 1; var ex = findExercise(it.ex); if(ex) exAusr(ex).forEach(function(g){ ausr[g] = 1; }); });
+  var arten = {}; d.items.forEach(function(it){ var ex = findExercise(it.ex); if(ex) arten[exTrainArt(ex)] = 1; });
+  var best = null, bestP = -1;
+  EXERCISES.forEach(function(ex){
+    if(drin[ex.id] || ex.custom || !fuerBau(ex) || (ex.main !== "kraft" && ex.main !== "rumpf") || libHidden("ex:"+ex.id) || ruecksichtAus(ex)) return;
+    if(!kkTeile(ex).haupt[zone] || exAusr(ex).some(function(g){ return !ausr[g]; })) return;
+    var p = (arten[exTrainArt(ex)] ? 3 : 0) + (Object.keys(kkTeile(ex).haupt).length === 1 ? 2 : 0) + ((ex.level || 2) <= 2 ? 1 : 0);
+    if(p > bestP || (p === bestP && ex.id < best.id)){ best = ex; bestP = p; }
+  });
+  return best;
+}
+function kkLueckeVorschlag(zone){
+  var s = state.db.settings, p = spNormalize(JSON.parse(JSON.stringify(s.surprise || { dur:20, mains:["kraft","rumpf"], cats:[], level:2, equips:["none"] })));
+  p.zonen = [zone]; p.dur = Math.min(p.dur || 20, 20); delete p.anzahl;
+  var d = buildSurprise(p);
+  if(!d){ showToast(t("spNone")); return; }
+  coverDraft = d; go("#cover/surprise");
+}
+function kkLueckeMenue(zone){
+  var acts = [], d = parseHash()[0] === "cover" ? coverDraft : null, ex = d && d.items ? kkLueckeUebung(d, zone) : null;
+  if(ex) acts.push({ ico:P_PLUS, label:t("kkLueckeHier", { u:tplText(ex.name) }), fn:function(){ d.items.push(itemFromEx(ex.id)); render(); showToast(t("kkLueckeDazu", { u:tplText(ex.name) })); } });
+  acts.push({ ico:ICON_UEBERRASCH, label:t("kkLueckeNeu", { z:kkName(zone) }), fn:function(){ kkLueckeVorschlag(zone); } });
+  openActionSheet(t("kkLueckeTitel", { z:kkName(zone) }), acts);
+}
+document.addEventListener("click", function(e){
+  var b = e.target.closest ? e.target.closest("[data-kkluecke]") : null;
+  if(!b) return;
+  e.stopPropagation(); e.preventDefault();
+  kkLueckeMenue(b.getAttribute("data-kkluecke"));
+}, true);
 /* Filter: Zonen antippen (mehrere möglich) */
 function zonePasst(ex, zonen){
   zonen = kkNorm(zonen);
