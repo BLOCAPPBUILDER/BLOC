@@ -468,11 +468,11 @@ function favItemsHTML(){
    Antippen vorn startet (dieselben data-fav*-Attribute wie die Kacheln, also auch langes Drücken zum Entfernen), eine Kugel weiter hinten dreht nach vorn. */
 var FAV_FARBE = { katalog:"var(--accent)", intervall:"var(--ti-color)", run:"var(--run-color, #e5573f)", bike:"var(--run-color, #e5573f)", warm:"var(--ws-color)", plan:"var(--accent)" };
 var favRondellPos = 0;   // gemerkte Drehung (Index vorn), damit die Startseite nach dem Zurückkommen gleich steht
-function favRondellAn(list){ return stilNeu() && list.length >= 2; }
+function favRondellAn(list){ return stilNeu() && list.length >= 1; }   // Kevin 14.12.: schon ab einem Favoriten, damit die Startseite immer gleich aussieht
 function favRondellHTML(list){
   return '<div class="fav-rondell" data-favrondell role="group" aria-label="'+esc(t("favorites"))+'" tabindex="0">'+
     '<svg class="fr-bahn" aria-hidden="true"><ellipse/><ellipse class="fr-innen"/><path/></svg>'+
-    '<button type="button" class="fr-kern" data-favliste aria-label="'+esc(t("favListe"))+'"><b>'+list.length+'</b><small>'+esc(t("favorites"))+'</small></button>'+
+    '<button type="button" class="fr-kern" data-favliste aria-label="'+esc(t("favListe"))+'"><b>'+list.length+'</b><small>'+esc(t(list.length === 1 ? "favorit1" : "favorites"))+'</small></button>'+
     list.map(function(e, i){
       var fo = favFoto(e);
       return '<div class="fr-sat" data-i="'+i+'" data-favkey="'+esc(e.key)+'" data-favname="'+esc(e.name)+'" role="button" tabindex="-1" '+

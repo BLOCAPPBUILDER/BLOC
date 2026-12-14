@@ -189,6 +189,28 @@
 .fav-rondell .fr-punkte i{ width:5px; height:5px; border-radius:3px; background:var(--text); opacity:.22; transition:width .3s, opacity .3s; }
 .fav-rondell .fr-punkte i.an{ width:16px; opacity:.9; background:var(--accent); }
 .fav-rondell:focus-visible .fr-kern b{ color:var(--accent); }
+/* „Rücksicht auf“ auf Heute (Kevin 14.12., Variante C): Glas-Kugeln wie im Favoriten-Rondell, an = oranger Ring und Punkt wie der vordere Favorit */
+.rs-heute-t .rs-zahl{ margin-left:auto; font-size:12px; font-weight:600; color:var(--accent); }
+.rs-kugeln{ display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:14px 4px; padding:4px 0 6px; }
+.rs-kg{ display:flex; flex-direction:column; align-items:center; gap:7px; padding:0; border:0; background:none; color:var(--text-dim); font:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.rs-kugel{ position:relative; width:58px; height:58px; border-radius:50%; display:grid; place-items:center; color:var(--text);
+  background:var(--iv-glas); border:1px solid var(--iv-rand); box-shadow:var(--iv-schatten);
+  -webkit-backdrop-filter:blur(16px) saturate(120%); backdrop-filter:blur(16px) saturate(120%); transition:box-shadow .25s, transform .15s; }
+.rs-kg:active .rs-kugel{ transform:scale(.95); }
+.rs-kg:focus-visible{ outline:none; }
+.rs-kg:focus-visible .rs-kugel{ box-shadow:0 0 0 3px var(--accent); }
+.rs-fig{ width:24px; height:46px; overflow:visible; }
+.rs-fig .rs-k{ fill:none; stroke:currentColor; stroke-width:11; stroke-linecap:round; stroke-linejoin:round; opacity:.8; }
+.rs-fig .rs-kopf{ fill:currentColor; opacity:.8; }
+.rs-fig .rs-gl{ fill:var(--accent); }
+.rs-fig .rs-gl-l{ fill:none; stroke:var(--accent); stroke-width:9; stroke-linecap:round; }
+.rs-punkt{ position:absolute; top:3px; right:5px; width:10px; height:10px; border-radius:50%; border:2px solid var(--bg); background:var(--accent); opacity:0; transform:scale(.4); transition:opacity .2s, transform .2s; }
+.rs-kg.an .rs-kugel{ box-shadow:0 0 0 1.5px var(--accent), var(--iv-schatten); }
+.rs-kg.an .rs-punkt{ opacity:1; transform:none; }
+.rs-kg.an{ color:var(--text); }
+.rs-name{ font-size:11.5px; font-weight:600; line-height:1.15; text-align:center; hyphens:manual; max-width:100%; }
+:root[data-glas] .rs-punkt{ border-color:#1c1d20; }
+.rs-kg:not(.an) .rs-punkt{ display:none; }
 :root[data-glas] .fav-rondell .fr-bahn ellipse{ stroke:rgba(255,255,255,.18); }
 :root[data-glas] .fav-rondell .fr-bahn ellipse.fr-innen{ stroke:rgba(255,255,255,.12); }
 :root[data-glas] .fav-rondell .fr-punkt{ border-color:#1c1d20; }

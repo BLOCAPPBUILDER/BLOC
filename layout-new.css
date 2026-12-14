@@ -2207,6 +2207,8 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
   -webkit-backdrop-filter:blur(16px) saturate(140%); backdrop-filter:blur(16px) saturate(140%); }
 :root[data-layout="new"] .fav-reihe{ display:flex; gap:10px; overflow-x:auto; margin:0 -16px 8px; padding:0 16px 4px; scrollbar-width:none; scroll-snap-type:x proximity; scroll-padding-left:16px; }
 :root[data-layout="new"] .fav-reihe::-webkit-scrollbar{ display:none; }
+/* Kevin 14.12.: Der Wisch-Streifen schnitt den weichen Kachel-Schatten hart ab (heller Kasten, schiefe Unterkante bei nur einem Favoriten). Platz für den Schatten, nach außen gleicher Abstand */
+:root[data-layout="new"] .fav-reihe{ padding-top:14px; padding-bottom:38px; margin-top:-14px; margin-bottom:-26px; }
 /* Kacheln so groß wie die Favoriten vor dem Umbau (Kevin, 2026-12-06 abends): 102-130 x 90-152 px; Symbol, Stern, Titel und Pille passend kleiner */
 :root[data-layout="new"] .fav-reihe .tk.fav-tk:not(.tk-gross):not(.tk-voll){ flex:none; width:clamp(102px, 29vw, 130px); min-height:0; height:clamp(90px, 15.6vh, 152px); padding:clamp(7px, 1.1vh, 10px); scroll-snap-align:start; }
 :root[data-layout="new"] .fav-reihe .tk .tk-ico{ width:clamp(24px, 3.4vh, 28px); height:clamp(24px, 3.4vh, 28px); border-radius:8px; }
