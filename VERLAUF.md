@@ -3,6 +3,10 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-14 · Logo und Gruß wieder in alter Größe (Fassung 2026-12-14-7)
+
+- Kevin: Das BLOC-Logo und der Gruß auf Heute behalten ihre bisherige Größe. Die Verkleinerung aus Idee 2 ist zurückgenommen, „Neue Woche“ bleibt.
+
 ## 2026-12-14 · Ideen 1, 2, 3, 4, 5, 7, 9 aus dem Design-Vergleich (Fassung 2026-12-14-6)
 
 - **1 Leere Kacheln:** „Tage am Stück“ wird „Plan-Wochen am Stück“: Gezählt werden Wochen mit geschafftem Wochenziel. Die laufende Woche zählt, sobald sie geschafft ist. Kacheln ohne Daten zeigen einen Satz statt einer großen Null (`z.leer`, js/24-fortschritt.js).
