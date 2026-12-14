@@ -2261,8 +2261,8 @@
         klick(hk);
         await bis(function () { return $('.rs-heute [data-rs="knie"]:not(.an)'); }, 2000, "Knie ist nach dem Tippen aus");
         pruefe(!W.state.db.settings.ruecksicht.length, "Knie ist aus");
-        klick('.rs-heute [data-rs="nacken"]');
-        await bis(function () { return $('.rs-heute [data-rs="nacken"].an'); }, 2000, "Nacken lässt sich auf Heute anwählen");
+        klick('.rs-heute [data-rs="ellbogen"]');
+        await bis(function () { return $('.rs-heute [data-rs="ellbogen"].an'); }, 2000, "Ellbogen lässt sich auf Heute anwählen");
       } finally { if (alt === undefined) delete s.ruecksicht; else s.ruecksicht = alt; W.save(); W.go("#home"); }
     }],
     ["Schonen im BLOC: Übung durchgestrichen mit orangem i, Ersatz startet", async function () {

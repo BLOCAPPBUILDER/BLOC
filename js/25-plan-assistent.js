@@ -202,7 +202,9 @@ var PA_AUS = {
 };
 /* B-10: „Rücksicht auf“ im Profil (settings.ruecksicht) - gilt überall: Überrasch mich (auch die Burpee-Regel), Gewichtung, Tauschen,
    Kraft für Läufer und als Vorauswahl im Plan-Assistenten. Die Regeln bleiben PA_AUS; "impact" = keine Sprünge. */
-var RUECKSICHT_IDS = ["knie", "huefte", "schulter", "ellbogen", "nacken", "ruecken", "handgelenk", "sprung", "impact"];
+/* Kevin 14.12.: Rücken und Nacken stehen nicht mehr zur Wahl (Beschwerden dort gehören zuerst ärztlich abgeklärt, Meiden allein ist zu wenig).
+   Die Regeln dafür bleiben im Code, gespeicherte Werte werden beim Lesen herausgefiltert. */
+var RUECKSICHT_IDS = ["knie", "huefte", "schulter", "ellbogen", "handgelenk", "sprung", "impact"];
 function ruecksichtListe(){
   var s = state.db.settings;
   if(!Array.isArray(s.ruecksicht)){   // einmalig: vorhandene Antworten aus dem Plan-Assistenten übernehmen
@@ -327,7 +329,7 @@ function ruecksichtKugelnHTML(){
 }
 function ruecksichtHeuteHTML(){
   var n = ruecksichtListe().length;
-  return '<div class="rs-heute"><div class="rs-heute-t">'+esc(t("ruecksichtTitel"))+infoIHTML("rs-heute", t("ruecksichtSub"), { einmal:true })+
+  return '<div class="rs-heute"><div class="rs-heute-t">'+esc(t("ruecksichtTitel"))+infoIHTML("rs-heute", t("ruecksichtSub"))   /* Kevin 14.12.: enthält den Hinweis zu Verantwortung und ärztlicher Abklärung, darum bleibt das i dauerhaft */+
     '<span class="rs-zahl">'+(n ? esc(t("rsAktiv", { n:n })) : '')+'</span></div>'+ruecksichtKugelnHTML()+'</div>';
 }
 function ruecksichtText(){ var l = ruecksichtListe(); return l.length ? t("ruecksichtKurz", { l:l.map(function(e){ return t("rs_" + e); }).join(", ") }) : ""; }
@@ -1229,7 +1231,7 @@ function paSchritte(){
     { id:"ausr", art:"multi", opt:[["keine", "no"]].concat(AUSR_IDS.map(function(x){ return [x, "ausr"]; })), pre:"stGer_", exkl:"keine", chips:1, key:"ausr", t:1 },
     { id:"train", art:"multi", opt:TRAIN_ARTEN.map(function(x){ return [x, "foto"]; }), pre:"trArt_", key:"train", foto:1, sub2:"t_" },
     { id:"bereiche", art:"bereiche" },
-    { id:"einschr", art:"multi", opt:[["keine", "ok"], ["knie", "knee"], ["huefte", "hip"], ["schulter", "shoulder"], ["ellbogen", "elbow"], ["nacken", "neck"], ["ruecken", "back"], ["handgelenk", "wrist"], ["sprung", "ankle"]], pre:"e_", exkl:"keine", chips:1, key:"einschr" },
+    { id:"einschr", art:"multi", opt:[["keine", "ok"], ["knie", "knee"], ["huefte", "hip"], ["schulter", "shoulder"], ["ellbogen", "elbow"], ["handgelenk", "wrist"], ["sprung", "ankle"]], pre:"e_", exkl:"keine", chips:1, key:"einschr" },
     { id:"impact", art:"eins", opt:[["gerne", "jump"], ["schonend", "soft"]], pre:"i_", sub:1, key:"impact" },
     { id:"sport", art:"sport", opt_:1 },
     { id:"fertig", art:"fertig" }

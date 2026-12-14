@@ -3559,6 +3559,8 @@
     var a = W.paStandard(); a.einschr = ["knie"]; a.ziele = ["allgemein"];
     wahr(W.paAusgeschlossen(W.findExercise("air-squats"), a) && !W.paAusgeschlossen(W.findExercise("chair-squat"), a), "Plan-Assistent bei Knie: Kniebeuge nicht automatisch, Kniebeuge zum Stuhl schon");
     gleich(W.paSauber({ einschr: ["huefte", "nacken", "quatsch"] }).einschr.join(), "huefte,nacken", "neue Bereiche sind gültige Antworten");
+    wahr(W.RUECKSICHT_IDS.indexOf("ruecken") < 0 && W.RUECKSICHT_IDS.indexOf("nacken") < 0, "Kevin 14.12.: Rücken und Nacken stehen nicht mehr zur Wahl");
+    (function () { var st = W.state.db.settings, alt = st.ruecksicht; st.ruecksicht = ["knie", "ruecken", "nacken"]; gleich(W.ruecksichtListe().join(), "knie", "gespeicherte Rücken/Nacken-Wahl wird beim Lesen herausgefiltert"); if (alt === undefined) delete st.ruecksicht; else st.ruecksicht = alt; })();
   });
 
   test("Schonen umschalten rechnet den Trainingsplan neu (Kevin 14.12.)", function () {

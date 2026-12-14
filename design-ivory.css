@@ -191,9 +191,9 @@
 .fav-rondell:focus-visible .fr-kern b{ color:var(--accent); }
 /* „Rücksicht auf“ auf Heute (Kevin 14.12., Variante C): Glas-Kugeln wie im Favoriten-Rondell, an = oranger Ring und Punkt wie der vordere Favorit */
 .rs-heute-t .rs-zahl{ margin-left:auto; font-size:12px; font-weight:600; color:var(--accent); }
-.rs-kugeln{ display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:14px 4px; padding:4px 0 6px; }
+.rs-kugeln{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:14px 6px; padding:4px 0 6px; }
 .rs-kg{ display:flex; flex-direction:column; align-items:center; gap:7px; padding:0; border:0; background:none; color:var(--text-dim); font:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-.rs-kugel{ position:relative; width:58px; height:58px; border-radius:50%; display:grid; place-items:center; color:var(--text);
+.rs-kugel{ position:relative; width:62px; height:62px; border-radius:50%; display:grid; place-items:center; color:var(--text);
   background:var(--iv-glas); border:1px solid var(--iv-rand); box-shadow:var(--iv-schatten);
   -webkit-backdrop-filter:blur(16px) saturate(120%); backdrop-filter:blur(16px) saturate(120%); transition:box-shadow .25s, transform .15s; }
 .rs-kg:active .rs-kugel{ transform:scale(.95); }
