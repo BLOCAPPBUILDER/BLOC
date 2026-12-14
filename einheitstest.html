@@ -3476,6 +3476,108 @@
     } finally { W.state.db.history = hAlt; W.coverDraft = cd; if (tl === undefined) delete s.timerLauf; else s.timerLauf = tl; }
   });
 
+  test("B-07: Überrasch mich ausgewogen – 200 Workouts (20 Min, feste Zufallszahlen): vier von fünf Grundmustern, keine doppelte Isolation, keine Lücke", function () {
+    var alt = W.Math.random, z = W.state.db.settings.spZahl, unter4 = 0, iso = 0, luecke = [], wichtig = W.kkReihe().filter(W.kkWichtig);
+    gleich(W.paMuster("side-plank-hip-dip"), "", "Hüft-Dips im Stütz sind kein Drücken");
+    gleich(W.paMuster("incline-db-press"), "hDruck", "Prüfliste: Schrägbankdrücken mit Kurzhantel ist Drücken");
+    gleich(W.exGrundMuster(W.findExercise("jump-squats")), "", "Sprungkniebeuge (Ausdauer) zählt nicht als Kraftmuster");
+    W.Math.random = W.seededRandom(11);
+    try {
+      for (var i = 0; i < 200; i++) {
+        var d = W.buildSurprise({ dur: 20, level: 2, train: ["body"], ausr: [], avoid: false });
+        var exs = d.items.map(function (it) { return W.findExercise(it.ex); }).filter(function (e) { return e && e.main !== "stretch"; });
+        var g = {}, ig = {}, dop = false;
+        exs.forEach(function (e) { var m = W.exGrundMuster(e), x = W.exIsoGruppe(e); if (m) g[m] = 1; if (x) { if (ig[x]) dop = true; ig[x] = 1; } });
+        if (Object.keys(g).length < 4) unter4++;
+        if (dop) iso++;
+        var s = W.kkSumme(exs.map(function (e) { return e.id; })), l = wichtig.filter(function (zz) { return (s[zz] || 0) < .3; });
+        if (l.length) luecke.push(l.join("+"));
+      }
+    } finally { W.Math.random = alt; W.state.db.settings.spZahl = z; }
+    gleich(unter4, 0, "Workouts mit weniger als vier Grundmustern");
+    gleich(iso, 0, "Workouts mit zwei Isolationsübungen für dieselbe Muskelgruppe");
+    gleich(luecke.length, 0, "Workouts mit Lücke in der Muskelkarte (" + luecke.slice(0, 5).join(", ") + ")");
+  });
+
+  test("B-04: Plan-Assistent – Beinfokus mit Knie und Fußball geht nicht still verloren", function () {
+    var a = W.paStandard();
+    a.ziele = ["allgemein"]; a.ziel = "allgemein"; a.niveau = "gar"; a.schwer = "anfaenger"; a.zonen = W.KK_GRUPPE_ZONEN.beine.slice();
+    a.einschr = ["knie"]; a.sport = { name: "Fußball", tag: 0 }; a.tage = [0, 3]; a.dauer = 30; a.train = ["body"]; a.ausr = ["keine"];
+    a.bereiche = ["workout", "run"]; a.laufen = "ein"; a.impact = "gerne"; a.wochen = 6;
+    a = W.paSauber(a);
+    var sp = W.paErzeuge(a);
+    gleich(JSON.stringify(sp.fokusFehlt), JSON.stringify([{ g: "beine", grund: "sport" }]), "Beine fehlen wegen des Fußballs");
+    wahr(/Fokus Beine fehlt.*Fußball/.test(W.paFokusFehltText(sp, a)), "der Plan sagt in einem Satz, warum");
+    gleich(W.paFokusLeer(a).length, 0, "mit Knie bleiben Beinübungen übrig (kein i vor dem Erstellen)");
+    var b = JSON.parse(JSON.stringify(a)); b.tage = [0, 2, 4];
+    var spB = W.paErzeuge(b);
+    gleich(spB.fokusFehlt.length, 0, "mit einem Krafttag weiter weg vom Fußball sind die Beine drin");
+    var kniefrei = true;
+    spB.tage.forEach(function (t0) { (t0.teile || []).forEach(function (tl) { if (tl.bloc && tl.bloc.main) tl.bloc.ids.forEach(function (id) { if (W.PA_AUS.knie.test(id)) kniefrei = false; }); }); });
+    wahr(kniefrei, "die Beinübungen sind knieschonend");
+  });
+
+  test("B-10: Rücksicht aus dem Profil gilt überall – Überrasch mich (auch Burpee), Gewichtung, Tauschen, Läufer, Plan-Assistent", function () {
+    var s = W.state.db.settings, alt = s.ruecksicht, z = s.spZahl, rnd = W.Math.random;
+    try {
+      delete s.ruecksicht;
+      var progAlt = s.programme;
+      s.programme = [{ id: "rs-test", name: "x", items: [], assi: { einschr: ["schulter"], impact: "schonend" } }];
+      gleich(JSON.stringify(W.ruecksichtListe()), JSON.stringify(["schulter", "impact"]), "vorhandene Antworten aus dem Plan-Assistenten übernommen");
+      s.programme = progAlt;
+      s.ruecksicht = ["knie"];
+      W.Math.random = W.seededRandom(5);
+      var verboten = [];
+      for (var i = 0; i < 60; i++) {
+        s.spZahl = i;   // jedes zweite Mal greift die Burpee-Regel
+        var d = W.buildSurprise({ dur: 20, level: 2, train: ["body"], ausr: [], avoid: false });
+        d.items.forEach(function (it) { if (W.PA_AUS.knie.test(it.ex)) verboten.push(it.ex); });
+      }
+      gleich(verboten.join(","), "", "Überrasch mich ohne Knie-belastende Übungen (auch kein Burpee)");
+      wahr(!W.stGenPool({ train: ["body"] }).some(function (ex) { return W.PA_AUS.knie.test(ex.id); }), "Gewichtung ohne Knie-belastende Übungen");
+      var d2 = { items: [{ ex: "air-squats" }], _params: { train: ["body"], ausr: [] } }, tausch = [];
+      for (var k = 0; k < 30; k++) { var c = W.wbTauschKandidat(d2, 0); if (c) tausch.push(c.id); }
+      wahr(tausch.length && !tausch.some(function (id) { return W.PA_AUS.knie.test(id); }), "Tauschen ohne Knie-belastende Übungen");
+      gleich(JSON.stringify(W.laeuferVorgabe().einschr), JSON.stringify(["knie"]), "Kraft für Läufer übernimmt Knie");
+      gleich(JSON.stringify(W.paStandard().einschr), JSON.stringify(["knie"]), "Plan-Assistent: Knie ist vorausgewählt");
+      s.ruecksicht = ["impact"];
+      gleich(W.paStandard().impact, "schonend", "keine Sprünge = gelenkschonend im Plan-Assistenten");
+      wahr(/Keine Sprünge/.test(W.ruecksichtText()), "kurzer Hinweis „Rücksicht: Keine Sprünge“");
+    } finally { W.Math.random = rnd; s.spZahl = z; if (alt === undefined) delete s.ruecksicht; else s.ruecksicht = alt; }
+  });
+
+  test("Schonbereiche (14.12.): Knie-Liste, Hüfte, Ellbogen, Nacken – genau die geprüften Übungen fallen weg", function () {
+    function aus(id, l) { return W.ruecksichtAus(W.findExercise(id), l); }
+    ["db-plyo-squat", "db-bulgarian-split-squat", "db-single-leg-squat", "overhead-squat", "hack-squat", "leg-extension"].forEach(function (id) { wahr(aus(id, ["knie"]), "Knie: " + id + " fällt weg"); });
+    ["chair-squat", "glute-bridge", "leg-press", "calf-raises"].forEach(function (id) { wahr(!aus(id, ["knie"]), "Knie: " + id + " bleibt"); });
+    ["deep-squats", "walking-lunges", "bulgarian-split-squats", "jump-squats"].forEach(function (id) { wahr(aus(id, ["huefte"]), "Hüfte: " + id + " fällt weg"); });
+    ["glute-bridge", "chair-squat", "cable-woodchop", "frog-stand"].forEach(function (id) { wahr(!aus(id, ["huefte"]), "Hüfte: " + id + " bleibt"); });
+    ["pull-ups", "farmer-carry", "kb-swing", "skull-crusher", "reverse-curl"].forEach(function (id) { wahr(aus(id, ["ellbogen"]), "Ellbogen: " + id + " fällt weg"); });
+    ["db-curl", "push-ups", "backpack-row"].forEach(function (id) { if (W.findExercise(id)) wahr(!aus(id, ["ellbogen"]), "Ellbogen: " + id + " bleibt"); });
+    ["wall-handstand-hold", "barbell-overhead-press", "zercher-squat"].forEach(function (id) { wahr(aus(id, ["nacken"]), "Nacken: " + id + " fällt weg"); });
+    ["face-pull", "shrug", "db-shoulder-press"].forEach(function (id) { if (W.findExercise(id)) wahr(!aus(id, ["nacken"]), "Nacken: " + id + " bleibt"); });
+    var a = W.paStandard(); a.einschr = ["knie"]; a.ziele = ["allgemein"];
+    wahr(W.paAusgeschlossen(W.findExercise("air-squats"), a) && !W.paAusgeschlossen(W.findExercise("chair-squat"), a), "Plan-Assistent bei Knie: Kniebeuge nicht automatisch, Kniebeuge zum Stuhl schon");
+    gleich(W.paSauber({ einschr: ["huefte", "nacken", "quatsch"] }).einschr.join(), "huefte,nacken", "neue Bereiche sind gültige Antworten");
+  });
+
+  test("Schonen umschalten rechnet den Trainingsplan neu (Kevin 14.12.)", function () {
+    var s = W.state.db.settings, alt = { p: s.programme, k: s.kalender, st: JSON.stringify(s.stPlaene || []), r: s.ruecksicht };
+    try {
+      s.ruecksicht = ["knie"];
+      var a = W.paStandard();
+      a.ziele = ["allgemein"]; a.ziel = "allgemein"; a.niveau = "unreg"; a.schwer = "leicht"; a.tage = [0, 2, 4]; a.dauer = 30;
+      a.train = ["body"]; a.ausr = ["keine"]; a.bereiche = ["workout"]; a.impact = "gerne"; a.wochen = 6;
+      var res = W.paAnlegen(a);
+      gleich(W.programmListe().filter(function (p) { return p.gruppe === res.gid && p.assi; })[0].assi.einschr.join(), "knie", "Plan mit Knie angelegt");
+      var n = W.ruecksichtSetzen("knie", false);
+      gleich(n, 1, "ein Plan angepasst");
+      var neu = W.programmListe().filter(function (p) { return p.gruppe === res.gid && p.assi; })[0];
+      wahr(neu && neu.assi.einschr.length === 0, "der Plan rechnet jetzt ohne Knie");
+      gleich(W.ruecksichtSetzen("knie", false), 0, "nichts zu tun, wenn sich nichts ändert");
+    } finally { s.programme = alt.p; s.kalender = alt.k; s.stPlaene = JSON.parse(alt.st); if (alt.r === undefined) delete s.ruecksicht; else s.ruecksicht = alt.r; W.save(); }
+  });
+
   function eintrag(name) { var li = document.createElement("li"); li.textContent = name + " …"; liste.appendChild(li); return li; }
   document.getElementById("los").addEventListener("click", async function () {
     var knopf = this;

@@ -1857,7 +1857,7 @@ body.mit-tabs .fab-menu{ bottom:calc(166px + env(safe-area-inset-bottom)); }
 .plan-sticky-kopf span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 /* Baukasten: drei kleine Schritte (Wo · Wie · Weg), damit der Faden sichtbar bleibt */
 .bau-schritt{ display:flex; align-items:center; gap:8px; margin:14px 2px 8px; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--text-dim); }
-.bau-schritt span{ width:20px; height:20px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; background:color-mix(in srgb, var(--text) 12%, transparent); color:var(--text); font-size:11px; }
+.bau-schritt > span:first-child{ width:20px; height:20px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; background:color-mix(in srgb, var(--text) 12%, transparent); color:var(--text); font-size:11px; }
 .topbar:has([data-lupe]) h1{ font-size:18px; }
 .plan-sticky .wb-mini{ width:66px; }
 .wb-mini-sub{ font-size:10.5px; font-weight:700; color:var(--text-dim); line-height:1.2; white-space:nowrap; }
@@ -1870,7 +1870,7 @@ body.mit-tabs .fab-menu{ bottom:calc(166px + env(safe-area-inset-bottom)); }
 /* Startseite: Kopfblock mit Foto und orangem Verlauf */
 /* Baukasten: Schritte mit orangem Kreis, der Ort als Fotokarten, Auswahl orange, „Überrasch mich“ als große orange Karte */
 .bau-schritt{ margin:18px 2px 10px; font-size:12.5px; color:var(--text); }
-.bau-schritt span{ width:22px; height:22px; background:var(--accent); color:var(--accent-text, #fff); font-size:12px; font-weight:800; }
+.bau-schritt > span:first-child{ width:22px; height:22px; background:var(--accent); color:var(--accent-text, #fff); font-size:12px; font-weight:800; }
 .ort-fotos{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 0 6px; }
 .ort-foto{ position:relative; isolation:isolate; overflow:hidden; min-height:108px; padding:0; border:2.5px solid transparent; border-radius:18px; background:#1a1a1c; color:#fff; font:inherit; text-align:left; cursor:pointer; --of:var(--tp-color); }
 .ort-foto[data-bauort="studio"], .ort-foto[data-katort="studio"], .ort-foto[data-genort="studio"]{ --of:var(--gym-color); }
@@ -2469,3 +2469,23 @@ details[open] > summary > .pg-pfeil{ transform:rotate(180deg); }
 .fav-btn{ position:relative; } .fav-btn::after{ content:""; position:absolute; inset:-6px; border-radius:50%; }
 .kp-chip, .kt-add, .lib-tabs > button{ min-height:44px; }
 details > summary{ min-height:44px; box-sizing:border-box; }
+/* B-04: blinkendes i unter der Fokus-Zeile der Plan-Übersicht */
+.pa-zeile-i{ display:flex; justify-content:flex-end; margin:-6px 4px 2px; }
+/* B-10: kleiner Hinweis „Rücksicht: Knie“ in Überrasch mich, Label mit Erklär-i im Profil */
+.sp-ruecksicht{ display:flex; align-items:center; gap:4px; margin:-4px 0 10px; font-size:12px; color:var(--text-dim); }
+.rs-label{ display:flex; align-items:center; gap:4px; }
+.rs-chips{ margin-bottom:4px; }
+/* Die Lasche übernimmt keine Überschrift-Schrift (Großbuchstaben, Sperrung) ihrer Umgebung */
+.ii-lasche{ text-transform:none; letter-spacing:normal; font-weight:400; white-space:normal; text-align:left; }
+.bau-schritt .info-i{ margin-left:auto; }
+/* B-10: Rücksicht in den Einstellungen und ganz unten auf Heute (× nimmt sie heraus) */
+.rs-karte .rs-sub{ margin:0 0 10px; font-size:12.5px; color:var(--text-dim); }
+.rs-heute{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:22px 4px 8px; font-size:12.5px; color:var(--text-dim); }
+.rs-heute-t{ margin-right:2px; }
+.rs-heute-chip{ display:inline-flex; align-items:center; gap:2px; padding:0 0 0 12px; border:1px solid var(--border); border-radius:999px; color:var(--text); background:color-mix(in srgb, var(--text) 4%, transparent); }
+.rs-heute-chip button{ width:36px; height:36px; border:0; background:none; color:var(--text-dim); font-size:17px; line-height:1; cursor:pointer; position:relative; }
+.rs-heute-chip button::after{ content:""; position:absolute; inset:-4px; }
+/* Heute ganz unten: Schonen zum Antippen (ersetzt die ×-Chips) */
+.rs-heute{ display:block; margin:22px 4px 8px; }
+.rs-heute-t{ display:flex; align-items:center; gap:4px; margin:0 0 8px; font-size:12.5px; font-weight:600; color:var(--text-dim); }
+.rs-heute .pa-chip{ font-size:13px; }

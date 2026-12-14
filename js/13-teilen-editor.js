@@ -470,7 +470,7 @@ function wbTauschKandidat(d, i){
   var drin = {}; d.items.forEach(function(it){ drin[it.ex] = true; });
   var p = d._params, reg = exProfile(alt).region;
   var pool = EXERCISES.filter(function(ex){
-    return !drin[ex.id] && fuerBau(ex) && exTrainArt(ex) === exTrainArt(alt) && !libHidden("ex:"+ex.id) && ex.main === alt.main && (!p || !p.train || studioFilterOk(ex.id, p.train, p.ausr || []));   // jede Trainingsart tauscht gegen dieselbe, Ausrüstung wie bei der Auswahl
+    return !drin[ex.id] && fuerBau(ex) && !ruecksichtAus(ex) && exTrainArt(ex) === exTrainArt(alt) && !libHidden("ex:"+ex.id) && ex.main === alt.main && (!p || !p.train || studioFilterOk(ex.id, p.train, p.ausr || []));   // jede Trainingsart tauscht gegen dieselbe, Ausrüstung wie bei der Auswahl
   });
   var gleich = pool.filter(function(ex){ return exProfile(ex).region === reg; });
   var wahl = gleich.length ? gleich : pool;
@@ -936,8 +936,38 @@ function spNormalize(p){
 /* Welche Übungen „Überrasch mich“ ziehen darf: alles außer Dehnen, was zur gewählten Trainingsart und Ausrüstung passt (nichts gewählt = alles).
    Stangen- und Barrenübungen (Calisthenic-Park) nur, wenn der Park gewählt ist - sonst rutschen bei „Rücken“ lauter Klimmzug-Varianten herein. */
 function spErlaubt(ex, p){
-  if(!fuerBau(ex) || !studioFilterOk(ex.id, p.train, p.ausr)) return false;
+  if(!fuerBau(ex) || !studioFilterOk(ex.id, p.train, p.ausr) || ruecksichtAus(ex)) return false;   // B-10: Rücksicht aus dem Profil (auch für die Burpee-Regel)
   return exTrainArt(ex) !== "cali" || p.train.indexOf("cali") > -1 || selArr(p.cats).indexOf("calis") > -1;
+}
+/* B-07: Nach dem Auswählen bleibende Lücken der Muskelkarte schließen: eine Übung tauschen, wenn danach weniger wichtige Zonen fehlen
+   und weiter mindestens vier der fünf Grundmuster vorkommen (bzw. so viele wie vorher). Keine Sternchen-Übung, keine doppelte Isolation. */
+function spLueckenSchliessen(picked, pool, recent, avoidRecent){
+  var wichtig = kkReihe().filter(kkWichtig);
+  function luecken(ids){ var s = kkSumme(ids); return wichtig.filter(function(z){ return (s[z] || 0) < .3; }).length; }
+  function grundZahl(exs){ var g = {}; exs.forEach(function(ex){ var m = exGrundMuster(ex); if(m) g[m] = 1; }); return Object.keys(g).length; }
+  for(var runde = 0; runde < 3; runde++){
+    var ids = picked.map(function(ex){ return ex.id; }), jetzt = luecken(ids);
+    if(!jetzt) return;
+    var musterVorher = grundZahl(picked), musterMin = Math.min(4, musterVorher);
+    var best = null;
+    picked.forEach(function(alt, i){
+      if(isExFav(alt.id) || /burpee/.test(alt.id)) return;   // Sternchen und der Burpee der Burpee-Regel bleiben
+      var isoAndere = {};
+      picked.forEach(function(ex, k){ var g = exIsoGruppe(ex); if(k !== i && g) isoAndere[g] = true; });
+      pool.forEach(function(ex){
+        if(picked.indexOf(ex) > -1 || (avoidRecent && recent[ex.id])) return;
+        var probe = picked.slice(); probe[i] = ex;
+        if(grundZahl(probe) < musterMin) return;
+        var ig = exIsoGruppe(ex);
+        if(ig && isoAndere[ig]) return;
+        var neu = ids.slice(); neu[i] = ex.id;
+        var l = luecken(neu), sc = l + Math.random()*.5;
+        if(l < jetzt && (!best || sc < best.sc)) best = { i:i, ex:ex, sc:sc };
+      });
+    });
+    if(!best) return;
+    picked[best.i] = best.ex;
+  }
 }
 function spDuration(it){ return it.reps*it.work + Math.max(0, it.reps-1)*it.rest; }
 function buildSurprise(p){
@@ -973,6 +1003,9 @@ function buildSurprise(p){
     var rotate = zonen.length > 1 ? zonen : fokus.length > 1 ? fokus : trainMains.length > 1 ? trainMains : [];
     function keys(ex){ return zonen.length > 1 ? Object.keys(kkTeile(ex).haupt) : fokus.length > 1 ? ex.cats : [ex.main]; }
     var push = 0, pull = 0, covered = {};
+    // B-07: ohne gewählte Zonen zuerst die Grundmuster abdecken (Kniebeuge, Hüftbeuge, Drücken, Ziehen, Rumpf), höchstens eine Isolationsübung je Muskelgruppe
+    var grundAn = !zonen.length && !fokus.length && trainMains.indexOf("kraft") > -1, grund = {}, isoGr = {};
+    var kkWichtigeZonen = kkReihe().filter(kkWichtig), pickedIds = [], sumNow = null;
     // Sternchen-Übungen: immer etwa ein Drittel des Workouts (soweit genug passende markiert sind)
     var favZiel = Math.min(pool.filter(function(ex){ return isExFav(ex.id); }).length, Math.round(n/3)), favDrin = 0;
     shuffle(pool);
@@ -988,6 +1021,14 @@ function buildSurprise(p){
         if(pr.pattern === "push") sc += push > pull ? -2 : push < pull ? 1.5 : 0;
         if(pr.pattern === "pull") sc += pull > push ? -2 : pull < push ? 1.5 : 0;
         if(avoidRecent && recent[ex.id]) sc -= 5;
+        var gm = grundAn ? exGrundMuster(ex) : "", ig = exIsoGruppe(ex);
+        if(gm) sc += grund[gm] ? -1 : 6;
+        if(grundAn) sc += Math.random()*1.5;   // mehr Abwechslung innerhalb der Regeln
+        if(grundAn && sumNow){   // danach die Lücken der Muskelkarte schließen (wichtige Zonen unter 0,3)
+          var sumMit = kkSumme(pickedIds.concat(ex.id));
+          kkWichtigeZonen.forEach(function(z){ if((sumNow[z] || 0) < .3 && (sumMit[z] || 0) >= .3) sc += 3; });
+        }
+        if(ig && isoGr[ig]) sc -= 20;
         if(rotate.length && keys(ex).some(function(c){ return rotate.indexOf(c) > -1 && !covered[c]; })) sc += 2;
         if(!picked.length) sc += ex.level === 1 ? 1 : ex.level === 3 ? -1.5 : 0;
         // Intensität: Intensiv meidet lockere Übungen, Locker meidet die intensiven (EX_INT, sonst 2)
@@ -1005,6 +1046,10 @@ function buildSurprise(p){
       if(!best) break;
       picked.push(best);
       if(isExFav(best.id)) favDrin++;
+      var bgm = exGrundMuster(best), big = exIsoGruppe(best);
+      if(grundAn){ pickedIds.push(best.id); sumNow = kkSumme(pickedIds); }
+      if(bgm) grund[bgm] = (grund[bgm] || 0) + 1;
+      if(big) isoGr[big] = true;
       var bp = exProfile(best);
       if(bp.pattern === "push") push++;
       if(bp.pattern === "pull") pull++;
@@ -1026,14 +1071,18 @@ function buildSurprise(p){
       bur = frisch.length ? frisch : bur;
       if(bur.length){
         var neuB = bur[Math.floor(Math.random()*bur.length)];
-        // ersetzt am liebsten eine Ausdauer- oder Ganzkörperübung, sonst die zweite - nie eine Sternchen-Übung
-        var frei = picked.map(function(ex, i){ return isExFav(ex.id) ? -1 : i; }).filter(function(i){ return i > -1; }), platz = -1;
+        // ersetzt am liebsten eine Ausdauer- oder Ganzkörperübung, sonst die zweite - nie eine Sternchen-Übung und nie das einzige Grundmuster (B-07)
+        var gZahl = {};
+        picked.forEach(function(ex){ var g = exGrundMuster(ex); if(g) gZahl[g] = (gZahl[g] || 0) + 1; });
+        var frei = picked.map(function(ex, i){ var g = exGrundMuster(ex); return isExFav(ex.id) || (g && gZahl[g] < 2) ? -1 : i; }).filter(function(i){ return i > -1; }), platz = -1;
         frei.forEach(function(i){ if(platz < 0 && (picked[i].main === "ausdauer" || exProfile(picked[i]).region === "full")) platz = i; });
         if(platz < 0 && frei.length) platz = frei[Math.min(1, frei.length - 1)];
         if(platz > -1) picked[platz] = neuB;
+        else picked.splice(Math.min(2, picked.length), 0, neuB);   // alles ist nötig: der Burpee kommt dazu, die Dauer gleicht spDauerTreffen aus
       }
     }
   }
+  if(grundAn) spLueckenSchliessen(picked, pool, recent, avoidRecent);   // nach der Burpee-Regel, damit sie keine Lücke mehr reißt
   var items = picked.map(function(ex){ return { ex:ex.id, reps:tm.reps, work:tm.work, rest:tm.rest }; });
 
   /* Dehnübungen: passend zu den trainierten Bereichen, jede nur einmal, 10 s zum Umsetzen */
@@ -1109,9 +1158,18 @@ function openSurprise(twId, modusStart){
     syncGuard();   // auf Heute: Wächter wieder weg, das nächste Zurück verlässt die App wie sonst auch
   }
   /* Trainingsart (Fotokarten, Mehrfachwahl) und Ausrüstung: dieselben Schritte 1 und 2 wie im Filter des Baukastens (Ausrüstung außerhalb der gewählten Trainingsart grau, ausrChipsHTML in js/07-studio.js) */
+  /* B-02: gewählte Ausrüstung, die es in den gewählten Trainingsarten nicht gibt (z. B. Körpergewicht + Kurzhantel aus einer älteren Wahl) */
+  function ausrFremd(){ if(!p.train.length) return []; var frei = ausrFrei(p.train); return p.ausr.filter(function(g){ return !frei[g]; }); }
+  function fremdIHTML(){
+    var f = ausrFremd();
+    if(!f.length) return "";
+    var heim = ausrHeimat(f[0]), art = t("trArt_" + heim);
+    return infoIHTML("sp-ausrfremd", t("spAusrFremd", { g:f.map(function(g){ return t("stGer_" + g); }).join(", "), art:art }),
+      { akut:true, links:true, knopf:t("spArtDazu", { art:art }), aktion:function(){ if(p.train.indexOf(heim) < 0) p.train.push(heim); draw(); } });
+  }
   function trainAusrHTML(){
     return filterSchrittHTML(1, t("trSchritt1"))+trainFotosHTML("data-sptrain", p.train)+
-      filterSchrittHTML(2, t("stGerKopf"))+ausrChipsHTML("data-spausr", p.ausr, p.train);
+      filterSchrittHTML(2, t("stGerKopf")).replace(/<\/div>$/, fremdIHTML()+'</div>')+ausrChipsHTML("data-spausr", p.ausr, p.train);
   }
   function zufallHTML(){
     return (tw ? '<div class="tm-hint" style="margin-top:0">'+esc(t("spFillHint", { n:tw.name || t("untitled") }))+'</div>'+
@@ -1137,6 +1195,7 @@ function openSurprise(twId, modusStart){
     var wege = [["zufall", "spArtZufall"], ["gewicht", "spArtGewichtung"]];
     root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet sp-sheet sp-'+modus+'">'+
       '<h3>'+svgIcon(ICON_UEBERRASCH, "ico sp-h-ico")+' '+esc(t(tw ? "surprise" : "bauFensterTitel"))+'</h3>'+
+      (ruecksichtText() ? '<div class="sp-ruecksicht">'+esc(ruecksichtText())+infoIHTML("sp-ruecksicht", t("ruecksichtInfo"), { einmal:true })+'</div>' : '')+   // B-10
       (tw ? '' : '<div class="seg-row sp-art sp-wege" role="group">'+wege.map(function(m){
         return '<button type="button" data-spmodus="'+m[0]+'" class="'+(modus === m[0] ? 'active' : '')+'" aria-pressed="'+(modus === m[0])+'">'+esc(t(m[1]))+'</button>'; }).join("")+'</div>')+
       (modus === "gewicht" ? trainAusrHTML()+filterSchrittHTML(3, t("trSchritt3"))+genReglerHTML(g) : zufallHTML())+
@@ -1179,6 +1238,11 @@ function openSurprise(twId, modusStart){
       delete p.orte; delete p.ort; delete p.equips; if(!tw) s.surprise = p; else { var q2 = JSON.parse(JSON.stringify(p)); delete q2.anzahl; s.surprise = q2; }
       save();
       var d = buildSurprise(p);
+      if(!d && ausrFremd().length){   // B-02: statt der stummen Meldung das i aufziehen, mit „Fitnessstudio dazunehmen“
+        var ii = root.querySelector('[data-infoi="sp-ausrfremd"] .ii-knopf');
+        if(ii){ ii.scrollIntoView({ block:"center", behavior:"smooth" }); if(!ii.parentNode.classList.contains("offen")) ii.click(); }
+        return;
+      }
       if(!d){ showToast(t("spNone")); return; }
       if(tw){ root.innerHTML = ""; timerWorkoutFuellen(tw, d); return; }
       root.innerHTML = "";

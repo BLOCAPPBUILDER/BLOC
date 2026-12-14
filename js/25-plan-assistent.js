@@ -35,6 +35,7 @@ var PAT = {
     n_gar:"Gerade gar nicht", n_gar_s:"Ich fange neu an", n_unreg:"Unregelmäßig", n_unreg_s:"Mal ja, mal nein", n_n12:"1–2× pro Woche", n_n12_s:"Regelmäßig, aber wenig", n_n3:"3× oder öfter", n_n3_s:"Ich trainiere regelmäßig",
     d_20:"20 min", d_30:"30 min", d_45:"45 min", d_60:"60 min oder mehr",
     t_studio:"Hanteln, Geräte, Kabel", t_cali:"Stange, Barren, Körpergewicht", t_body:"Ohne Geräte, überall",
+    e_huefte:"Hüfte", e_ellbogen:"Ellbogen", e_nacken:"Nacken",
     e_keine:"Keine", e_knie:"Knie", e_schulter:"Schulter", e_ruecken:"Rücken", e_handgelenk:"Handgelenk", e_sprung:"Sprunggelenk",
     i_gerne:"Gerne mit Sprüngen", i_gerne_s:"Auch explosiv und mit Cardio-Sprüngen", i_schonend:"Lieber gelenkschonend", i_schonend_s:"Ohne Sprünge und harte Landungen",
     sp_name:"Sportart, z. B. Fußball", sp_tag:"An welchem Tag?", sp_keiner:"Kein anderer Sport",
@@ -56,6 +57,10 @@ var PAT = {
     info4:"Bei Schmerzen (nicht bei Muskelbrennen), Schwindel oder Druck auf der Brust sofort abbrechen. Bei Vorerkrankungen vorher ärztlich abklären. Orientierung, keine medizinische Beratung.",
     info5:"Ab 65: dazu eine Gleichgewichts-Übung (sicher an Wand oder Stuhl), langsam und kontrolliert, feste Standfläche.",
     info6:"Nach dem Sport „{s}“ bleibt der Unterkörper zwei Tage ohne schwere Belastung.",
+    fokusSport:"Fokus {g} fehlt im Plan: Rund um {s} schont BLOC diesen Bereich, und alle Krafttage liegen zu nah daran. Ein Krafttag mit einem Tag Abstand holt ihn zurück.",
+    fokusTage:"Fokus {g} fehlt im Plan: Dafür reichen die Krafttage nicht. Ein Tag mehr holt ihn zurück.",
+    fokusEinschr:"Fokus {g}: Mit Rücksicht auf {e} bleibt keine passende Übung. Nimm die Rücksicht oder den Fokus heraus.",
+    planAnpassen:"Plan anpassen",
     info7:"Knie: Wenn es schmerzfrei geht, kannst du zusätzlich Sitzen-Aufstehen auf einer hohen Bank üben (kontrolliert hinsetzen und wieder aufstehen). Erst eine hohe Sitzfläche, später niedriger, dann mit Gewicht. Bei Schmerz oder Schwellung aufhören und ärztlich abklären lassen.",
     quelle:"Grundlage: WHO-Leitlinien 2020, ACSM Position Stand 2026 und weitere offene Studien (quellen.html). Zahlen für Sätze, Pausen und Steigerung sind Empfehlungen von BLOC.",
     infoTitel:"Hinweise zum Plan",
@@ -94,6 +99,7 @@ var PAT = {
     n_gar:"Not at all right now", n_gar_s:"I am starting fresh", n_unreg:"Irregularly", n_unreg_s:"Sometimes yes, sometimes no", n_n12:"1–2× a week", n_n12_s:"Regular, but little", n_n3:"3× or more", n_n3_s:"I train regularly",
     d_20:"20 min", d_30:"30 min", d_45:"45 min", d_60:"60 min or more",
     t_studio:"Dumbbells, machines, cable", t_cali:"Bar, dips, bodyweight", t_body:"No equipment, anywhere",
+    e_huefte:"Hip", e_ellbogen:"Elbow", e_nacken:"Neck",
     e_keine:"None", e_knie:"Knee", e_schulter:"Shoulder", e_ruecken:"Back", e_handgelenk:"Wrist", e_sprung:"Ankle",
     i_gerne:"Jumps are fine", i_gerne_s:"Explosive moves and jumping cardio too", i_schonend:"Easy on the joints", i_schonend_s:"No jumps or hard landings",
     sp_name:"Sport, e.g. football", sp_tag:"On which day?", sp_keiner:"No other sport",
@@ -115,6 +121,10 @@ var PAT = {
     info4:"Stop at once if you feel pain (not muscle burn), dizziness or chest pressure. Check with a doctor first if you have a medical condition. Guidance, not medical advice.",
     info5:"From 65: add a balance exercise (safe at a wall or chair), slow and controlled, stable stance.",
     info6:"After your sport “{s}” the lower body stays free of heavy loads for two days.",
+    fokusSport:"Focus {g} is missing from the plan: BLOC spares this area around {s}, and every strength day is too close to it. A strength day one day apart brings it back.",
+    fokusTage:"Focus {g} is missing from the plan: there are not enough strength days for it. One more day brings it back.",
+    fokusEinschr:"Focus {g}: with care for your {e}, no suitable exercise is left. Remove the restriction or the focus.",
+    planAnpassen:"Adjust plan",
     info7:"Knees: if it is pain-free, you can also practise sitting down onto a high bench and standing up again, under control. Start with a high seat, go lower later, then add weight. Stop if there is pain or swelling and get it checked by a doctor.",
     quelle:"Basis: WHO guidelines 2020, ACSM position stand 2026 and further open studies (quellen.html). Numbers for sets, rest and progression are BLOC recommendations.",
     infoTitel:"Notes on the plan",
@@ -179,12 +189,84 @@ var PA_RIR = { anfaenger:"4", leicht:"3 bis 4", mittel:"2 bis 3", schwer:"1 bis 
 /* Übungen, die je Einschränkung wegfallen (Teilwörter der Übungs-Kennung); Alternativen kommen aus dem Rest des Katalogs */
 var PA_AUS = {
   impact:/jump|hop|burpee|skater|plyo|tuck-jump|frog|sprint|high-knees|fast-feet|star-|squat-jack|jumping|butt-kick|box-jump|broad|bound|stand-up|pogo|clap|rope|double-under|boxer|cross-jack|mountain-climb|lateral-shuffle/,
-  knie:/lunge|pistol|sissy|cossack|shrimp|wall-sit|step-up|push-off|stair|jump|hop|burpee|skater|box|frog|bound|squat-hold|deep|duck/,
+  knie:/bulgarian|(^|-)leg-extension$|hack-squat|overhead-squat|single-leg-squat|plyo|lunge|pistol|sissy|cossack|shrimp|wall-sit|step-up|push-off|stair|jump|hop|burpee|skater|box|frog|bound|squat-hold|deep|duck/,
   schulter:/overhead|military|pike|handstand|dip|upright|arnold|snatch|thruster|clap|archer|planche|muscle-up|hang|skin-the-cat|jerk|clean|push-press|ring|burpee/,
   ruecken:/deadlift|good-morning|rdl|bent-over|back-extension|hyper|superman|jackknife|v-sit|sit-up|russian-twist|burpee|jump|clean|snatch|swing|windshield|toes-to-bar|leg-raise|rack-pull|pullover/,
   handgelenk:/push-up|plank|bear|crawl|handstand|burpee|dip|pike|mountain|climber|ring|walkout|inchworm|downward|archer|clap|planche|support-hold/,
+  /* Schonbereiche 14.12.2026 (BLOC-Schonen-Vorschlag.md): Hüfte nach VA/DoD-Leitlinie Arthrose 2020 (keine tiefen Kniebeugen, Ausfallschritte, Sprünge),
+     Ellbogen nach Raman 2012 (keine schweren Griff-, Hang- und Schwungübungen), Nacken als vorsichtige BLOC-Auswahl (keine Last auf dem Kopf, kein schweres Überkopfdrücken) */
+  huefte:/deep-squat|pistol|cossack|overhead-squat|shrimp|sissy|lunge|split-squat|bulgarian|squat-hold|duck|jump|(^|-)hops?(-|$)|burpee|skater|plyo|tuck-jump|frogs($|-)|sprint|bound|box-jump|broad|pogo|star-jump/,
+  ellbogen:/pull-?ups?|chin-ups?|muscle-up|(^|-)hang|dead-hang|monkey|rung|toes-to-bar|reverse-curl|wrist-curl|skull|lying-triceps|swing|snatch|clean|farmer/,
+  nacken:/handstand|headstand|neck-bridge|wrestler|zercher|barbell-overhead-press|smith-overhead-press|push-press|military|jerk/,
   sprung:/jump|hop|skater|sprint|fast-feet|high-knees|burpee|box|rope|calf-raise|lateral|bound|plyo|tuck-jump|star-jump|jack|mountain|boxer|stair/
 };
+/* B-10: „Rücksicht auf“ im Profil (settings.ruecksicht) - gilt überall: Überrasch mich (auch die Burpee-Regel), Gewichtung, Tauschen,
+   Kraft für Läufer und als Vorauswahl im Plan-Assistenten. Die Regeln bleiben PA_AUS; "impact" = keine Sprünge. */
+var RUECKSICHT_IDS = ["knie", "huefte", "schulter", "ellbogen", "nacken", "ruecken", "handgelenk", "sprung", "impact"];
+function ruecksichtListe(){
+  var s = state.db.settings;
+  if(!Array.isArray(s.ruecksicht)){   // einmalig: vorhandene Antworten aus dem Plan-Assistenten übernehmen
+    var a = programmListe().filter(function(p){ return p && p.assi; }).map(function(p){ return p.assi; }).pop() || {};
+    s.ruecksicht = selArr(a.einschr).filter(function(e){ return RUECKSICHT_IDS.indexOf(e) > -1 && e !== "impact"; }).concat(a.impact === "schonend" ? ["impact"] : []);
+    save();
+  }
+  return s.ruecksicht.filter(function(e){ return RUECKSICHT_IDS.indexOf(e) > -1; });
+}
+function ruecksichtAus(ex, liste){
+  var l = liste || ruecksichtListe();
+  if(!ex || !l.length) return false;
+  var id = ex.id;
+  return l.some(function(e){
+    if(e === "ruecken" && ex.main !== "stretch" && PA_RUECKEN_DREH.test(id)) return true;
+    var re = PA_AUS[e];
+    return !!re && re.test(id) && !(e === "handgelenk" && PA_AUSNAHME.test(id));
+  });
+}
+/* Chips „Rücksicht auf“ zum An- und Abwählen (Einstellungen, Körperdaten) und ihr Klick */
+function ruecksichtWahlHTML(){
+  var l = ruecksichtListe();
+  return '<div class="pa-chips rs-chips">'+RUECKSICHT_IDS.map(function(e){ var an = l.indexOf(e) > -1; return '<button type="button" class="pa-chip'+(an ? ' an' : '')+'" data-rs="'+e+'" aria-pressed="'+an+'">'+esc(t("rs_" + e))+'</button>'; }).join("")+'</div>';
+}
+function ruecksichtSetzen(e, an){
+  var l = ruecksichtListe().filter(function(x){ return x !== e; });
+  if(an) l.push(e);
+  state.db.settings.ruecksicht = RUECKSICHT_IDS.filter(function(x){ return l.indexOf(x) > -1; }); save();
+  return ruecksichtPlaeneAnpassen();
+}
+/* Kevin 14.12.: Ändert sich die Rücksicht, rechnet BLOC die Pläne aus dem Plan-Assistenten mit der neuen Schonung neu (wie „Plan anpassen“).
+   Überrasch mich liest die Rücksicht ohnehin bei jedem Zusammenstellen. Gibt die Zahl der angepassten Pläne zurück. */
+function ruecksichtPlaeneAnpassen(){
+  var l = ruecksichtListe(), gruppen = {}, n = 0;
+  programmListe().forEach(function(p){ if(p && p.assi && p.gruppe && !gruppen[p.gruppe]) gruppen[p.gruppe] = p.assi; });
+  Object.keys(gruppen).forEach(function(gid){
+    var a = paSauber(JSON.parse(JSON.stringify(gruppen[gid])));
+    var neuE = l.filter(function(e){ return e !== "impact"; }), neuI = l.indexOf("impact") > -1 ? "schonend" : (a.impact === "schonend" ? "gerne" : a.impact);
+    if(a.einschr.slice().sort().join() === neuE.slice().sort().join() && a.impact === neuI) return;   // passt schon
+    a.einschr = neuE; a.impact = neuI;
+    if(!paVollstaendig(a)) return;
+    try { paAnlegen(a, gid); n++; } catch(err){}
+  });
+  return n;
+}
+function ruecksichtBinden(wurzel, nachher){
+  wurzel.querySelectorAll("[data-rs]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var e = b.getAttribute("data-rs"), an = ruecksichtListe().indexOf(e) < 0;
+      var n = ruecksichtSetzen(e, an);
+      b.classList.toggle("an", an); b.setAttribute("aria-pressed", an ? "true" : "false");
+      if(n) showToast(t("ruecksichtPlan", { n:n }));
+      if(nachher) nachher();
+    });
+  });
+  wurzel.querySelectorAll("[data-rsweg]").forEach(function(b){   // Heute: × nimmt eine Rücksicht heraus
+    b.addEventListener("click", function(){ ruecksichtSetzen(b.getAttribute("data-rsweg"), false); showToast(t("ruecksichtWeg", { r:t("rs_" + b.getAttribute("data-rsweg")) })); if(nachher) nachher(); });
+  });
+}
+/* Heute, ganz unten (Kevin 14.12.): alle Bereiche zum Antippen - an = geschont; Plan, Zufall und Vorschläge passen sich an */
+function ruecksichtHeuteHTML(){
+  return '<div class="rs-heute"><div class="rs-heute-t">'+esc(t("ruecksichtTitel"))+infoIHTML("rs-heute", t("ruecksichtSub"), { einmal:true })+'</div>'+ruecksichtWahlHTML()+'</div>';
+}
+function ruecksichtText(){ var l = ruecksichtListe(); return l.length ? t("ruecksichtKurz", { l:l.map(function(e){ return t("rs_" + e); }).join(", ") }) : ""; }
 /* Test 9 U4a (Sportwissenschaftler): bei Kraft/Muskelaufbau kein springender Rumpf (Plank Jacks, Mountain Climber) auf Krafttagen, sondern ruhige Rumpfübungen */
 var PA_RUECKEN_DREH = /lunge-with-rotation|push-up-rotation|high-plank-thoracic-rotation|seated-trunk-rotation|rotational|shadow-box/;
 var PA_KRAFT_RUHIG = /(^|-)jacks?($|-)|mountain-climb|climbers?($|-)|plank-jump|plank-hop/;
@@ -244,16 +326,7 @@ function paRang(ex){
   if(exAusr(ex).indexOf("lh") > -1 || /^barbell-|^bench-press$|^deadlift$|pendlay|yates|^weighted-(pull|chin|dip)/.test(ex.id)) return 3;
   return 2;
 }
-/* Bewegungsmuster: höchstens zwei Übungen je Muster und Tag (Test 8 T1) */
-function paMuster(id){
-  if(/squat|lunge|split|step-up|leg-press|hack/.test(id)) return "knie";
-  if(/deadlift|rdl|good-morning|hip-thrust|bridge|pull-through|swing|back-extension|hyperextension/.test(id)) return "huefte";
-  if(/shoulder-press|overhead-press|military|arnold|push-press|pike/.test(id)) return "vDruck";
-  if(/bench|chest-press|push-up|floor-press|(^|-)dips?(-|$)/.test(id)) return "hDruck";
-  if(/pull-?down|pull-ups?|chin-ups?/.test(id)) return "vZug";
-  if(/(^|-)rows?(-|$)/.test(id)) return "hZug";
-  return "";
-}
+/* Bewegungsmuster: paMuster steht jetzt in js/02-bibliothek.js (gemeinsam mit „Überrasch mich“); höchstens zwei Übungen je Muster und Tag (Test 8 T1) */
 function paZugVertikal(ex){ return /pull-?downs?|pull-ups?|chin-ups?/.test(ex.id); }   // sonst horizontal (Rudern)
 var PA_AUSNAHME = /forearm|elbow|incline-push|wall-push|knee-push/;   // Handgelenk: Unterarm-Varianten und leichtere Stützformen bleiben erlaubt
 /* Slots je Einheit: Muskelgruppen in Reihenfolge der Wichtigkeit (große Übungen zuerst; Drücken und Ziehen wechseln sich ab) */
@@ -285,8 +358,9 @@ function paProfilVorgabe(){
   return { ziele:z ? [z === "fit" ? "allgemein" : z] : [], schwer:n === "einsteiger" ? "anfaenger" : n === "fortgeschritten" ? "mittel" : n === "erfahren" ? (z === "muskel" ? "schwer" : "mittel") : "" };   // Erfahren: schwer nur bei Muskelaufbau, sonst mittel (Fachprüfung 2026-11-16)
 }
 function paStandard(){
-  var pv = paProfilVorgabe();
-  return { ziele:pv.ziele.slice(), ziel:pv.ziele[0] || "", fokus:[], niveau:"", schwer:pv.schwer, tage:[], dauer:0, train:[], ausr:[], zonen:[], bereiche:["workout"], laufen:"", mobility:"", einschr:[], impact:"", sport:null, alter:"u50", wochen:6 };
+  var pv = paProfilVorgabe(), rs = ruecksichtListe();   // B-10: Rücksicht aus dem Profil als Vorauswahl
+  return { ziele:pv.ziele.slice(), ziel:pv.ziele[0] || "", fokus:[], niveau:"", schwer:pv.schwer, tage:[], dauer:0, train:[], ausr:[], zonen:[], bereiche:["workout"], laufen:"", mobility:"",
+    einschr:rs.filter(function(e){ return e !== "impact"; }), impact:rs.indexOf("impact") > -1 ? "schonend" : "", sport:null, alter:"u50", wochen:6 };
 }
 function paSchwerErlaubt(a){ return a.niveau !== "gar" && a.niveau !== "unreg" && a.alter !== "65"; }   // „Schwer“ nur ab 1–2× pro Woche aktiv und nicht ab 65
 function paSchwerStandard(a){ return a.niveau === "gar" ? "anfaenger" : a.niveau === "unreg" ? "leicht" : "mittel"; }   // Vorgabe aus dem Aktivitätsniveau
@@ -333,6 +407,7 @@ function paAusgeschlossen(ex, a){
   if(PA_NIE.test(id) || PA_SPEZIAL.test(id)) return true;
   if(ex.main !== "stretch" && a.einschr.indexOf("ruecken") > -1 && PA_RUECKEN_DREH.test(id)) return true;   // Test 16, J: vorsichtige Vorauswahl, kein Verbot von Rotation
   if(a.alter === "65" && id === "lunge-with-rotation") return true;
+  if(a.einschr.indexOf("knie") > -1 && /squat/.test(id) && !/chair|box|bench/.test(id)) return true;   // Prüfliste Knie (Kevin 14.12.): Kniebeugen nur als Option (Hinweis info7), nicht automatisch im Plan
   if(PA_POWER.test(id) && a.ziele.some(function(z){ return z === "muskel" || z === "kraft"; })) return true;
   return l.some(function(re){ return re.test(id) && !(re !== PA_AUS.impact && PA_AUSNAHME.test(id) && re === PA_AUS.handgelenk); });
 }
@@ -861,10 +936,20 @@ function paErzeuge(a0){
   if(nTage === 1 && haupt !== "beweglich" && haupt !== "ausdauer") info.push(pt("einEinheit"));
   info.push(pt("info4")); info.push(pt("quelle"));
   var kraftTage = tageSpecs.filter(function(t0){ return t0.typ === "gk" || t0.typ === "ok" || t0.typ === "uk"; }).length;
+  /* B-04: Ein gewählter Fokus geht nicht still verloren - fehlt er in allen Kraft-BLOCs, sagt der Plan warum (Sport, zu wenig Tage, Einschränkung) */
+  var fokusFehlt = [];
+  fokusGr.forEach(function(g){
+    var zon = KK_GRUPPE_ZONEN[g] || [];
+    var drin = tageSpecs.some(function(t0){ return (t0.teile || []).some(function(tl){ return tl.bloc && tl.bloc.main && tl.bloc.ids.some(function(id){ return zonePasst(findExercise(id), zon); }); }); });
+    if(drin) return;
+    var leer = !(pools.kraft[g] || []).length && !(pools.kraft[g === "po" ? "beine" : g === "beine" ? "po" : g] || []).length;
+    var amSport = a.sport && days.some(function(d, i){ var t1 = typen[i]; return (t1 === "gk" || t1 === "ok" || t1 === "uk" || t1 === "mob") && (d === a.sport.tag || d === (a.sport.tag + 1) % 7 || d === (a.sport.tag + 6) % 7); });
+    fokusFehlt.push({ g:g, grund: leer ? "einschr" : amSport ? "sport" : "tage" });
+  });
   var zweit = laufRegel && haupt !== "ausdauer" ? "ausdauer" : "";   // das Laufziel steht auch im Namen
   return { name:zweit ? pt("planName2", { z:pt("z_" + haupt), y:pt("z_" + zweit), n:nTage }) : pt("planName", { z:pt("z_" + haupt), n:nTage }),
     nameRez:zweit ? { k:"planName2", v:{ z:{ k:"z_" + haupt }, y:{ k:"z_" + zweit }, n:nTage } } : { k:"planName", v:{ z:{ k:"z_" + haupt }, n:nTage } }, laufKm:laufKm, tage:tageSpecs, ziele:ziele, sport:a.sport, info:info.join(" "), wochen:a.wochen, saetze:saetze, wdh:wdh, pause:pause, cardio:PA_CARDIO[sw], nTage:tageSpecs.length,
-    kraftTage:kraftTage, minuten:tageSpecs.length*a.dauer };
+    kraftTage:kraftTage, minuten:tageSpecs.length*a.dauer, fokusFehlt:fokusFehlt };
 }
 
 /* ---------- Anlegen: BLOCs, TrainingsBLOCs je Trainingstag, Kalender ---------- */
@@ -1080,7 +1165,7 @@ function paSchritte(){
     { id:"ausr", art:"multi", opt:[["keine", "no"]].concat(AUSR_IDS.map(function(x){ return [x, "ausr"]; })), pre:"stGer_", exkl:"keine", chips:1, key:"ausr", t:1 },
     { id:"train", art:"multi", opt:TRAIN_ARTEN.map(function(x){ return [x, "foto"]; }), pre:"trArt_", key:"train", foto:1, sub2:"t_" },
     { id:"bereiche", art:"bereiche" },
-    { id:"einschr", art:"multi", opt:[["keine", "ok"], ["knie", "knee"], ["schulter", "shoulder"], ["ruecken", "back"], ["handgelenk", "wrist"], ["sprung", "ankle"]], pre:"e_", exkl:"keine", chips:1, key:"einschr" },
+    { id:"einschr", art:"multi", opt:[["keine", "ok"], ["knie", "knee"], ["huefte", "hip"], ["schulter", "shoulder"], ["ellbogen", "elbow"], ["nacken", "neck"], ["ruecken", "back"], ["handgelenk", "wrist"], ["sprung", "ankle"]], pre:"e_", exkl:"keine", chips:1, key:"einschr" },
     { id:"impact", art:"eins", opt:[["gerne", "jump"], ["schonend", "soft"]], pre:"i_", sub:1, key:"impact" },
     { id:"sport", art:"sport", opt_:1 },
     { id:"fertig", art:"fertig" }
@@ -1093,7 +1178,7 @@ var PA_ICO = {
   stretch:'<circle cx="12" cy="4.5" r="2"/><path d="M5 5.5l7 3 7-3M12 8.5v5M12 13.5l-5 6.5M12 13.5l5 6.5"/>', all:'<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>',
   zzz:'<path d="M5 6h6l-6 6h6M13 13h6l-6 6h6"/>', wave:'<path d="M3 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0"/>', one:'<path d="M12 5v14M9 8l3-3"/>', many:'<path d="M7 6v12M12 6v12M17 6v12"/>',
   t20:'<circle cx="12" cy="13" r="7"/><path d="M12 13V9M10 3h4"/>', t30:'<circle cx="12" cy="13" r="7"/><path d="M12 13V9M10 3h4"/>', t45:'<circle cx="12" cy="13" r="7"/><path d="M12 13V9M10 3h4"/>', t60:'<circle cx="12" cy="13" r="7"/><path d="M12 13V9M10 3h4"/>',
-  ok:'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>', knee:'<path d="M9 3l2 7-3 4 4 7M13 10l4 2"/>', shoulder:'<circle cx="12" cy="6" r="2.5"/><path d="M4 18c0-5 3.5-8.5 8-8.5s8 3.5 8 8.5"/>', wrist:'<path d="M7 20v-7l-2-3a2 2 0 0 1 3-2l2 2V5a1.5 1.5 0 0 1 3 0v4"/>', ankle:'<path d="M9 3v10l-4 3v4h12v-3l-5-2V3"/>',
+  ok:'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>', knee:'<path d="M9 3l2 7-3 4 4 7M13 10l4 2"/>', hip:'<path d="M5 6c2 2 4.5 3 7 3s5-1 7-3"/><circle cx="12" cy="13" r="2.5"/><path d="M9.5 14l-2 7M14.5 14l2 7"/>', elbow:'<path d="M5 5l6 8h8"/><circle cx="11" cy="13" r="1.6"/>', neck:'<circle cx="12" cy="6" r="3"/><path d="M10.5 9v4M13.5 9v4M6 20c0-4 2.7-7 6-7s6 3 6 7"/>', shoulder:'<circle cx="12" cy="6" r="2.5"/><path d="M4 18c0-5 3.5-8.5 8-8.5s8 3.5 8 8.5"/>', wrist:'<path d="M7 20v-7l-2-3a2 2 0 0 1 3-2l2 2V5a1.5 1.5 0 0 1 3 0v4"/>', ankle:'<path d="M9 3v10l-4 3v4h12v-3l-5-2V3"/>',
   jump:'<path d="M12 19V7M7 11l5-5 5 5M6 21h12"/>', soft:'<path d="M4 17c3-5 6-5 8 0s5 5 8-2"/>', no:'<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', cal:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   mg:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/>'
 };
@@ -1102,6 +1187,31 @@ function paIcoOpt(s, id, ico){
   return PA_ICO[ico] || PA_ICO.check;
 }
 function paOptName(s, id){ return s.t ? (id === "keine" ? pt("g_keine") : t(s.pre + id)) : (s.pre === "trArt_" ? t("trArt_" + id) : pt(s.pre + id)); }
+/* B-04: Name einer Muskelgruppe (Fokus) */
+function paGrpName(g){ var m = MUSKEL_GRP.filter(function(x){ return x.id === g; })[0]; return m ? t(m.key) : g; }
+/* B-04: Fokus-Gruppen, für die nach den Einschränkungen keine Kraftübung bleibt (auch nicht über Beine/Po) */
+function paFokusLeer(a){
+  var gr = a.fokus.filter(function(f){ return f !== "ausgew"; });
+  if(!gr.length || !paGefiltert(a)) return [];
+  var k = paPools(a).kraft;
+  return gr.filter(function(g){ return !(k[g] || []).length && !(k[g === "po" ? "beine" : g === "beine" ? "po" : g] || []).length; });
+}
+/* B-04: blinkendes i am Fokus vor dem Erstellen, wenn ein Fokus leer bleibt */
+function paFokusLeerI(a){
+  var leer = paFokusLeer(a);
+  if(!leer.length) return "";
+  var e = a.einschr.map(function(x){ return pt("e_" + x); }).join(", ") || pt("i_schonend");
+  return '<div class="pa-zeile-i">'+infoIHTML("pa-fokusleer", leer.map(function(g){ return pt("fokusEinschr", { g:paGrpName(g), e:e }); }).join(" "), { akut:true })+'</div>';
+}
+/* B-04: Sätze für den Plan, wenn ein Fokus in allen Kraft-BLOCs fehlt */
+function paFokusFehltText(sp, a){
+  return (sp.fokusFehlt || []).map(function(f){
+    var g = paGrpName(f.g);
+    if(f.grund === "sport" && a.sport) return pt("fokusSport", { g:g, s:a.sport.name });
+    if(f.grund === "einschr") return pt("fokusEinschr", { g:g, e:a.einschr.map(function(x){ return pt("e_" + x); }).join(", ") || pt("i_schonend") });
+    return pt("fokusTage", { g:g });
+  }).join(" ");
+}
 function paZusammen(a){
   var tn = a.tage.map(progTagName).join(" "), bereicheT = a.bereiche.map(function(b){
     var x = pt("b_" + b);
@@ -1176,7 +1286,7 @@ function paZeichnen(){
     }
     h += (fehlt.length ? '<p class="pa-warn" role="note">'+esc(pt(fehlt.length > 1 ? "geraetFehltN" : "geraetFehlt", { g:fehlt.map(function(x){ return t("stGer_" + x); }).join(", ") }))+'</p>' : '')+
       (sp2 ? '<div class="pa-vorschau"><b>'+esc(sp2.name)+'</b><small>'+esc(pt("einheitenSumme", { n:sp2.nTage, m:a.wochen }))+'</small><small>'+esc(pt("who", { m:sp2.minuten, k:sp2.kraftTage, kt:pt(sp2.kraftTage === 1 ? "kraftTag1" : "kraftTagN", { k:sp2.kraftTage }) })+(sp2.minuten < 150 ? " "+pt("whoRest") : ""))+'</small></div>' : "")+
-      '<div class="pa-liste">'+paZusammen(a).map(function(r){ return '<button type="button" class="pa-zeile" data-pa-sprung="'+r[0]+'"><span>'+esc(r[1])+'</span><b>'+esc(r[2])+'</b><i>'+esc(pt("aendern"))+'</i></button>'; }).join("")+'</div>'+
+      '<div class="pa-liste">'+paZusammen(a).map(function(r){ return '<button type="button" class="pa-zeile" data-pa-sprung="'+r[0]+'"><span>'+esc(r[1])+'</span><b>'+esc(r[2])+'</b><i>'+esc(pt("aendern"))+'</i></button>'+(r[0] === "fokus" ? paFokusLeerI(a) : ""); }).join("")+'</div>'+
       '<details class="pa-mehr"'+(paEdit ? ' open' : '')+'><summary>'+esc(pt("mehr"))+'</summary><div class="pa-mehr-in"><div class="pa-label">'+esc(pt("alter"))+'</div><div class="pa-chips">'+
         [["u50", "a_u50"], ["50", "a_50"], ["65", "a_65"]].map(function(x){ return '<button type="button" class="pa-chip'+(a.alter === x[0] ? ' an' : '')+'" data-pa-alter="'+x[0]+'" aria-pressed="'+(a.alter === x[0])+'">'+esc(pt(x[1]))+'</button>'; }).join("")+
         '</div><div class="pa-label">'+esc(pt("wochenT"))+'</div><div class="pa-chips">'+[4, 6, 8].map(function(w){ return '<button type="button" class="pa-chip'+(a.wochen === w ? ' an' : '')+'" data-pa-wochen="'+w+'" aria-pressed="'+(a.wochen === w)+'">'+esc(pt("wochenN", { n:w }))+'</button>'; }).join("")+'</div></div></details>';
@@ -1277,10 +1387,13 @@ function paFertig(){
   if(!paVollstaendig(a)) return;
   var res;
   try { res = paAnlegen(a, ersetze); } catch(err){ showToast(t("fileError")); return; }
+  var fehlt = paFokusFehltText(res.sp, a);   // B-04
+  state.db.settings.ruecksicht = a.einschr.filter(function(e){ return RUECKSICHT_IDS.indexOf(e) > -1; }).concat(a.impact === "schonend" ? ["impact"] : []); save();   // B-10: die Antwort gilt danach überall
   var tageText = res.progs.map(function(p){ return '<div class="pa-wz"><span>'+esc(progTagName(p.tage[0]))+'</span><b>'+esc(p.name.replace(/^(.*?) · (?:Tag|Day) (\d+) · .*$/, "$2 · $1"))+'</b></div>'; }).join("");
   paRoot.innerHTML = '<div class="confirm-overlay pa-overlay"><div class="confirm-sheet pa-sheet pa-ende" role="dialog" aria-label="'+esc(pt("erstellt"))+'">'+
     '<div class="pa-haken-gross" aria-hidden="true">'+svgIcon('<path d="M5 12.5l4.5 4.5L19 7"/>')+'</div><h3 class="pa-titel">'+esc(ersetze ? pt("angepasst") : pt("erstellt"))+'</h3>'+
-    '<p class="pa-hinweis">'+esc(res.sp.name)+' · '+esc(pt("inKalenderOk", { n:res.n }))+'</p>'+
+    '<p class="pa-hinweis">'+esc(res.sp.name)+' · '+esc(pt("inKalenderOk", { n:res.n }))+
+      (fehlt ? ' '+infoIHTML("pa-fokusfehlt", fehlt, { akut:true, knopf:pt("planAnpassen"), aktion:function(){ paRoot.innerHTML = ""; paOeffnen(a, res.gid); } }) : '')+'</p>'+
     '<div class="pa-punkte" aria-hidden="true">'+[0, 1, 2, 3, 4, 5, 6].map(function(d){ var an = res.progs.some(function(p){ return p.tage.indexOf(d) > -1; }); return '<span class="'+(an ? 'an' : '')+'"><i></i><small>'+esc(progTagName(d))+'</small></span>'; }).join("")+'</div>'+
     '<div class="pa-woche">'+tageText+'</div>'+
     '<p class="pa-lokal">'+esc(pt("spaeter"))+'</p>'+
