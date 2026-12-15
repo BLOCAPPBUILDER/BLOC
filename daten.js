@@ -7220,7 +7220,8 @@ Object.keys(GERAET_NEU).forEach(function(id){ STUDIO_GERAET[id] = GERAET_NEU[id]
       ILLU_POSES["barbell-jammer"][1] = mitG(ILLU_POSES["barbell-jammer"][1], {p:[50,51.5],a:[[68.6,26.9,74,16]],l:[[56,70,56,86,62,89],[43.3,69.3,40,88,46,88]]});
 
     /* ── Runde 7 (2026-12-14): Bear Crawl und Krabbengang zeigen beide Diagonalen ──
-       (Der Archer-Liegestütz wechselte hier zuerst im Ablauf die Seite; seit Runde 8 kommt seine zweite Seite gespiegelt, siehe unten.) */
+       (Der Archer-Liegestütz wechselte hier zuerst im Ablauf die Seite; seit Runde 8 zeigt js/02-bibliothek.js seine zweite Seite, seit
+       2026-12-15 mit dem anderen Arm statt gespiegelt.) */
     var DIAG_T = [[.38,.78],[.26,.78],[.38,.78],[.26,.78]];
     /* Bear Crawl und Krabbengang: gegengleich im Wechsel, erst rechte Hand mit linkem Fuß, dann linke Hand mit rechtem Fuß
        (vorher bewegte sich nur eine Diagonale, beim Bear Crawl standen in der Ausgangspose Hand und Fuß derselben Seite vorn). */
@@ -7229,9 +7230,10 @@ Object.keys(GERAET_NEU).forEach(function(id){ STUDIO_GERAET[id] = GERAET_NEU[id]
     ILLU_SEQ["bear-crawl"] = { k:[bcN, bcA, bcN, bcB], t:DIAG_T };
     var cwC = qWith(ILLU_POSES["crab-walk"][0], { a:[[22.6,71.1,31,83],[34,73,34,87]], l:[[70,70,68,89,74,89],[75.7,59.5,81,79,87,82]] });
     ILLU_SEQ["crab-walk"] = { k:[ILLU_POSES["crab-walk"][0], ILLU_POSES["crab-walk"][1], ILLU_POSES["crab-walk"][0], cwC], t:DIAG_T };
-    /* ── Runde 8 (2026-12-14): Übungen je Seite zeigen die zweite Seite als gespiegelte Figur ──
-       Das Spiegeln macht js/02-bibliothek.js (ILLU_LINKS, illuSeitenModus): In der Übungsansicht wechselt die Figur nach jedem Durchlauf
-       die Seite, im Timer zeigt sie die Seite, die dran ist. Darum laufen diese Figuren selbst nur zu einer Seite:
+    /* ── Runde 8 (2026-12-14): Übungen je Seite zeigen beide Seiten ──
+       Die zweite Seite macht js/02-bibliothek.js (ILLU_LINKS, illuSeitenModus; seit 2026-12-15 in der Seitenansicht mit dem anderen Arm bzw.
+       Bein statt gespiegelt): In der Übungsansicht wechselt die Figur nach jedem Durchlauf die Seite, im Timer zeigt sie die Seite, die
+       dran ist. Darum laufen diese Figuren selbst nur zu einer Seite:
        Einbeinstand, Einarm-Plank und Einarm-Einbein-Plank wechselten bisher im Ablauf das Bein bzw. den Arm (im Timer sah es aus,
        als wechsle man innerhalb der Seite). Jetzt gehen sie aus dem Stand bzw. Stütz auf die eine Seite und zurück. */
     var slsA = ILLU_POSES["single-leg-stand"][0];
@@ -7240,6 +7242,26 @@ Object.keys(GERAET_NEU).forEach(function(id){ STUDIO_GERAET[id] = GERAET_NEU[id]
     ILLU_POSES["single-arm-plank"] = [qWith(sapA, { a:[sapA.a[1].slice(), sapA.a[1].slice()] }), sapA];
     var saslA = ILLU_POSES["single-arm-single-leg-plank"][0];
     ILLU_POSES["single-arm-single-leg-plank"] = [qWith(saslA, { a:[saslA.a[1].slice(), saslA.a[1].slice()], l:[saslA.l[0].slice(), saslA.l[0].slice()] }), saslA];
+    /* ── Freie Glieder (2026-12-15) ──
+       In der Seitenansicht ist die andere Seite der andere Arm bzw. das andere Bein (js/02-bibliothek.js, qTausch) - die Figur dreht sich
+       nicht um. Bei diesen Figuren war nur das arbeitende Glied gezeichnet, das freie lag deckungsgleich dahinter, so sahen beide Seiten
+       gleich aus. Jetzt hat das freie Glied seine eigene Haltung: hängt locker, stützt sich auf der Bank ab, liegt auf dem Oberschenkel
+       oder am Rücken (Einarm-Liegestütz), das freie Bein bleibt liegen bzw. ist angewinkelt (einbeinige Wadenhebe). */
+    function frei(id, arme, beine){
+      ILLU_POSES[id] = ILLU_POSES[id].map(function(q, i){ return q && qWith(q, { a:arme ? q.a.concat([arme[i]]) : q.a, l:beine ? q.l.concat([beine[i]]) : q.l }); });
+    }
+    frei("kb-clean", [[59,55.5,58.5,69], [51,35.5,52.5,46]]);
+    frei("suitcase-deadlift", [[60,62,61.5,73.5], [48.5,35.5,47.5,46.5]]);
+    frei("cable-single-arm-shoulder-press", [[51,37.5,52,48.5], [51,43.2,52,54.2]]);
+    frei("biceps-stretch", [[52.5,35.5,53,46.5]]);
+    frei("single-arm-push-up", [[61,60,52.5,69.5], [64.5,74.5,55,80]]);
+    frei("band-concentration-curl", [[56.5,59.5,66.5,64.5], [56.5,59.5,66.5,64.5]]);
+    frei("db-one-arm-preacher-curl", [[44,53,50.5,64.5], [44,53,50.5,64.5]]);
+    frei("wrist-pronation", [[53,58,45,66], [53,58,45,66]]);
+    frei("wrist-supination", [[53,58,45,66], [53,58,45,66]]);
+    frei("db-wrist-curl-one-arm", [[46.5,57,41,69.5], [46.5,57,41,69.5]]);
+    frei("band-prone-leg-curl", null, [[70,86,88,87,92,89], [70,86,88,87,92,89]]);
+    frei("donkey-calf-raise", null, [[41,64,22,66,20,73], [41,58,22,60,20,67]]);
   })();
 })();
 
