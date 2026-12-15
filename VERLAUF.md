@@ -3,6 +3,13 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-15 · Datenschutz und Impressum: kostenlos mit Freischaltung (Fassung 2026-12-15-5)
+
+- **Kevin: BLOC ist kostenlos; Trainingsplan und Kalender lassen sich mit einem einmaligen Kauf in der App freischalten.** Datenschutzerklärung und Impressum (DE/EN) sagen das jetzt statt „einmaliger Preis“.
+- **Kauf in der App:** Verkäufer ist der Store (Google Play, später App Store). Die App fragt dort nach, ob freigeschaltet ist, ohne BLOC-Konto und ohne BLOC-Server. BLOC erhält keine Zahlungsdaten, keinen Namen und keine E-Mail-Adresse.
+- **Verkaufsberichte (Hinweis aus einer Durchsicht von außen):** Der Anbieter bekommt vom Store Berichte mit Bestellnummer, Datum, Produkt, Preis, Land (je nach Store Region/PLZ). Sie werden als Buchungsbelege nach § 147 AO aufbewahrt (8 bis 10 Jahre, Art. 6 Abs. 1 lit. c DSGVO) und dann gelöscht. Neu ausdrücklich: nur für Buchhaltung und Steuer, keine Werbung, keine Profile, kein Verkauf, keine Verknüpfung mit App-Daten; Weitergabe nur an Steuerberatung und Finanzamt, wenn das Gesetz es verlangt.
+- Stand beider Seiten: 15. Dezember 2026. Den Kauf selbst gibt es in der App noch nicht.
+
 ## 2026-12-15 · Rücksicht: Timer mittig, Regeln und Ersatz geprüft, Rückweg nach dem Training (Fassung 2026-12-15-4)
 
 - **Kevin: Mit Rücksicht auf Schulter stand die Übung nicht mehr mittig.** Ursache war die zugeklappte Lasche des orangen „geändert“-i: unsichtbar, aber bei einem i weit rechts ragte sie bis 511 px über den Rand. Android machte die Seite dann breiter, und alles Feste (Timer, Hintergrund) rutschte nach rechts.
