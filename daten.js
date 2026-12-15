@@ -7218,21 +7218,27 @@ Object.keys(GERAET_NEU).forEach(function(id){ STUDIO_GERAET[id] = GERAET_NEU[id]
       ILLU_POSES["barbell-jammer"][0] = mitG(ILLU_POSES["barbell-jammer"][0], {a:[[45,40.2,54,32]]});
       ILLU_POSES["barbell-jammer"][1] = mitG(ILLU_POSES["barbell-jammer"][1], {p:[50,51.5],a:[[68.6,26.9,74,16]],l:[[56,70,56,86,62,89],[43.3,69.3,40,88,46,88]]});
 
-    /* ── Runde 7 (2026-12-14): Archer-Liegestütz, Bear Crawl und Krabbengang zeigen beide Seiten ──
-       Seitenansicht: erst beugt der vordere (rechte) Arm, dann der hintere (linke), der andere streckt sich jeweils.
-       Von oben senkt sich der Körper erst zur rechten, dann zur linken Hand; beide Ansichten laufen im selben Takt. */
-    var ARCH_T = [[.38,.78],[.26,.78],[.38,.78],[.26,.78]];
-    var archA = ILLU_POSES["archer-push-ups"][0], archB = ILLU_POSES["archer-push-ups"][1];
-    ILLU_SEQ["archer-push-ups"] = { k:[archA, archB, archA, qSwap(archB)], t:ARCH_T };
-    var archV = ILLU_VIEW2["archer-push-ups"], archR = archV.p[1], archM = qMirror(archR);
-    archV.seq = { k:[archV.p[0], archR, archV.p[0], qWith(archM, { a:archM.a.slice().reverse(), l:archM.l.slice().reverse(), b:archR.b })], t:ARCH_T };
+    /* ── Runde 7 (2026-12-14): Bear Crawl und Krabbengang zeigen beide Diagonalen ──
+       (Der Archer-Liegestütz wechselte hier zuerst im Ablauf die Seite; seit Runde 8 kommt seine zweite Seite gespiegelt, siehe unten.) */
+    var DIAG_T = [[.38,.78],[.26,.78],[.38,.78],[.26,.78]];
     /* Bear Crawl und Krabbengang: gegengleich im Wechsel, erst rechte Hand mit linkem Fuß, dann linke Hand mit rechtem Fuß
        (vorher bewegte sich nur eine Diagonale, beim Bear Crawl standen in der Ausgangspose Hand und Fuß derselben Seite vorn). */
     var bcN = ILLU_POSES["bear-crawl"][0], bcA = qWith(bcN, { n:[72.7,66.5], p:[43,62], a:[[70.1,77.5,74,89],[63.9,76.8,64,89]], l:[[46.2,80.7,26,86,22,89],[45.9,79.8,26,86,22,89]] }), bcB = qWith(bcN, { n:[72.7,66.5], p:[43,62], a:[[66.2,77.4,70,89],[65,77.1,68,89]], l:[[51.6,78.9,32,86,28,89],[39.9,79.7,20,86,16,89]] });
     ILLU_POSES["bear-crawl"] = [bcN, bcA];
-    ILLU_SEQ["bear-crawl"] = { k:[bcN, bcA, bcN, bcB], t:ARCH_T };
+    ILLU_SEQ["bear-crawl"] = { k:[bcN, bcA, bcN, bcB], t:DIAG_T };
     var cwC = qWith(ILLU_POSES["crab-walk"][0], { a:[[22.6,71.1,31,83],[34,73,34,87]], l:[[70,70,68,89,74,89],[75.7,59.5,81,79,87,82]] });
-    ILLU_SEQ["crab-walk"] = { k:[ILLU_POSES["crab-walk"][0], ILLU_POSES["crab-walk"][1], ILLU_POSES["crab-walk"][0], cwC], t:ARCH_T };
+    ILLU_SEQ["crab-walk"] = { k:[ILLU_POSES["crab-walk"][0], ILLU_POSES["crab-walk"][1], ILLU_POSES["crab-walk"][0], cwC], t:DIAG_T };
+    /* ── Runde 8 (2026-12-14): Übungen je Seite zeigen die zweite Seite als gespiegelte Figur ──
+       Das Spiegeln macht js/02-bibliothek.js (ILLU_LINKS, illuSeitenModus): In der Übungsansicht wechselt die Figur nach jedem Durchlauf
+       die Seite, im Timer zeigt sie die Seite, die dran ist. Darum laufen diese Figuren selbst nur zu einer Seite:
+       Einbeinstand, Einarm-Plank und Einarm-Einbein-Plank wechselten bisher im Ablauf das Bein bzw. den Arm (im Timer sah es aus,
+       als wechsle man innerhalb der Seite). Jetzt gehen sie aus dem Stand bzw. Stütz auf die eine Seite und zurück. */
+    var slsA = ILLU_POSES["single-leg-stand"][0];
+    ILLU_POSES["single-leg-stand"] = [qWith(slsA, { l:[[47,70,47,89,41,89],[53,70,53,89,59,89]] }), slsA];
+    var sapA = ILLU_POSES["single-arm-plank"][0];
+    ILLU_POSES["single-arm-plank"] = [qWith(sapA, { a:[sapA.a[1].slice(), sapA.a[1].slice()] }), sapA];
+    var saslA = ILLU_POSES["single-arm-single-leg-plank"][0];
+    ILLU_POSES["single-arm-single-leg-plank"] = [qWith(saslA, { a:[saslA.a[1].slice(), saslA.a[1].slice()], l:[saslA.l[0].slice(), saslA.l[0].slice()] }), saslA];
   })();
 })();
 

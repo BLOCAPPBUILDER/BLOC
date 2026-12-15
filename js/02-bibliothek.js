@@ -588,6 +588,26 @@ var ILLU_OHNE_BODEN = { "muscle-ups":1, "neutral-grip-pull-up":1, "pull-ups":1, 
   "rung-pull-ups":1, "wide-grip-pull-up":1, "archer-pull-up":1, "chest-to-bar-pull-up":1, "weighted-pull-up":1, "hanging-knee-raise":1, "hanging-leg-raise":1,
   "hanging-leg-raise-twist":1, "hanging-l-sit":1, "toes-to-bar":1, "windshield-wipers":1, "monkey-bar-traverse":1, "skin-the-cat":1, "tuck-front-lever-hold":1 };
 function illuBoden(id){ return ILLU_OHNE_BODEN[id] ? "" : '<path class="illu-floor" d="M6 91h88"/>'; }
+/* Beide Seiten (2026-12-14): Bei Übungen je Seite ist die zweite Seite dieselbe Figur gespiegelt. In der Übungsansicht wechselt die Figur
+   nach jedem Durchlauf mit einer kurzen Drehung die Seite, im Timer zeigt sie die Seite, die gerade dran ist (zuerst links).
+   ILLU_LINKS: Die Figur zeigt ungespiegelt die linke Seite (arbeitender, gedehnter oder belasteter Arm bzw. Bein; bei Seitstütz die
+   Seite, auf der man liegt; bei Kabel- und Bandzug von der Seite die Seite des Geräts). Alle anderen zeigen ungespiegelt die rechte.
+   ILLU_BEIDE: Der Ablauf wechselt die Seite schon selbst, dort wird nicht gespiegelt. */
+var ILLU_LINKS = { "glute-kickback-cable":1, "glute-machine":1, "cable-lateral-raise":1, "hip-flexor-stretch":1, "calf-stretch":1, "neck-stretch":1,
+  "shoulder-stretch":1, "triceps-stretch":1, "side-bend":1, "spinal-twist":1, "band-one-arm-press":1, "band-kneeling-twist":1, "band-side-triceps":1,
+  "band-leg-abduction":1, "band-prone-leg-curl":1, "lean-away-lateral-raise":1, "one-arm-rear-delt-fly":1, "lateral-step-up":1, "fire-hydrant":1,
+  "cable-hip-abduction":1, "kb-windmill":1, "db-one-arm-curl":1, "db-one-arm-lateral-raise-supported":1, "db-one-arm-shoulder-press":1,
+  "db-one-arm-upright-row":1, "archer-pull-up":1, "suitcase-carry":1, "couch-stretch":1, "single-arm-db-snatch":1, "standing-hip-abduction":1,
+  "clamshell":1, "reverse-clamshell":1, "band-standing-leg-curl":1, "band-hip-adduction":1, "kb-bottoms-up-press":1, "band-external-rotation":1,
+  "standing-it-band-stretch":1, "thomas-stretch":1, "single-arm-plank":1, "single-arm-single-leg-plank":1 };
+var ILLU_BEIDE = { "rotary-torso":1, "push-up-rotation":1, "db-walking-lunge":1, "single-leg-push-up":1 };
+var ILLU_WENDE = .5, ILLU_SPIEGEL = "matrix(-1 0 0 1 100 0)";   // Dauer der Drehung zur anderen Seite (s); Spiegelung um die Bildmitte
+/* seite: "wechsel" (Übungsansicht) oder "left"/"right" (Timer). Ergebnis: "wechsel", "spiegel" (andere Seite) oder "" (wie gezeichnet) */
+function illuSeitenModus(id, seite){
+  if(!seite || ILLU_BEIDE[id] || !ILLU_POSES[id]) return "";
+  if(seite === "wechsel"){ var ex = findExercise(id); return ex && ex.perSide ? "wechsel" : ""; }
+  return (seite === "left") !== !!ILLU_LINKS[id] ? "spiegel" : "";
+}
 /* Bildausschnitt (2026-12-13): Ragt bei einer Figur oben etwas an den Bildrand – Kopf mit dem Kinn über der Stange, Hantel oder
    Kettlebell über dem Kopf, Band-Anker, Springseil –, rutscht der ganze Ausschnitt samt Gerät und Boden so weit nach unten, dass oben
    1,5 Einheiten Luft bleiben. Die Figur bleibt gleich groß, unten bleibt alles im Bild. Werte aus der Prüfung aller Animationen
@@ -674,12 +694,15 @@ function illuStillHTML(exId, cls){
 var illuReduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 /* Entwicklungshilfe zum Prüfen der Figuren: nur mit ?dev in der Adresse (kein Einfluss auf die App) */
 if(/[?&](dev|schnelltest)\b/.test(location.search)) window.BLOC_DEV = { qSVG:qSVG, illuIds:illuIds, POSES:ILLU_POSES, SEQ:ILLU_SEQ, kkUnbekannt:function(){ return kkUnbekannt(); } };   // schnelltest: der Test prüft damit die Muskelnamen
-function illuHTML(exId, cls, view2){
+function illuHTML(exId, cls, view2, seite){
   var p = view2 ? ILLU2[exId] : ILLU[exId];
   if(!p) return "";
-  var anim = p[1] && !illuReduced, oben = view2 && ILLU_VIEW2[exId].typ === "top";
-  return '<svg class="illu '+(cls||"")+(anim ? " illu-anim" : " still")+'"'+(anim ? ' data-ex="'+exId+'"'+(view2 ? ' data-view="2"' : '') : '')+' viewBox="'+illuViewBox(exId, view2)+'" aria-hidden="true">'+
-    (oben ? ILLU_MATTE : illuBoden(exId))+'<g class="pose-a">'+illuIds(p[0])+'</g></svg>';
+  var modus = illuSeitenModus(exId, seite);   // Übungen je Seite: siehe ILLU_LINKS
+  var anim = (p[1] || modus === "wechsel") && !illuReduced, oben = view2 && ILLU_VIEW2[exId].typ === "top";
+  var figur = '<g class="pose-a">'+illuIds(p[0])+'</g>';
+  if(modus === "spiegel") figur = '<g class="illu-seite" transform="'+ILLU_SPIEGEL+'">'+figur+'</g>';
+  return '<svg class="illu '+(cls||"")+(anim ? " illu-anim" : " still")+'"'+(anim ? ' data-ex="'+exId+'"'+(view2 ? ' data-view="2"' : '')+(modus ? ' data-seite="'+modus+'"' : '') : '')+' viewBox="'+illuViewBox(exId, view2)+'" aria-hidden="true">'+
+    (oben ? ILLU_MATTE : illuBoden(exId))+figur+'</svg>';
 }
 
 /* ---------- Skelett-Animation ----------
@@ -831,13 +854,13 @@ function bandPfad(pts, ruhe){
 var illuFigs = [], illuRaf = 0, illuIO = null, illuSeq = 0;
 function illuSetup(svg){
   svg.setAttribute("data-rig", "1");
-  var id = svg.getAttribute("data-ex"), view2 = svg.getAttribute("data-view") === "2";
+  var id = svg.getAttribute("data-ex"), view2 = svg.getAttribute("data-view") === "2", seite = svg.getAttribute("data-seite") || "";   // seite: siehe illuSeitenModus
   var seq = view2 ? (ILLU_VIEW2[id] || {}).seq : ILLU_SEQ[id];
   var pp = view2 ? (ILLU_VIEW2[id] || {}).p : ILLU_POSES[id];
-  if(!seq && (!pp || !pp[1])) return;
+  if(!seq && (!pp || (!pp[1] && seite !== "wechsel"))) return;   // Standbild je Seite: wechselt trotzdem die Seite
   /* Phasen: zwei Posen pendeln hin und her; Abläufe (ILLU_SEQ) laufen reihum durch */
-  var qs = seq ? seq.k : [pp[0], pp[1]];
-  var times = seq ? seq.t : [[ILLU_HOLD_A, ILLU_MOVE], [ILLU_HOLD_B, ILLU_MOVE]];
+  var qs = seq ? seq.k : [pp[0], pp[1] || pp[0]];
+  var times = seq ? seq.t : pp[1] ? [[ILLU_HOLD_A, ILLU_MOVE], [ILLU_HOLD_B, ILLU_MOVE]] : [[1.2, 0], [1.2, 0]];   // Standbild: 2,4 s je Seite
   var rig = illuRig(qs, !ILLU_OHNE_BODEN[id] && !(view2 && ILLU_VIEW2[id].typ === "top"), !!GELENK_AUSNAHMEN[id]), R = rig.R, P = rig.P;
   var gs = qs.map(function(q){ return gearSplit(q.x); });
   var bands = bandSplit(gs);   // Band-Linien laufen mit den Gliedern mit (siehe bandSplit)
@@ -870,7 +893,7 @@ function illuSetup(svg){
     return gg;
   });
   var frontal = !!qs[0].f;
-  var html = view2 && ILLU_VIEW2[id].typ === "top" ? ILLU_MATTE : illuBoden(id);
+  var boden = view2 && ILLU_VIEW2[id].typ === "top" ? ILLU_MATTE : illuBoden(id), html = "";   // Boden und Matte bleiben beim Seitenwechsel stehen
   var gleich = gs.every(function(g){ return g.fest === gs[0].fest; });
   if(gleich || gs.length > 2) html += gs[0].fest;
   else html += '<g class="gx-a">'+gs[0].fest+'</g><g class="gx-b" style="opacity:0">'+gs[1].fest+'</g>';
@@ -903,13 +926,14 @@ function illuSetup(svg){
     html += maske(mid, haloEl(0)) + '<g mask="url(#'+mid+')">'+koerper+'</g>'+kopf+
       '<path data-arm="0"/><circle class="hd" r="3.3" data-hand="0"/>' + vorn;
   } else html += koerper + kopf + vorn;
-  svg.innerHTML = html;
+  svg.innerHTML = boden + (seite ? '<g class="illu-seite"'+(seite === "spiegel" ? ' transform="'+ILLU_SPIEGEL+'"' : '')+'>'+html+'</g>' : html);
   var fig = { svg:svg, R:R, times:times, gears:gears, vis:true, seq:illuSeq++,
               speed: seq ? 1 : (findExercise(id) || {}).main === "ausdauer" ? .7 : 1,
               legs:[], arms:[], gearEls:[],
               spine:svg.querySelector("[data-spine]"), head:svg.querySelector("[data-head]"),
               neck:svg.querySelector("[data-neck]"), brust:svg.querySelector("[data-brust]"), fersen:[], halos:[].slice.call(svg.querySelectorAll("[data-halo]")), vornNeu:vornNeu, hands:[],
-              gxa:svg.querySelector(".gx-a"), gxb:svg.querySelector(".gx-b"), bands:bands, bandEls:[], bandRuhe:[] };
+              gxa:svg.querySelector(".gx-a"), gxb:svg.querySelector(".gx-b"), bands:bands, bandEls:[], bandRuhe:[],
+              seiteEl:seite ? svg.querySelector(".illu-seite") : null, wechsel:seite === "wechsel", spiegelJetzt:seite === "spiegel" ? -1 : 1 };
   A.legs.forEach(function(k, i){ fig.legs[i] = svg.querySelector('[data-leg="'+i+'"]'); fig.fersen[i] = svg.querySelector('[data-ferse="'+i+'"]'); });
   A.arms.forEach(function(k, i){ fig.arms[i] = svg.querySelector('[data-arm="'+i+'"]'); fig.hands[i] = svg.querySelector('[data-hand="'+i+'"]'); });
   gears.forEach(function(g, i){ fig.gearEls[i] = svg.querySelector('[data-g="'+i+'"]'); });
@@ -920,6 +944,7 @@ function illuSetup(svg){
   /* Hände und Füße mit festem Halt (Stange, Bank, Boden) folgen ihrem Weg, statt mitzudrehen; Boden: siehe illuPunkte */
   fig.wege = rig.wege; fig.boden = rig.boden; fig.sgArm = rig.sgArm; fig.sgBein = rig.sgBein;
   illuDraw(fig, { i:0, j:1 % R.length, t:0 });
+  if(fig.seiteEl) illuSeite(fig);
   illuFigs.push(fig);
   if(illuIO) illuIO.observe(svg);
   if(!illuRaf) illuRaf = requestAnimationFrame(illuFrame);
@@ -1036,7 +1061,20 @@ var ILLU_HOLD_A = .38, ILLU_MOVE = .78, ILLU_HOLD_B = .26;
 function illuBlend(now, f){
   var total = 0, K = f.times.length;
   f.times.forEach(function(x){ total += x[0] + x[1]; });
-  var x = ((now/1000 + f.seq*.37) % (total*f.speed))/f.speed;
+  var zeit = now/1000 + f.seq*.37, x;
+  if(f.wechsel){
+    /* Seitenwechsel: ein Durchlauf wie gezeichnet, Drehung (ILLU_WENDE) zur anderen Seite, ein Durchlauf gespiegelt, Drehung zurück.
+       Während der Drehung steht die Figur in der Ausgangspose. */
+    var runde = total + ILLU_WENDE, y = (zeit % (2*runde*f.speed))/f.speed, zweite = y >= runde;
+    if(zweite) y -= runde;
+    if(y >= total){
+      var c = Math.cos((y - total)/ILLU_WENDE*Math.PI);
+      f.spiegelJetzt = zweite ? -c : c;
+      return { i:0, j:1 % K, t:0 };
+    }
+    f.spiegelJetzt = zweite ? -1 : 1;
+    x = y;
+  } else x = (zeit % (total*f.speed))/f.speed;
   for(var k=0; k<K; k++){
     var h = f.times[k][0], m = f.times[k][1], e = f.times[k][2], j = (k+1) % K;
     if(x < h) return { i:k, j:j, t:0 };
@@ -1046,6 +1084,14 @@ function illuBlend(now, f){
   }
   return { i:0, j:1 % K, t:0 };
 }
+/* Spiegelung der Figur um die Bildmitte (1 = wie gezeichnet, -1 = andere Seite, dazwischen die Drehung) */
+function illuSeite(f){
+  var s = f.spiegelJetzt;
+  if(s === f.spiegelGesetzt) return;
+  f.spiegelGesetzt = s;
+  if(s === 1) f.seiteEl.removeAttribute("transform");
+  else f.seiteEl.setAttribute("transform", "matrix("+s.toFixed(3)+" 0 0 1 "+(50 - 50*s).toFixed(2)+" 0)");
+}
 function illuFrame(now){
   illuRaf = 0;
   illuFigs = illuFigs.filter(function(f){
@@ -1054,7 +1100,7 @@ function illuFrame(now){
     return false;
   });
   if(!illuFigs.length) return;
-  illuFigs.forEach(function(f){ if(f.vis) illuDraw(f, illuBlend(now, f)); });
+  illuFigs.forEach(function(f){ if(f.vis){ illuDraw(f, illuBlend(now, f)); if(f.seiteEl) illuSeite(f); } });
   illuRaf = requestAnimationFrame(illuFrame);
 }
 if(window.IntersectionObserver){
@@ -1236,6 +1282,9 @@ function openExInfo(exId, live, lib){
   if(!ex || !info) return;
   var lang = currentLang()==="en" ? 1 : 0;
   var steps = info[lang].split("|").map(function(s){ return '<li>'+esc(s)+'</li>'; }).join("");
+  /* Übung je Seite: Aus dem laufenden Timer zeigt die Figur die Seite, die gerade dran ist, sonst wechselt sie die Seite (illuSeitenModus) */
+  var plJetzt = live && typeof playerState !== "undefined" && playerState && playerState.steps ? playerState.steps[playerState.idx] : null;
+  var seiteInfo = plJetzt && plJetzt.ex === exId && plJetzt.side ? plJetzt.side : "wechsel";
   var root = document.getElementById("overlayRoot");
   root.innerHTML = '<div class="confirm-overlay info-overlay"><div class="confirm-sheet info-sheet" role="dialog" aria-label="'+esc(tplText(ex.name))+'"'+(farbe ? ' style="--bereich:'+farbe+'"' : '')+'>'+
     '<div class="info-head"><div><h3>'+esc(tplText(ex.name))+'</h3>'+
@@ -1245,9 +1294,9 @@ function openExInfo(exId, live, lib){
     '<div class="info-fig">'+(hatFoto(exId) ? fotoUmschalterHTML(!!state.db.settings.infoBild) : '')+
     '<div class="info-pane-fig"'+(hatFoto(exId) && state.db.settings.infoBild ? ' hidden' : '')+'>'+
     (ILLU2[exId]
-      ? '<div class="info-views"><figure>'+illuHTML(exId, "info-illu")+'<figcaption>'+t(ILLU_VIEW2[exId].haupt === "front" ? "viewFront" : "viewSide")+'</figcaption></figure>'+
-        '<figure>'+illuHTML(exId, "info-illu", true)+'<figcaption>'+t({ top:"viewTop", side:"viewSide" }[ILLU_VIEW2[exId].typ] || "viewFront")+'</figcaption></figure></div>'
-      : (ILLU[exId] ? illuHTML(exId, "info-illu") : (ex.custom ? '<div class="info-views"><span class="ex-symbol big">'+exSymbol(ex)+'</span></div>' : "")))+'</div>'+
+      ? '<div class="info-views"><figure>'+illuHTML(exId, "info-illu", false, seiteInfo)+'<figcaption>'+t(ILLU_VIEW2[exId].haupt === "front" ? "viewFront" : "viewSide")+'</figcaption></figure>'+
+        '<figure>'+illuHTML(exId, "info-illu", true, seiteInfo)+'<figcaption>'+t({ top:"viewTop", side:"viewSide" }[ILLU_VIEW2[exId].typ] || "viewFront")+'</figcaption></figure></div>'
+      : (ILLU[exId] ? illuHTML(exId, "info-illu", false, seiteInfo) : (ex.custom ? '<div class="info-views"><span class="ex-symbol big">'+exSymbol(ex)+'</span></div>' : "")))+'</div>'+
     (hatFoto(exId) ? fotoBuehneHTML(exId, tplText(ex.name), !!state.db.settings.infoBild) : '')+'</div>'+
     (lib && lib.play ? infoStartHTML(exId) : '')+   // aus der Suche: erst die Karte, darin einklappbar „Einstellen & starten“
     gearChipsHTML(ex, live)+griffHTML(exId)+

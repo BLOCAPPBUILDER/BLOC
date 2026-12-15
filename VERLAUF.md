@@ -3,6 +3,18 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-15 · Übungen je Seite zeigen beide Seiten (Fassung 2026-12-15-1)
+
+- **Kevin: Die zweite Seite wird jetzt gezeigt.** Bei allen 144 Übungen, die der Timer je Seite führt, ist die zweite Seite dieselbe Figur gespiegelt.
+  - In der Übungsansicht (Info, Studio-Seite, Satz-Training) dreht sich die Figur nach jedem Durchlauf kurz zur anderen Seite. Boden und Matte bleiben stehen.
+  - Im Timer zeigt sie die Seite, die dran ist: in der Vorschau vor der Übung, bei „Links“ und „Rechts“ und in der Info aus dem laufenden Timer.
+  - Dehnungen mit nur einem Standbild wechseln in der Übungsansicht ebenfalls die Seite (2,4 s je Seite).
+- **Welche Seite gezeichnet ist:** Alle 144 Figuren einzeln angesehen. 40 zeigen ungespiegelt die linke Seite (`ILLU_LINKS` in `js/02-bibliothek.js`), die übrigen die rechte. Maßgeblich ist der arbeitende, gedehnte oder belastete Arm bzw. das Bein; beim Seitstütz die Seite, auf der man liegt; bei Kabel und Band von der Seite die Seite des Geräts.
+- **Archer-Liegestütz** läuft wieder zu einer Seite, die zweite kommt gespiegelt (statt im Ablauf wie in der Fassung 2026-12-14-11).
+- **Einbeinstand, Einarm-Plank und Einarm-Einbein-Plank** wechselten im Ablauf das Bein bzw. den Arm. Im Timer sah das aus, als wechsle man innerhalb einer Seite. Jetzt gehen sie aus dem Stand bzw. Stütz auf eine Seite und zurück.
+- **Nicht gespiegelt** werden vier Übungen, die von sich aus im Wechsel laufen: Rotary Torso, Liegestütz mit Rotation, Ausfallschritt gehend, Liegestütz mit Beinheben.
+- Geprüft: Schnelltest 62/62, Timer in der App (richtige Seite, keine Skriptfehler), Figurenprüfung ohne neue Befunde (555 statt 559). Figuren-Prüfliste: vier Einträge „2026-12-15 R8“.
+
 ## 2026-12-14 · Klimmzug seitlich in Normlängen, Archer beidseitig (Fassung 2026-12-14-11)
 
 - **Klimmzug von der Seite** (auch Neutralgriff und Scapular Pull-up): Arme, Rumpf und Beine haben jetzt Normlängen. Oben war der Unterarm 17 statt 12 lang. Jetzt ist das Kinn über der Stange und die Ellbogen zeigen nach unten. Im passiven Hang sind die Schultern hochgezogen, beim Scapular Pull-up hebt sich der Körper aus dem Hang. Starke Längen-Ausreißer gibt es damit keine mehr.
