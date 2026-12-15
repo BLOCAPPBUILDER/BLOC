@@ -945,14 +945,15 @@ function spNormalize(p){
      (vorher: Sprungseil gewählt = nur noch Seil-Übungen).
    - Übungen mit Gerät nur, wenn das Gerät gewählt ist. So kommen Seil (zählt zu Körpergewicht) und Band (zählt auch zum Park) nicht mehr ungefragt.
    - Gewählte Ausrüstung zählt unabhängig von der Trainingsart (Körpergewicht + Kurzhantel bringt auch Kurzhantel-Übungen).
-   - Ausnahme Fitnessstudio ohne Ausrüstungswahl: dort ist alles da (Seil ausgenommen). Antippen von Fitnessstudio wählt dessen Geräte ohnehin mit.
+   - Ausnahme Fitnessstudio ohne Ausrüstungswahl: dort ist alles da, außer den Sondertools Band und Sprungseil. Antippen von Fitnessstudio wählt dessen Geräte ohnehin mit.
+   - Band und Sprungseil sind Sondertools (Kevin 15.12.): nie vorausgewählt, ihre Übungen nur, wenn man sie selbst wählt.
    - Gar nichts gewählt: nur Übungen ohne Gerät mit Körpergewicht, die gehen überall. */
 function spAusrOk(ex, p){
   var tr = selArr(p.train), aus = selArr(p.ausr), g = exAusr(ex);
   if(g.length && g.some(function(x){ return aus.indexOf(x) > -1; })) return true;
   if(!trainPasst(ex, tr)) return false;
   if(!g.length) return tr.length ? true : exTrainArt(ex) === "body";
-  return !aus.length && tr.indexOf("studio") > -1 && exTrainArten(ex).indexOf("studio") > -1 && g.indexOf("rope") < 0;
+  return !aus.length && tr.indexOf("studio") > -1 && exTrainArten(ex).indexOf("studio") > -1 && !g.some(function(x){ return SP_SONDER.indexOf(x) > -1; });
 }
 /* Zahlen auf den Kacheln der Trainingsart: so viele Übungen zieht Überrasch mich mit dieser Art und der gewählten Ausrüstung */
 function spTrainZahlenFuer(ausr){
@@ -968,11 +969,12 @@ function spGespeichert(level){
   var s = state.db.settings;
   return spNormalize(JSON.parse(JSON.stringify(s.surprise || { dur:20, mains:[], cats:[], level:level || 2, train:[], ausr:[] })));
 }
-/* Fitnessstudio antippen wählt dessen Geräte gleich mit (Sprungseil nicht); abwählen, was fehlt. Erspart das Durchklicken (Kevin 15.12.) */
+/* Fitnessstudio antippen wählt dessen Geräte gleich mit, ohne die Sondertools Band und Sprungseil; abwählen, was fehlt. Erspart das Durchklicken (Kevin 15.12.) */
+var SP_SONDER = ["band", "rope"];
 function spStudioGeraete(trAlt, tr, ausr){
   if(trAlt.indexOf("studio") > -1 || tr.indexOf("studio") < 0) return ausr;
   var frei = ausrFrei(["studio"]), neu = selArr(ausr).slice();
-  AUSR_IDS.forEach(function(g){ if(frei[g] && g !== "rope" && neu.indexOf(g) < 0) neu.push(g); });
+  AUSR_IDS.forEach(function(g){ if(frei[g] && SP_SONDER.indexOf(g) < 0 && neu.indexOf(g) < 0) neu.push(g); });
   return neu;
 }
 function spErlaubt(ex, p){
