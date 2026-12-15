@@ -3,6 +3,10 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-15 · Überrasch mich: Zahlen auf den Kacheln (Fassung 2026-12-15-10)
+
+- **Jede Kachel zählt ihre eigenen Übungen:** Nach dem Antippen von Fitnessstudio (wählt seine sechs Geräte vor) zeigte die Park-Kachel 328 statt 35 Übungen und Körpergewicht 460 statt 167, weil gewählte Ausrüstung beim Ziehen immer zählt. Jetzt zählen Geräte anderer Trainingsarten auf der Kachel nicht mit. Gewählte Sondertools (Band, Sprungseil) kommen weiter auf jede Kachel, wie beim Ziehen: Körpergewicht mit Band 216 (`spTrainZahlenFuer` in js/13-teilen-editor.js; Hinweis aus der Sitzung „Meine Woche“).
+
 ## 2026-12-15 · Filter: Band und Sprungseil als Sondertools (Fassung 2026-12-15-9)
 
 - **Nie grau, eigene Reihe (Kevin 15.12.):** Widerstandsband und Sprungseil gehören zu keiner Trainingsart. Im Filter (Baukasten, Übungs- und Workoutkatalog, Suche, Überrasch mich) werden sie nie grau und stehen in einer eigenen Reihe unter den Geräten. Ein Wechsel der Trainingsart wirft sie nicht mehr heraus.

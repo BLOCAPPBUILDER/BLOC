@@ -955,12 +955,15 @@ function spAusrOk(ex, p){
   if(!g.length) return tr.length ? true : exTrainArt(ex) === "body";
   return !aus.length && tr.indexOf("studio") > -1 && exTrainArten(ex).indexOf("studio") > -1 && !g.some(function(x){ return SP_SONDER.indexOf(x) > -1; });
 }
-/* Zahlen auf den Kacheln der Trainingsart: so viele Übungen zieht Überrasch mich mit dieser Art und der gewählten Ausrüstung */
+/* Zahlen auf den Kacheln der Trainingsart: so viele Übungen dieser Art zieht Überrasch mich mit der gewählten Ausrüstung.
+   Nur die eigenen Übungen der Art: gewählte Geräte anderer Arten zählen auf der Kachel nicht mit (sonst Park 328 statt 35 nach Fitnessstudio, 15.12.).
+   Gewählte Sondertools (Band, Sprungseil) gehören zu keiner Art und kommen zu jeder dazu, also auch auf jede Kachel. */
 function spTrainZahlenFuer(ausr){
-  var n = {};
+  var n = {}, sonder = selArr(ausr).filter(istSonder);
+  function eigene(ex, a){ return exTrainArten(ex).indexOf(a) > -1 || exAusr(ex).some(function(g){ return sonder.indexOf(g) > -1; }); }
   TRAIN_ARTEN.forEach(function(a){
     var q = { train:[a], ausr:ausr, cats:[] };
-    n[a] = EXERCISES.filter(function(ex){ return ex.main !== "stretch" && !libHidden("ex:"+ex.id) && spErlaubt(ex, q); }).length;
+    n[a] = EXERCISES.filter(function(ex){ return ex.main !== "stretch" && !libHidden("ex:"+ex.id) && eigene(ex, a) && spErlaubt(ex, q); }).length;
   });
   return n;
 }
