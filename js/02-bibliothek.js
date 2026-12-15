@@ -588,7 +588,7 @@ var ILLU_OHNE_BODEN = { "muscle-ups":1, "neutral-grip-pull-up":1, "pull-ups":1, 
   "rung-pull-ups":1, "wide-grip-pull-up":1, "archer-pull-up":1, "chest-to-bar-pull-up":1, "weighted-pull-up":1, "hanging-knee-raise":1, "hanging-leg-raise":1,
   "hanging-leg-raise-twist":1, "hanging-l-sit":1, "toes-to-bar":1, "windshield-wipers":1, "monkey-bar-traverse":1, "skin-the-cat":1, "tuck-front-lever-hold":1 };
 function illuBoden(id){ return ILLU_OHNE_BODEN[id] ? "" : '<path class="illu-floor" d="M6 91h88"/>'; }
-/* Beide Seiten (2026-12-14, Seitenansicht 2026-12-15): Bei Übungen je Seite zeigt die Übungsansicht beide Seiten im Wechsel, der Timer
+/* Beide Seiten (2026-12-14, Seitenansicht 2026-12-15, Kacheln 2026-12-15 abends): Bei Übungen je Seite zeigen Übungsansicht und Kacheln beide Seiten im Wechsel, der Timer
    die Seite, die gerade dran ist (zuerst links).
    Seitenansicht: Die andere Seite ist der andere Arm bzw. das andere Bein - die Figur bleibt stehen, wie sie steht (vorderes und hinteres
    Glied tauschen, qTausch). Kevin: seitlich umdrehen ist fachlich falsch, man nimmt nur den anderen Arm.
@@ -723,6 +723,7 @@ if(/[?&](dev|schnelltest)\b/.test(location.search)) window.BLOC_DEV = { qSVG:qSV
 function illuHTML(exId, cls, view2, seite){
   var p = view2 ? ILLU2[exId] : ILLU[exId];
   if(!p) return "";
+  if(seite === undefined && /(^|\s)(fig-illu|lib-illu|pg-fig)(\s|$)/.test(cls || "")) seite = "wechsel";   // Kacheln zeigen beide Seiten wie die Übungsansicht (Kevin 15.12.)
   var modus = illuSeitenModus(exId, seite, view2);   // Übungen je Seite: siehe ILLU_LINKS
   var anim = (p[1] || modus === "wechsel" || modus === "wechselT") && !illuReduced, oben = view2 && ILLU_VIEW2[exId].typ === "top";
   var figur = '<g class="pose-a">'+illuIds(modus === "tausch" ? illuTauschSVG(exId, view2) : p[0])+'</g>';

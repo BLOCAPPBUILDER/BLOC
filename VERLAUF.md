@@ -3,6 +3,10 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-15 · Beide Seiten auch in den Kacheln (Fassung 2026-12-15-12)
+- Kacheln (Katalog, Baukasten, Bibliothek, Körperkarte) zeigen Übungen je Seite jetzt im Seitenwechsel wie die Info: `illuHTML` setzt bei `fig-illu`, `lib-illu` und `pg-fig` ohne Seitenangabe `"wechsel"` (Anlass: Archer-Liegestütz zeigte in der Kachel nur eine Seite).
+- Prüfung aller Übungen: Alle Übungen je Seite mit Figur wechseln jetzt in den Kacheln. 16 klar einseitige Übungen waren nicht als „je Seite“ markiert und sind es jetzt (wie ihre Geschwister): kb-press, kb-overhead-squat, db-seated-calf-raise, single-leg-hop, single-leg-push-off, cable-front-raise, cable-standing-twist-row, prone-hip-extension, standing-hip-extension, band-external-rotation-90, side-plank-hip-dip, side-plank-leg-raise, side-plank-knees, db-side-bend, cable-side-bend, oblique-crunch. Bereits gespeicherte Pläne behalten ihre Einstellung.
+
 ## 2026-12-15 · Ansagen immer mit der englischen Stimme (Fassung 2026-12-15-11)
 
 - **Kevin: immer die englische Stimme des Handys, auch für deutsche Ansagen.** Timer- und Lauf-Ansagen sprechen über die Android-Sprachausgabe (BlocSprache) bzw. den Browser stets mit Englisch (britisch bevorzugt, sonst jede englische Stimme); der Text bleibt in der Sprache der App. Eine deutsche Stimme muss nicht installiert sein. Der Hinweis „Stimme fehlt“ kommt nur noch, wenn keine englische Stimme da ist (`STIMME_DE` in js/16-lauf.js).
