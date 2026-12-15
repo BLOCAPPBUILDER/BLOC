@@ -1212,7 +1212,7 @@ function openSurprise(twId, modusStart){
   }
   function trainAusrHTML(){
     return filterSchrittHTML(1, t("trSchritt1"))+trainFotosHTML("data-sptrain", p.train, spTrainZahlen())+
-      filterSchrittHTML(2, t("stGerKopf")).replace(/<\/div>$/, fremdIHTML()+'</div>')+ausrChipsHTML("data-spausr", p.ausr, p.train);
+      ausrSchrittHTML(2, p.ausr, p.train).replace(/<\/div>$/, fremdIHTML()+'</div>')+ausrChipsHTML("data-spausr", p.ausr, p.train);   // mit dem kleinen i zum Grau (js/07-studio.js)
   }
   function zufallHTML(){
     return (tw ? '<div class="tm-hint" style="margin-top:0">'+esc(t("spFillHint", { n:tw.name || t("untitled") }))+'</div>'+

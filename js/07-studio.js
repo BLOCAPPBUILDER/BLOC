@@ -298,17 +298,30 @@ function woSchw(lw, exs){
 function studioSchwWahl(){ return selArr(state.db.settings.stSchw).filter(function(a){ return SCHW_IDS.indexOf(a) > -1; }); }
 function schwPasst(ex, fSchw){ return !fSchw || !fSchw.length || fSchw.indexOf(exSchw(ex)) > -1; }
 function schwChipsHTML(attr, fSchw){ return '<div class="fc-chips af-schw">'+SCHW_IDS.map(function(a){ return filterChip(attr, a, fSchw.indexOf(a) > -1, '', t("schw_"+a)); }).join("")+'</div>'; }
-/* Trainingsart und Ausrüstung zusammen: beide müssen passen (innerhalb einer Gruppe genügt eine) */
-function studioFilterOk(id, fTrain, fAusr, fSchw){ var ex = findExercise(id); return !!ex && trainPasst(ex, fTrain) && ausrPasst(ex, fAusr) && schwPasst(ex, fSchw); }
+/* Trainingsart und Ausrüstung zusammen (Kevin 15.12.): Geräte grenzen die Trainingsart ein (innerhalb einer Gruppe genügt eins).
+   Sondertools (Widerstandsband, Sprungseil) gehören zu keiner Trainingsart: ihre Übungen kommen nur, wenn man sie wählt, dann aber bei jeder Trainingsart dazu.
+   Nur Sondertools gewählt (keine Trainingsart, kein Gerät): nur deren Übungen. Gar nichts gewählt: alles. */
+var AUSR_SONDER = ["band", "rope"];
+function istSonder(g){ return AUSR_SONDER.indexOf(g) > -1; }
+function ausrTrainPasst(ex, fTrain, fAusr){
+  fTrain = selArr(fTrain); fAusr = selArr(fAusr);
+  var g = exAusr(ex), son = fAusr.filter(istSonder), ger = fAusr.filter(function(x){ return !istSonder(x); });
+  if(g.some(function(x){ return son.indexOf(x) > -1; })) return true;   // gewähltes Sondertool: immer dabei
+  if(!fTrain.length && !ger.length) return !son.length;   // nur Sondertools gewählt: nur deren Übungen; nichts gewählt: alles
+  if(g.some(istSonder)) return false;   // sonst Übungen mit Sondertool nur, wenn es gewählt ist
+  return trainPasst(ex, fTrain) && (!ger.length || g.some(function(x){ return ger.indexOf(x) > -1; }));
+}
+function studioFilterOk(id, fTrain, fAusr, fSchw){ var ex = findExercise(id); return !!ex && ausrTrainPasst(ex, fTrain, fAusr) && schwPasst(ex, fSchw); }
 /* Ausrüstung je Trainingsart (Filter Schritt 2, Kevin 2026-12-14): Chips, die es in den gewählten Trainingsarten nicht gibt, werden grau.
-   So sieht man, wozu sie gehören: Multipresse, Kabelzug, Hanteln, Maschine und Kettlebell zum Fitnessstudio, das Band auch zum Calisthenic-Park,
-   das Sprungseil zum Körpergewicht. Grau heißt nicht gesperrt: Antippen wählt die Ausrüstung und nimmt ihre Trainingsart dazu (Mehrfachwahl bleibt).
+   So sieht man, wozu sie gehören: Multipresse, Kabelzug, Hanteln, Maschine und Kettlebell zum Fitnessstudio. Die Sondertools Band und Sprungseil
+   gehören zu keiner Trainingsart: nie grau, eigene Reihe (Kevin 15.12.). Grau heißt nicht gesperrt: Antippen wählt die Ausrüstung und nimmt ihre
+   Trainingsart dazu (Mehrfachwahl bleibt).
    Ändert sich die Trainingsart, fällt Ausrüstung heraus, die es in der neuen Auswahl nicht gibt. Nichts gewählt = alles. Gemeinsam für Baukasten,
    Übungs- und Workoutkatalog, Suche und „Überrasch mich“. */
 function ausrFrei(fTrain){
   var frei = {};
   EXERCISES.forEach(function(ex){
-    if(ex.main === "stretch" || libHidden("ex:"+ex.id) || !trainPasst(ex, fTrain)) return;
+    if(ex.main === "stretch" || libHidden("ex:"+ex.id) || !trainPasst(ex, fTrain) || exAusr(ex).some(istSonder)) return;   // Sondertools zählen zu keiner Trainingsart
     exAusr(ex).forEach(function(g){ frei[g] = 1; });
   });
   return frei;
@@ -319,14 +332,20 @@ function ausrHeimat(g){   // Trainingsart mit den meisten Übungen für diese Au
   return TRAIN_ARTEN.reduce(function(a, b){ return (n[b] || 0) > (n[a] || 0) ? b : a; });
 }
 function ausrChipsHTML(attr, fAusr, fTrain){
-  var frei = fTrain.length ? ausrFrei(fTrain) : null, grau = 0;
-  var chips = AUSR_IDS.map(function(g){
-    var an = fAusr.indexOf(g) > -1, aus = !!frei && !an && !frei[g], heim = aus ? ausrHeimat(g) : "", name = t("stGer_"+g);
-    if(aus) grau++;
-    return '<button type="button" class="fc-chip'+(an ? ' on' : '')+(aus ? ' grau' : '')+'" '+attr+'="'+g+'"'+(aus ? ' data-heimat="'+heim+'" aria-label="'+esc(name+" · "+t("ausrGrauArt", { art:t("trArt_"+heim) }))+'"' : '')+
+  var frei = fTrain.length ? ausrFrei(fTrain) : null;
+  var chips = AUSR_IDS.map(function(g, i){
+    var an = fAusr.indexOf(g) > -1, aus = !!frei && !an && !frei[g] && !istSonder(g), heim = aus ? ausrHeimat(g) : "", name = t("stGer_"+g);
+    return (istSonder(g) && !istSonder(AUSR_IDS[i-1]) ? '<span class="af-umbruch" aria-hidden="true"></span>' : '')+   // Sondertools in eigener Reihe
+      '<button type="button" class="fc-chip'+(an ? ' on' : '')+(aus ? ' grau' : '')+'" '+attr+'="'+g+'"'+(aus ? ' data-heimat="'+heim+'" aria-label="'+esc(name+" · "+t("ausrGrauArt", { art:t("trArt_"+heim) }))+'"' : '')+
       ' aria-pressed="'+an+'">'+svgIcon(STUDIO_GERAET_ICON[g] || STUDIO_AUSR_ICON[g])+esc(name)+'</button>';
   }).join("");
-  return '<div class="fc-chips af-ausr">'+chips+'</div>'+(grau ? '<p class="af-ausr-hint">'+esc(t("ausrGrauHint"))+'</p>' : '');
+  return '<div class="fc-chips af-ausr">'+chips+'</div>';
+}
+/* Kopf von Schritt „Ausrüstung“ mit kleinem i statt Textzeile (Kevin 14.12.): erklärt das Grau, sobald etwas grau ist; einmal gelesen, verschwindet es */
+function ausrSchrittHTML(nr, fAusr, fTrain){
+  var frei = fTrain.length ? ausrFrei(fTrain) : null;
+  var grau = !!frei && AUSR_IDS.some(function(g){ return !istSonder(g) && fAusr.indexOf(g) < 0 && !frei[g]; });
+  return filterSchrittHTML(nr, t("stGerKopf")).replace(/<\/div>$/, (grau ? infoIHTML("ausr-grau", t("ausrGrauHint"), { einmal:true }) : '')+'</div>');
 }
 /* Antippen im Schritt 2: eine graue Ausrüstung nimmt ihre Trainingsart mit dazu */
 function ausrTipp(fTrain, fAusr, g, heimat){
@@ -334,8 +353,8 @@ function ausrTipp(fTrain, fAusr, g, heimat){
   if(heimat && tr.length && tr.indexOf(heimat) < 0) tr.push(heimat);
   return { train:tr, ausr:selToggle(fAusr, g) };
 }
-/* Nach dem Wechsel der Trainingsart: Ausrüstung, die es dort nicht gibt, fällt heraus */
-function ausrBereinigt(fTrain, fAusr){ fAusr = selArr(fAusr); if(!selArr(fTrain).length) return fAusr; var frei = ausrFrei(fTrain); return fAusr.filter(function(g){ return frei[g]; }); }
+/* Nach dem Wechsel der Trainingsart: Ausrüstung, die es dort nicht gibt, fällt heraus (Sondertools bleiben) */
+function ausrBereinigt(fTrain, fAusr){ fAusr = selArr(fAusr); if(!selArr(fTrain).length) return fAusr; var frei = ausrFrei(fTrain); return fAusr.filter(function(g){ return frei[g] || istSonder(g); }); }
 /* Gerät im Fitnessstudio: Smith, Kabelzug, Langhantel, Kurzhantel, Maschine; Auswahl in settings.stGeraete (nur noch für die Suche und Tests) */
 function studioGeraetOk(id, fGer){ return !fGer.length || fGer.indexOf(STUDIO_GERAET[id]) > -1; }
 /* Ausrüstung und Studio-Geräte zusammen: wer beides wählt, bekommt Übungen, die zu einer der Wahlen passen */
@@ -396,9 +415,9 @@ function studioAnzahl(gruppen, fGr, artOk){
 /* Filter der Übungen (Baukasten-Plan, Übungsseite, Workoutkatalog): in der Karte 1 Trainingsart · 2 Ausrüstung · 3 Muskel (Chips + Figur).
    opt.art: "Wo" für die fertigen Workouts (Katalog, dort ohne Trainingsart: das regelt der Ort oben), opt.extra: Schalter neben der Kopfzeile (A–Z) */
 var TRAIN_FOTO = { studio:"img/ort-fitnessstudio.jpg", cali:"img/ort-freiluft.jpg", body:"img/neu-h-brust-2.jpg" };
-function trainZahlen(){
+function trainZahlen(){   // so viele Übungen zeigt die Trainingsart allein (ohne Sondertools, die kommen erst, wenn man sie wählt)
   var n = { studio:0, cali:0, body:0 };
-  EXERCISES.forEach(function(ex){ if(ex.main === "stretch" || libHidden("ex:"+ex.id)) return; exTrainArten(ex).forEach(function(a){ n[a]++; }); });
+  EXERCISES.forEach(function(ex){ if(ex.main === "stretch" || libHidden("ex:"+ex.id)) return; TRAIN_ARTEN.forEach(function(a){ if(ausrTrainPasst(ex, [a], [])) n[a]++; }); });
   return n;
 }
 /* Die drei Trainingsarten als Fotokarten nebeneinander (Mehrfachwahl); attr = Attribut der Knöpfe (data-sttrain im Filter) */
@@ -426,7 +445,7 @@ function studioFilterHTML(gruppen, fGr, fTrain, fAusr, anzahl, zonen, opt){
     summe:namen.length ? namen.join(", ") : t(opt.art === "Wo" ? "afAlleWo" : "afAlleEx"),
     zeigen:filterZeigenText(anzahl, opt.art || "Ex"), extra:opt.extra,
     inhalt:(mitTrain ? filterSchrittHTML(nrV+1, t("trSchritt1"))+trainFotosHTML("data-sttrain", fTrain, opt.trainZahlen, opt.art === "Wo" ? "katOrtAnz" : "") : '')+
-      filterSchrittHTML(nrV+(mitTrain ? 2 : 1), t("stGerKopf"))+
+      ausrSchrittHTML(nrV+(mitTrain ? 2 : 1), fAusr, fTrain)+
       ausrChipsHTML("data-stausr", fAusr, fTrain)+
       filterSchrittHTML(nrV+(mitTrain ? 3 : 2), t("trSchritt3"))+
       kkMuskelHTML("data-stzone", "data-stgrp", zonen, { extra:extra, glow:fGr.indexOf("cardio") > -1, ohneLabel:true })+
