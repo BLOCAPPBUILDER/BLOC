@@ -188,22 +188,25 @@ var PA_CARDIO = { anfaenger:[2, 25, 35], leicht:[3, 30, 30], mittel:[3, 40, 20],
 var PA_RIR = { anfaenger:"4", leicht:"3 bis 4", mittel:"2 bis 3", schwer:"1 bis 2" };   // Einsteiger schätzen die Reserve zu knapp (ACSM 2026, Halperin 2022), darum mehr Reserve
 /* Übungen, die je Einschränkung wegfallen (Teilwörter der Übungs-Kennung); Alternativen kommen aus dem Rest des Katalogs */
 var PA_AUS = {
-  impact:/jump|hop|burpee|skater|plyo|tuck-jump|frog|sprint|high-knees|fast-feet|star-|squat-jack|jumping|butt-kick|box-jump|broad|bound|stand-up|pogo|clap|rope|double-under|boxer|cross-jack|mountain-climb|lateral-shuffle/,
-  knie:/bulgarian|(^|-)leg-extension$|hack-squat|overhead-squat|single-leg-squat|plyo|lunge|pistol|sissy|cossack|shrimp|wall-sit|step-up|push-off|stair|jump|hop|burpee|skater|box|frog|bound|squat-hold|deep|duck/,
-  schulter:/overhead|military|pike|handstand|dip|upright|arnold|snatch|thruster|clap|archer|planche|muscle-up|hang|skin-the-cat|jerk|clean|push-press|ring|burpee/,
+  impact:/jump|(^|-)hops?(-|$)|burpee|skater|plyo|tuck-jump|frogs($|-)|sprint|high-knees|fast-feet|star-|(^|-)jacks?($|-)|jumping|butt-kick|box-jump|broad|bound|stand-up|pogo|clap|double-under|boxer|mountain-climb|lateral-shuffle/,
+  knie:/bulgarian|(^|-)leg-extension$|hack-squat|overhead-squat|single-leg-squat|plyo|lunge|split-squat|hindu-squat|pistol|sissy|cossack|shrimp|wall-sit|step-up|push-off|stair|jump|(^|-)hops?(-|$)|burpee|skater|box-jump|boxer|frogs($|-)|bound|squat-hold|deep|duck|(^|-)jacks?($|-)|double-under/,
+  schulter:/overhead|military|pike|handstand|(^|[^p]-)dips?($|-)|upright|high-pull|arnold|snatch|thruster|clap|archer|planche|muscle-up|hang|skin-the-cat|jerk|clean|push-press|(^|-)rings?(-|$)|burpee|shoulder-press|alternating-press|palms-in-press|db-w-press|one-arm-press|kb-press|bottoms-up-press|cuban-press|jammer|triceps-curls|(^|db-)one-arm-triceps-extension|kneeling-cable-triceps|incline-cable-triceps|halo|turkish|waiters|pullover|support-hold|(^|-)l-sit|lever|bar-knee-raise|pull-?ups?|chin-ups?|monkey|toes-to-bar|windshield|wall-walk|hindu-push|crab-walk|deficit-push|decline-push|single-arm-push-up/,
   ruecken:/deadlift|good-morning|rdl|bent-over|back-extension|hyper|superman|jackknife|v-sit|sit-up|russian-twist|burpee|jump|clean|snatch|swing|windshield|toes-to-bar|leg-raise|rack-pull|pullover/,
-  handgelenk:/push-up|plank|bear|crawl|handstand|burpee|dip|pike|mountain|climber|ring|walkout|inchworm|downward|archer|clap|planche|support-hold/,
+  handgelenk:/push-up|plank|bear|crawl|handstand|burpee|(^|[^p]-)dips?($|-)|pike|mountain|climber|(^|-)rings?(-|$)|walkout|inchworm|downward|archer|clap|planche|support-hold|crow|frog-stand|crab-walk|wall-walk|(^|tuck-)l-sit|wrist-curl|clean|snatch|(^|barbell-)front-squat|turkish/,
   /* Schonbereiche 14.12.2026 (BLOC-Schonen-Vorschlag.md): Hüfte nach VA/DoD-Leitlinie Arthrose 2020 (keine tiefen Kniebeugen, Ausfallschritte, Sprünge),
      Ellbogen nach Raman 2012 (keine schweren Griff-, Hang- und Schwungübungen), Nacken als vorsichtige BLOC-Auswahl (keine Last auf dem Kopf, kein schweres Überkopfdrücken) */
-  huefte:/deep-squat|hindu-squat|pistol|cossack|overhead-squat|shrimp|sissy|lunge|split-squat|bulgarian|squat-hold|duck|jump|(^|-)hops?(-|$)|burpee|skater|plyo|tuck-jump|frogs($|-)|sprint|bound|box-jump|broad|pogo|star-jump/,
-  ellbogen:/pull-?ups?|chin-ups?|muscle-up|(^|-)hang|dead-hang|monkey|rung|toes-to-bar|reverse-curl|wrist-curl|skull|lying-triceps|swing|snatch|clean|farmer/,
+  huefte:/deep-squat|hindu-squat|pistol|cossack|overhead-squat|shrimp|sissy|lunge|split-squat|bulgarian|single-leg-squat|squat-hold|duck|jump|(^|-)hops?(-|$)|burpee|skater|plyo|tuck-jump|frogs($|-)|sprint|bound|box-jump|broad|pogo|star-jump|(^|-)jacks?($|-)|double-under|boxer/,
+  ellbogen:/pull-?ups?|chin-ups?|muscle-up|(^|-)hang|dead-hang|monkey|rung|toes-to-bar|reverse-curl|reverse-preacher|zottman|reverse-grip-push|wrist-curl|skull|lying-triceps|lying-cable-triceps|lying-one-arm-triceps|incline-(cable-)?triceps-extension|overhead-cable-triceps|kneeling-cable-triceps|triceps-curls|one-arm-triceps-extension|jm-press|tate-press|sphinx-push|diamond-push|clap|(^|[^g]-)swing|snatch|clean|farmer|suitcase-carry|pinch|(^|[^p]-)dips?($|-)|support-hold|(^|-)l-sit|bar-knee-raise|lever|skin-the-cat|windshield|crow|frog-stand/,
   nacken:/handstand|headstand|neck-bridge|wrestler|zercher|barbell-overhead-press|smith-overhead-press|push-press|military|jerk/,
-  sprung:/jump|hop|skater|sprint|fast-feet|high-knees|burpee|box|rope|calf-raise|lateral|bound|plyo|tuck-jump|star-jump|jack|mountain|boxer|stair/
+  sprung:/jump|(^|-)hops?(-|$)|skater|sprint|fast-feet|high-knees|butt-kick|burpee|box-jump|boxer|boxing|double-under|calf-raise|calf-press|calf-machine|seated-calf|lateral-(hop|shuffle|box)|bound|plyo|tuck-jump|star-jump|(^|-)jacks?($|-)|mountain|stair/
 };
 /* B-10: „Rücksicht auf“ im Profil (settings.ruecksicht) - gilt überall: Überrasch mich (auch die Burpee-Regel), Gewichtung, Tauschen,
    Kraft für Läufer und als Vorauswahl im Plan-Assistenten. Die Regeln bleiben PA_AUS; "impact" = keine Sprünge. */
 /* Kevin 14.12.: Rücken und Nacken stehen nicht mehr zur Wahl (Beschwerden dort gehören zuerst ärztlich abgeklärt, Meiden allein ist zu wenig).
    Die Regeln dafür bleiben im Code, gespeicherte Werte werden beim Lesen herausgefiltert. */
+/* Kevin 15.12.: alle 607 Katalog-Übungen gegen die Regeln geprüft (Maßstab: weglassen, was den Bereich unter hoher Last oder in Endstellung belastet).
+   Ergänzt, was durch die Benennung durchrutschte (Support Hold, L-Sit, Klimmzüge, Schulterdrücken, Überkopf-Trizeps, Liegestütz mit erhöhten Füßen bei der Schulter, Dips, Diamant- und Klatsch-Liegestütze beim Ellbogen, Umsetzen beim Handgelenk …);
+   Fehlgriffe durch Wortteile entfernt (hamstring ≠ ring, woodchop ≠ hop, lateral-raise ≠ seitliche Sprünge, Box-Kniebeuge, Hip Dips, Unterarmstütz beim Handgelenk). */
 var RUECKSICHT_IDS = ["knie", "huefte", "schulter", "ellbogen", "handgelenk", "sprung", "impact"];
 function ruecksichtListe(){
   var s = state.db.settings;
@@ -239,14 +242,20 @@ function ruecksichtSetzen(e, an){
    Überrasch mich liest die Rücksicht ohnehin bei jedem Zusammenstellen. Gibt die Zahl der angepassten Pläne zurück. */
 /* Kevin 14.12.: BLOCs (Katalog, eigene, Timer) passen sich beim Anzeigen und Starten an die Rücksicht an.
    Gespeichert bleibt das Original - ohne Rücksicht ist der BLOC wieder wie vorher. Der Ersatz ist fest (gleiche Übung bei jedem Öffnen):
-   gleiche Art (Kraft/Ausdauer), gleiche Trainingsart, keine zusätzliche Ausrüstung; bevorzugt gleiches Muster, Region und Muskelgruppe. */
+   gleiche Art (Kraft/Ausdauer), gleiche Trainingsart, keine zusätzliche Ausrüstung; bevorzugt gleiches Muster, Region und Muskelgruppe.
+   Kevin 15.12.: Im Park (Stange, Barren) gehen auch Übungen ganz ohne Ausrüstung, und eine Stangen-Übung darf durch eine Kraft- oder Bauch-Übung
+   ersetzt werden. Sonst blieben bei Schulter und Ellbogen nur Rudern und Curls übrig, und aus „Brust Kraft (Park)“ wurden Curls statt Liegestütze.
+   Bei Gleichstand gewinnt die Stufe, die näher am Original liegt, dann gleiche Art und gleiche Trainingsart, zuletzt das Alphabet. */
+function schonArtPasst(alt, ex){ return ex.main === alt.main || (alt.main === "stange" && (ex.main === "kraft" || ex.main === "rumpf")); }
 function schonErsatz(alt, liste, belegt){
-  var art = exTrainArt(alt), ausr = exAusr(alt), muster = exGrundMuster(alt), reg = exProfile(alt).region, grp = paTopGruppe(alt), best = null, bestP = -1;
+  var art = exTrainArt(alt), ausr = exAusr(alt), muster = exGrundMuster(alt), reg = exProfile(alt).region, grp = paTopGruppe(alt), stufe = alt.level || 2, best = null, bestP = -1;
   EXERCISES.forEach(function(ex){
-    if(belegt[ex.id] || ex.main !== alt.main || exTrainArt(ex) !== art || ex.custom || ruecksichtAus(ex, liste) || libHidden("ex:"+ex.id)) return;
+    var art2 = exTrainArt(ex);
+    if(belegt[ex.id] || !schonArtPasst(alt, ex) || (art2 !== art && !(art === "cali" && art2 === "body")) || ex.custom || ruecksichtAus(ex, liste) || libHidden("ex:"+ex.id)) return;
     if(exAusr(ex).some(function(g){ return ausr.indexOf(g) < 0; })) return;
     if(liste.indexOf("knie") > -1 && /squat|jack/.test(ex.id) && !/chair|box|bench/.test(ex.id)) return;   // wie im Plan-Assistenten: bei Knie als Ersatz keine freie Kniebeuge
-    var p = (muster && exGrundMuster(ex) === muster ? 4 : 0) + (exProfile(ex).region === reg ? 2 : 0) + (paTopGruppe(ex) === grp ? 2 : 0) + ((ex.level || 2) === (alt.level || 2) ? 1 : 0);
+    var p = (muster && exGrundMuster(ex) === muster ? 4 : 0) + (exProfile(ex).region === reg ? 2 : 0) + (paTopGruppe(ex) === grp ? 2 : 0)
+      + (ex.main === alt.main ? 1 : 0) + (art2 === art ? 1 : 0) + Math.max(0, 1 - Math.abs((ex.level || 2) - stufe) / 2);
     if(p > bestP || (p === bestP && ex.id < best.id)){ best = ex; bestP = p; }
   });
   return best;
@@ -394,7 +403,7 @@ function paRang(ex){
 }
 /* Bewegungsmuster: paMuster steht jetzt in js/02-bibliothek.js (gemeinsam mit „Überrasch mich“); höchstens zwei Übungen je Muster und Tag (Test 8 T1) */
 function paZugVertikal(ex){ return /pull-?downs?|pull-ups?|chin-ups?/.test(ex.id); }   // sonst horizontal (Rudern)
-var PA_AUSNAHME = /forearm|elbow|incline-push|wall-push|knee-push/;   // Handgelenk: Unterarm-Varianten und leichtere Stützformen bleiben erlaubt
+var PA_AUSNAHME = /forearm|elbow|incline-push|wall-push|knee-push|^plank$|^side-plank|copenhagen-plank|plank-hip-dips/;   // Handgelenk: Unterarm-Varianten (auch Plank, Seitstütz, Copenhagen) und leichtere Stützformen bleiben erlaubt
 /* Slots je Einheit: Muskelgruppen in Reihenfolge der Wichtigkeit (große Übungen zuerst; Drücken und Ziehen wechseln sich ab) */
 var PA_SLOTS = {
   gk:[["beine", "brust", "ruecken", "po", "bauch", "schulter", "arme", "rumpf"], ["po", "ruecken", "schulter", "beine", "brust", "rumpf", "bauch", "arme"], ["beine", "schulter", "brust", "ruecken", "rumpf", "po", "arme", "bauch"]],

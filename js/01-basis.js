@@ -564,7 +564,7 @@ document.addEventListener("click", function(e){
   var auf = !ii.classList.contains("offen");
   ii.classList.toggle("offen", auf); ii.classList.remove("akut");
   var la = ii.querySelector(".ii-lasche");   // die Lasche bleibt ganz im Bild
-  if(la){ la.style.marginLeft = ""; if(auf){ var links = ii.getBoundingClientRect().left + la.offsetLeft, rechts = links + la.offsetWidth, rand = 12, dx = 0; if(rechts > window.innerWidth - rand) dx = window.innerWidth - rand - rechts; if(links + dx < rand) dx = rand - links; if(dx) la.style.marginLeft = dx + "px"; } }   // ohne Skalierung gemessen (die Lasche zieht gerade auf)
+  if(la){ la.style.marginLeft = ""; if(auf){ var links = ii.getBoundingClientRect().left + la.offsetLeft, rechts = links + la.offsetWidth, rand = 12, dx = 0, bw = document.documentElement.clientWidth || window.innerWidth; if(rechts > bw - rand) dx = bw - rand - rechts; if(links + dx < rand) dx = rand - links; if(dx) la.style.marginLeft = dx + "px"; } }   // ohne Skalierung gemessen (die Lasche zieht gerade auf)
   e.target.closest(".ii-knopf").setAttribute("aria-expanded", auf ? "true" : "false");
   if(auf && ii.hasAttribute("data-infoeinmal")){ var s = state.db.settings; (s.infoGelesen || (s.infoGelesen = {}))[id] = 1; save(); }
 }, true);

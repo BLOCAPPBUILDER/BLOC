@@ -334,11 +334,14 @@ function render(){
   setTimeout(leistenFarbeAbgleichen, 0);   // nach dem Zeichnen: Statusleiste passend (Satz-Training dunkel, sonst das gewählte Design)
   var parts = parseHash();
   var route = parts[0] || "home";
-  /* Test 23, C: nach dem Neuladen auf einem laufenden Timer (#play/…) startet er nicht von selbst neu – zur Timer-Liste mit Hinweis */
-  if(erster && (route === "play" || route === "playblock" || route === "playdraft")){   // B-03: auch Entwürfe aus Überrasch mich und Baukasten
+  /* Test 23, C: nach dem Neuladen auf einem laufenden Timer (#play/…) startet er nicht von selbst neu – zur Timer-Liste mit Hinweis.
+     Kevin 15.12.: gilt für jeden Start (auch Trainingsplan, Übung, Studio). Ist nichts mehr gemerkt, war das Training schon fertig
+     (der Fertig-Bildschirm stand noch, dann hat der Browser die Seite neu geladen): dann wie mit „Fertig“ nach Heute, ohne Hinweis. */
+  if(erster && /^play/.test(route)){   // B-03: auch Entwürfe aus Überrasch mich und Baukasten
     var tl = state.db.settings.timerLauf;
-    if(tl && tl.src && tl.src.type === "draft" && tl.draft) coverDraft = tl.draft;
-    timerUnterbrochen = { route:route, id:parts[1] || "", lauf:!!(tl && tl.route === route) };
+    if(!(tl && tl.route === route && (tl.id || "") === (parts[1] || ""))) return goErsetze("#home");
+    if(tl.src && tl.src.type === "draft" && tl.draft) coverDraft = tl.draft;
+    timerUnterbrochen = { route:route, id:parts[1] || "", lauf:true };
     return goErsetze("#intervall");
   }
   if(route !== "intervall") timerUnterbrochen = null;

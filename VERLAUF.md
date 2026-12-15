@@ -3,6 +3,22 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-15 · Rücksicht: Timer mittig, Regeln und Ersatz geprüft, Rückweg nach dem Training (Fassung 2026-12-15-4)
+
+- **Kevin: Mit Rücksicht auf Schulter stand die Übung nicht mehr mittig.** Ursache war die zugeklappte Lasche des orangen „geändert“-i: unsichtbar, aber bei einem i weit rechts ragte sie bis 511 px über den Rand. Android machte die Seite dann breiter, und alles Feste (Timer, Hintergrund) rutschte nach rechts.
+  - Geschlossen ist die Lasche jetzt ganz weg (Aufziehen bleibt animiert), sie richtet sich an der echten Seitenbreite aus, und `html, body` schneiden seitlich ab (`overflow-x:clip`) als Sicherung.
+  - Geprüft ohne die Sicherung: 23 Seiten, 158 Katalog-Deckblätter und 607 Übungs-Infos mit allen Rücksichten, in 412 und 360 px. Nirgends mehr zu breit.
+- **Kevin: Bei Brust Kraft (Park) tat sich mit Schulter und Ellbogen nichts.** Alle 607 Übungen gegen die Regeln geprüft (Maßstab: weglassen, was den Bereich unter hoher Last oder in Endstellung belastet).
+  - Ergänzt u. a.: Support Hold, L-Sit, Klimmzüge, Schulterdrücken, Überkopf-Trizeps, Liegestütz mit erhöhten Füßen (Schulter); Dips, Diamant- und Klatsch-Liegestütze (Ellbogen); Umsetzen, Reißen, Frontkniebeuge (Handgelenk).
+  - Fehlgriffe durch Wortteile entfernt: hamstring ≠ ring, woodchop ≠ hop, lateral-raise ≠ seitliche Sprünge, Box-Kniebeuge, Hip Dips, Unterarmstütz beim Handgelenk.
+  - Gesperrt: Schulter 66 → 115, Ellbogen 48 → 81, Handgelenk 67 → 79, Knie 66 → 68, Hüfte 52 → 58, Sprung 61 → 46, Impact 39 → 36.
+- **Ersatz:** Im Park gehen auch Übungen ganz ohne Ausrüstung, und eine Stangen-Übung darf durch eine Kraft- oder Bauch-Übung ersetzt werden. Bei Gleichstand gewinnt die Stufe, die näher am Original liegt.
+  - Über 158 Katalog-BLOCs und 11 Rücksicht-Kombinationen: gleiche Muskelgruppe 58 % → 67 %, gleiches Muster 34 % → 40 %, ganz weggefallen 244 → 16 (im Park 228 → 0). Kein Ersatz ist selbst gesperrt oder braucht mehr Ausrüstung.
+  - Brust Kraft (Park) bei Schulter + Ellbogen: Rudern und sechs Liegestütz-Varianten statt Curls, Captain's Chair und drei weggefallenen Übungen.
+- **Kevin: nach dem Training im Timer gelandet.** Stand der Fertig-Bildschirm noch und der Browser lud die Seite neu (z. B. nach einem App-Wechsel), meldete BLOC „Timer unterbrochen“ auf der Timer-Seite, obwohl das Training schon gespeichert war. Starts aus Trainingsplan, Übung oder Studio liefen in diesem Fall sogar von vorn los.
+  - Jetzt bei jedem Start: fertig → Heute (wie mit „Fertig“); mittendrin unterbrochen → Timer-Seite mit Fortsetzen an der gemerkten Stelle.
+- Geprüft: Deckblatt und Timer in 412 px, Rückwege (Fertig, Zurück-Taste, Browser-Zurück, Neuladen fertig und mittendrin, Fortsetzen, Neu starten), Schnelltest. Vorschau: `BLOC-Ruecksicht-Ersatz-Vorschau.png`.
+
 ## 2026-12-15 · Meine Woche: Wochenwerte je Disziplin (Fassung 2026-12-15-3)
 
 - **Kevin: in Meine Woche oben rechts klein die Werte je Disziplin, blass davor die Vorwoche, aber nur, wenn solche Übungen gemacht wurden.** Neben Trainings und Geplant steht jetzt, was es in dieser Woche gibt:
