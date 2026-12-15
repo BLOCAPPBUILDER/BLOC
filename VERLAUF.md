@@ -3,6 +3,10 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-15 · Band und Sprungseil als Sondertools (Fassung 2026-12-15-8)
+
+- **Kevin: Widerstandsband und Sprungseil sind Sondertools, nie vorausgewählt, nur wenn man sich dafür entscheidet.** Fitnessstudio antippen in Überrasch mich wählt nur Multipresse, Kabelzug, Langhantel, Kurzhantel, Maschine und Kettlebell vor. Die Regel „Fitnessstudio ohne Ausrüstungswahl = alles da“ nimmt Band und Seil aus; ihre Übungen kommen nur, wenn sie gewählt sind (`SP_SONDER` in js/13-teilen-editor.js).
+
 ## 2026-12-15 · Feedback-Durchsicht: Ausrüstung, Ansagen, Datenschutz (Fassung 2026-12-15-7)
 
 - **Ausrüstung in Überrasch mich, Nach Gewichtung und Tauschen (Kevin: „das habe ich dabei“):** Übungen ohne Gerät kommen zur gewählten Trainingsart immer mit; gewählte Ausrüstung kommt dazu, statt sie zu ersetzen, und zählt unabhängig von der Trainingsart (Körpergewicht + Kurzhantel bringt auch Kurzhantel-Übungen). Übungen mit Gerät nur, wenn das Gerät gewählt ist: Sprungseil (zählt zu Körpergewicht) und Band (zählt auch zum Park) kommen nicht mehr ungefragt; vorher brachte „Sprungseil“ nur noch Seil-Übungen und „Park“ mehr Band- als Stangenübungen. Gar nichts gewählt: nur Körpergewicht ohne Gerät. Regel in `spAusrOk` (js/13-teilen-editor.js), auch in `stGenPool`.
