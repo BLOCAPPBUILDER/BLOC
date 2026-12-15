@@ -23,11 +23,14 @@ nav a{ display:inline-flex; align-items:center; min-height:44px; padding:0 14px;
 hr{ border:none; border-top:1px solid var(--border); margin:44px 0 8px; }
 /* Platzhalter, bis die Angaben feststehen: gut sichtbar, damit keiner übersehen wird */
 .luecke{ background:var(--gap-bg); border:1px dashed var(--gap-border); border-radius:6px; padding:0 4px; }
+/* Nur die Sprache der App zeigen, die andere über den Knopf oben (Skript am Ende; ohne Skript stehen beide da) */
+body.nur-de .teil-en, body.nur-en .teil-de, body.nur-de hr.sprach-trenner, body.nur-en hr.sprach-trenner{ display:none; }
 </style>
 </head>
 <body>
 <main>
-<nav><a href="./">&larr; Zur App</a><a href="privacy.html">Datenschutz</a><a href="#en">English</a></nav>
+<div class="teil-de" lang="de">
+<nav><a href="./">&larr; Zur App</a><a href="privacy.html#de">Datenschutz</a><a href="#en">English</a></nav>
 
 <h1>Impressum</h1>
 <p class="dim">BLOC – Modular Training Builder · Stand: 15. Dezember 2026</p>
@@ -61,8 +64,12 @@ Deutschland</p>
 <h2>Urheberrecht und Lizenzen</h2>
 <p>Texte, Gestaltung und Programmcode von BLOC: © 2026 Kevin Habrock. Fotos stammen von Pexels; Fotografinnen, Fotografen und Herkunft der Übungsbilder stehen im Bildnachweis auf der Seite <a href="quellen.html#bilder">Quellen</a>. Die Android-App enthält Open-Source-Software; die Lizenzen stehen auf der Seite <a href="lizenzen.html">Open-Source-Lizenzen</a>.</p>
 
-<hr>
+</div>
 
+<hr class="sprach-trenner">
+
+<div class="teil-en" lang="en">
+<nav><a href="./">&larr; Back to app</a><a href="privacy.html#en">Privacy</a><a href="#de">Deutsch</a></nav>
 <h1 id="en">Legal notice</h1>
 <p class="dim">BLOC – Modular Training Builder · Last updated: 15 December 2026</p>
 
@@ -87,10 +94,35 @@ Germany</p>
 <p>BLOC is free. The training plan and calendar can be unlocked with a one-time in-app purchase, with no subscription. The purchase is handled by Google Play (later also by Apple's App Store). There are no ads, no accounts and no other in-app purchases. What you enter in the app stays on your device. Details are in the <a href="privacy.html#en">privacy policy</a>.</p>
 
 <h2>Content and links</h2>
-<p>The content of the app is general information about training and not medical advice (see the <a href="privacy.html#en">disclaimer</a>). The app links to pages of other providers, mainly studies and guidelines. Their content is the responsibility of the respective provider. If linked content becomes unlawful, the link will be removed once this is known.</p>
+<p>The content of the app is general information about training and not medical advice (see the <a href="privacy.html#disclaimer">disclaimer</a>). The app links to pages of other providers, mainly studies and guidelines. Their content is the responsibility of the respective provider. If linked content becomes unlawful, the link will be removed once this is known.</p>
 
 <h2>Copyright and licences</h2>
 <p>Texts, design and program code of BLOC: © 2026 Kevin Habrock. Photos are from Pexels; photographers and the origin of the exercise images are listed in the image credits on the <a href="quellen.html#pictures">Sources</a> page. The Android app contains open source software; its licences are listed on the <a href="lizenzen.html#en">Open source licences</a> page.</p>
+</div>
 </main>
+<script>
+/* Sprache: #en/#de aus dem Knopf oben, sonst die Einstellung der App, sonst die Sprache des Geräts (wie in der App). Per Anker statt ?lang=,
+   damit die Seite auch offline aus dem Speicher kommt. */
+(function(){
+  var gewaehlt = "", titel = { de:"Impressum – BLOC", en:"Legal notice – BLOC" };
+  function sprache(){
+    var h = location.hash;
+    if(h === "#en" || h === "#de") gewaehlt = h.slice(1);
+    else if(h === "#disclaimer") gewaehlt = "en";
+    if(gewaehlt) return gewaehlt;
+    try{ var s = (JSON.parse(localStorage.getItem("sporttimer-data-v1") || "{}") || {}).settings || {}; if(s.lang === "de" || s.lang === "en") return s.lang; }catch(e){}
+    return /^de/i.test(navigator.language || "") ? "de" : "en";
+  }
+  function zeigen(){
+    var l = sprache(), h = location.hash;
+    document.body.classList.remove("nur-de", "nur-en"); document.body.classList.add("nur-" + l);
+    document.documentElement.lang = l; document.title = titel[l];
+    var ziel = l === "en" && h === "#haftung" ? document.getElementById("disclaimer") : null;
+    if(ziel) ziel.scrollIntoView(); else if(h === "#en" || h === "#de") window.scrollTo(0, 0);
+  }
+  zeigen();
+  window.addEventListener("hashchange", zeigen);
+})();
+</script>
 </body>
 </html>

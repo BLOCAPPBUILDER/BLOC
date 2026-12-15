@@ -205,7 +205,7 @@ function runAnsageSetzen(o){ var e = runAnsageEinst(); state.db.settings.runAnsa
 function runSag(text, sprache, anhaengen){
   var sp = IST_NATIV ? nativPlugin("BlocSprache") : null;
   if(sp && typeof sp.sprechen === "function"){
-    sp.sprechen({ text:text, de:(sprache || currentLang()) !== "en", anhaengen:!!anhaengen }).catch(function(){ runSagWeb(text, sprache, anhaengen); });
+    sp.sprechen({ text:text, de:(sprache || currentLang()) !== "en", anhaengen:!!anhaengen }).catch(function(e){ if(/Sprache fehlt/.test(String(e && e.message || e))) stimmeFehltHinweis(); runSagWeb(text, sprache, anhaengen); });
     return;
   }
   runSagWeb(text, sprache, anhaengen);
@@ -225,9 +225,13 @@ function runSagWeb(text, sprache, anhaengen){
     var v = voices.filter(function(x){ return x.lang && x.lang.toLowerCase().indexOf(de ? "de" : "en") === 0 && x.localService; })[0] ||
             voices.filter(function(x){ return x.lang && x.lang.toLowerCase().indexOf(de ? "de" : "en") === 0; })[0];
     if(v) u.voice = v;
+    else if(voices.length) stimmeFehltHinweis();   // Stimmen geladen, aber keine für diese Sprache: sonst bliebe es still
     speechSynthesis.speak(u);
   }catch(e){}
 }
+/* Keine Stimme für die Sprache der App: einmal je Sitzung sagen, wo man sie nachinstalliert (Kevin 15.12.) */
+var stimmeFehltGesagt = false;
+function stimmeFehltHinweis(){ if(stimmeFehltGesagt) return; stimmeFehltGesagt = true; try{ showToast(t("stimmeFehlt")); }catch(e){} }
 function runSprechPace(sek, m, de){   // „6 Minuten 7 Sekunden“
   var p = Math.round(sek/(m/1000)), min = Math.floor(p/60), s = p%60;
   return de ? min+" Minuten"+(s ? " "+s+" Sekunden" : "") : min+" minutes"+(s ? " "+s+" seconds" : "");

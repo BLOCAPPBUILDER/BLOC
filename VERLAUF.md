@@ -3,6 +3,15 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-15 · Feedback-Durchsicht: Ausrüstung, Ansagen, Datenschutz (Fassung 2026-12-15-7)
+
+- **Ausrüstung in Überrasch mich, Nach Gewichtung und Tauschen (Kevin: „das habe ich dabei“):** Übungen ohne Gerät kommen zur gewählten Trainingsart immer mit; gewählte Ausrüstung kommt dazu, statt sie zu ersetzen, und zählt unabhängig von der Trainingsart (Körpergewicht + Kurzhantel bringt auch Kurzhantel-Übungen). Übungen mit Gerät nur, wenn das Gerät gewählt ist: Sprungseil (zählt zu Körpergewicht) und Band (zählt auch zum Park) kommen nicht mehr ungefragt; vorher brachte „Sprungseil“ nur noch Seil-Übungen und „Park“ mehr Band- als Stangenübungen. Gar nichts gewählt: nur Körpergewicht ohne Gerät. Regel in `spAusrOk` (js/13-teilen-editor.js), auch in `stGenPool`.
+- **Keine Voreinstellung:** Überrasch mich startet beim ersten Mal ohne Trainingsart (vorher Körpergewicht) und ohne Cardio aus dem Profilziel; nur die Intensität kommt aus dem Niveau. Einmal Gewähltes bleibt gespeichert. Fitnessstudio antippen wählt dessen Geräte mit (ohne Sprungseil), man wählt ab, was fehlt. Die Kacheln zeigen die Zahl, die Überrasch mich mit der gewählten Ausrüstung wirklich ziehen kann. Der Hinweis „gehört zu Fitnessstudio“ entfällt dort.
+- **Sprachansagen im Timer in der Sprache der App** (vorher immer Englisch) und wie beim Lauf über die Sprachausgabe von Android (BlocSprache), sonst die des Browsers. Fehlt die Stimme, kommt einmal je Sitzung ein Hinweis, wo man sie nachinstalliert, statt stiller Ansagen. Schalter heißt nur noch „Sprachansagen“.
+- **Datenschutzerklärung:** „keine Übermittlung an einen BLOC-Server“ statt „sendet keine Daten“, dazu eine Liste, wann Daten das Gerät verlassen; Wear-OS-Verbindung vorsichtiger (je nach Verbindung über Server von Google); neuer Abschnitt Gesundheitsdaten (Art. 9, Einwilligung durch Eintragen, Widerruf); Rechtsgrundlage für die lokale Verarbeitung; Löschen und Uhren/andere Dienste; Rechte bei Daten von Garmin und bei Verkaufsberichten.
+- **Rechtsseiten zeigen nur noch eine Sprache:** die der App (Einstellung, sonst Gerät); Umschalten oben über „English“/„Deutsch“ per Anker (#en/#de), damit es offline klappt. Englisch hat eigene Leiste und den Anker #disclaimer.
+- Schnelltest an die neue Regel angepasst (Standard ohne Auswahl, Fitnessstudio mit Geräten, B-02).
+
 ## 2026-12-15 · Andere Seite seitlich mit dem anderen Arm statt gedreht (Fassung 2026-12-15-6)
 
 - **Kevin: Der Archer flippt komisch, seitlich wird die Figur um 180 Grad gedreht. Fachlich falsch, man nimmt nur den anderen Arm.** In der Seitenansicht dreht sich die Figur für die andere Seite nicht mehr um:

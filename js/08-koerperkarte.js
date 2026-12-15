@@ -352,7 +352,7 @@ function kkLueckeUebung(d, zone){
   return best;
 }
 function kkLueckeVorschlag(zone){
-  var s = state.db.settings, p = spNormalize(JSON.parse(JSON.stringify(s.surprise || { dur:20, mains:["kraft","rumpf"], cats:[], level:2, equips:["none"] })));
+  var s = state.db.settings, p = spGespeichert(2);
   p.zonen = [zone]; p.dur = Math.min(p.dur || 20, 20); delete p.anzahl;
   var d = buildSurprise(p);
   if(!d){ showToast(t("spNone")); return; }

@@ -1,12 +1,12 @@
 "use strict";
 /* Plan nach Gewichtung: Reglerwerte je Muskelgruppe (zusammen 100 %), Anzahl der Übungen, Trainingsart und Ausrüstung; verteilt nach größtem Rest und zieht passende Übungen */
-/* Übungen, aus denen „Plan nach Gewichtung“ zieht: alles, was zur gewählten Trainingsart und Ausrüstung passt (nichts gewählt = alles);
-   ohne Dehnübungen und ausgeblendete */
+/* Übungen, aus denen „Plan nach Gewichtung“ zieht: was zur gewählten Trainingsart und Ausrüstung passt, nach derselben Regel wie
+   „Überrasch mich“ (spAusrOk: Geräte nur, wenn gewählt); ohne Dehnübungen und ausgeblendete */
 function stGenPool(f){   // f: { train:[...], ausr:[...] }
   f = f || {};
   var train = selArr(f.train), ausr = selArr(f.ausr);
   return EXERCISES.filter(function(ex){
-    return ex.main !== "stretch" && !libHidden("ex:"+ex.id) && trainPasst(ex, train) && ausrPasst(ex, ausr) && !ruecksichtAus(ex);   // B-10
+    return ex.main !== "stretch" && !libHidden("ex:"+ex.id) && spAusrOk(ex, { train:train, ausr:ausr }) && !ruecksichtAus(ex);   // B-10
   });
 }
 function stGenBauen(w, n, f){

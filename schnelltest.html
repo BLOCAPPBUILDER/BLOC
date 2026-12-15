@@ -362,7 +362,7 @@
       pruefe($$("[data-spgrp]").length === 8 && $('[data-spgrp="rumpf"]') && !$("[data-spmain]") && $('[data-spcat="cardio"]'), "erwartet 8 Muskel-Chips (Bauch und Core getrennt, Beine und Po getrennt) und Cardio statt Kategorie-Kacheln, gefunden " + $$("[data-spgrp]").length);
       // kein Ort mehr: Schritt 1 Trainingsart (drei Karten, Standard Körpergewicht), Schritt 2 Ausrüstung (sieben Chips), Schritt 3 Muskel
       pruefe(!$("#overlayRoot [data-bauort]") && !$("#overlayRoot [data-katort]") && !$("#overlayRoot [data-spequip]") && !$("#overlayRoot [data-sport]"), "Überrasch mich: Ort oder alte Ausrüstungs-Chips stehen noch im Fenster");
-      pruefe($$("#overlayRoot .ort-foto[data-sptrain]").length === 3 && $$("#overlayRoot [data-sptrain].on").length === 1 && $('#overlayRoot [data-sptrain="body"].on'), "Überrasch mich: drei Karten der Trainingsart, Standard ist Körpergewicht");
+      pruefe($$("#overlayRoot .ort-foto[data-sptrain]").length === 3 && (W.state.db.settings.surprise || $$("#overlayRoot [data-sptrain].on").length === 0), "Überrasch mich: drei Karten der Trainingsart, beim ersten Mal nichts vorausgewählt");
       pruefe($$("#overlayRoot [data-spausr]").length === 8 && $$("#overlayRoot [data-spausr].on").length === 0, "Überrasch mich: acht Ausrüstungs-Chips, keiner gewählt");
       pruefe($$("#overlayRoot .bau-schritt.af-schritt").length === 3, "Überrasch mich: drei Schritte erwartet, gefunden " + $$("#overlayRoot .bau-schritt.af-schritt").length);
       klick("[data-spgo]");
@@ -1293,10 +1293,13 @@
       // 3) Ausrüstung: Fitnessstudio + Maschine zieht nur Übungen an einer Maschine
       await surpriseAuf();
       await trainNur(["studio"], "sptrain");
-      klick(await bis(function () { return $('#overlayRoot [data-spausr="maschine"]'); }, 2000, "Chip Maschine"));
-      await bis(function () { return $('#overlayRoot [data-spausr="maschine"].on') && $('#overlayRoot [data-sptrain="studio"].on'); }, 2000, "Maschine gewählt, Fitnessstudio bleibt");
+      // Fitnessstudio wählt seine Geräte mit (Kevin 15.12.): alle außer Maschine wieder abwählen
+      await bis(function () { return $('#overlayRoot [data-spausr="maschine"]'); }, 2000, "Chip Maschine");
+      for (var gi = 0; gi < 10; gi++) { var weg = $('#overlayRoot [data-spausr].on:not([data-spausr="maschine"])'); if (!weg) break; klick(weg); await warte(80); }
+      if (!$('#overlayRoot [data-spausr="maschine"].on')) klick('#overlayRoot [data-spausr="maschine"]');
+      await bis(function () { return $('#overlayRoot [data-spausr="maschine"].on') && $$('#overlayRoot [data-spausr].on').length === 1 && $('#overlayRoot [data-sptrain="studio"].on'); }, 2000, "nur Maschine gewählt, Fitnessstudio bleibt");
       var cm = await surpriseGo("Maschine");
-      pruefe(cm && cm.items.length > 2 && cm.items.every(function (it) { var e = W.findExercise(it.ex); return W.exTrainArt(e) === "studio" && W.exAusr(e).indexOf("maschine") > -1; }), "Überrasch mich mit Maschine zieht andere Ausrüstung: " + (cm && exIds(cm).join()));
+      pruefe(cm && cm.items.length > 2 && cm.items.every(function (it) { var e = W.findExercise(it.ex); return W.exTrainArt(e) === "studio" && (W.exAusr(e).indexOf("maschine") > -1 || !W.exAusr(e).length); }) && cm.items.some(function (it) { return W.exAusr(W.findExercise(it.ex)).indexOf("maschine") > -1; }), "Überrasch mich mit Maschine zieht andere Ausrüstung (ohne Gerät darf mit): " + (cm && exIds(cm).join()));
       // 4) Calisthenic-Park: nur Stange und Barren
       await surpriseAuf();
       await trainNur(["cali"], "sptrain");
@@ -1330,8 +1333,8 @@
       var ab = artenVon(exIds(cb));
       pruefe(cb.items.length > 2 && ab.every(function (a) { return a === "studio" || a === "body"; }), "Überrasch mich mit Fitnessstudio + Körpergewicht zieht Stangenübungen oder zu wenig: " + ab.join());
       pruefe(W.stGenPool({ train: ["studio", "body"], ausr: [] }).length === W.stGenPool({ train: ["studio"], ausr: [] }).length + W.stGenPool({ train: ["body"], ausr: [] }).length, "Pool beider Trainingsarten ist nicht die Summe");
-      pruefe(W.stGenPool({ train: [], ausr: [] }).length === W.stGenPool({ train: ["studio", "cali", "body"], ausr: [] }).length, "Ohne Wahl der Trainingsart gehört jede Übung in den Pool");
-      pruefe(W.stGenPool({ train: ["studio"], ausr: ["band"] }).every(function (e) { return W.exAusr(e).indexOf("band") > -1; }) && W.stGenPool({ train: ["studio"], ausr: ["band"] }).length >= 30, "Pool mit Ausrüstung Band");
+      pruefe(W.stGenPool({ train: [], ausr: [] }).every(function (e) { return W.exTrainArt(e) === "body" && !W.exAusr(e).length; }) && W.stGenPool({ train: [], ausr: [] }).length > 50, "Ohne Wahl kommen nur Körpergewichtsübungen ohne Gerät (seit 15.12.)");
+      pruefe(W.stGenPool({ train: ["studio"], ausr: ["band"] }).every(function (e) { return W.exAusr(e).indexOf("band") > -1 || !W.exAusr(e).length; }) && W.stGenPool({ train: ["studio"], ausr: ["band"] }).filter(function (e) { return W.exAusr(e).indexOf("band") > -1; }).length >= 30, "Pool mit Ausrüstung Band (ohne Gerät darf mit)");
       pruefe(W.stGenPool({ train: ["body"], ausr: [] }).every(function (e) { return e.main !== "stretch"; }), "Pool enthält Dehnübungen");
     }],
     ["Überrasch mich: Standard und ältere gespeicherte Einstellungen (Ort, Ausrüstung) ziehen ohne Wahl des Fitnessstudios kein Studio-Gerät", async function () {
@@ -2226,23 +2229,20 @@
       pruefe(W.state.db.settings.introGesehen, "Überspringen merkt „gesehen“");
       W.state.db.history = hAlt; W.state.db.settings.einheiten = eAlt; W.state.db.settings.runs = rAlt; if (haAlt !== undefined) W.state.db.settings.histAlt = haAlt; W.save();
     }],
-    ["B-02: Überrasch mich – Körpergewicht plus Kurzhantel zeigt ein blinkendes i mit „Fitnessstudio dazunehmen“, danach ein Workout mit Kurzhantel", async function () {
+    ["B-02: Überrasch mich – Körpergewicht plus Kurzhantel zieht Kurzhantel- und Körpergewichtsübungen, ohne Hinweis „gehört zu Fitnessstudio“ (seit 15.12.)", async function () {
       await heim();
       var s = W.state.db.settings, alt = s.surprise, rs = s.ruecksicht;
       s.surprise = { dur: 20, level: 2, mains: [], cats: [], zonen: [], train: ["body"], ausr: ["kh"], avoid: false }; s.ruecksicht = []; W.save();
       try {
         W.openSurprise();
-        var ii = await bis(function () { return $('#overlayRoot [data-infoi="sp-ausrfremd"]'); }, 2000, "i am Schritt Ausrüstung");
-        pruefe(ii.classList.contains("akut"), "das i blinkt nicht, obwohl es akut ist");
-        klick("[data-spgo]");
-        await warte(400);
-        pruefe($("#overlayRoot .sp-sheet") && ii.classList.contains("offen"), "statt der stummen Meldung zieht das i auf");
-        pruefe(/Fitnessstudio dazunehmen/.test(ii.textContent), "Knopf „Fitnessstudio dazunehmen“ fehlt");
-        klick(ii.querySelector("[data-infoiaktion]"));
-        await bis(function () { return !$('#overlayRoot [data-infoi="sp-ausrfremd"]'); }, 2000, "das i ist danach weg");
+        await bis(function () { return $("[data-spgo]"); }, 2000, "Überrasch mich offen");
+        pruefe(!$('#overlayRoot [data-infoi="sp-ausrfremd"]'), "Hinweis „gehört zu Fitnessstudio“ steht noch da");
+        var pool = W.EXERCISES.filter(function (e) { return e.main !== "stretch" && W.spErlaubt(e, { train: ["body"], ausr: ["kh"], cats: [] }); });
+        pruefe(pool.some(function (e) { return W.exAusr(e).indexOf("kh") > -1; }) && pool.some(function (e) { return !W.exAusr(e).length; }), "Auswahl enthält nicht Kurzhantel und Körpergewicht");
+        pruefe(!pool.some(function (e) { var g = W.exAusr(e); return g.length && g.indexOf("kh") < 0; }), "andere Geräte rutschen herein");
         klick("[data-spgo]");
         await bis(function () { return W.coverDraft && W.coverDraft.items && W.coverDraft.items.length; }, 3000, "Workout entsteht");
-        pruefe(W.coverDraft.items.some(function (it) { return W.exAusr(W.findExercise(it.ex)).indexOf("kh") > -1; }), "kein Kurzhantel-Workout");
+        pruefe(W.coverDraft.items.every(function (it) { var g = W.exAusr(W.findExercise(it.ex)); return !g.length || g.indexOf("kh") > -1; }), "Workout mit fremder Ausrüstung");
       } finally { s.surprise = alt; if (rs === undefined) delete s.ruecksicht; else s.ruecksicht = rs; W.save(); $("#overlayRoot").innerHTML = ""; W.go("#home"); }
     }],
     ["B-10: Schonen in den Einstellungen und ganz unten auf Heute antippen – an und wieder aus", async function () {

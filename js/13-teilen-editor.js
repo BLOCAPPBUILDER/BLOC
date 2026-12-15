@@ -470,7 +470,7 @@ function wbTauschKandidat(d, i){
   var drin = {}; d.items.forEach(function(it){ drin[it.ex] = true; });
   var p = d._params, reg = exProfile(alt).region;
   var pool = EXERCISES.filter(function(ex){
-    return !drin[ex.id] && fuerBau(ex) && !ruecksichtAus(ex) && exTrainArt(ex) === exTrainArt(alt) && !libHidden("ex:"+ex.id) && ex.main === alt.main && (!p || !p.train || studioFilterOk(ex.id, p.train, p.ausr || []));   // jede Trainingsart tauscht gegen dieselbe, Ausrüstung wie bei der Auswahl
+    return !drin[ex.id] && fuerBau(ex) && !ruecksichtAus(ex) && exTrainArt(ex) === exTrainArt(alt) && !libHidden("ex:"+ex.id) && ex.main === alt.main && (!p || !p.train || spAusrOk(ex, p));   // jede Trainingsart tauscht gegen dieselbe, Ausrüstung wie bei der Auswahl
   });
   var gleich = pool.filter(function(ex){ return exProfile(ex).region === reg; });
   var wahl = gleich.length ? gleich : pool;
@@ -940,8 +940,43 @@ function spNormalize(p){
 }
 /* Welche Übungen „Überrasch mich“ ziehen darf: alles außer Dehnen, was zur gewählten Trainingsart und Ausrüstung passt (nichts gewählt = alles).
    Stangen- und Barrenübungen (Calisthenic-Park) nur, wenn der Park gewählt ist - sonst rutschen bei „Rücken“ lauter Klimmzug-Varianten herein. */
+/* Kevin 15.12.: Ausrüstung heißt beim Ziehen „das habe ich dabei“ (Überrasch mich, Nach Gewichtung, Tauschen):
+   - Übungen ohne Gerät kommen zur gewählten Trainingsart immer mit; gewählte Ausrüstung kommt dazu, statt sie zu ersetzen
+     (vorher: Sprungseil gewählt = nur noch Seil-Übungen).
+   - Übungen mit Gerät nur, wenn das Gerät gewählt ist. So kommen Seil (zählt zu Körpergewicht) und Band (zählt auch zum Park) nicht mehr ungefragt.
+   - Gewählte Ausrüstung zählt unabhängig von der Trainingsart (Körpergewicht + Kurzhantel bringt auch Kurzhantel-Übungen).
+   - Ausnahme Fitnessstudio ohne Ausrüstungswahl: dort ist alles da (Seil ausgenommen). Antippen von Fitnessstudio wählt dessen Geräte ohnehin mit.
+   - Gar nichts gewählt: nur Übungen ohne Gerät mit Körpergewicht, die gehen überall. */
+function spAusrOk(ex, p){
+  var tr = selArr(p.train), aus = selArr(p.ausr), g = exAusr(ex);
+  if(g.length && g.some(function(x){ return aus.indexOf(x) > -1; })) return true;
+  if(!trainPasst(ex, tr)) return false;
+  if(!g.length) return tr.length ? true : exTrainArt(ex) === "body";
+  return !aus.length && tr.indexOf("studio") > -1 && exTrainArten(ex).indexOf("studio") > -1 && g.indexOf("rope") < 0;
+}
+/* Zahlen auf den Kacheln der Trainingsart: so viele Übungen zieht Überrasch mich mit dieser Art und der gewählten Ausrüstung */
+function spTrainZahlenFuer(ausr){
+  var n = {};
+  TRAIN_ARTEN.forEach(function(a){
+    var q = { train:[a], ausr:ausr, cats:[] };
+    n[a] = EXERCISES.filter(function(ex){ return ex.main !== "stretch" && !libHidden("ex:"+ex.id) && spErlaubt(ex, q); }).length;
+  });
+  return n;
+}
+/* Gespeicherte Auswahl von „Überrasch mich“: was man einmal gewählt hat, bleibt; beim ersten Mal ist nichts vorausgewählt (Kevin 15.12.) */
+function spGespeichert(level){
+  var s = state.db.settings;
+  return spNormalize(JSON.parse(JSON.stringify(s.surprise || { dur:20, mains:[], cats:[], level:level || 2, train:[], ausr:[] })));
+}
+/* Fitnessstudio antippen wählt dessen Geräte gleich mit (Sprungseil nicht); abwählen, was fehlt. Erspart das Durchklicken (Kevin 15.12.) */
+function spStudioGeraete(trAlt, tr, ausr){
+  if(trAlt.indexOf("studio") > -1 || tr.indexOf("studio") < 0) return ausr;
+  var frei = ausrFrei(["studio"]), neu = selArr(ausr).slice();
+  AUSR_IDS.forEach(function(g){ if(frei[g] && g !== "rope" && neu.indexOf(g) < 0) neu.push(g); });
+  return neu;
+}
 function spErlaubt(ex, p){
-  if(!fuerBau(ex) || !studioFilterOk(ex.id, p.train, p.ausr) || ruecksichtAus(ex)) return false;   // B-10: Rücksicht aus dem Profil (auch für die Burpee-Regel)
+  if(!fuerBau(ex) || !spAusrOk(ex, p) || ruecksichtAus(ex)) return false;   // B-10: Rücksicht aus dem Profil (auch für die Burpee-Regel)
   return exTrainArt(ex) !== "cali" || p.train.indexOf("cali") > -1 || selArr(p.cats).indexOf("calis") > -1;
 }
 /* B-07: Nach dem Auswählen bleibende Lücken der Muskelkarte schließen: eine Übung tauschen, wenn danach weniger wichtige Zonen fehlen
@@ -1147,13 +1182,14 @@ var spFeinOffen = false;   // Feinauswahl in „Überrasch mich“ aufgeklappt (
    modusStart: "zufall" | "gewicht". */
 function openSurprise(twId, modusStart){
   var s = state.db.settings, tw = twId ? findWorkout(twId) : null;
-  var pz = typeof profilZiel === "function" ? profilZiel() : "", pn = s.niveau;   // Vorbelegung aus dem Profil, solange noch nichts eigenes gespeichert ist: Niveau → Intensität, Ziel „Gewicht verlieren“ → mit Cardio
-  var p = spNormalize(JSON.parse(JSON.stringify(s.surprise || { dur:20, mains:["kraft","rumpf"], cats:pz === "abnehmen" ? ["cardio"] : [], level:pn === "einsteiger" ? 1 : pn === "erfahren" ? 3 : 2, equips:["none"] })));
+  var pn = s.niveau;   // Vorbelegung aus dem Profil, solange noch nichts eigenes gespeichert ist: nur das Niveau → Intensität; sonst ist nichts vorausgewählt
+  var p = spGespeichert(pn === "einsteiger" ? 1 : pn === "erfahren" ? 3 : 2);
   if(tw) p.anzahl = s.surpriseAnzahl || 8; else delete p.anzahl;
   var modus = !tw && modusStart === "gewicht" ? "gewicht" : "zufall";
   var g = { w:{ brust:15, ruecken:15, schulter:10, arme:10, bauch:8, rumpf:8, beine:24, po:12 }, n:8 };   // Regler von „Nach Gewichtung“
   var root = document.getElementById("overlayRoot");
   var fokusCats = LIB_CATS.filter(function(c){ return c.id!=="stretch" && c.id!=="calis"; });
+  function spTrainZahlen(){ return spTrainZahlenFuer(p.ausr); }
   function feinText(){   // Zusammenfassung der zugeklappten Feinauswahl
     return t("int"+p.level)+(p.avoid === false ? "" : " · "+t("spAvoid"));
   }
@@ -1164,7 +1200,7 @@ function openSurprise(twId, modusStart){
   }
   /* Trainingsart (Fotokarten, Mehrfachwahl) und Ausrüstung: dieselben Schritte 1 und 2 wie im Filter des Baukastens (Ausrüstung außerhalb der gewählten Trainingsart grau, ausrChipsHTML in js/07-studio.js) */
   /* B-02: gewählte Ausrüstung, die es in den gewählten Trainingsarten nicht gibt (z. B. Körpergewicht + Kurzhantel aus einer älteren Wahl) */
-  function ausrFremd(){ if(!p.train.length) return []; var frei = ausrFrei(p.train); return p.ausr.filter(function(g){ return !frei[g]; }); }
+  function ausrFremd(){ return []; }   // seit 15.12. zählt gewählte Ausrüstung immer (spAusrOk): kein Hinweis „gehört zu …“ mehr nötig
   function fremdIHTML(){
     var f = ausrFremd();
     if(!f.length) return "";
@@ -1173,7 +1209,7 @@ function openSurprise(twId, modusStart){
       { akut:true, links:true, knopf:t("spArtDazu", { art:art }), aktion:function(){ if(p.train.indexOf(heim) < 0) p.train.push(heim); draw(); } });
   }
   function trainAusrHTML(){
-    return filterSchrittHTML(1, t("trSchritt1"))+trainFotosHTML("data-sptrain", p.train)+
+    return filterSchrittHTML(1, t("trSchritt1"))+trainFotosHTML("data-sptrain", p.train, spTrainZahlen())+
       filterSchrittHTML(2, t("stGerKopf")).replace(/<\/div>$/, fremdIHTML()+'</div>')+ausrChipsHTML("data-spausr", p.ausr, p.train);
   }
   function zufallHTML(){
@@ -1225,7 +1261,7 @@ function openSurprise(twId, modusStart){
     on("[data-spzone]", function(b){ p.zonen = selToggle(kkNorm(p.zonen), b.getAttribute("data-spzone")); });
     on("[data-spcat]", function(b){ p.cats = selToggle(p.cats, b.getAttribute("data-spcat")); });
     on("[data-splevel]", function(b){ p.level = parseInt(b.getAttribute("data-splevel")); });
-    on("[data-sptrain]", function(b){ p.train = selToggle(p.train, b.getAttribute("data-sptrain")); p.ausr = ausrBereinigt(p.train, p.ausr); });
+    on("[data-sptrain]", function(b){ var vorher = p.train.slice(); p.train = selToggle(p.train, b.getAttribute("data-sptrain")); p.ausr = spStudioGeraete(vorher, p.train, ausrBereinigt(p.train, p.ausr)); });
     on("[data-spausr]", function(b){ var r = ausrTipp(p.train, p.ausr, b.getAttribute("data-spausr"), b.getAttribute("data-heimat")); p.train = r.train; p.ausr = r.ausr; });
     if(modus === "gewicht") genReglerBinden(root, g);
     var avoid = root.querySelector("#sp-avoid");
