@@ -506,7 +506,7 @@ function pruneHistory(db){
     while(keys.length > 1040) delete sw[keys.shift()];   // gut 20 Jahre; eine Woche ist nur wenige Byte groß
   }
   db.history = (db.history || []).filter(function(e){ return e && e.at >= since; })
-    .map(function(e){ var x = { at:e.at, ex:e.ex || [], dur:+e.dur || 0 }; if(e.studio) x.studio = e.studio; if(e.b) x.b = e.b; if(e.q) x.q = e.q; if(e.p != null) x.p = e.p; if(e.tm) x.tm = e.tm; if(e.f) x.f = 1; return x; });
+    .map(function(e){ var x = { at:e.at, ex:e.ex || [], dur:+e.dur || 0 }; if(e.studio) x.studio = e.studio; if(e.b) x.b = e.b; if(e.q) x.q = e.q; if(e.p != null) x.p = e.p; if(e.tm) x.tm = e.tm; if(e.f) x.f = 1; if(e.iv >= 0) x.iv = e.iv; return x; });   // iv: Intervalle für Meine Woche
 }
 /* Alle Timer-Einträge (ohne Läufe und Satz-Trainings): Kurz-Verlauf und Archiv. q = Quelle (lib:, my:, tw:, plan:, „?“ = ohne), p = geschaffte Prozent (fehlt: alles), tm = Termin, aus dem gestartet wurde */
 function timerAlle(){

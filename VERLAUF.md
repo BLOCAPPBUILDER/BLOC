@@ -3,6 +3,17 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-15 · Meine Woche: Wochenwerte je Disziplin (Fassung 2026-12-15-3)
+
+- **Kevin: in Meine Woche oben rechts klein die Werte je Disziplin, blass davor die Vorwoche, aber nur, wenn solche Übungen gemacht wurden.** Neben Trainings und Geplant steht jetzt, was es in dieser Woche gibt:
+  - **gestemmt:** Volumen der gespeicherten Trainings (kg × Wdh. der Arbeitssätze), ab 1000 kg in t
+  - **Laufen, Rad, Gehen:** Kilometer je Art
+  - **Intervalle:** erledigte Arbeitsphasen der Timer-Workouts
+- Gibt es nichts davon, bleibt die Karte wie bisher. Mit Werten werden Trainings und Geplant etwas kleiner; was oben nicht passt, rutscht rechtsbündig in eine Zeile darunter.
+- Blass davor steht der Wert der Vorwoche (in der Farbe der Linie „letzte“). Gab es ihn nicht, steht nur der Wert dieser Woche.
+- **Intervalle im Verlauf:** Timer-Workouts speichern jetzt die erledigten Arbeitsphasen (`iv`, auch beim Abbruch), und das Aufräumen des Verlaufs behält sie. Ältere Einträge werden aus dem Workout geschätzt (bei Abbruch anteilig).
+- Geprüft: Karte mit Testdaten in 412 und 360 px, dunkel und hell; Intervalle bei ganzem Durchgang, Abbruch und älteren Einträgen; Schnelltest. Vorschau zum Durchklicken: `BLOC-MeineWoche-Vorschau.html`.
+
 ## 2026-12-15 · Innenrotation am Kabelzug neu gezeichnet (Fassung 2026-12-15-2)
 
 - **Kevin: neu zeichnen.** Der Kabelturm stand wie bei der Außenrotation auf der Gegenseite. So hätte das Seil die Innenrotation unterstützt statt gebremst.
