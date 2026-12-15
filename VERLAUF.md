@@ -3,6 +3,13 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-15 · Filter: Band und Sprungseil als Sondertools (Fassung 2026-12-15-9)
+
+- **Nie grau, eigene Reihe (Kevin 15.12.):** Widerstandsband und Sprungseil gehören zu keiner Trainingsart. Im Filter (Baukasten, Übungs- und Workoutkatalog, Suche, Überrasch mich) werden sie nie grau und stehen in einer eigenen Reihe unter den Geräten. Ein Wechsel der Trainingsart wirft sie nicht mehr heraus.
+- **Ihre Übungen nur, wenn gewählt:** Fitnessstudio, Calisthenic-Park und Körpergewicht zeigen Band- und Seil-Übungen erst, wenn man Band oder Sprungseil antippt, dann zu jeder Trainingsart dazu (Calisthenic-Park 35, mit Band 84). Nur ein Sondertool und keine Trainingsart: nur dessen Übungen (Sprungseil 4, Band 49). Die Zahlen auf den Karten zählen ohne Sondertools: Fitnessstudio 299, Calisthenic-Park 35, Körpergewicht 167 (`AUSR_SONDER`, `ausrTrainPasst` in js/07-studio.js; Suche und Übungskatalog nutzen dieselbe Regel).
+- **Kleines i statt Textzeile:** Die Erklärung zum Grau steht als i am Schritt „Ausrüstung“, ohne Leuchten; einmal gelesen, verschwindet es (`ausrSchrittHTML`, `infoGelesen["ausr-grau"]`, auch in Überrasch mich).
+- **Schnelltest:** Calisthenic-Park ohne Band zeigt keine Band-Übungen, Band und Seil sind nie grau, Band kommt zur Trainingsart dazu, nur Sprungseil zeigt nur Seil-Übungen.
+
 ## 2026-12-15 · Band und Sprungseil als Sondertools (Fassung 2026-12-15-8)
 
 - **Kevin: Widerstandsband und Sprungseil sind Sondertools, nie vorausgewählt, nur wenn man sich dafür entscheidet.** Fitnessstudio antippen in Überrasch mich wählt nur Multipresse, Kabelzug, Langhantel, Kurzhantel, Maschine und Kettlebell vor. Die Regel „Fitnessstudio ohne Ausrüstungswahl = alles da“ nimmt Band und Seil aus; ihre Übungen kommen nur, wenn sie gewählt sind (`SP_SONDER` in js/13-teilen-editor.js).

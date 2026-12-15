@@ -72,7 +72,7 @@ function suchFilterKarteHTML(anzahl){
     summe:namen.length ? namen.join(", ") : t(suchKat === "workouts" ? "afAlleWo" : "afAlleEx"),
     zeigen:t(anzahl === 1 ? "srAnzeigen1" : "srAnzeigenN", { n:anzahl }),
     inhalt:filterSchrittHTML(1, t("trSchritt1"))+trainFotosHTML("data-srtrain", suchTrain)+
-      filterSchrittHTML(2, t("stGerKopf"))+
+      ausrSchrittHTML(2, suchAusr, suchTrain)+
       ausrChipsHTML("data-srausr", suchAusr, suchTrain)+
       filterSchrittHTML(3, t("trSchritt3"))+
       kkMuskelHTML("data-srzone", "data-srgrp", suchZonen, { ohneLabel:true })+
@@ -107,8 +107,8 @@ function renderSearch(){
         else if(e.exs){ if(!e.exs.some(function(id){ var x = findExercise(id); return x && zonePasst(x, suchZonen); })) return false; }
         else return false;
       }
-      if(tr || au){   // Trainingsart und Ausrüstung wie im Workout: Übungen über trainPasst/ausrPasst, Workouts über katWoTrainOk (zwei Drittel) und ausrPasst für Studio-Übungen
-        if(e.ex){ var x = findExercise(e.ex); if(!x || !trainPasst(x, suchTrain) || !ausrPasst(x, suchAusr)) return false; }
+      if(tr || au){   // Trainingsart und Ausrüstung wie im Workout: Übungen über ausrTrainPasst (Sondertools nur, wenn gewählt), Workouts über katWoTrainOk (zwei Drittel) und ausrPasst für Studio-Übungen
+        if(e.ex){ var x = findExercise(e.ex); if(!x || !ausrTrainPasst(x, suchTrain, suchAusr)) return false; }
         else if(e.exs){
           var xs = e.exs.map(findExercise).filter(Boolean);
           if(!xs.length || !katWoTrainOk(xs, suchTrain)) return false;

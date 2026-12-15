@@ -576,10 +576,20 @@
       await bis(function () { return $('[data-stausr="band"].on') && $$("[data-studio]:not([data-ortfremd])").length >= 30; }, 2000, "Übungen: Chip „Widerstandsband“ zeigt die Band-Übungen offen");
       klick('[data-streset]');
       await bis(function () { return !$('[data-stausr].on'); }, 2000, "Übungen: Zurücksetzen (Band)");
+      // Sondertools (Kevin 15.12.): nur Sprungseil, keine Trainingsart = nur die Seil-Übungen
+      klick('[data-stausr="rope"]');
+      await bis(function () { var k = $$("[data-studio]:not([data-ortfremd])"); return $('[data-stausr="rope"].on') && k.length > 0 && k.every(function (c) { return W.exAusr(W.findExercise(c.getAttribute("data-studio"))).indexOf("rope") > -1; }); }, 2000, "Übungen: nur Sprungseil zeigt nur die Seil-Übungen");
+      klick('[data-streset]');
+      await bis(function () { return !$('[data-stausr].on'); }, 2000, "Übungen: Zurücksetzen (Seil)");
       klick('[data-sttrain="cali"]');
       await bis(function () { return $('[data-sttrain="cali"].on') && $$("[data-studio]:not([data-ortfremd])").length > 5; }, 2000, "Übungen: Karte „Calisthenic-Park“ zeigt die Stangen- und Barrenübungen offen");
       pruefe($$("[data-studio]:not([data-ortfremd])").every(function (c) { return W.exTrainArten(W.findExercise(c.getAttribute("data-studio"))).indexOf("cali") > -1; }), "Calisthenic-Park zeigt Übungen einer anderen Art (Stange, Barren und Band)");
-      pruefe($('[data-studio="pull-ups"]:not([data-ortfremd])') && $('[data-studio="band-squat"]:not([data-ortfremd])') && !$('[data-studio="leg-press"]:not([data-ortfremd])') && !$('[data-studio="push-ups"]:not([data-ortfremd])'), "Calisthenic-Park: Klimmzüge und Band-Übungen ja, Beinpresse und Liegestütze nein");
+      pruefe($('[data-studio="pull-ups"]:not([data-ortfremd])') && !$('[data-studio="band-squat"]:not([data-ortfremd])') && !$('[data-studio="leg-press"]:not([data-ortfremd])') && !$('[data-studio="push-ups"]:not([data-ortfremd])'), "Calisthenic-Park: Klimmzüge ja; Band-Übungen (Sondertool), Beinpresse und Liegestütze nein");
+      // Sondertools (Kevin 15.12.): Band und Sprungseil nie grau; ihre Übungen kommen erst mit dem Chip, dann zur Trainingsart dazu
+      pruefe($('[data-stausr="kh"].grau') && !$('[data-stausr="band"].grau') && !$('[data-stausr="rope"].grau'), "Calisthenic-Park: Geräte grau, Band und Sprungseil nicht");
+      var ohneBand = $$("[data-studio]:not([data-ortfremd])").length;
+      klick('[data-stausr="band"]');
+      await bis(function () { return $('[data-stausr="band"].on') && $('[data-sttrain="cali"].on') && $('[data-studio="band-squat"]:not([data-ortfremd])') && $('[data-studio="pull-ups"]:not([data-ortfremd])') && $$("[data-studio]:not([data-ortfremd])").length > ohneBand; }, 2000, "Übungen: Band kommt zu Calisthenic-Park dazu");
       klick('[data-streset]');
       await bis(function () { return !$('[data-stgr].on') && $$("details.kat-gr").every(function (d) { return !d.open; }); }, 2000, "Übungen: Zurücksetzen klappt die Bereiche wieder zu");      // Mobility & Stretch › Dehnen: Körperregionen mehrfach
       await heim();
