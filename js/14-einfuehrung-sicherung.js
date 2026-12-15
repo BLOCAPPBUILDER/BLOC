@@ -120,36 +120,29 @@ function openIntro(){
   draw();
 }
 
-/* ---------- Sprachansagen (immer Englisch) in Vorbereitung und Pausen ---------- */
+/* ---------- Sprachansagen in Vorbereitung und Pausen, in der Sprache der App (Kevin 15.12., vorher immer Englisch) ----------
+   Gesprochen wird wie beim Lauf über runSag: in der Android-App die Sprachausgabe von Android (BlocSprache), sonst die des Browsers.
+   Fehlt die Stimme für die Sprache, kommt einmal je Sitzung ein Hinweis statt stiller Ansagen. */
 function voiceOn(){
   return !!(window.speechSynthesis && playerState && playerState.source && playerState.source.type==="draft" && state.db.settings.voice !== false);
 }
-function sayEN(text){
-  try{
-    speechSynthesis.cancel();
-    var u = new SpeechSynthesisUtterance(text);
-    u.lang = "en-GB"; u.rate = 1; u.volume = 1;
-    var voices = speechSynthesis.getVoices() || [];
-    var v = voices.filter(function(x){ return /^en[-_]GB/i.test(x.lang) && x.localService; })[0] ||
-            voices.filter(function(x){ return /^en/i.test(x.lang) && x.localService; })[0] ||
-            voices.filter(function(x){ return /^en/i.test(x.lang); })[0];
-    if(v) u.voice = v;
-    setTimeout(function(){ if(playerState){ tonStandard(); speechSynthesis.speak(u); } }, 650);   // nach dem Signalton
-  }catch(e){}
+function sayEN(text){   // Name bleibt für die Aufrufer; spricht in der App-Sprache
+  try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
+  setTimeout(function(){ if(playerState){ tonStandard(); runSag(text, currentLang()); } }, 650);   // nach dem Signalton
 }
 function announceStep(idx){
   if(!voiceOn()) return;
   var steps = playerState.steps, cur = steps[idx], nx = steps[idx+1];
-  if(cur.phase==="done"){ sayEN("BLOC complete. Well done!"); return; }
+  if(cur.phase==="done"){ sayEN(t("ttsFertig")); return; }
   if(!nx || nx.phase!=="work") return;
-  var ex = findExercise(nx.ex), name = ex ? ex.name.en : nx.label;
-  var side = nx.side ? (nx.side==="left" ? " Left side." : " Right side.") : "";
+  var ex = findExercise(nx.ex), name = ex ? (ex.name[currentLang()] || ex.name.en) : nx.label;
+  var side = nx.side ? " "+t(nx.side==="left" ? "ttsLinks" : "ttsRechts") : "";
   var text = "";
-  if(cur.phase==="prep") text = "Get ready. First up: "+name+"."+side;
-  else if(cur.phase==="blockrest") text = "Rest. Next up: "+name+"."+side;
+  if(cur.phase==="prep") text = t("ttsErste", { n:name })+side;
+  else if(cur.phase==="blockrest") text = t("ttsNaechste", { n:name })+side;
   else if(cur.phase==="rest"){
-    if(nx.side && cur.side !== nx.side) text = "Switch sides.";
-    if(nx.rep === nx.totalReps && nx.totalReps > 1) text += (text ? " " : "")+"Last round.";
+    if(nx.side && cur.side !== nx.side) text = t("ttsWechsel");
+    if(nx.rep === nx.totalReps && nx.totalReps > 1) text += (text ? " " : "")+t("ttsLetzte");
   }
   if(text) sayEN(text);
 }
