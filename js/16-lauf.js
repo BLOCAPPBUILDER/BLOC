@@ -201,11 +201,14 @@ function runAnsageEinst(){
   return { every:(+a.every >= 0 && +a.every <= 10 && +a.every === Math.floor(+a.every)) ? +a.every : 1, inhalt:inhalt };
 }
 function runAnsageSetzen(o){ var e = runAnsageEinst(); state.db.settings.runAnsage = { every:o.every != null ? o.every : e.every, inhalt:o.inhalt || e.inhalt }; save(); }
-/* In der App spricht Android selbst (BlocSprache): der WebView schweigt, sobald BLOC nicht vorne oder das Display dunkel ist. Sonst die Sprachausgabe des Browsers. */
+/* In der App spricht Android selbst (BlocSprache): der WebView schweigt, sobald BLOC nicht vorne oder das Display dunkel ist. Sonst die Sprachausgabe des Browsers.
+   Kevin 15.12.: immer die englische Stimme, auch wenn der Text deutsch ist (die deutschen Stimmen klangen schlecht und müssen so nicht installiert sein).
+   Der Text bleibt in der Sprache der App; „sprache“ betrifft nur noch den Text, nicht die Stimme. */
+var STIMME_DE = false;
 function runSag(text, sprache, anhaengen){
   var sp = IST_NATIV ? nativPlugin("BlocSprache") : null;
   if(sp && typeof sp.sprechen === "function"){
-    sp.sprechen({ text:text, de:(sprache || currentLang()) !== "en", anhaengen:!!anhaengen }).catch(function(e){ if(/Sprache fehlt/.test(String(e && e.message || e))) stimmeFehltHinweis(); runSagWeb(text, sprache, anhaengen); });
+    sp.sprechen({ text:text, de:STIMME_DE, anhaengen:!!anhaengen }).catch(function(e){ if(/Sprache fehlt/.test(String(e && e.message || e))) stimmeFehltHinweis(); runSagWeb(text, sprache, anhaengen); });
     return;
   }
   runSagWeb(text, sprache, anhaengen);
@@ -219,17 +222,19 @@ function runSagWeb(text, sprache, anhaengen){
   try{
     if(!window.speechSynthesis) return;
     if(!anhaengen) speechSynthesis.cancel();
-    var u = new SpeechSynthesisUtterance(text), de = (sprache || currentLang()) !== "en";
+    var u = new SpeechSynthesisUtterance(text), de = STIMME_DE;
     u.lang = de ? "de-DE" : "en-GB"; u.rate = 1; u.volume = 1;
-    var voices = speechSynthesis.getVoices() || [];
-    var v = voices.filter(function(x){ return x.lang && x.lang.toLowerCase().indexOf(de ? "de" : "en") === 0 && x.localService; })[0] ||
-            voices.filter(function(x){ return x.lang && x.lang.toLowerCase().indexOf(de ? "de" : "en") === 0; })[0];
+    var voices = speechSynthesis.getVoices() || [], k = de ? "de" : "en";
+    function hat(x, vorn){ return x.lang && x.lang.toLowerCase().replace("_", "-").indexOf(vorn) === 0; }
+    var v = voices.filter(function(x){ return !de && hat(x, "en-gb") && x.localService; })[0] ||
+            voices.filter(function(x){ return hat(x, k) && x.localService; })[0] ||
+            voices.filter(function(x){ return hat(x, k); })[0];
     if(v) u.voice = v;
     else if(voices.length) stimmeFehltHinweis();   // Stimmen geladen, aber keine für diese Sprache: sonst bliebe es still
     speechSynthesis.speak(u);
   }catch(e){}
 }
-/* Keine Stimme für die Sprache der App: einmal je Sitzung sagen, wo man sie nachinstalliert (Kevin 15.12.) */
+/* Keine englische Stimme auf dem Gerät: einmal je Sitzung sagen, wo man sie nachinstalliert (Kevin 15.12.) */
 var stimmeFehltGesagt = false;
 function stimmeFehltHinweis(){ if(stimmeFehltGesagt) return; stimmeFehltGesagt = true; try{ showToast(t("stimmeFehlt")); }catch(e){} }
 function runSprechPace(sek, m, de){   // „6 Minuten 7 Sekunden“
