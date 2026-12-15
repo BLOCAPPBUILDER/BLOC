@@ -68,6 +68,17 @@
 .schw-stat{ display:flex; gap:16px; text-align:right; }
 .schw-stat b{ display:block; font-size:24px; font-weight:300; line-height:1; }
 .schw-stat span{ font-size:9.5px; letter-spacing:.14em; font-weight:700; text-transform:uppercase; color:var(--text-dim); }
+/* Meine Woche: Wochenwerte je Disziplin (Kevin 15.12.) - nur, wenn es sie diese Woche gibt; klein und fein neben Trainings und Geplant,
+   blass davor die Vorwoche (wie die Linie „letzte“). Was oben nicht mehr passt, rutscht rechtsbündig in eine Zeile darunter (volle Breite). */
+.schw-kopf.mit-plus{ flex-wrap:wrap; justify-content:flex-end; gap:9px 13px; }
+.schw-kopf.mit-plus > div:first-child{ margin-right:auto; }
+.schw-kopf.mit-plus .schw-stat{ display:contents; }
+.schw-kopf.mit-plus .schw-stat > div{ text-align:right; }
+.schw-kopf.mit-plus .schw-stat > div:not(.plus) b{ font-size:21px; }
+.schw-stat .plus b{ font-size:15px; line-height:1.1; white-space:nowrap; }
+.schw-stat .plus b i{ font-style:normal; font-size:11px; color:var(--schw-alt, var(--text-dim)); opacity:.75; margin-right:5px; }
+.schw-stat .plus b small{ font-size:9.5px; font-weight:600; letter-spacing:0; color:var(--text-dim); margin-left:3px; }
+.schw-stat .plus span{ font-size:8.5px; letter-spacing:.12em; }
 .schw-svg{ display:block; width:100%; height:auto; margin-top:8px; overflow:visible; }
 .schw-t{ font-size:10px; font-weight:700; fill:var(--text); }
 .schw-t2{ font-size:10px; fill:var(--text-dim); }

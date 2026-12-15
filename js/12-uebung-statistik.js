@@ -151,9 +151,10 @@ function timerTerminMerken(e){
 }
 function logHistory(partial){
   if(!playerState || playerState.logged) return;
-  var steps = playerState.steps, idx = playerState.idx, ex = [], work = 0, dur = 0;
+  var steps = playerState.steps, idx = playerState.idx, ex = [], work = 0, dur = 0, iv = 0;
   steps.slice(0, idx+1).forEach(function(st, i){
     if(i < idx || st.phase === "done") dur += st.duration || 0;
+    if(st.phase === "work" && i < idx) iv++;   // erledigte Arbeitsphasen (Intervalle)
     if(st.phase!=="work" || !st.ex) return;
     work += st.duration;
     if(ex.indexOf(st.ex) < 0) ex.push(st.ex);
@@ -162,6 +163,7 @@ function logHistory(partial){
   playerState.logged = true;
   pruneHistory(state.db);
   var eintrag = { at:Date.now(), ex:ex, dur:dur, b:bereichVonQuelle(playerState.source), q:timerQuelle(playerState.source) };
+  if(eintrag.b === "intervall") eintrag.iv = iv;   // Meine Woche zeigt die Intervalle der Woche (Kevin 15.12.)
   if(partial){ var soll = steps.reduce(function(a, st){ return a + (st.duration || 0); }, 0); eintrag.p = soll ? Math.min(99, Math.round(100*dur/soll)) : 0; if(eintrag.p < TIMER_AB) eintrag.f = 1; }
   timerTerminMerken(eintrag);
   state.db.history.push(eintrag);
@@ -225,6 +227,44 @@ function kalLaufMin(e){
   var sProKm = dist ? dur/dist : z && z.pace > 0 ? z.pace : rad ? 150 : 390;   // dur in ms, dist in m: ms/m = s/km
   return e.km*sProKm/60;
 }
+/* Meine Woche (Kevin 15.12.): Wochenwerte je Disziplin neben Trainings und Geplant - gestemmtes Gewicht (Volumen der gespeicherten Trainings,
+   kg × Wdh. der Arbeitssätze), Kilometer je Art (Laufen, Rad, Gehen) und Intervalle (erledigte Arbeitsphasen der Timer-Workouts).
+   Nur, was es in dieser Woche gibt; blass davor steht der Wert der Vorwoche. start: Montag 0:00 der Woche */
+function wochePlus(start, n){ var d = new Date(start); d.setDate(d.getDate() + n); return d.getTime(); }   // ganze Tage weiter, auch über die Zeitumstellung
+function wocheWerte(start){
+  var ende = wochePlus(start, 7), r = { kg:0, lauf:0, rad:0, geh:0, iv:0 };
+  einheitenListe().forEach(function(x){ if(x && x.at >= start && x.at < ende) r.kg += +x.vol || 0; });
+  (state.db.settings.runs || []).forEach(function(x){
+    if(!x || !(x.at >= start && x.at < ende) || !(x.dist > 0)) return;
+    r[x.art === "rad" ? "rad" : x.art === "gehen" ? "geh" : "lauf"] += x.dist;   // wie runIstRad / runIstGeh
+  });
+  (state.db.history || []).forEach(function(e){ if(e && e.b === "intervall" && e.at >= start && e.at < ende) r.iv += verlaufIntervalle(e); });
+  return r;
+}
+/* Intervalle eines Timer-Eintrags: seit 2026-12-15 gespeichert (iv), ältere Einträge aus dem Timer-Workout geschätzt (bei Abbruch anteilig) */
+function verlaufIntervalle(e){
+  if(e.iv >= 0) return e.iv;
+  var q = String(e.q || ""), w = q.indexOf("tw:") === 0 ? findWorkout(q.slice(3)) : null, n = 0;
+  if(!w) return 0;
+  try { n = buildSteps(w).filter(function(st){ return st.phase === "work"; }).length; } catch(err){ return 0; }
+  return e.p ? Math.round(n*e.p/100) : n;
+}
+function wochePlusHTML(start){
+  var jetzt = wocheWerte(start), vor = wocheWerte(wochePlus(start, -7)), komma = currentLang() === "en" ? "." : ",", out = "";
+  function zahl(v, st){ return (st ? (Math.round(v*Math.pow(10, st))/Math.pow(10, st)).toFixed(st) : String(Math.round(v))).replace(".", komma); }
+  function wert(k, label){
+    var a = jetzt[k], b = vor[k];
+    if(!(a > 0)) return;   // nur, was es diese Woche gibt
+    var tx, einh = "", fa, fb;
+    if(k === "kg"){ var tonnen = Math.max(a, b) >= 1000; einh = tonnen ? "t" : "kg"; fa = tonnen ? zahl(a/1000, a >= 100000 ? 0 : 1) : zahl(a); fb = tonnen ? zahl(b/1000, b >= 100000 ? 0 : 1) : zahl(b); }
+    else if(k === "iv"){ fa = zahl(a); fb = zahl(b); }
+    else { einh = "km"; fa = zahl(a/1000, a >= 100000 ? 0 : 1); fb = zahl(b/1000, b >= 100000 ? 0 : 1); }
+    tx = b > 0 ? t("schwVorwoche", { w:fb+(einh ? " "+einh : "") }) : "";
+    out += '<div class="plus"'+(tx ? ' title="'+esc(tx)+'"' : '')+'><b>'+(b > 0 ? '<i>'+esc(fb)+'</i>' : '')+esc(fa)+(einh ? '<small>'+esc(einh)+'</small>' : '')+'</b><span>'+esc(t(label))+'</span></div>';
+  }
+  wert("kg", "schwGestemmt"); wert("lauf", "schwLaufen"); wert("rad", "schwRad"); wert("geh", "schwGehen"); wert("iv", "schwIntervalle");
+  return out;
+}
 /* Test-Design „Neu“: Meine Woche als Schwingen - Minuten je Tag als weiche Fläche, darunter die zwei Wochen davor; heute Geplantes gestrichelt.
    Gleiche Daten wie die Tagespunkte (ein Besuch = ein Training), ein Tipp führt wie bisher in den Kalender. */
 function schwingenHTML(w, keys, titel, summe, geplant, plan){
@@ -266,14 +306,14 @@ function schwingenHTML(w, keys, titel, summe, geplant, plan){
   }
   ist.forEach(function(m, i){ if(m >= 1 && i <= bis) svg += '<circle cx="'+x(i)+'" cy="'+y(m)+'" r="4.5" fill="var(--schw-punkt)" stroke="var(--accent)" stroke-width="2"/><text x="'+x(i)+'" y="'+(y(m)-10)+'" text-anchor="middle" class="schw-t">'+Math.round(m)+'′</text>'; });
   svg += '</svg>';
-  var std = Math.floor(w.sek/3600), mi = Math.round((w.sek % 3600)/60);
+  var std = Math.floor(w.sek/3600), mi = Math.round((w.sek % 3600)/60), plus = w.n ? wochePlusHTML(w.start) : "";
   var gross = w.sek >= 3600 ? std+":"+(mi < 10 ? "0" : "")+mi : String(Math.round(w.sek/60)), einh = w.sek >= 3600 ? t("schwStd") : t("schwMin");
   /* Geplante Tage (Kalender, noch nicht erledigt) bekommen einen Kreis um den Buchstaben (Kevin 2026-12-07) */
   var tage = namen.map(function(n, i){ var k = (i === w.heute ? 'h' : '')+(plan && plan[i] ? ' p' : ''); return '<span'+(k ? ' class="'+k.trim()+'"' : '')+(plan && plan[i] ? ' title="'+esc(t("schwGeplant"))+'"' : '')+'>'+esc(n)+'</span>'; }).join("");
   return '<div class="woche woche-link schwingen" data-wocheauf="1" role="button" tabindex="0" aria-label="'+esc(titel+": "+summe+" – "+t("tabKalender"))+'">'+
     (w.n
-      ? '<div class="schw-kopf"><div><div class="schw-k">'+esc(titel)+'</div><div class="schw-gross">'+gross+'<small>'+esc(einh)+'</small></div></div>'+
-        '<div class="schw-stat"><div><b>'+w.n+'</b><span>'+esc(t("schwTrainings"))+'</span></div><div><b>'+geplant+'</b><span>'+esc(t("schwGeplant"))+'</span></div></div></div>'
+      ? '<div class="schw-kopf'+(plus ? ' mit-plus' : '')+'"><div><div class="schw-k">'+esc(titel)+'</div><div class="schw-gross">'+gross+'<small>'+esc(einh)+'</small></div></div>'+
+        '<div class="schw-stat"><div><b>'+w.n+'</b><span>'+esc(t("schwTrainings"))+'</span></div><div><b>'+geplant+'</b><span>'+esc(t("schwGeplant"))+'</span></div>'+plus+'</div></div>'
       // Idee 2 (Kevin 14.12.): ohne Training in dieser Woche keine große Null, sondern „Neue Woche“ mit dem Geplanten bzw. dem Wochenziel
       : '<div class="schw-kopf schw-neuwoche"><div><div class="schw-k">'+esc(titel)+'</div><div class="schw-neu">'+esc(t("schwNeueWoche"))+'</div>'+
         '<div class="schw-neu-sub">'+esc(geplant ? t(geplant === 1 ? "schwNeuGeplant1" : "schwNeuGeplant", { n:geplant }) : t("schwNeuZiel", { n:clamp(Math.round(+state.db.settings.wochenZiel) || 3, 1, 7) }))+'</div></div></div>')+
