@@ -3,6 +3,17 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-15 · Andere Seite seitlich mit dem anderen Arm statt gedreht (Fassung 2026-12-15-6)
+
+- **Kevin: Der Archer flippt komisch, seitlich wird die Figur um 180 Grad gedreht. Fachlich falsch, man nimmt nur den anderen Arm.** In der Seitenansicht dreht sich die Figur für die andere Seite nicht mehr um:
+  - Sie bleibt stehen, wie sie steht. Vorderes und hinteres Glied tauschen (`qTausch`, `illuSeitenModus` → `tausch` bzw. `wechselT`): Der andere Arm bzw. das andere Bein arbeitet, Hantel, Kettlebell, Band und Kabel gehen mit dem Glied mit.
+  - Im Timer zeigt die Figur die Seite, die dran ist. In der Übungsansicht wechselt sie nach jedem Durchlauf mit einer ruhigen Überblendung (0,5 s) statt der Klappbewegung.
+  - Gilt für 88 der 99 Seitenansichten von Übungen je Seite, auch für den Archer-Liegestütz: Seitlich beugt erst der vordere, nach dem Wechsel der hintere Arm, wie vor Runde 8.
+- **Weiter gespiegelt** werden Vorder- und Draufsichten (dort ist Spiegeln richtig) und 11 Seitenansichten, bei denen man sich für die andere Seite wirklich umdreht (`ILLU_DREHT`): auf der anderen Seite liegen (Muschel, Seitlage-Übungen, Sleeper-Stretch) oder der Anker steht seitlich (Pallof-Press, Kniende Rumpfdrehung mit Band). Auch dort blendet der Wechsel jetzt über.
+- **Freie Glieder ergänzt:** Bei 12 Figuren war nur der arbeitende Arm bzw. das Bein gezeichnet, beide Seiten hätten gleich ausgesehen. Jetzt hängt der freie Arm locker (Kettlebell Clean, Koffer-Kreuzheben, Einarmiges Schulterdrücken am Kabelzug, Bizeps dehnen an der Wand), liegt auf dem unteren Rücken (Einarmiger Liegestütz), auf Knie oder Oberschenkel (Konzentrations-Curl mit Band, Einarmiger Preacher Curl) oder stützt sich hinter der Hüfte auf der Bank ab (Unterarm drehen nach innen und außen, Einarmiger Handgelenkcurl). Das freie Bein bleibt liegen (Beinbeugen im Liegen mit Band) bzw. ist angewinkelt (Donkey Calf Raise).
+- Ohne sichtbaren Unterschied bleibt nur die Drehdehnung liegend von der Seite. Die Ansicht von oben zeigt dort die Seite.
+- Geprüft: alle 99 Seitenansichten mit beiden Seiten im Prüfblatt; in der App Timer links/rechts, Info aus dem Timer und Wechsel in der Übungsansicht (je eine Momentaufnahme, keine Skriptfehler); Figurenprüfung ohne neue Befunde (555); Schnelltest 62/62. Figuren-Prüfliste: Einträge „2026-12-15“.
+
 ## 2026-12-15 · Datenschutz und Impressum: kostenlos mit Freischaltung (Fassung 2026-12-15-5)
 
 - **Kevin: BLOC ist kostenlos; Trainingsplan und Kalender lassen sich mit einem einmaligen Kauf in der App freischalten.** Datenschutzerklärung und Impressum (DE/EN) sagen das jetzt statt „einmaliger Preis“.

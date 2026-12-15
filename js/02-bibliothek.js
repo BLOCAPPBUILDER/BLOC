@@ -588,8 +588,12 @@ var ILLU_OHNE_BODEN = { "muscle-ups":1, "neutral-grip-pull-up":1, "pull-ups":1, 
   "rung-pull-ups":1, "wide-grip-pull-up":1, "archer-pull-up":1, "chest-to-bar-pull-up":1, "weighted-pull-up":1, "hanging-knee-raise":1, "hanging-leg-raise":1,
   "hanging-leg-raise-twist":1, "hanging-l-sit":1, "toes-to-bar":1, "windshield-wipers":1, "monkey-bar-traverse":1, "skin-the-cat":1, "tuck-front-lever-hold":1 };
 function illuBoden(id){ return ILLU_OHNE_BODEN[id] ? "" : '<path class="illu-floor" d="M6 91h88"/>'; }
-/* Beide Seiten (2026-12-14): Bei Übungen je Seite ist die zweite Seite dieselbe Figur gespiegelt. In der Übungsansicht wechselt die Figur
-   nach jedem Durchlauf mit einer kurzen Drehung die Seite, im Timer zeigt sie die Seite, die gerade dran ist (zuerst links).
+/* Beide Seiten (2026-12-14, Seitenansicht 2026-12-15): Bei Übungen je Seite zeigt die Übungsansicht beide Seiten im Wechsel, der Timer
+   die Seite, die gerade dran ist (zuerst links).
+   Seitenansicht: Die andere Seite ist der andere Arm bzw. das andere Bein - die Figur bleibt stehen, wie sie steht (vorderes und hinteres
+   Glied tauschen, qTausch). Kevin: seitlich umdrehen ist fachlich falsch, man nimmt nur den anderen Arm.
+   Vorder- und Draufsicht sowie Übungen, bei denen man sich für die andere Seite wirklich umdreht (ILLU_DREHT: auf der anderen Seite
+   liegen, Anker seitlich): gespiegelt. Der Wechsel in der Übungsansicht blendet über statt zu klappen.
    ILLU_LINKS: Die Figur zeigt ungespiegelt die linke Seite (arbeitender, gedehnter oder belasteter Arm bzw. Bein; bei Seitstütz die
    Seite, auf der man liegt; bei Kabel- und Bandzug von der Seite die Seite des Geräts). Alle anderen zeigen ungespiegelt die rechte.
    ILLU_BEIDE: Der Ablauf wechselt die Seite schon selbst, dort wird nicht gespiegelt. */
@@ -601,12 +605,34 @@ var ILLU_LINKS = { "glute-kickback-cable":1, "glute-machine":1, "cable-lateral-r
   "clamshell":1, "reverse-clamshell":1, "band-standing-leg-curl":1, "band-hip-adduction":1, "kb-bottoms-up-press":1, "band-external-rotation":1,
   "standing-it-band-stretch":1, "thomas-stretch":1, "single-arm-plank":1, "single-arm-single-leg-plank":1 };
 var ILLU_BEIDE = { "rotary-torso":1, "push-up-rotation":1, "db-walking-lunge":1, "single-leg-push-up":1 };
-var ILLU_WENDE = .5, ILLU_SPIEGEL = "matrix(-1 0 0 1 100 0)";   // Dauer der Drehung zur anderen Seite (s); Spiegelung um die Bildmitte
-/* seite: "wechsel" (Übungsansicht) oder "left"/"right" (Timer). Ergebnis: "wechsel", "spiegel" (andere Seite) oder "" (wie gezeichnet) */
-function illuSeitenModus(id, seite){
+var ILLU_DREHT = { "pallof-press":1, "band-kneeling-twist":1, "band-clamshell":1, "clamshell":1, "reverse-clamshell":1, "side-lying-leg-raise":1,
+  "side-lying-hip-adduction":1, "side-lying-external-rotation":1, "side-lying-internal-rotation":1, "sleeper-stretch":1, "side-lying-quad-stretch":1 };
+function illuTauscht(id, view2){   // true: Seitenansicht - die andere Seite heißt anderes Glied, nicht umdrehen
+  if(ILLU_DREHT[id]) return false;
+  if(view2){ var V = ILLU_VIEW2[id]; return !!V && V.typ === "side"; }
+  var k = ILLU_SEQ[id] ? ILLU_SEQ[id].k : ILLU_POSES[id];
+  return !!(k && k[0] && !k[0].f);
+}
+/* Andere Seite in der Seitenansicht: vorderes und hinteres Glied tauschen; Marken der Bänder und Seile (h0/h1, f0/f1, k0/k1) gehen mit */
+function qTausch(q){
+  var r = qSwap(q);
+  r.x = (q.x || "").replace(/data-bd="([^"]*)"/g, function(m, d){ return 'data-bd="'+d.replace(/\b([hfk])([01])\b/g, function(m2, g, i){ return g+(1 - +i); })+'"'; });
+  return r;
+}
+var illuTauschCache = {};
+function illuTauschSVG(id, view2){
+  var key = id+(view2 ? "/2" : "");
+  if(!illuTauschCache[key]){ var V = view2 ? ILLU_VIEW2[id] : null, q0 = V ? V.p[0] : ILLU_POSES[id][0]; illuTauschCache[key] = qSVG(qTausch(q0)); }
+  return illuTauschCache[key];
+}
+var ILLU_WENDE = .5, ILLU_SPIEGEL = "matrix(-1 0 0 1 100 0)";   // Dauer des Seitenwechsels (s); Spiegelung um die Bildmitte
+/* seite: "wechsel" (Übungsansicht) oder "left"/"right" (Timer). Ergebnis: "" (wie gezeichnet), andere Seite als "tausch" (Seitenansicht)
+   oder "spiegel", im Wechsel "wechselT" (Seitenansicht) oder "wechsel" (gespiegelt, mit Überblendung) */
+function illuSeitenModus(id, seite, view2){
   if(!seite || ILLU_BEIDE[id] || !ILLU_POSES[id]) return "";
-  if(seite === "wechsel"){ var ex = findExercise(id); return ex && ex.perSide ? "wechsel" : ""; }
-  return (seite === "left") !== !!ILLU_LINKS[id] ? "spiegel" : "";
+  var tausch = illuTauscht(id, view2);
+  if(seite === "wechsel"){ var ex = findExercise(id); return ex && ex.perSide ? (tausch ? "wechselT" : "wechsel") : ""; }
+  return (seite === "left") !== !!ILLU_LINKS[id] ? (tausch ? "tausch" : "spiegel") : "";
 }
 /* Bildausschnitt (2026-12-13): Ragt bei einer Figur oben etwas an den Bildrand – Kopf mit dem Kinn über der Stange, Hantel oder
    Kettlebell über dem Kopf, Band-Anker, Springseil –, rutscht der ganze Ausschnitt samt Gerät und Boden so weit nach unten, dass oben
@@ -697,9 +723,9 @@ if(/[?&](dev|schnelltest)\b/.test(location.search)) window.BLOC_DEV = { qSVG:qSV
 function illuHTML(exId, cls, view2, seite){
   var p = view2 ? ILLU2[exId] : ILLU[exId];
   if(!p) return "";
-  var modus = illuSeitenModus(exId, seite);   // Übungen je Seite: siehe ILLU_LINKS
-  var anim = (p[1] || modus === "wechsel") && !illuReduced, oben = view2 && ILLU_VIEW2[exId].typ === "top";
-  var figur = '<g class="pose-a">'+illuIds(p[0])+'</g>';
+  var modus = illuSeitenModus(exId, seite, view2);   // Übungen je Seite: siehe ILLU_LINKS
+  var anim = (p[1] || modus === "wechsel" || modus === "wechselT") && !illuReduced, oben = view2 && ILLU_VIEW2[exId].typ === "top";
+  var figur = '<g class="pose-a">'+illuIds(modus === "tausch" ? illuTauschSVG(exId, view2) : p[0])+'</g>';
   if(modus === "spiegel") figur = '<g class="illu-seite" transform="'+ILLU_SPIEGEL+'">'+figur+'</g>';
   return '<svg class="illu '+(cls||"")+(anim ? " illu-anim" : " still")+'"'+(anim ? ' data-ex="'+exId+'"'+(view2 ? ' data-view="2"' : '')+(modus ? ' data-seite="'+modus+'"' : '') : '')+' viewBox="'+illuViewBox(exId, view2)+'" aria-hidden="true">'+
     (oben ? ILLU_MATTE : illuBoden(exId))+figur+'</svg>';
@@ -857,10 +883,12 @@ function illuSetup(svg){
   var id = svg.getAttribute("data-ex"), view2 = svg.getAttribute("data-view") === "2", seite = svg.getAttribute("data-seite") || "";   // seite: siehe illuSeitenModus
   var seq = view2 ? (ILLU_VIEW2[id] || {}).seq : ILLU_SEQ[id];
   var pp = view2 ? (ILLU_VIEW2[id] || {}).p : ILLU_POSES[id];
-  if(!seq && (!pp || (!pp[1] && seite !== "wechsel"))) return;   // Standbild je Seite: wechselt trotzdem die Seite
+  if(!seq && (!pp || (!pp[1] && seite !== "wechsel" && seite !== "wechselT"))) return;   // Standbild je Seite: wechselt trotzdem die Seite
   /* Phasen: zwei Posen pendeln hin und her; Abläufe (ILLU_SEQ) laufen reihum durch */
   var qs = seq ? seq.k : [pp[0], pp[1] || pp[0]];
   var times = seq ? seq.t : pp[1] ? [[ILLU_HOLD_A, ILLU_MOVE], [ILLU_HOLD_B, ILLU_MOVE]] : [[1.2, 0], [1.2, 0]];   // Standbild: 2,4 s je Seite
+  if(seite === "tausch") qs = qs.map(qTausch);   // Seitenansicht, andere Seite: vorderes und hinteres Glied tauschen (die Figur dreht sich nicht um)
+  var wechsel = seite === "wechsel" || seite === "wechselT", huelle = wechsel || seite === "spiegel", lagen = seite === "wechselT";
   var rig = illuRig(qs, !ILLU_OHNE_BODEN[id] && !(view2 && ILLU_VIEW2[id].typ === "top"), !!GELENK_AUSNAHMEN[id]), R = rig.R, P = rig.P;
   var gs = qs.map(function(q){ return gearSplit(q.x); });
   var bands = bandSplit(gs);   // Band-Linien laufen mit den Gliedern mit (siehe bandSplit)
@@ -900,10 +928,12 @@ function illuSetup(svg){
   var bandVorn = "";   // Bänder mit gv liegen vor dem Körper (z. B. zwischen den Händen vor der Brust)
   if(bands) bands[0].forEach(function(b, i){ var el = '<path class="ip gb'+(b.kabel ? ' gk' : '')+'" data-band="'+i+'"/>'; if(b.v) bandVorn += el; else html += el; });
   var vorn = "", vornAndere = "", gleichVorn = frontal && HALO_VORN_AB >= 0;   // Vorderansicht: Geräte beider Hände/Füße vor dem Körper (sonst lag eine Hantel davor, die andere dahinter)
+  var gHinten = "";   // wechselT: Geräte hinter dem Körper in eigener Lage (illuGeraeteLage)
   gears.forEach(function(g, i){
     var el = '<g class="gear" data-g="'+i+'">'+g.svg+'</g>';
-    if(g.arm === 0 || g.leg === 0) vorn += el; else if(gleichVorn && (g.arm > 0 || g.leg > 0)) vornAndere += el; else html += el;
+    if(g.arm === 0 || g.leg === 0) vorn += el; else if(gleichVorn && (g.arm > 0 || g.leg > 0)) vornAndere += el; else if(lagen) gHinten += el; else html += el;
   });
+  if(lagen){ html += '<g class="gl-h">'+gHinten+'</g>'; vorn = '<g class="gl-v">'+vorn+'</g>'; }
   vorn = vornAndere + vorn + bandVorn;
   var A = R[0];
   var hinten = frontal ? '' : ' class="lb"', hintenHand = frontal ? ' class="hd"' : ' class="hd lb"';
@@ -926,14 +956,16 @@ function illuSetup(svg){
     html += maske(mid, haloEl(0)) + '<g mask="url(#'+mid+')">'+koerper+'</g>'+kopf+
       '<path data-arm="0"/><circle class="hd" r="3.3" data-hand="0"/>' + vorn;
   } else html += koerper + kopf + vorn;
-  svg.innerHTML = boden + (seite ? '<g class="illu-seite"'+(seite === "spiegel" ? ' transform="'+ILLU_SPIEGEL+'"' : '')+'>'+html+'</g>' : html);
+  svg.innerHTML = boden + (huelle ? '<g class="illu-seite"'+(seite === "spiegel" ? ' transform="'+ILLU_SPIEGEL+'"' : '')+'>'+html+'</g>' : html);
   var fig = { svg:svg, R:R, times:times, gears:gears, vis:true, seq:illuSeq++,
               speed: seq ? 1 : (findExercise(id) || {}).main === "ausdauer" ? .7 : 1,
               legs:[], arms:[], gearEls:[],
               spine:svg.querySelector("[data-spine]"), head:svg.querySelector("[data-head]"),
               neck:svg.querySelector("[data-neck]"), brust:svg.querySelector("[data-brust]"), fersen:[], halos:[].slice.call(svg.querySelectorAll("[data-halo]")), vornNeu:vornNeu, hands:[],
               gxa:svg.querySelector(".gx-a"), gxb:svg.querySelector(".gx-b"), bands:bands, bandEls:[], bandRuhe:[],
-              seiteEl:seite ? svg.querySelector(".illu-seite") : null, wechsel:seite === "wechsel", spiegelJetzt:seite === "spiegel" ? -1 : 1 };
+              seiteEl:wechsel ? svg.querySelector(".illu-seite") : null, wechsel:wechsel, tauschW:lagen, seiteJetzt:1, seiteGesetzt:1, blende:-1,
+              permA:A.arms.map(function(k, i){ return A.arms.length-1-i; }), permL:A.legs.map(function(k, i){ return A.legs.length-1-i; }),
+              glV:lagen ? svg.querySelector(".gl-v") : null, glH:lagen ? svg.querySelector(".gl-h") : null };
   A.legs.forEach(function(k, i){ fig.legs[i] = svg.querySelector('[data-leg="'+i+'"]'); fig.fersen[i] = svg.querySelector('[data-ferse="'+i+'"]'); });
   A.arms.forEach(function(k, i){ fig.arms[i] = svg.querySelector('[data-arm="'+i+'"]'); fig.hands[i] = svg.querySelector('[data-hand="'+i+'"]'); });
   gears.forEach(function(g, i){ fig.gearEls[i] = svg.querySelector('[data-g="'+i+'"]'); });
@@ -944,7 +976,6 @@ function illuSetup(svg){
   /* Hände und Füße mit festem Halt (Stange, Bank, Boden) folgen ihrem Weg, statt mitzudrehen; Boden: siehe illuPunkte */
   fig.wege = rig.wege; fig.boden = rig.boden; fig.sgArm = rig.sgArm; fig.sgBein = rig.sgBein;
   illuDraw(fig, { i:0, j:1 % R.length, t:0 });
-  if(fig.seiteEl) illuSeite(fig);
   illuFigs.push(fig);
   if(illuIO) illuIO.observe(svg);
   if(!illuRaf) illuRaf = requestAnimationFrame(illuFrame);
@@ -1023,22 +1054,23 @@ function illuPunkte(f, b){
   return P;
 }
 function illuDraw(f, b){
-  var t = b.t, P = illuPunkte(f, b);
+  var t = b.t, P = illuPunkte(f, b), Z = P;
+  if(f.tauschW && f.seiteGesetzt === 2) Z = { arms:f.permA.map(function(i){ return P.arms[i]; }), legs:f.permL.map(function(i){ return P.legs[i]; }) };   // andere Seite: anderes Glied (illuSeitenwahl)
   f.spine.setAttribute("d", ptsD(P.p, [P.m, P.s]));
   f.brust.setAttribute("d", ptsD(P.s, [brustBis(P.s, P.m)]));
   f.neck.setAttribute("d", ptsD(P.s, [P.n]));
   f.head.setAttribute("cx", P.h[0].toFixed(1)); f.head.setAttribute("cy", P.h[1].toFixed(1));
-  P.legs.forEach(function(k, i){
+  Z.legs.forEach(function(k, i){
     f.legs[i].setAttribute("d", ptsD(P.p, k));
     if(f.fersen[i] && k.length >= 3) f.fersen[i].setAttribute("d", ptsD(k[1], [fersePunkt(k[1], k[2])]));
   });
-  P.arms.forEach(function(k, i){
+  Z.arms.forEach(function(k, i){
     f.arms[i].setAttribute("d", ptsD(P.s, k));
     var e = k[k.length-1];
     if(f.hands[i]){ f.hands[i].setAttribute("cx", e[0].toFixed(1)); f.hands[i].setAttribute("cy", e[1].toFixed(1)); }
   });
   f.halos.forEach(function(el){
-    var k = P.arms[+el.getAttribute("data-halo")]; if(!k) return;
+    var k = Z.arms[+el.getAttribute("data-halo")]; if(!k) return;
     el.setAttribute("d", f.vornNeu ? (k.length > 1 ? ptsD(haloVornStart(k[0], k[1]), k.slice(1)) : "") : ptsD(haloStart(P.s, k[0]), k));
   });
   f.gears.forEach(function(g, i){
@@ -1063,16 +1095,15 @@ function illuBlend(now, f){
   f.times.forEach(function(x){ total += x[0] + x[1]; });
   var zeit = now/1000 + f.seq*.37, x;
   if(f.wechsel){
-    /* Seitenwechsel: ein Durchlauf wie gezeichnet, Drehung (ILLU_WENDE) zur anderen Seite, ein Durchlauf gespiegelt, Drehung zurück.
-       Während der Drehung steht die Figur in der Ausgangspose. */
+    /* Seitenwechsel: ein Durchlauf wie gezeichnet, Überblendung (ILLU_WENDE) zur anderen Seite, ein Durchlauf, zurück. Während der
+       Überblendung steht die Figur in der Ausgangspose (illuSeitenwahl). */
     var runde = total + ILLU_WENDE, y = (zeit % (2*runde*f.speed))/f.speed, zweite = y >= runde;
     if(zweite) y -= runde;
     if(y >= total){
-      var c = Math.cos((y - total)/ILLU_WENDE*Math.PI);
-      f.spiegelJetzt = zweite ? -c : c;
+      f.seiteJetzt = zweite ? 1 : 2; f.blende = (y - total)/ILLU_WENDE;
       return { i:0, j:1 % K, t:0 };
     }
-    f.spiegelJetzt = zweite ? -1 : 1;
+    f.seiteJetzt = zweite ? 2 : 1; f.blende = -1;
     x = y;
   } else x = (zeit % (total*f.speed))/f.speed;
   for(var k=0; k<K; k++){
@@ -1084,13 +1115,41 @@ function illuBlend(now, f){
   }
   return { i:0, j:1 % K, t:0 };
 }
-/* Spiegelung der Figur um die Bildmitte (1 = wie gezeichnet, -1 = andere Seite, dazwischen die Drehung) */
-function illuSeite(f){
-  var s = f.spiegelJetzt;
-  if(s === f.spiegelGesetzt) return;
-  f.spiegelGesetzt = s;
-  if(s === 1) f.seiteEl.removeAttribute("transform");
-  else f.seiteEl.setAttribute("transform", "matrix("+s.toFixed(3)+" 0 0 1 "+(50 - 50*s).toFixed(2)+" 0)");
+/* Seite der Übungsansicht einstellen (vor illuDraw): 2 = andere Seite - in der Seitenansicht getauschte Glieder (illuDraw), sonst
+   gespiegelt. Beim Wechsel bleibt eine Momentaufnahme der alten Seite stehen und blendet aus, während die neue einblendet
+   (Kevin 2026-12-15: das Klappen wirkte wie Umdrehen). */
+function illuSeitenwahl(f, now){
+  var frisch = now - (f.zuletzt == null ? -1e9 : f.zuletzt) < 250;   // nur wenn die alte Seite gerade erst gezeichnet wurde
+  f.zuletzt = now;
+  if(f.seiteJetzt !== f.seiteGesetzt){
+    if(f.alt){ f.alt.remove(); f.alt = null; }
+    if(f.blende >= 0 && frisch) f.alt = illuMomentaufnahme(f.seiteEl);
+    f.seiteGesetzt = f.seiteJetzt;
+    if(f.tauschW) illuGeraeteLage(f);
+    else if(f.seiteGesetzt === 2) f.seiteEl.setAttribute("transform", ILLU_SPIEGEL);
+    else f.seiteEl.removeAttribute("transform");
+  }
+  var u = f.alt && f.blende >= 0 ? Math.min(1, f.blende) : 1;
+  if(u >= 1 && f.alt){ f.alt.remove(); f.alt = null; }
+  var w = easeInOutCubic(u)*Math.PI/2;   // Sinus/Kosinus: wo sich alte und neue Seite decken, bleibt die Figur fast gleich hell
+  f.seiteEl.style.opacity = u < 1 ? Math.sin(w).toFixed(3) : "";
+  if(f.alt) f.alt.style.opacity = Math.cos(w).toFixed(3);
+}
+function illuMomentaufnahme(el){
+  var k = el.cloneNode(true);
+  k.setAttribute("class", "illu-alt");
+  [].forEach.call(k.querySelectorAll("mask[id]"), function(m){   // eigene Masken, die der laufenden Figur ändern sich weiter
+    var alt = m.id; m.id = alt + "a";
+    [].forEach.call(k.querySelectorAll('[mask="url(#'+alt+')"]'), function(e){ e.setAttribute("mask", "url(#"+alt+"a)"); });
+  });
+  el.parentNode.insertBefore(k, el);
+  return k;
+}
+/* Seitenansicht: Geräte in der Hand bzw. am Fuß liegen vor dem Körper, wenn ihr Glied vorn gezeichnet wird, sonst dahinter */
+function illuGeraeteLage(f){
+  if(!f.glV) return;
+  var zwei = f.seiteGesetzt === 2, a0 = zwei ? f.permA[0] : 0, l0 = zwei ? f.permL[0] : 0;
+  f.gears.forEach(function(g, i){ (g.arm === a0 || g.leg === l0 ? f.glV : f.glH).appendChild(f.gearEls[i]); });
 }
 function illuFrame(now){
   illuRaf = 0;
@@ -1100,7 +1159,7 @@ function illuFrame(now){
     return false;
   });
   if(!illuFigs.length) return;
-  illuFigs.forEach(function(f){ if(f.vis){ illuDraw(f, illuBlend(now, f)); if(f.seiteEl) illuSeite(f); } });
+  illuFigs.forEach(function(f){ if(f.vis){ var b = illuBlend(now, f); if(f.wechsel) illuSeitenwahl(f, now); illuDraw(f, b); } });
   illuRaf = requestAnimationFrame(illuFrame);
 }
 if(window.IntersectionObserver){
