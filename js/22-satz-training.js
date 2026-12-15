@@ -239,7 +239,7 @@ function satzKarteHTML(id, i, n){
         (info ? '<button type="button" class="info-btn" data-satzinfo="'+esc(id)+'" aria-label="'+esc(t("info"))+'">i</button>' : '')+'</div>'+
       (info ? '' : griffHTML(id))+
       (satzTabelleAn() ? satzRingHTML() : '')+   // mit Info-Fenster stehen Griff, Ausführung und Haltung dort
-      (hatFigur ? '<div class="satz-figur'+(tp ? ' mit-i' : '')+'"><div class="satz-figbox">'+(ILLU[id] ? illuHTML(id, "satz-illu") : '<span class="ex-symbol big">'+exSymbol(ex)+'</span>')+(tp ? satzTippIHTML() : '')+'</div></div>' : '')+
+      (hatFigur ? '<div class="satz-figur'+(tp ? ' mit-i' : '')+'"><div class="satz-figbox">'+(ILLU[id] ? illuHTML(id, "satz-illu", false, "wechsel") : '<span class="ex-symbol big">'+exSymbol(ex)+'</span>')+(tp ? satzTippIHTML() : '')+'</div></div>' : '')+
       (!h && satzKontext.wartend.indexOf(id) > -1 ? '<div class="satz-hinweis">'+esc(t("tippWartet"))+'</div>' : '')+
       (satzKontext.leicht ? '<div class="satz-hinweis">'+esc(t("leichtHinweis", { n:z.saetze }))+' <button type="button" class="satz-leicht-aus" data-leichtaus>'+esc(t("leichtAus"))+'</button></div>' : '')+
       (satzKontext.danach && satzKontext.danach[id] ? '<div class="satz-hinweis satz-danach">'+esc(t("leichtDanach", { n:tplText(findExercise(satzKontext.danach[id]).name) }))+'</div>' : '')+

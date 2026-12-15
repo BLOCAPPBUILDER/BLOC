@@ -834,8 +834,8 @@ function renderStudioKarte(id){
     '<div class="card st-hero" style="--cat:'+studioFarbe(ex)+'">'+
       studioStatsLeiste(id)+
       (ILLU[id] ? (hatFoto(id)   // mit Bild: Umschalter Figur | Bild wie in der Info-Karte, Strichfigur oder Bild in derselben Bühne
-        ? '<div class="st-figur info-fig">'+fotoUmschalterHTML(!!state.db.settings.infoBild)+'<div class="info-pane-fig"'+(state.db.settings.infoBild ? ' hidden' : '')+'>'+illuHTML(id, "st-illu")+'</div>'+fotoBuehneHTML(id, tplText(ex.name), !!state.db.settings.infoBild)+'</div>'
-        : '<div class="st-figur">'+illuHTML(id, "st-illu")+'</div>') : (ex.custom ? '<div class="st-figur"><span class="ex-symbol big">'+exSymbol(ex)+'</span></div>' : ''))+
+        ? '<div class="st-figur info-fig">'+fotoUmschalterHTML(!!state.db.settings.infoBild)+'<div class="info-pane-fig"'+(state.db.settings.infoBild ? ' hidden' : '')+'>'+illuHTML(id, "st-illu", false, "wechsel")+'</div>'+fotoBuehneHTML(id, tplText(ex.name), !!state.db.settings.infoBild)+'</div>'
+        : '<div class="st-figur">'+illuHTML(id, "st-illu", false, "wechsel")+'</div>') : (ex.custom ? '<div class="st-figur"><span class="ex-symbol big">'+exSymbol(ex)+'</span></div>' : ''))+
       bandAnkerHTML(id)+   // Band-Übung: „Band befestigen“ gehört direkt unter die bewegte Figur
       griffHTML(id)+
       (e.kg != null && !koerper ? '<div class="st-ziel">'+esc(t("stWeight"))+' '+studioKg(e.kg)+' kg</div>' : '')+   // das Ziel „3 Sätze × 12“ steht nicht mehr da (zu spezifisch)

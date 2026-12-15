@@ -336,8 +336,10 @@ function stepBodyHTML(step){
   var repInfo = step.totalReps ? '<div class="rep-dots" id="pl-dots"></div>' : "";
   // Vorbereitung und Blockpause: die Figur macht die kommende Übung vor und steht im Mittelpunkt
   var vorschau = (step.phase==="blockrest" || step.phase==="prep") && step.ex && ILLU[step.ex];
+  /* Übung je Seite: die Figur zeigt die Seite, die dran ist - in der Vorschau die erste Seite der kommenden Übung (illuSeitenModus) */
+  var folge = playerState.steps[playerState.idx + 1], vorschauSeite = folge && folge.ex === step.ex ? folge.side : "";
   var timeHTML = '<div class="ring-wrap'+(vorschau ? ' mit-figur' : '')+'" id="pl-ringwrap">'+ringHTML()+
-        (vorschau ? illuHTML(step.ex, "pl-vorschau") : '')+'<div class="time" id="pl-time">'+esc(fmtTime(step.duration))+'</div></div>';
+        (vorschau ? illuHTML(step.ex, "pl-vorschau", false, vorschauSeite) : '')+'<div class="time" id="pl-time">'+esc(fmtTime(step.duration))+'</div></div>';
   var phLabel = step.titel || pv.label;
   if(step.stretch){
     if(step.phase==="work") phLabel = t("phHold");
@@ -349,7 +351,7 @@ function stepBodyHTML(step){
     '<div class="block-label">'+esc(blockNameAnzeige(step.blockName))+
       (step.ex && EX_INFO[step.ex] ? ' <button type="button" class="info-btn" data-plinfo="'+step.ex+'" title="'+t("info")+'" aria-label="'+t("info")+'">i</button>' : '')+(step.kg ? '<small class="pl-kg">'+esc(step.kg)+'</small>' : '')+'</div>'+
     (step.kg && step.ex && step.phase !== "done" ? '<button type="button" class="pl-kg-btn" data-plkg="'+step.ex+'">'+esc(t("stSetDone"))+'</button>' : '')+
-    (step.phase==="work" && step.ex && ILLU[step.ex] ? illuHTML(step.ex, "pl-illu") : "")+
+    (step.phase==="work" && step.ex && ILLU[step.ex] ? illuHTML(step.ex, "pl-illu", false, step.side) : "")+
     '</div>'+   // Hinweis zur Übung steht in der Info (ⓘ), im Timer bleibt es ruhig
     timeHTML+
     '<div class="pl-b">'+repInfo+
