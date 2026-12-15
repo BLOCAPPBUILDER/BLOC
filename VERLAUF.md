@@ -3,6 +3,10 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-15 · Ansagen immer mit der englischen Stimme (Fassung 2026-12-15-11)
+
+- **Kevin: immer die englische Stimme des Handys, auch für deutsche Ansagen.** Timer- und Lauf-Ansagen sprechen über die Android-Sprachausgabe (BlocSprache) bzw. den Browser stets mit Englisch (britisch bevorzugt, sonst jede englische Stimme); der Text bleibt in der Sprache der App. Eine deutsche Stimme muss nicht installiert sein. Der Hinweis „Stimme fehlt“ kommt nur noch, wenn keine englische Stimme da ist (`STIMME_DE` in js/16-lauf.js).
+
 ## 2026-12-15 · Überrasch mich: Zahlen auf den Kacheln (Fassung 2026-12-15-10)
 
 - **Jede Kachel zählt ihre eigenen Übungen:** Nach dem Antippen von Fitnessstudio (wählt seine sechs Geräte vor) zeigte die Park-Kachel 328 statt 35 Übungen und Körpergewicht 460 statt 167, weil gewählte Ausrüstung beim Ziehen immer zählt. Jetzt zählen Geräte anderer Trainingsarten auf der Kachel nicht mit. Gewählte Sondertools (Band, Sprungseil) kommen weiter auf jede Kachel, wie beim Ziehen: Körpergewicht mit Band 216 (`spTrainZahlenFuer` in js/13-teilen-editor.js; Hinweis aus der Sitzung „Meine Woche“).

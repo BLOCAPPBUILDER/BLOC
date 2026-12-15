@@ -121,8 +121,8 @@ function openIntro(){
 }
 
 /* ---------- Sprachansagen in Vorbereitung und Pausen, in der Sprache der App (Kevin 15.12., vorher immer Englisch) ----------
-   Gesprochen wird wie beim Lauf über runSag: in der Android-App die Sprachausgabe von Android (BlocSprache), sonst die des Browsers.
-   Fehlt die Stimme für die Sprache, kommt einmal je Sitzung ein Hinweis statt stiller Ansagen. */
+   Gesprochen wird wie beim Lauf über runSag: in der Android-App die Sprachausgabe von Android (BlocSprache), sonst die des Browsers,
+   immer mit der englischen Stimme (Kevin 15.12.). Fehlt sie, kommt einmal je Sitzung ein Hinweis statt stiller Ansagen. */
 function voiceOn(){
   return !!(window.speechSynthesis && playerState && playerState.source && playerState.source.type==="draft" && state.db.settings.voice !== false);
 }
