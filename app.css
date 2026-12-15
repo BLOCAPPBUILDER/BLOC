@@ -101,6 +101,9 @@
 
 *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html, body{ height:100%; }
+/* Kevin 15.12.: Nichts darf die Seite seitlich breiter machen. Ragte etwas Unsichtbares über den rechten Rand (z. B. die Lasche eines i),
+   machte Android die Seite breiter und alles Feste rutschte nach rechts (Timer, Deckblatt). clip schneidet nur ab, ohne Scrollbereich. */
+html, body{ overflow-x:clip; }
 body{
   margin:0;
   background:var(--bg);
@@ -2456,6 +2459,10 @@ details[open] > summary > .pg-pfeil{ transform:rotate(180deg); }
   opacity:0; visibility:hidden; transform:translateY(-6px) scale(.6); transform-origin:14px 0; transition:opacity .18s ease, transform .22s cubic-bezier(.2,.8,.3,1.2), visibility 0s .22s; }
 .info-i.links .ii-lasche{ left:auto; right:-10px; transform-origin:calc(100% - 14px) 0; border-radius:16px 16px 6px 16px; }
 .info-i.offen .ii-lasche{ opacity:1; visibility:visible; transform:none; transition:opacity .18s ease, transform .22s cubic-bezier(.2,.8,.3,1.2); }
+/* Kevin 15.12.: Geschlossen ist die Lasche ganz weg (vorher unsichtbar, ragte aber bei einem i weit rechts über den Rand - siehe html, body oben).
+   Das Aufziehen bleibt animiert (@starting-style), zu geht sie sofort. */
+.info-i:not(.offen) .ii-lasche{ display:none; }
+@starting-style{ .info-i.offen .ii-lasche{ opacity:0; transform:translateY(-6px) scale(.6); } }
 .ii-text{ display:block; }
 .ii-aktion{ display:block; margin-top:8px; min-height:40px; width:100%; padding:8px 12px; border:0; border-radius:12px; background:var(--accent); color:var(--accent-text, #fff); font:inherit; font-weight:650; cursor:pointer; }
 :root[data-theme="dark"] .ii-lasche, :root[data-glas] .ii-lasche{ background:#24262b; color:#f3efe8; border-color:rgba(255,255,255,.14); box-shadow:0 14px 34px rgba(0,0,0,.5); }

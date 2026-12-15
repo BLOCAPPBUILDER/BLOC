@@ -550,7 +550,8 @@ function timerUnterbrochenHTML(){
   var u = typeof timerUnterbrochen !== "undefined" ? timerUnterbrochen : null;
   if(!u) return "";
   var w = u.route === "play" ? findWorkout(u.id) : null, b = u.route === "playblock" ? findBlock(u.id) : null, d = u.route === "playdraft" && coverDraft && coverDraft.items.length ? coverDraft : null;
-  var name = w ? w.name : b ? b.name : d ? (d.name || t("untitled")) : "", stil = 'style="margin:0;width:auto;min-height:44px;padding:10px 16px;font-size:14px;"';
+  if(!w && !b && !d && /^play(my|lib|ex|st)$/.test(u.route)) w = timerLaufWorkout(state.db.settings.timerLauf);   // Kevin 15.12.: auch Trainingsplan, Übung und Studio lassen sich fortsetzen
+  var name = w ? (w.name || t("untitled")) : b ? b.name : d ? (d.name || t("untitled")) : "", stil = 'style="margin:0;width:auto;min-height:44px;padding:10px 16px;font-size:14px;"';
   /* B-03, wenig Text: Titel mit Name, darunter Fortsetzen · Neu starten; × verwirft (die schon trainierte Zeit zählt trotzdem) */
   return '<div class="installtip timer-unterbrochen" role="status"><div><b>'+esc(t("timerUnterbrochenTitel"))+'</b>'+(name ? '<br>'+esc(name) : '')+
     ((w || b || d) ? '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">'+
