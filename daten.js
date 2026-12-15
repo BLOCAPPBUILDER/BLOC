@@ -3724,8 +3724,8 @@ G("cable-external-rotation", "Außenrotation (Kabelzug)", "Cable External Rotati
 G("cable-internal-rotation", "Innenrotation (Kabelzug)", "Cable Internal Rotation", "weight", 3, 40, 1,
   "Sehr leichtes Gewicht, Ellbogen (Handtuch) am Körper, keine Ausweichbewegung", "Very light weight, elbow (towel) at your body, no evasive movement", 60, 1, 2, "gym",
   ["Vordere Schulter", "Brust", "Front delts", "Chest"],
-  "Ausgangsposition: Aufrecht, Ellbogen 90° am Körper, Unterarm nach außen gedreht.|Endposition: Unterarm vor den Bauch gezogen, Ellbogen bleibt am Körper.|Kontrolliert zurück in die Ausgangsposition und ohne Schwung wiederholen.",
-  "Starting position: Standing tall, elbow 90° at your body, forearm rotated outward.|End position: Forearm pulled in front of your belly, elbow stays at your body.|Return to the starting position under control and repeat without momentum.",
+  "Ausgangsposition: Aufrecht, Ellbogen 90° am Körper, Unterarm nach außen zum Kabel gedreht.|Endposition: Unterarm vor den Bauch gezogen, Ellbogen bleibt am Körper.|Kontrolliert zurück in die Ausgangsposition und ohne Schwung wiederholen.",
+  "Starting position: Standing tall, elbow 90° at your body, forearm rotated outward towards the cable.|End position: Forearm pulled in front of your belly, elbow stays at your body.|Return to the starting position under control and repeat without momentum.",
   "Sehr leichtes Gewicht, Ellbogen (Handtuch) am Körper, keine Ausweichbewegung.", "Mit Schwung arbeiten, ein zu schweres Gewicht wählen oder die Rumpfspannung verlieren.",
   "Very light weight, elbow (towel) at your body, no evasive movement.", "Using momentum, picking a weight that is too heavy or losing core tension.",
   "schulter", null, "cable internal rotation cable internal rotation");
@@ -5709,7 +5709,8 @@ ILLU_POSES["barbell-front-raise"] = [Q(null,[50, 20],[50, 50],[[50, 70, 50, 89, 
 ILLU_POSES["rear-delt-row"] = [Q(null,[64, 40],[40, 50],[[44, 70, 44, 89, 52, 89]],[[62, 54, 61, 66]],"<g class=\"gh\" data-at=\"61,68\"><path class=\"ip\" d=\"M55 68h12M55 64v8M67 64v8\"/></g>",false,1), Q(null,[64, 40],[40, 50],[[44, 70, 44, 89, 52, 89]],[[50, 38, 58, 48]],"<g class=\"gh\" data-at=\"58,50\"><path class=\"ip\" d=\"M52 50h12M52 46v8M64 46v8\"/></g>",false,1)];
 ILLU_POSES["side-lying-external-rotation"] = [Q(null,[22, 82],[50, 82],[[68, 84, 86, 85]],[[30, 76, 40, 82]],"<g class=\"gh\" data-at=\"40,83\"><path class=\"ip\" d=\"M34 83h12M34 79v8M46 79v8\"/></g>",false,1), Q(null,[22, 82],[50, 82],[[68, 84, 86, 85]],[[30, 76, 34, 64]],"<g class=\"gh\" data-at=\"34,62\"><path class=\"ip\" d=\"M28 62h12M28 58v8M40 58v8\"/></g>",false,1)];
 ILLU_POSES["cable-external-rotation"] = [Q(null,[50, 20],[50, 52],[[46, 70, 45, 89, 39, 89], [54, 70, 55, 89, 61, 89]],[[42, 36, 56, 40], [58, 34, 60, 48]],"<path class=\"ip\" d=\"M92 40V89\"/><path class=\"ip\" d=\"M56 40L90 40\"/><circle class=\"ip\" cx=\"90\" cy=\"40\" r=\"3\"/>",true,1), Q(null,[50, 20],[50, 52],[[46, 70, 45, 89, 39, 89], [54, 70, 55, 89, 61, 89]],[[42, 36, 28, 40], [58, 34, 60, 48]],"<path class=\"ip\" d=\"M92 40V89\"/><path class=\"ip\" d=\"M28 40L90 40\"/><circle class=\"ip\" cx=\"90\" cy=\"40\" r=\"3\"/>",true,1)];
-ILLU_POSES["cable-internal-rotation"] = [Q(null,[50, 20],[50, 52],[[46, 70, 45, 89, 39, 89], [54, 70, 55, 89, 61, 89]],[[42, 36, 28, 40], [58, 34, 60, 48]],"<path class=\"ip\" d=\"M92 40V89\"/><path class=\"ip\" d=\"M28 40L90 40\"/><circle class=\"ip\" cx=\"90\" cy=\"40\" r=\"3\"/>",true,1), Q(null,[50, 20],[50, 52],[[46, 70, 45, 89, 39, 89], [54, 70, 55, 89, 61, 89]],[[42, 36, 56, 40], [58, 34, 60, 48]],"<path class=\"ip\" d=\"M92 40V89\"/><path class=\"ip\" d=\"M56 40L90 40\"/><circle class=\"ip\" cx=\"90\" cy=\"40\" r=\"3\"/>",true,1)];
+/* Innenrotation (2026-12-15): Der Kabelturm steht auf der Seite des Arbeitsarms, das Seil zieht den Unterarm nach außen; vorher stand er wie bei der Außenrotation gegenüber. */
+ILLU_POSES["cable-internal-rotation"] = [Q(null,[50, 20],[50, 52],[[46, 70, 45, 89, 39, 89], [54, 70, 55, 89, 61, 89]],[[42, 36, 28, 40], [58, 34, 60, 48]],"<path class=\"ip\" d=\"M8 40V89\"/><circle class=\"ip\" cx=\"10\" cy=\"40\" r=\"3\"/>",true,1), Q(null,[50, 20],[50, 52],[[46, 70, 45, 89, 39, 89], [54, 70, 55, 89, 61, 89]],[[42, 36, 56, 40], [58, 34, 60, 48]],"<path class=\"ip\" d=\"M8 40V89\"/><circle class=\"ip\" cx=\"10\" cy=\"40\" r=\"3\"/>",true,1)];
 ILLU_POSES["underhand-barbell-row"] = [Q(null,[64, 40],[40, 50],[[44, 70, 44, 89, 52, 89]],[[62, 54, 61, 66]],"<g class=\"gh\" data-at=\"61,70\"><circle class=\"ipf gm\" cx=\"61\" cy=\"70\" r=\"7\"/></g>",false,1), Q(null,[64, 40],[40, 50],[[44, 70, 44, 89, 52, 89]],[[50, 36, 56, 48]],"<g class=\"gh\" data-at=\"56,52\"><circle class=\"ipf gm\" cx=\"56\" cy=\"52\" r=\"7\"/></g>",false,1)];
 ILLU_POSES["wide-grip-pull-up"] = [Q(null,[50, 30],[50, 58],[[48, 72, 48, 84], [52, 72, 52, 84]],[[36, 21, 22, 6], [64, 21, 78, 6]],"<path class=\"ip\" d=\"M10 6H90\"/>",true,1), Q([50, 5],[50, 14],[50, 42],[[48, 58, 48, 72], [52, 58, 52, 72]],[[30, 20, 22, 6], [70, 20, 78, 6]],"<path class=\"ip\" d=\"M10 6H90\"/>",true,1)];
 ILLU_POSES["single-arm-lat-pulldown"] = [Q(null,[50, 34],[50, 62],[[44, 68, 44, 86], [56, 68, 56, 86]],[[40, 24, 34, 12], [60, 46, 58, 56]],"<path class=\"ip\" d=\"M36 66H64M50 66V89\"/><path class=\"ip\" d=\"M28 0L34 12\"/><g class=\"gh\" data-at=\"34,12\"><path class=\"ip\" d=\"M34 8v8\"/></g>",true,1), Q(null,[50, 34],[50, 62],[[44, 68, 44, 86], [56, 68, 56, 86]],[[40, 46, 44, 34], [60, 46, 58, 56]],"<path class=\"ip\" d=\"M36 66H64M50 66V89\"/><path class=\"ip\" d=\"M28 0L44 34\"/><g class=\"gh\" data-at=\"44,34\"><path class=\"ip\" d=\"M44 30v8\"/></g>",true,1)];
@@ -6460,6 +6461,7 @@ Object.keys(GERAET_NEU).forEach(function(id){ STUDIO_GERAET[id] = GERAET_NEU[id]
     "cable-twist":[[14,26,"h0"]],
     "cable-reverse-crunch":[[8,70,"f"]],
     "cable-external-rotation":[[90,40,"h0"]],
+    "cable-internal-rotation":[[10,40,"h0"]],
     "cable-shrug":[[10,84,"h0"]],
     "cable-standing-row":[[94,38,"h0"]],
     "cable-standing-twist-row":[[97,36,"h0"]],
@@ -6481,14 +6483,13 @@ Object.keys(GERAET_NEU).forEach(function(id){ STUDIO_GERAET[id] = GERAET_NEU[id]
   ["one-arm-cable-curl", "cable-reverse-curl"].forEach(function(id){ wie(id, "cable-curl"); });
   ["rope-triceps-pushdown", "supinated-triceps-extension", "one-arm-cable-triceps-extension"].forEach(function(id){ wie(id, "triceps-pushdown"); });
   wie("standing-cable-crunch", "cable-crunch");
-  wie("cable-internal-rotation", "cable-external-rotation");
   wie("cable-side-bend", "cable-shrug");
   wie("cable-incline-fly", "cable-lying-fly"); wie("cable-incline-press", "cable-lying-fly");
   var KABEL_WEG = {
     "rope-lat-pulldown":["M50 0V9M50 9L45 11M50 9L55 11"], "single-arm-lat-pulldown":["M28 0L34 12"], "cable-reverse-curl":["M54 44L70 84"],
     "rope-triceps-pushdown":["M68 6L62 31"], "cable-crunch":["M86 6L58 24"], "cable-woodchop":["M14 4L33 11"],
     "kneeling-cable-triceps-extension":["M14 24L46 30"], "lying-cable-triceps-extension":["M10 60L28 43"], "cable-reverse-crunch":["M10 70L68 66"],
-    "cable-external-rotation":["M56 40L90 40"], "cable-internal-rotation":["M28 40L90 40"], "cable-shrug":["M10 84L42 51"], "cable-side-bend":["M10 84L43 50"],
+    "cable-external-rotation":["M56 40L90 40"], "cable-shrug":["M10 84L42 51"], "cable-side-bend":["M10 84L43 50"],
     "cable-standing-row":["M94 38L70 38"], "cable-standing-twist-row":["M97 36L74 36"], "cable-rear-delt-row":["M8 31H46M92 31H54"],
     "cable-lying-fly":["M6 89L36 40M94 89L36 40"], "cable-incline-fly":["M6 89L31 29"], "cable-incline-press":["M6 89L34 53"],
     "cable-lying-triceps-extension":["M5 84L35 39"], "cable-lying-triceps-press":["M10 14L41 55"], "cable-lying-curl":["M94 78L57 72"],

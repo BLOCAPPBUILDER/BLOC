@@ -3,6 +3,14 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-15 · Innenrotation am Kabelzug neu gezeichnet (Fassung 2026-12-15-2)
+
+- **Kevin: neu zeichnen.** Der Kabelturm stand wie bei der Außenrotation auf der Gegenseite. So hätte das Seil die Innenrotation unterstützt statt gebremst.
+  - Jetzt steht der Turm auf der Seite des Arbeitsarms (wie bei der Innenrotation mit Band): Start mit dem Unterarm außen zum Kabel, Ende vor dem Bauch.
+  - Das Seil läuft wie bei allen Kabelzügen mit der Hand mit (`KABEL`); feste Seillinien in den Posen gibt es bei dieser Übung nicht mehr.
+- **Text:** Ausgangsposition „Unterarm nach außen zum Kabel gedreht“ (DE/EN), damit klar ist, auf welcher Seite das Kabel ist.
+- Geprüft: Bewegungsbilder Start bis Ende und die gespiegelte linke Seite, Figurenprüfung ohne neue Befunde, Schnelltest. Figuren-Prüfliste: Eintrag „2026-12-15“.
+
 ## 2026-12-15 · Übungen je Seite zeigen beide Seiten (Fassung 2026-12-15-1)
 
 - **Kevin: Die zweite Seite wird jetzt gezeigt.** Bei allen 144 Übungen, die der Timer je Seite führt, ist die zweite Seite dieselbe Figur gespiegelt.
