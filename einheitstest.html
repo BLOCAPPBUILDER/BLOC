@@ -3844,6 +3844,31 @@
     } finally { dbZurueck(db); }
   });
 
+  test("Test 27, G2: BLOC löschen, danach nur Aufwärmen im Plan-Tag – Tag und seine Termine gehen mit, Frage sagt es", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings; s.programme = []; s.kalender = { e: [] }; s.einheiten = []; s.ruecksicht = [];
+      var r = W.paAnlegen({ ziele: ["muskel"], niveau: "reg", schwer: "mittel", tage: [0, 2, 4], dauer: 45, train: ["studio"], ausr: ["kh", "lh", "maschine"], impact: "gerne", einschr: [], bereiche: ["workout"], wochen: 6 }, null);
+      var g = W.paGruppe(r.gid), tag1 = g[0], heute = W.kalTagKey(Date.now());
+      function termine(q) { return W.kalListe().filter(function (e) { return e.prog && e.prog.id === q.id && e.tag >= heute; }).length; }
+      var haupt = tag1.items.filter(function (x) { return !W.progTeilNeben(x); });
+      wahr(haupt.length === 1 && tag1.items.length > 1, "Tag 1: ein Haupt-BLOC plus Aufwärmen/Dehnen (" + tag1.items.join(", ") + ")");
+      var pl = W.stPlanFind(haupt[0].slice(5)), vorher2 = [JSON.stringify(g[1].items), termine(g[1])], vorher3 = [JSON.stringify(g[2].items), termine(g[2])];
+      wahr(termine(tag1) > 0, "Tag 1 hat Termine");
+      W.document.getElementById("overlayRoot").innerHTML = "";
+      W.planLoeschenFrage(pl, function () {});
+      var or = W.document.getElementById("overlayRoot");
+      wahr(/kein Training mehr/.test(or.textContent) && or.textContent.indexOf(tag1.name) > -1, "Frage nennt, dass Tag 1 kein Training mehr hat: " + or.textContent.slice(0, 200));
+      klick(or.querySelector("[data-ok]")); await warte(50);
+      wahr(!W.programmListe().some(function (q) { return q.id === tag1.id; }), "Tag 1 ist entfernt");
+      gleich(termine(tag1), 0, "keine Termine von Tag 1 mehr");
+      gleich([JSON.stringify(g[1].items), termine(g[1])], vorher2, "Tag 2 unverändert");
+      gleich([JSON.stringify(g[2].items), termine(g[2])], vorher3, "Tag 3 unverändert");
+      W.go("#home");
+      wahr(W.document.getElementById("app").textContent.indexOf(tag1.name) < 0, "Heute zeigt Tag 1 nicht mehr");
+    } finally { dbZurueck(db); }
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {
