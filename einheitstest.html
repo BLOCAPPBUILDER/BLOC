@@ -3581,6 +3581,64 @@
   function dbSichern() { return JSON.stringify(W.state.db); }
   function dbZurueck(j) { W.state.db = JSON.parse(j); W.stPlanAktiv = null; W.stPlanBauen = false; W.save(); W.go("#home"); }
 
+  /* Test 26: gemeinsame Helfer - Sicherung über das echte Datei-Feld der Einstellungen einlesen, Seiten ohne Absturz öffnen */
+  async function sicherungEinlesen(daten) {
+    var pr = W.document.getElementById("playerRoot"); if (pr.innerHTML) { try { W.stopPlayer && W.stopPlayer(); } catch (e) {} pr.innerHTML = ""; }   // ein offener Player hält jedes Neuzeichnen an
+    W.document.getElementById("overlayRoot").innerHTML = "";
+    for (var v = 0; v < 10 && !W.document.getElementById("import-file"); v++) { W.go("#settings"); await warte(60); }
+    var inp = W.document.getElementById("import-file"), dt = new W.DataTransfer();
+    if (!inp) throw new Error("Einstellungen ohne Datei-Feld: " + W.location.hash);
+    dt.items.add(new W.File([JSON.stringify(daten)], "bloc-sicherung.json", { type: "application/json" }));
+    inp.files = dt.files; inp.dispatchEvent(new W.Event("change", { bubbles: true }));
+    var ok = null, toast = "";
+    for (var i = 0; i < 40 && !ok; i++) { await warte(50); ok = W.document.querySelector("#overlayRoot [data-ok]"); var tt = W.document.getElementById("toast"); if (tt) { toast = tt.textContent; break; } }
+    var vorschau = ok ? W.document.getElementById("overlayRoot").textContent : "";
+    if (ok) { klick(ok); for (var j = 0; j < 40; j++) { await warte(50); var t2 = W.document.getElementById("toast"); if (t2) toast = t2.textContent; if (W.location.hash === "#home" || toast) break; } }
+    return { vorschau: vorschau, toast: toast };
+  }
+  function seitenOhneAbsturz(was) {
+    wahr(!W.document.getElementById("playerRoot").innerHTML, was + ": kein Player offen");
+    ["#home", "#katalog", "#kalender", "#stats", "#koerper", "#intervall", "#run", "#library"].forEach(function (h) {
+      var fehler = null, alt = W.onerror; W.onerror = function (m) { fehler = m; };
+      try { W.go(h); } catch (e) { fehler = e.message; }
+      W.onerror = alt;
+      wahr(!fehler, was + ": " + h + " stürzt ab (" + fehler + ")");
+      wahr(W.document.getElementById("app").innerHTML.length > 200, was + ": " + h + " ist leer");
+    });
+    W.go("#home");
+    wahr(W.document.querySelector('#app [data-nav="#settings"]') && W.document.querySelector('#app [data-nav="#search"]'), was + ": Lupe und Zahnrad auf Heute");
+  }
+  test("Test 26, B1: Sicherung mit einem kaputten Eintrag (null oder {}) legt keine Seite lahm, Meldung passt, Neustart heilt", async function () {
+    var db = dbSichern(), KEYS = W.DB_KEY;
+    try {
+      var basis = JSON.parse(db), s = basis.settings;
+      s.stPlaene = (s.stPlaene || []).concat([{ id: "p26", name: "Test 26", ids: ["squat", "bench-press"] }]);
+      s.programme = (s.programme || []).concat([{ id: "g26", name: "Tag 26", items: ["plan:p26"], tage: [0], wochen: null, am: "alle", pos: 0 }]);
+      s.kalender = s.kalender && Array.isArray(s.kalender.e) ? s.kalender : { e: [] }; s.kalender.e.push({ id: "k26", tag: W.kalTagKey(Date.now()), art: "programm", ref: "g26", name: "", km: 0, at: 1 });
+      s.einheiten = (s.einheiten || []).concat([{ id: "e26", tag: W.kalTagKey(Date.now()), plan: "p26", name: "Test 26", ex: [{ id: "squat", s: [[60, 8]] }], saetze: 1, at: Date.now() - 3600000, zu: true }]);
+      var faelle = [];
+      [null, {}].forEach(function (x) {
+        ["stPlaene", "programme", "einheiten", "runs"].forEach(function (k) { faelle.push([k + ": [" + JSON.stringify(x) + "]", function (d) { d.settings[k] = (d.settings[k] || []).concat([x]); }]); });
+        faelle.push(["kalender.e: [" + JSON.stringify(x) + "]", function (d) { d.settings.kalender.e.push(x); }]);
+        ["blocks", "workouts", "myWorkouts", "customEx", "history"].forEach(function (k) { faelle.push([k + ": [" + JSON.stringify(x) + "]", function (d) { d[k] = (d[k] || []).concat([x]); }]); });
+      });
+      faelle.push(["programme[].items: null", function (d) { d.settings.programme[d.settings.programme.length - 1].items = null; }]);
+      for (var f = 0; f < faelle.length; f++) {
+        var d = JSON.parse(JSON.stringify(basis)); faelle[f][1](d);
+        var r; try { r = await sicherungEinlesen(d); } catch (e) { throw new Error(faelle[f][0] + " (Fall " + f + "): " + e.message + " · Stapel " + JSON.stringify(W.navStack)); }
+        wahr(!/nicht gelesen/.test(r.toast), faelle[f][0] + ": Meldung „nicht gelesen“, obwohl eingelesen (" + r.toast + ")");
+        wahr(W.stPlaene().some(function (p) { return p.id === "p26"; }), faelle[f][0] + ": Daten sind ersetzt");
+        seitenOhneAbsturz(faelle[f][0]);
+        W.localStorage.setItem(KEYS, JSON.stringify(d));   // schon gespeicherter kaputter Stand: der Neustart heilt ihn
+        W.state.db = W.loadDB();
+        seitenOhneAbsturz(faelle[f][0] + " nach Neustart");
+        wahr(W.document.querySelector("#app .woche-neu") && W.document.querySelector("#app .kopf-neu"), faelle[f][0] + ": Heute ist nach dem Neustart gefüllt");
+      }
+      var z = JSON.parse(JSON.stringify(basis)); z.settings.stPlaene.push(null, 5, "x");
+      gleich(W.importInhalt(z).blocs, W.importInhalt(basis).blocs, "Dialog zählt kaputte Einträge nicht mit");
+    } finally { dbZurueck(db); }
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {

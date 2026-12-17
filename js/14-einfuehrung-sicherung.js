@@ -205,7 +205,7 @@ function importInhalt(d){
   var st = d.settings || {};
   if(!obj(st.studio) || !feld(st.stPlaene) || !feld(st.einheiten) || !feld(st.programme) || !obj(st.kalender)) return null;
   if(st.kalender && !feld(st.kalender.e)) return null;
-  function n(x){ return Array.isArray(x) ? x.length : 0; }
+  function n(x){ return Array.isArray(x) ? x.filter(function(e){ return !!e && typeof e === "object" && !Array.isArray(e); }).length : 0; }   // Test 26, B1: nur gültige Einträge zählen
   var o = { blocs:n(st.stPlaene), trainings:n(st.einheiten), termine:n(st.kalender && st.kalender.e), uebungen:Object.keys(st.studio || {}).length };
   o.summe = o.blocs + o.trainings + o.termine + o.uebungen + n(st.programme) + n(d.blocks) + n(d.workouts) + n(d.myWorkouts) + n(d.customEx);
   return o;

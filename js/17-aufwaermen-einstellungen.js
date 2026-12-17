@@ -470,11 +470,11 @@ function renderSettings(){
         if(!inhalt.summe && hatEigenes(state.db)){ showToast(t("importLeer")); return; }
         confirmSheet(t("importQ"), t("importText")+" "+t("importVorschau", { a:inhalt.blocs, b:inhalt.trainings, c:inhalt.termine, d:aktuell.blocs, e:aktuell.trainings }), t("importBtn"), function(){
           function ersetzen(){
-            try{
-              var db = dbAusRoh(parsed);
-              state.db = db; save(); syncCustomEx(); applyTheme(); applyLang(); applySpace();
-              go("#home");
-            }catch(e){ showToast(t("fileError")); }
+            var db;
+            try{ db = dbAusRoh(JSON.parse(JSON.stringify(parsed))); }catch(e){ showToast(t("fileError")); return; }   // Test 26, B1: nur ein Fehler beim Lesen/Umwandeln heißt „nicht gelesen“ - die Daten bleiben dann unverändert
+            state.db = db; save();
+            try{ syncCustomEx(); applyTheme(); applyLang(); applySpace(); go("#home"); }
+            catch(e){ try{ console.error(e); go("#settings"); }catch(e2){ location.reload(); } }   // gespeichert ist schon: beim Neuzeichnen kein „nicht gelesen“, sondern weiter in die Einstellungen
           }
           if(!hatEigenes(state.db)){ ersetzen(); return; }
           var snap = { zeit:Date.now(), daten:JSON.parse(JSON.stringify(state.db)) };   // vorher den aktuellen Stand sichern
