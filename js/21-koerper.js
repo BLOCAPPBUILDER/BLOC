@@ -15,6 +15,8 @@ var pgOffen = {};   // aufgeklappte Karten und Wochenpläne (nur für diesen Bes
    Die Figur und die Zeilen (viel · am Rande · Lücken) sind die der Körperkarte (kkKopfHTML); die Daten kommen aus dem Trainingsverlauf (history[].ex). */
 var ddWoche = 0;   // 0 = diese Woche, -1 = die vorherige … (nur für diesen Besuch)
 var ddModus = null;   // "ist" (nur Trainiertes) | "plan" (dazu die Termine aus dem Kalender); null = automatisch
+/* Test 26, F1: Wochengrenzen über das Kalenderdatum (eine Woche mit Zeitumstellung hat 167 oder 169 Stunden) */
+function ddTagePlus(ms, n){ var e = new Date(ms); e.setDate(e.getDate() + n); return e.getTime(); }
 function ddWochenStart(){
   var d = new Date(); d.setHours(0, 0, 0, 0);
   d.setDate(d.getDate() - (d.getDay() + 6) % 7 + ddWoche*7);   // Montag 0:00 der gewählten Woche (Kalendertage: stimmt auch bei der Zeitumstellung, Test 11, G)
@@ -90,11 +92,11 @@ function ddKalenderWahl(id){
 }
 function ddModule(){
   ddWoche = 0; ddModus = null;   // auf der Seite Fortschritt zählt immer die laufende Woche
-  var tag = 86400000, von = ddWochenStart(), bis = von + 7*tag, lang = currentLang() === "en" ? "en-GB" : "de-DE";
+  var tag = 86400000, von = ddWochenStart(), bis = ddTagePlus(von, 7), lang = currentLang() === "en" ? "en-GB" : "de-DE";
   function woche(a, b){ return (state.db.history || []).filter(function(e){ return e && e.at >= a && e.at < b && e.ex && e.ex.length; }).sort(function(x, y){ return y.at - x.at; }); }
   function alleIds(l){ var ids = []; l.forEach(function(e){ e.ex.forEach(function(id){ ids.push(id); }); }); return ids; }
   function datum(ms, opt){ return new Date(ms).toLocaleDateString(lang, opt); }
-  var eintraege = woche(von, bis), vorher = woche(von - 7*tag, von);
+  var eintraege = woche(von, bis), vorher = woche(ddTagePlus(von, -7), von);
   var tage = ddWochenDaten(von);
   var gibtPlan = tage.some(function(x){ return x.plan.length > 0; }), gibtIst = tage.some(function(x){ return x.ist.length > 0; });
   var modus = !gibtPlan ? "ist" : (ddModus || (gibtIst ? "ist" : "plan"));

@@ -179,17 +179,19 @@ function verlaufGezaehlt(){
 /* Wochenzeile: welche Tage (Mo–So) trainiert, wie oft und wie lange - ohne Statistik, nur ein Blick */
 function wocheDaten(basis){   // basis: ein Tag der gewünschten Woche (Voreinstellung: heute)
   var d = basis ? new Date(basis) : new Date(); d.setHours(0, 0, 0, 0);
-  var start = d.getTime() - ((d.getDay() + 6) % 7)*86400000;   // Montag 0:00
+  d.setDate(d.getDate() - (d.getDay() + 6) % 7);   // Montag 0:00
+  var start = d.getTime(), schluessel = [];
+  /* Test 26, F1: Tage über das Kalenderdatum, nicht über feste 24 Stunden - die Herbstwoche hat 169 Stunden, sonst fiele Sonntag 23:20 aus der Woche */
+  for(var k = 0; k < 7; k++){ var dk = new Date(start); dk.setDate(dk.getDate() + k); schluessel.push(kalTagKey(dk)); }
   var tage = [0,0,0,0,0,0,0], min = [0,0,0,0,0,0,0], n = 0, sek = 0;
   /* Test 7 S6: ein abgebrochenes Satz-Training (Verlaufseintrag mit studio, aber nichts gespeichert) zählt wie im Kalender nicht als Training */
   besucheAlle(verlaufGezaehlt()).forEach(function(b){   // ein Besuch = ein Training (Timer bis 2 Stunden Abstand, die Zwischenzeit zählt mit)
     if(b.von < start) return;
-    var tag = Math.floor((b.von - start)/86400000);
-    if(tag > 6) return;
+    var tag = schluessel.indexOf(kalTagKey(b.von));
+    if(tag < 0) return;
     tage[tag] = 1; n++; sek += b.s; min[tag] += b.s/60;
   });
-  var jetzt = new Date(); jetzt.setHours(0, 0, 0, 0);
-  var hi = Math.round((jetzt.getTime() - start)/86400000);
+  var hi = schluessel.indexOf(kalTagKey(Date.now()));
   return { tage:tage, min:min, n:n, sek:sek, heute:hi >= 0 && hi <= 6 ? hi : -1, start:start };
 }
 /* Meine Woche als Karte: Tage (gefüllt = trainiert, Ring = im Kalender geplant), Anzahl, Dauer, Geplantes. Auf der Startseite führt sie in den Kalender;
@@ -482,7 +484,7 @@ function statWochenReihe(n, aktiv){
 function statBuckets(weeks, gran, minN){
   var out = [], lang = currentLang() === "en" ? "en-GB" : "de-DE", dayMs = 86400000;
   if(gran === "woche"){
-    out = weeks.map(function(w){ var d = new Date(w.ab); return { ab:w.ab, bis:w.ab + 7*dayMs, n:w.n, s:w.s, a:w.a, label:d.getDate()+"."+(d.getMonth()+1)+"." }; });
+    out = weeks.map(function(w){ var d = new Date(w.ab); var e = new Date(w.ab); e.setDate(e.getDate() + 7); return { ab:w.ab, bis:e.getTime(), n:w.n, s:w.s, a:w.a, label:d.getDate()+"."+(d.getMonth()+1)+"." }; });
   } else {
     var idx = {};
     weeks.forEach(function(w){

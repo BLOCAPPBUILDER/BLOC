@@ -3639,6 +3639,30 @@
     } finally { dbZurueck(db); }
   });
 
+  test("Test 26, F1: Training am Sonntag 23:20 zählt auch in der Woche der Zeitumstellung (Herbst, Frühjahr, normaler Sonntag)", function () {
+    var db = dbSichern(), EchtDate = W.Date;
+    try {
+      [[2027, 9, 31], [2027, 2, 28], [2027, 10, 7]].forEach(function (t) {
+        var fix = new EchtDate(t[0], t[1], t[2], 23, 20, 0, 0).getTime(), jetzt = fix;
+        function Uhr() { var a = [].slice.call(arguments); return a.length ? new (Function.prototype.bind.apply(EchtDate, [null].concat(a)))() : new EchtDate(jetzt); }
+        Uhr.prototype = EchtDate.prototype; Uhr.now = function () { return jetzt; }; Uhr.UTC = EchtDate.UTC; Uhr.parse = EchtDate.parse;
+        W.Date = Uhr;
+        var s = W.state.db.settings; W.state.db.history = []; s.einheiten = []; s.studio = {}; delete s.statW;
+        s.stPlaene = [{ id: "f1", name: "Sonntag", ids: ["bench-press"] }];
+        W.go("#satz/f1/0");
+        jetzt = fix - 20 * 60000; W.stPlanAktiv = "f1"; W.studioSatzLog("bench-press", 60, 10);
+        jetzt = fix; W.studioSatzLog("bench-press", 60, 10);
+        W.trainingSpeichern({ plan: s.stPlaene[0], ids: ["bench-press"] }, null);
+        W.go("#home");
+        var w = W.wocheDaten(), tag = t[2] + "." + (t[1] + 1) + ".";
+        gleich([w.n, w.tage[6], w.heute], [1, 1, 6], tag + ": Meine Woche zählt 1 Training, Sonntag gefüllt, heute = Sonntag");
+        wahr(!/Neue Woche/.test(W.document.querySelector("#app .woche-neu").textContent), tag + ": Heute zeigt nicht „Neue Woche“");
+        var b = W.statBuckets([{ ab: w.start, n: 1, s: 0, a: {} }], "woche", 1)[0], ende = new EchtDate(w.start); ende.setDate(ende.getDate() + 7);
+        gleich(b.bis, ende.getTime(), tag + ": Fortschritt-Woche endet Montag 0:00");
+      });
+    } finally { W.Date = EchtDate; dbZurueck(db); }
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {
