@@ -3869,6 +3869,21 @@
     } finally { dbZurueck(db); }
   });
 
+  test("Test 27, G3: Einbeinstand ab 65 läuft im Satz-Training als Zeitsatz (2 × 20 s je Bein)", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings; s.programme = []; s.kalender = { e: [] }; s.einheiten = []; s.ruecksicht = []; s.studio = {};
+      var r = W.paAnlegen({ ziele: ["allgemein"], niveau: "gar", alter: "65", schwer: "anfaenger", tage: [0, 3], dauer: 30, train: ["zuhause"], ausr: [], impact: "schonend", einschr: ["knie"], bereiche: ["workout"], wochen: 6 }, null);
+      var pl = W.stPlaene().filter(function (p) { return p.gen === r.gid && p.ids.indexOf("single-leg-stand") > -1; })[0];
+      wahr(pl, "Plan ab 65 enthält den Einbeinstand");
+      W.document.getElementById("overlayRoot").innerHTML = "";
+      W.go("#satz/" + pl.id + "/" + W.stPlanIds(pl).indexOf("single-leg-stand")); await warte(80);
+      var k = W.document.querySelector('.satz-karte[data-id="single-leg-stand"]'), ziel = k && k.querySelector(".satz-ziel").textContent;
+      wahr(ziel && /2 Sätze × 20 s/.test(ziel) && /je Seite/.test(ziel) && !/10–14/.test(ziel), "Karte zeigt „2 Sätze × 20 s je Seite“: " + ziel);
+      wahr(W.studioNachZeit("single-leg-stand"), "zählt als Zeitsatz");
+    } finally { dbZurueck(db); }
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {

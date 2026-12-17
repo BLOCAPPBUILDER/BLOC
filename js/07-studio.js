@@ -677,7 +677,7 @@ function studioModusSetzen(id, m){
 /* Einheit einer Übung im Plan: "wdh" (Sätze × Wiederholungen) oder "zeit" (Sätze × Sekunden); Übungen mit Gerät kommen mit Gewicht dazu (Gewicht tracken).
    Ohne eigene Wahl (settings.studio[id].einheit): Übungen ohne Gewicht und Pläne mit Timer rechnen in Zeit, sonst in Wiederholungen. */
 /* Halteübungen (Plank, Seitstütz, Hollow Hold, Tragen …) laufen standardmäßig nach Zeit - auch im eigenen BLOC (Test 5, R2) */
-var HALTE_UEBUNG = /carry|farmer|plate-pinch-hold|boat-hold|bridge-hold|active-hang|dead-hang|(^|-)plank$|hollow-hold|superman-hold|squat-hold|wall-sit|support-hold|^l-sit$/;
+var HALTE_UEBUNG = /carry|farmer|plate-pinch-hold|boat-hold|bridge-hold|active-hang|dead-hang|(^|-)plank$|hollow-hold|superman-hold|squat-hold|wall-sit|support-hold|^l-sit$|^single-leg-stand$/;
 function studioEinheit(id){
   var e = studioEintrag(id);
   if(e && (e.einheit === "wdh" || e.einheit === "zeit")) return e.einheit;

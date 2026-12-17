@@ -552,8 +552,8 @@ var PA_SPEZIAL = /trap-bar|hex-bar|safety-bar|swiss-bar|cambered|landmine|meadow
 var PA_POWER = /uppercut|punch|jab|hook-punch|boxing|shadow-box|judo-flip|rotational-overhead-press|woodchop|clean|snatch|jerk|thruster|(kettlebell|kb|db|dumbbell|russian|american|single-arm|one-arm)-swing/;
 /* Test 17, G: olympische und Schlag-Übungen sowie Thruster nie im Kraft-BLOC, bei keinem Ziel (ACSM 2026: Schnellkraft mit höchstens 24 Wdh. gesamt); im Cardio-Zirkel bleiben sie möglich */
 var PA_KRAFT_NIE = /uppercut|punch|(^|-)jab(-|$)|boxing|shadow-box|judo-flip|rotational-overhead-press|(^|-)cleans?(-|$)|snatch|jerk|thruster/;
-var PA_ZEIT = /carry|farmer|plate-pinch-hold|boat-hold|bridge-hold|active-hang|dead-hang|(^|-)plank$|hollow-hold|superman-hold|squat-hold|wall-sit|support-hold|^l-sit$/;
-var PA_ZEIT_SEK = 35, PA_ZEIT_SEK_JE = { "superman-hold":30 };   // Startzeit; Superman Hold für Einsteiger kürzer
+var PA_ZEIT = /carry|farmer|plate-pinch-hold|boat-hold|bridge-hold|active-hang|dead-hang|(^|-)plank$|hollow-hold|superman-hold|squat-hold|wall-sit|support-hold|^l-sit$|^single-leg-stand$/;   // Test 27, G3: Einbeinstand hält nach Zeit
+var PA_ZEIT_SEK = 35, PA_ZEIT_SEK_JE = { "superman-hold":30, "single-leg-stand":20 };   // Startzeit; Superman Hold für Einsteiger kürzer
 /* Echte Zugübung (Rudern, Latzug, Klimmzug) - nicht Tragen, aufrechtes Rudern oder Rückenstrecker */
 var PA_ZUG = /(^|-)rows?(-|$)|pull-?downs?(-|$)|chin-ups?|pull-ups?/, PA_ZUG_NICHT = /upright|stretch|scapular|pull-apart|rear-delt|biceps|twist|renegade|weighted-pull/;
 function paIstZug(ex){ return !!ex && PA_ZUG.test(ex.id) && !PA_ZUG_NICHT.test(ex.id) && !PA_ZEIT.test(ex.id); }
@@ -1021,7 +1021,7 @@ function paErzeuge(a0){
         }
       }
       var balance = a.alter === "65" && findExercise("single-leg-stand") && !benutzt["single-leg-stand"] ? ["single-leg-stand"] : [];   // ab 65: Gleichgewicht (WHO 2020, ICFSR 2021)
-      var modus = {}; balance.forEach(function(id){ modus[id] = "timer"; });
+      var modus = {}; balance.forEach(function(id){ modus[id] = "timer"; ziele[id] = { s:2, w:1, p:45 }; });   // Test 27, G3 (Sportwissenschaftler): 2 × 20 s je Bein an Wand oder Stuhl, Steigerung bis 3 × 30 s
       /* Test 8 T1 (Entscheidung Kevin): bei „Kraft“ mit Langhantel ist Bankdrücken die Hauptübung des Drucktags (Oberkörper-/Ganzkörpertag), höchstens zweimal pro Woche */
       if((typ === "ok" || typ === "gk") && kraftZiel && a.ausr.indexOf("lh") > -1 && a.einschr.indexOf("schulter") < 0 && nBank < 2 && mainIds.indexOf("bench-press") < 0){
         var bank = findExercise("bench-press");
