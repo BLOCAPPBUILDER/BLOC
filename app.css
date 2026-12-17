@@ -2589,3 +2589,9 @@ details > summary{ min-height:44px; box-sizing:border-box; }
 .pz-weg .pz-name{ text-decoration:line-through; text-decoration-color:var(--accent); }
 .rs-punkt{ position:absolute; top:6px; left:6px; width:10px; height:10px; border-radius:50%; background:#e8892b; box-shadow:0 0 0 2px var(--bg, #fff); }
 .pg-rshinweis{ margin:4px 0 0; }
+/* Test 25b: das i an „statt …“ klappt seine Lasche unter der Zeile auf, im Fluss und so breit wie die Karte (sonst ragt sie aus der Karte) */
+.satz-rs, .pz-rs{ flex-wrap:wrap; max-width:100%; box-sizing:border-box; }
+.satz-rs .info-i, .pz-rs .info-i{ display:contents; }
+.satz-rs .info-i .ii-lasche, .pz-rs .info-i .ii-lasche{ position:static; flex:1 1 100%; width:auto; max-width:100%; margin-top:6px; border-radius:16px; box-sizing:border-box; }
+.wb-kachel .fig-bild .rs-punkt, .rs-punkt{ position:absolute; width:14px !important; height:14px !important; top:8px !important; left:8px !important; z-index:3; transform:none !important; animation:none !important;
+  background:#e8892b !important; border:2px solid #fff !important; box-shadow:0 1px 3px rgba(0,0,0,.35) !important; opacity:1 !important; border-radius:50%; }

@@ -354,7 +354,7 @@ function schonNameKurz(statt, ersatz){
 /* Test 25b, N3: eine Zeile „statt ~~Original~~ i“ bzw. „schon begonnen i“ (Satz-Karte, BLOC-Seite) */
 function schonZeileHTML(it, key, kl){
   return '<span class="rs-statt'+(kl ? ' '+kl : '')+'">'+(it.begonnen ? '<span class="satz-rs-b">'+esc(t("rsBegonnen"))+'</span>'
-    : '<s lang="'+(currentLang() === "en" ? "en" : "de")+'">'+esc(schonNameKurz(it.schonStatt, it.ex))+'</s>')+schonIHTML(it, key)+'</span>';
+    : '<s lang="'+(currentLang() === "en" ? "en" : "de")+'">'+esc(schonNameKurz(it.schonStatt, it.ex))+'</s>')+schonIHTML(it, key, true)+'</span>';
 }
 /* Test 25b, N3: Kopf der BLOC-Seite - „6 von 7 Übungen · Rücksicht auf Knie“, wenn die Rücksicht etwas weglässt */
 function schonKopfText(p, ids){
@@ -370,12 +370,12 @@ function schonKachelHTML(ex){
   var r = t("rs_"+schonGrund(ex, l)), txt = t(schonErsatz(ex, l, {}) ? "rsKachelTausch" : "rsKachelWeg", { r:r });
   return '<span class="rs-punkt" role="img" title="'+esc(txt)+'" aria-label="'+esc(txt)+'"></span>';
 }
-function schonIHTML(it, i){
+function schonIHTML(it, i, links){
   var r = t("rs_" + it.schonGrund);
   var halte = !it.begonnen && !it.schonWeg && PA_ZEIT.test(it.schonStatt) && !PA_ZEIT.test(it.ex);   // Test 25b, N8: Halteübung durch Wiederholungsübung - Richtwert dazu
   var txt = it.begonnen ? t("rsBegonnenI", { r:r, a:tplText(findExercise(it.ex).name) }) : it.schonWeg ? t("rsTauschWeg", { r:r, a:tplText(findExercise(it.ex).name) })
     : t("rsTauschStatt", { r:r, a:tplText(findExercise(it.schonStatt).name), b:tplText(findExercise(it.ex).name) });
-  return infoIHTML("rs-t-" + i, txt + (halte ? " " + t("rsHalteRichtwert") : ""), { klasse:"geaendert" });
+  return infoIHTML("rs-t-" + i, txt + (halte ? " " + t("rsHalteRichtwert") : ""), { klasse:"geaendert", links:!!links });   // links: klappt nach links auf (i weit rechts)
 }
 
 function ruecksichtPlaeneAnpassen(){
