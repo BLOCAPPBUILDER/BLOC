@@ -336,10 +336,80 @@ function ruecksichtKugelnHTML(){
     return '<button type="button" class="rs-kg'+(an ? ' an' : '')+'" data-rs="'+e+'" aria-pressed="'+an+'"><span class="rs-kugel">'+rsFigurSVG(e)+'<i class="rs-punkt"></i></span>'+
       '<span class="rs-name">'+esc(name).replace(/(.)(gelenk)$/, "$1&shy;$2")+'</span></button>'; }).join("")+'</div>';
 }
+/* Heute, ganz unten (Kevin 17.12., Entwurf „BLOC Rücksicht auf“, Vorschlag 1): einklappbare Karte. Zu: Titel und eine Zeile, was gerade geschont wird.
+   Auf: große Figur, die Gelenke links und rechts mit Beschriftung zum Antippen (an = orange mit Höhenlinien-Ringen), darunter „Keine Sprünge“ als Schalter
+   und „Auswahl zurücksetzen“. Auf/zu merkt sich settings.rsZu (Voreinstellung: zu). Antippen ändert nur die Karte, Heute wird nicht neu gezeichnet. */
+var RSK_GELENKE = [   // Reihenfolge wie im Text; p = linkes Gelenk (rechts gespiegelt), s = Seite der Beschriftung, y = ihre Höhe, k = Knick der Linie
+  { e:"schulter", p:[154,62], s:"left", y:62 }, { e:"ellbogen", p:[143,108], s:"right", y:108 }, { e:"handgelenk", p:[136,151], s:"left", y:151 },
+  { e:"huefte", p:[168,154], s:"right", y:184, k:218 }, { e:"knie", p:[166,214], s:"left", y:214 }, { e:"sprung", p:[165,270], s:"right", y:262, k:212 }];
+function rskBlob(r, s){   // unregelmäßige Höhenlinie um 0,0
+  var d = "";
+  for(var i = 0; i < 48; i++){ var a = i/48*2*Math.PI, q = r*(1 + .1*Math.sin(2*a + s) + .06*Math.sin(3*a + s*2)); d += (i ? "L" : "M")+(q*Math.cos(a)).toFixed(1)+" "+(q*Math.sin(a)).toFixed(1); }
+  return d + "Z";
+}
+function rskListeText(a){ return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ")+t("rsUnd")+a[a.length-1]; }
+function rskZusammenfassung(){
+  var l = ruecksichtListe(), sp = l.indexOf("impact") > -1, a = RSK_GELENKE.filter(function(g){ return l.indexOf(g.e) > -1; }).map(function(g){ return t("rs_" + g.e); });
+  return a.length ? t("rsSchont", { l:rskListeText(a) })+(sp ? ", "+t("rsOhneSprung") : "") : sp ? t("rsOhneSprungGross") : t("rsTippe");
+}
 function ruecksichtHeuteHTML(){
-  var n = ruecksichtListe().length;
-  return '<div class="rs-heute"><div class="rs-heute-t">'+esc(t("ruecksichtTitel"))+infoIHTML("rs-heute", t("ruecksichtSub"))   /* Kevin 14.12.: enthält den Hinweis zu Verantwortung und ärztlicher Abklärung, darum bleibt das i dauerhaft */+
-    '<span class="rs-zahl">'+(n ? esc(t("rsAktiv", { n:n })) : '')+'</span></div>'+ruecksichtKugelnHTML()+'</div>';
+  var l = ruecksichtListe(), zu = state.db.settings.rsZu !== false;
+  var linien = RSK_GELENKE.map(function(g, i){ var r = g.s === "right", x = r ? 360 - g.p[0] : g.p[0];
+    return '<path class="rsk-lead" data-rskg="'+g.e+'" d="M'+x+' '+g.p[1]+(g.k ? 'L'+g.k+' '+g.y : '')+'L'+(r ? 320 : 40)+' '+g.y+'"/>'; }).join("");
+  var gelenke = RSK_GELENKE.map(function(g, i){
+    return '<g class="rsk-gl" data-rskg="'+g.e+'">'+[g.p[0], 360 - g.p[0]].map(function(x, k){
+      return '<g transform="translate('+x+' '+g.p[1]+')"><path class="rsk-ring" d="'+rskBlob(11, i + k*2)+'"/><path class="rsk-ring rsk-ring2" d="'+rskBlob(16, i + k*2 + .5)+'"/>'+
+        '<circle class="rsk-dot" r="5.5"/><circle class="rsk-hit" data-rsgl="'+g.e+'" r="15"/></g>'; }).join("")+'</g>'; }).join("");
+  var figur = '<g class="rsk-fig"><circle class="rsk-solid" cx="180" cy="22" r="15"/><path class="rsk-limb" stroke-width="9" d="M180 36V54"/>'+
+    '<path class="rsk-solid" d="M156 52Q180 45 204 52Q212 55 209 68L200 112Q198 124 203 150Q204 163 192 163H168Q156 163 157 150Q162 124 160 112L151 68Q148 55 156 52Z"/>'+
+    '<path class="rsk-limb" stroke-width="13" d="M154 62L143 108M206 62L217 108"/><path class="rsk-limb" stroke-width="10" d="M143 108L136 151L134 161M217 108L224 151L226 161"/>'+
+    '<path class="rsk-limb" stroke-width="20" d="M168 156L166 214M192 156L194 214"/><path class="rsk-limb" stroke-width="14" d="M166 214L165 270M194 214L195 270"/>'+
+    '<path class="rsk-limb" stroke-width="10" d="M164 280L155 285M196 280L205 285"/></g>';
+  var tags = RSK_GELENKE.map(function(g){ var an = l.indexOf(g.e) > -1;
+    return '<button type="button" class="rsk-tag'+(an ? ' an' : '')+'" data-rs="'+g.e+'" aria-pressed="'+an+'" style="'+g.s+':0;top:'+(g.y/3).toFixed(2)+'%">'+esc(t("rs_" + g.e))+'</button>'; }).join("");
+  var sp = l.indexOf("impact") > -1;
+  return '<section class="rs-heute rsk'+(zu ? ' zu' : '')+'">'+
+    '<div class="rsk-kopf"><button type="button" class="rsk-fold" data-rskfold aria-expanded="'+!zu+'" aria-controls="rskPanel"><span class="rsk-titel">'+esc(t("ruecksichtTitel"))+'</span>'+
+      '<span class="rsk-sum" aria-live="polite">'+esc(rskZusammenfassung())+'</span></button>'+
+      infoIHTML("rs-heute", t("ruecksichtSub"))+   /* Kevin 14.12.: enthält den Hinweis zu Verantwortung und ärztlicher Abklärung, darum bleibt das i dauerhaft */
+      '<button type="button" class="rsk-chev" data-rskfold tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button></div>'+
+    '<div class="rsk-panel" id="rskPanel"><div class="rsk-stage"><svg viewBox="0 0 360 300" aria-hidden="true"><g>'+linien+'</g>'+figur+'<g>'+gelenke+'</g></svg>'+tags+'</div>'+
+      '<button type="button" class="rsk-sprung'+(sp ? ' an' : '')+'" data-rs="impact" role="switch" aria-checked="'+sp+'"><span>'+esc(t("rs_impact"))+'</span><i></i></button>'+
+      '<button type="button" class="rsk-reset" data-rskreset'+(l.length ? '' : ' hidden')+'>'+esc(t("rsReset"))+'</button></div></section>';
+}
+/* Klicks der Karte: Gelenk (Punkt oder Beschriftung) und „Keine Sprünge“ an/aus, zurücksetzen, auf-/zuklappen. Aktualisiert die Karte an Ort und Stelle. */
+function ruecksichtKarteBinden(wurzel){
+  var k = wurzel.querySelector(".rsk");
+  if(!k) return;
+  function zeichnen(){
+    var l = ruecksichtListe();
+    k.querySelectorAll("[data-rs]").forEach(function(b){ var an = l.indexOf(b.getAttribute("data-rs")) > -1; b.classList.toggle("an", an); b.setAttribute(b.getAttribute("role") === "switch" ? "aria-checked" : "aria-pressed", an ? "true" : "false"); });
+    k.querySelectorAll("[data-rskg]").forEach(function(g){ g.classList.toggle("an", l.indexOf(g.getAttribute("data-rskg")) > -1); });
+    k.querySelector(".rsk-sum").textContent = rskZusammenfassung();
+    var r = k.querySelector("[data-rskreset]"); if(l.length) r.removeAttribute("hidden"); else r.setAttribute("hidden", "");
+  }
+  function umschalten(e){
+    var n = ruecksichtSetzen(e, ruecksichtListe().indexOf(e) < 0);
+    if(n) showToast(t("ruecksichtPlan", { n:n }));
+    zeichnen();
+  }
+  k.addEventListener("click", function(ev){
+    var z = ev.target.closest("[data-rs], [data-rsgl], [data-rskreset], [data-rskfold]");
+    if(!z || !k.contains(z)) return;
+    if(z.hasAttribute("data-rskfold")){
+      var zu = !k.classList.contains("zu");
+      k.classList.toggle("zu", zu); state.db.settings.rsZu = zu; save();
+      k.querySelector(".rsk-fold").setAttribute("aria-expanded", String(!zu));
+      return;
+    }
+    if(z.hasAttribute("data-rskreset")){
+      state.db.settings.ruecksicht = []; save();
+      var n = ruecksichtPlaeneAnpassen(); if(n) showToast(t("ruecksichtPlan", { n:n }));
+      zeichnen(); return;
+    }
+    umschalten(z.getAttribute("data-rs") || z.getAttribute("data-rsgl"));
+  });
+  zeichnen();
 }
 function ruecksichtText(){ var l = ruecksichtListe(); return l.length ? t("ruecksichtKurz", { l:l.map(function(e){ return t("rs_" + e); }).join(", ") }) : ""; }
 /* Test 9 U4a (Sportwissenschaftler): bei Kraft/Muskelaufbau kein springender Rumpf (Plank Jacks, Mountain Climber) auf Krafttagen, sondern ruhige Rumpfübungen */

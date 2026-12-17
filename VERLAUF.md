@@ -3,6 +3,14 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-17 · Rücksicht als Karte, Flagge, Zwischenzeit 2 h, Mülleimer, Hell/Dunkel (Fassung 2026-12-17-1)
+- **„Rücksicht auf“ auf Heute einklappbar (Entwurf „BLOC Rücksicht auf“, Vorschlag 1):** zu nur Titel und eine Zeile („Schont Knie und Hüfte, ohne Sprünge“), auf eine große Figur mit Gelenken und Beschriftungen zum Antippen (orange mit Höhenlinien-Ringen), „Keine Sprünge“ als Schalter, „Auswahl zurücksetzen“. Auf/zu merkt sich `settings.rsZu` (Voreinstellung zu). Ersetzt die Kugeln (`ruecksichtHeuteHTML`, `ruecksichtKarteBinden` in js/25-plan-assistent.js).
+- **Ukraine Twist:** Die Flagge liegt wieder hinter der Figur, in Hell und Dunkel (das Höhenlinien-Design hatte den Hintergrund der Figur geleert), auch bei Ukraine Twist (Kettlebell) und in den Studio-Kacheln.
+- **Zwischenzeit zählt bis 2 Stunden:** Zwei Timer oder Trainings mit bis zu 2 Stunden Abstand sind ein Training, die Zeit dazwischen zählt mit (`besuchLuecke`, vorher 60 Minuten).
+- **Kalender:** Löschen hat einen Mülleimer statt der drei Punkte.
+- **Hell/Dunkel** wieder oben links neben der Lupe (Heute, Training).
+- **Android:** keine Cloud-Sicherung und keine Übernahme beim Geräte-Umzug (`dataExtractionRules`), damit eine neu installierte App leer startet.
+
 ## 2026-12-15 · Beide Seiten auch in den Kacheln (Fassung 2026-12-15-12)
 - Kacheln (Katalog, Baukasten, Bibliothek, Körperkarte) zeigen Übungen je Seite jetzt im Seitenwechsel wie die Info: `illuHTML` setzt bei `fig-illu`, `lib-illu` und `pg-fig` ohne Seitenangabe `"wechsel"` (Anlass: Archer-Liegestütz zeigte in der Kachel nur eine Seite).
 - Prüfung aller Übungen: Alle Übungen je Seite mit Figur wechseln jetzt in den Kacheln. 16 klar einseitige Übungen waren nicht als „je Seite“ markiert und sind es jetzt (wie ihre Geschwister): kb-press, kb-overhead-squat, db-seated-calf-raise, single-leg-hop, single-leg-push-off, cable-front-raise, cable-standing-twist-row, prone-hip-extension, standing-hip-extension, band-external-rotation-90, side-plank-hip-dip, side-plank-leg-raise, side-plank-knees, db-side-bend, cable-side-bend, oblique-crunch. Bereits gespeicherte Pläne behalten ihre Einstellung.

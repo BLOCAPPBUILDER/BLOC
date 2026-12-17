@@ -514,7 +514,7 @@ function timerAlle(){
   return (Array.isArray(alt) ? alt : []).map(function(a){ return { at:a[0], dur:a[1], b:a[2], q:a[3], p:a[4], tm:a[5], ex:[] }; })
     .concat((state.db.history || []).filter(function(x){ return x && !x.studio && bereichVonEintrag(x) !== "run"; }));
 }
-function besuchLuecke(){ return 60*60*1000; }   // Funktion statt Variable: loadDB läuft vor dieser Stelle
+function besuchLuecke(){ return 2*60*60*1000; }   // bis 2 Stunden Abstand zählt die Zwischenzeit mit (Kevin 2026-12-17); Funktion statt Variable: loadDB läuft vor dieser Stelle
 function eintragSpanne(e){
   var b = bereichVonEintrag(e), d = (+e.dur || 0)*1000;
   return (b === "timer" || b === "run") ? [e.at, e.at + d] : [e.at - d, e.at];
