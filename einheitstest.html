@@ -3705,6 +3705,29 @@
     } finally { dbZurueck(db); }
   });
 
+  test("Test 25b, N5–N8: nie schwerer auch beim Cardio-Notersatz; Shuffle ohne Sprünge frei; Knie sperrt High Knees und Nordic Curl; Halten → Wdh. mit Richtwert", async function () {
+    var db = dbSichern();
+    try {
+      var schwerer = [];
+      ["knie", "huefte", "schulter", "ellbogen", "handgelenk", "sprung", "impact"].forEach(function (b) {
+        W.state.db.settings.ruecksicht = [b];
+        W.LIB_WORKOUTS.forEach(function (lw) {
+          W.schonItems(lw.exercises.filter(W.findExercise).map(W.itemFromEx)).forEach(function (it) {
+            if (it.schonStatt && (W.findExercise(it.ex).level || 2) > (W.findExercise(it.schonStatt).level || 2)) schwerer.push(b + ": " + it.schonStatt + " → " + it.ex);
+          });
+        });
+      });
+      gleich(schwerer.slice(0, 5).join("; "), "", "kein Ersatz schwerer als das Original");
+      wahr(!W.ruecksichtAus(W.findExercise("lateral-shuffle"), ["impact"]) && W.ruecksichtAus(W.findExercise("lateral-shuffle"), ["sprung"]), "Shuffle: frei bei Keine Sprünge, gesperrt beim Sprunggelenk");
+      ["high-knees", "butt-kicks", "fast-feet", "nordic-curl"].forEach(function (id) { if (W.findExercise(id)) wahr(W.ruecksichtAus(W.findExercise(id), ["knie"]), id + " bei Knie gesperrt"); });
+      W.state.db.settings.ruecksicht = [];
+      rsKarte("knie", true);
+      var it = W.schonItems([{ ex: "wall-sit" }])[0];
+      wahr(it.schonStatt === "wall-sit" && !W.PA_ZEIT.test(it.ex), "Wall Sit wird durch eine Wiederholungsübung ersetzt");
+      wahr(W.schonIHTML(it, "t").indexOf(W.t("rsHalteRichtwert")) > -1, "das i nennt den Richtwert 10 bis 15 Wiederholungen");
+    } finally { dbZurueck(db); }
+  });
+
   test("Schonen umschalten: Plan bleibt, BLOCs schonen beim Training (Test 25, A)", function () {
     var s = W.state.db.settings, alt = { p: s.programme, k: s.kalender, st: JSON.stringify(s.stPlaene || []), r: s.ruecksicht };
     try {

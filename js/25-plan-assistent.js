@@ -191,10 +191,12 @@ var PA_RIR = { anfaenger:"4", leicht:"3 bis 4", mittel:"2 bis 3", schwer:"1 bis 
    Ringe, einarmige und Archer-Liegestütze, Pike/Handstand, Körpergewichts-Curl, High Pull, Dragon Flag (Ellbogen), Windmill, Untergriff- und Sphinx-Liegestütz,
    Long-Arm, Dragon Flag (Schulter), High Pull und Push Press (Handgelenk), Abdruck von der Stufe (Sprunggelenk), Sprint, Fast Feet, Butt Kicks (Knie).
    Zu Unrecht gesperrt und freigegeben: Brücke mit Fersengang (Handgelenk), Mountain Climbers (Keine Sprünge), Schattenboxen (Sprunggelenk), Plank Burpees ohne Sprung.
+   Test 25b (Sportwissenschaftler 17.12.): Seitlicher Shuffle ist bei „Keine Sprünge“ frei (Seitschritte ohne Flugphase, stehender Cardio-Ersatz statt nur Stützübungen);
+   Knie sperrt High Knees wie Butt Kicks und Fast Feet (wiederholte Bodenkontakte) und Nordic Curl (kniend, sehr hohe exzentrische Last).
    Alle Listen sind Praxisregeln, keine Studienaussage (Leitlinien raten zu angepasstem Training, nicht zu einer Meid-Liste). */
 var PA_AUS = {
-  impact:/jump|(^|-)hops?(-|$)|burpee|skater|plyo|tuck-jump|frogs($|-)|sprint|high-knees|fast-feet|star-|(^|-)jacks?($|-)|jumping|butt-kick|box-jump|broad|bound|stand-up|pogo|clap|double-under|boxer|lateral-shuffle/,
-  knie:/bulgarian|(^|-)leg-extension$|hack-squat|overhead-squat|single-leg-squat|plyo|lunge|split-squat|hindu-squat|pistol|sissy|cossack|shrimp|wall-sit|step-up|push-off|stair|jump|(^|-)hops?(-|$)|burpee|skater|box-jump|boxer|frogs($|-)|bound|squat-hold|deep|duck|(^|-)jacks?($|-)|double-under|sprint|fast-feet|butt-kick/,
+  impact:/jump|(^|-)hops?(-|$)|burpee|skater|plyo|tuck-jump|frogs($|-)|sprint|high-knees|fast-feet|star-|(^|-)jacks?($|-)|jumping|butt-kick|box-jump|broad|bound|stand-up|pogo|clap|double-under|boxer/,
+  knie:/bulgarian|(^|-)leg-extension$|hack-squat|overhead-squat|single-leg-squat|plyo|lunge|split-squat|hindu-squat|pistol|sissy|cossack|shrimp|wall-sit|step-up|push-off|stair|jump|(^|-)hops?(-|$)|burpee|skater|box-jump|boxer|frogs($|-)|bound|squat-hold|deep|duck|(^|-)jacks?($|-)|double-under|sprint|fast-feet|butt-kick|high-knees|nordic/,
   schulter:/overhead|military|pike|handstand|(^|[^p]-)dips?($|-)|upright|high-pull|arnold|snatch|thruster|clap|archer|planche|muscle-up|hang|skin-the-cat|jerk|clean|push-press|(^|-)rings?(-|$)|burpee|shoulder-press|alternating-press|palms-in-press|db-w-press|one-arm-press|kb-press|bottoms-up-press|cuban-press|jammer|triceps-curls|(^|db-)one-arm-triceps-extension|kneeling-cable-triceps|incline-cable-triceps|halo|turkish|waiters|pullover|support-hold|(^|-)l-sit|lever|bar-knee-raise|pull-?ups?|chin-ups?|monkey|toes-to-bar|windshield|wall-walk|hindu-push|crab-walk|deficit-push|decline-push|single-arm-push-up|bridge-hold|windmill|reverse-grip-push|sphinx-push|long-arm|dragon/,
   ruecken:/deadlift|good-morning|rdl|bent-over|back-extension|hyper|superman|jackknife|v-sit|sit-up|russian-twist|burpee|jump|clean|snatch|swing|windshield|toes-to-bar|leg-raise|rack-pull|pullover/,
   handgelenk:/push-up|plank|bear|crawl|handstand|burpee|(^|[^p]-)dips?($|-)|pike|mountain|climber|(^|-)rings?(-|$)|(^|[^g]-)walkout|inchworm|downward|archer|clap|planche|support-hold|crow|frog-stand|crab-walk|wall-walk|(^|tuck-)l-sit|wrist-curl|clean|snatch|(^|barbell-)front-squat|turkish|bridge-hold|high-pull|push-press/,
@@ -315,7 +317,7 @@ function schonErsatz(alt, liste, belegt){
     if(p > bestP || (p === bestP && ex.id < best.id)){ best = ex; bestP = p; }
   });
   if(!best && alt.main === "ausdauer" && (liste.indexOf("sprung") > -1 || liste.indexOf("impact") > -1)) best = SCHON_CARDIO_ERSATZ.map(findExercise).filter(function(ex){
-    return ex && !belegt[ex.id] && !ruecksichtAus(ex, liste) && !libHidden("ex:"+ex.id) && !exAusr(ex).some(function(g){ return ausr.indexOf(g) < 0; });
+    return ex && (ex.level || 2) <= stufe && !belegt[ex.id]   /* Test 25b, N5 (Sportwissenschaftler): auch der Notersatz ist nie schwerer - Stufe-1-Cardio fällt sonst weg */ && !ruecksichtAus(ex, liste) && !libHidden("ex:"+ex.id) && !exAusr(ex).some(function(g){ return ausr.indexOf(g) < 0; });
   })[0] || null;
   return best;
 }
@@ -366,9 +368,10 @@ function schonKachelHTML(ex){
 }
 function schonIHTML(it, i){
   var r = t("rs_" + it.schonGrund);
+  var halte = !it.begonnen && !it.schonWeg && PA_ZEIT.test(it.schonStatt) && !PA_ZEIT.test(it.ex);   // Test 25b, N8: Halteübung durch Wiederholungsübung - Richtwert dazu
   var txt = it.begonnen ? t("rsBegonnenI", { r:r, a:tplText(findExercise(it.ex).name) }) : it.schonWeg ? t("rsTauschWeg", { r:r, a:tplText(findExercise(it.ex).name) })
     : t("rsTauschStatt", { r:r, a:tplText(findExercise(it.schonStatt).name), b:tplText(findExercise(it.ex).name) });
-  return infoIHTML("rs-t-" + i, txt, { klasse:"geaendert" });
+  return infoIHTML("rs-t-" + i, txt + (halte ? " " + t("rsHalteRichtwert") : ""), { klasse:"geaendert" });
 }
 
 function ruecksichtPlaeneAnpassen(){
