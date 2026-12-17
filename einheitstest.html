@@ -3622,6 +3622,7 @@
     var inp = W.document.getElementById("import-file"), dt = new W.DataTransfer();
     if (!inp) throw new Error("Einstellungen ohne Datei-Feld: " + W.location.hash);
     dt.items.add(new W.File([JSON.stringify(daten)], "bloc-sicherung.json", { type: "application/json" }));
+    var altT = W.document.getElementById("toast"); if (altT) altT.remove();   // eine alte Meldung würde sonst als Ergebnis gelesen
     inp.files = dt.files; inp.dispatchEvent(new W.Event("change", { bubbles: true }));
     var ok = null, toast = "";
     for (var i = 0; i < 240 && !ok; i++) { await warte(50); ok = W.document.querySelector("#overlayRoot [data-ok]"); var tt = W.document.getElementById("toast"); if (tt) { toast = tt.textContent; break; } }
@@ -3830,11 +3831,14 @@
   test("Test 27, G1: Sicherung mit Plan ohne Wochentage und Name – Trainingsplan öffnet, auch nach Neustart", async function () {
     var db = dbSichern();
     try {
-      var d = JSON.parse(db); d.settings.programme = [{ id: "p1", items: null }];
+      var d = JSON.parse(db); d.settings.programme = [{ id: "p1", items: null }]; d.settings.introGesehen = true;
+      W.state.db.settings.introGesehen = true;   // als erster Test: das Willkommen-Fenster der frischen App kommt verzögert – abwarten und schließen
+      for (var iw = 0; iw < 40 && !/Willkommen/.test(W.document.getElementById("overlayRoot").textContent); iw++) await warte(50);
+      W.document.getElementById("overlayRoot").innerHTML = ""; W.syncGuard();
       var r = await sicherungEinlesen(d);
       wahr(!/nicht gelesen/.test(r.toast), "eingelesen (" + r.toast + ")");
       var p = W.programmListe().filter(function (x) { return x.id === "p1"; })[0];
-      wahr(p && Array.isArray(p.tage) && Array.isArray(p.items) && typeof p.name === "string", "Plan geheilt: tage[], items[], name (" + JSON.stringify(W.state.db.settings.programme) + " · " + r.vorschau.slice(0, 120) + ")");
+      wahr(p && Array.isArray(p.tage) && Array.isArray(p.items) && typeof p.name === "string", "Plan geheilt: tage[], items[], name (" + JSON.stringify(W.state.db.settings.programme) + " · " + r.toast + ")");
       seitenOhneAbsturz("programme ohne tage");
       W.go("#koerper");
       wahr(W.document.querySelector('#app [data-pg="p1"]'), "Trainingsplan zeigt den geheilten Plan");
