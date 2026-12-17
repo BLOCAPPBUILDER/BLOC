@@ -220,6 +220,12 @@ function satzRingSetzen(karte, rest, vorbei){
   r.querySelector(".sr-dann").textContent = vorbei ? t("stPauseEnd") : dann;
   r.querySelector(".sr-fort").style.strokeDashoffset = vorbei ? 100 : (100 - Math.max(0, Math.min(1, rest/d))*100).toFixed(2);
 }
+/* Test 25b, N1/N3: im Satz-Training sichtbar, dass „Rücksicht auf“ getauscht hat (statt ~~Original~~ mit i) oder dass eine gesperrte Übung schon begonnen ist */
+function satzSchonHTML(id, i){
+  var p = satzKontext.plan || (stPlanAktiv ? stPlanFind(stPlanAktiv) : null), it = p && typeof stPlanSchonItem === "function" ? stPlanSchonItem(p, id) : null;
+  if(!it) return "";
+  return '<div>'+schonZeileHTML(it, "s"+i, "satz-rs")+'</div>';
+}
 function satzKarteHTML(id, i, n){
   var ex = findExercise(id);
   if(!ex) return "";
@@ -234,7 +240,7 @@ function satzKarteHTML(id, i, n){
   var tp = h ? null : satzKontext.tipps[id], hatFigur = !!ILLU[id] || !!ex.custom, tippKg = !!tp && !koerper && satzTippAmKg(tp);
   return '<section class="satz-karte" data-satzk="'+i+'" data-id="'+esc(id)+'" aria-label="'+esc((i+1)+"/"+n+" "+tplText(ex.name))+'">'+
     '<div class="satz-glas">'+
-      '<div class="satz-kopf"><div class="satz-kopf-t"><h2 class="satz-name">'+esc(tplText(ex.name))+'</h2>'+
+      '<div class="satz-kopf"><div class="satz-kopf-t"><h2 class="satz-name">'+esc(tplText(ex.name))+'</h2>'+satzSchonHTML(id, i)+
         '<div class="satz-unter">'+(kachelMuskel(ex) ? '<div class="satz-mus">'+kachelMuskel(ex)+'</div>' : '')+'<div class="satz-ziel">'+esc(t("stGoal"))+' <b>'+satzName(z.saetze)+' × '+(zeitE ? studioTimer(id).work+' s'+(ex.perSide ? ' '+t("perSide") : '') : b.min+'–'+b.max)+'</b>'+(e.kg != null && !koerper ? ' · <b>'+studioKg(e.kg)+' kg</b>' : '')+'</div>'+'</div></div>'+
         (info ? '<button type="button" class="info-btn" data-satzinfo="'+esc(id)+'" aria-label="'+esc(t("info"))+'">i</button>' : '')+'</div>'+
       (info ? '' : griffHTML(id))+

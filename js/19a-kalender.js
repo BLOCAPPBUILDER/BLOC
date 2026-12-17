@@ -404,8 +404,7 @@ function kalStarten(e){
   else if(e.art === "timer"){ if(findWorkout(e.ref)) go("#play/"+e.ref); }
   else if(e.art === "plan"){   // Test 12, A: der BLOC selbst startet (ohne Deckblatt und ohne Kopie)
     var pl = stPlanFind(e.ref);
-    if(pl && stPlanIds(pl).length){ if(planStartArt(pl) === "timer") planAlsWorkout(pl, true); else go("#satz/"+pl.id+"/0"); }
-    else go("#studioplan/"+e.ref);
+    if(!planStartenOderHinweis(pl)) go("#studioplan/"+e.ref);
   }
   else if(e.art === "sport"){ /* fester Termin: nichts zu starten */ }
   else if(e.art === "run" && e.ls) laufSetupOeffnen(e.ls);

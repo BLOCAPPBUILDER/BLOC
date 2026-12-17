@@ -191,10 +191,12 @@ var PA_RIR = { anfaenger:"4", leicht:"3 bis 4", mittel:"2 bis 3", schwer:"1 bis 
    Ringe, einarmige und Archer-Liegestütze, Pike/Handstand, Körpergewichts-Curl, High Pull, Dragon Flag (Ellbogen), Windmill, Untergriff- und Sphinx-Liegestütz,
    Long-Arm, Dragon Flag (Schulter), High Pull und Push Press (Handgelenk), Abdruck von der Stufe (Sprunggelenk), Sprint, Fast Feet, Butt Kicks (Knie).
    Zu Unrecht gesperrt und freigegeben: Brücke mit Fersengang (Handgelenk), Mountain Climbers (Keine Sprünge), Schattenboxen (Sprunggelenk), Plank Burpees ohne Sprung.
+   Test 25b (Sportwissenschaftler 17.12.): Seitlicher Shuffle ist bei „Keine Sprünge“ frei (Seitschritte ohne Flugphase, stehender Cardio-Ersatz statt nur Stützübungen);
+   Knie sperrt High Knees wie Butt Kicks und Fast Feet (wiederholte Bodenkontakte) und Nordic Curl (kniend, sehr hohe exzentrische Last).
    Alle Listen sind Praxisregeln, keine Studienaussage (Leitlinien raten zu angepasstem Training, nicht zu einer Meid-Liste). */
 var PA_AUS = {
-  impact:/jump|(^|-)hops?(-|$)|burpee|skater|plyo|tuck-jump|frogs($|-)|sprint|high-knees|fast-feet|star-|(^|-)jacks?($|-)|jumping|butt-kick|box-jump|broad|bound|stand-up|pogo|clap|double-under|boxer|lateral-shuffle/,
-  knie:/bulgarian|(^|-)leg-extension$|hack-squat|overhead-squat|single-leg-squat|plyo|lunge|split-squat|hindu-squat|pistol|sissy|cossack|shrimp|wall-sit|step-up|push-off|stair|jump|(^|-)hops?(-|$)|burpee|skater|box-jump|boxer|frogs($|-)|bound|squat-hold|deep|duck|(^|-)jacks?($|-)|double-under|sprint|fast-feet|butt-kick/,
+  impact:/jump|(^|-)hops?(-|$)|burpee|skater|plyo|tuck-jump|frogs($|-)|sprint|high-knees|fast-feet|star-|(^|-)jacks?($|-)|jumping|butt-kick|box-jump|broad|bound|stand-up|pogo|clap|double-under|boxer/,
+  knie:/bulgarian|(^|-)leg-extension$|hack-squat|overhead-squat|single-leg-squat|plyo|lunge|split-squat|hindu-squat|pistol|sissy|cossack|shrimp|wall-sit|step-up|push-off|stair|jump|(^|-)hops?(-|$)|burpee|skater|box-jump|boxer|frogs($|-)|bound|squat-hold|deep|duck|(^|-)jacks?($|-)|double-under|sprint|fast-feet|butt-kick|high-knees|nordic/,
   schulter:/overhead|military|pike|handstand|(^|[^p]-)dips?($|-)|upright|high-pull|arnold|snatch|thruster|clap|archer|planche|muscle-up|hang|skin-the-cat|jerk|clean|push-press|(^|-)rings?(-|$)|burpee|shoulder-press|alternating-press|palms-in-press|db-w-press|one-arm-press|kb-press|bottoms-up-press|cuban-press|jammer|triceps-curls|(^|db-)one-arm-triceps-extension|kneeling-cable-triceps|incline-cable-triceps|halo|turkish|waiters|pullover|support-hold|(^|-)l-sit|lever|bar-knee-raise|pull-?ups?|chin-ups?|monkey|toes-to-bar|windshield|wall-walk|hindu-push|crab-walk|deficit-push|decline-push|single-arm-push-up|bridge-hold|windmill|reverse-grip-push|sphinx-push|long-arm|dragon/,
   ruecken:/deadlift|good-morning|rdl|bent-over|back-extension|hyper|superman|jackknife|v-sit|sit-up|russian-twist|burpee|jump|clean|snatch|swing|windshield|toes-to-bar|leg-raise|rack-pull|pullover/,
   handgelenk:/push-up|plank|bear|crawl|handstand|burpee|(^|[^p]-)dips?($|-)|pike|mountain|climber|(^|-)rings?(-|$)|(^|[^g]-)walkout|inchworm|downward|archer|clap|planche|support-hold|crow|frog-stand|crab-walk|wall-walk|(^|tuck-)l-sit|wrist-curl|clean|snatch|(^|barbell-)front-squat|turkish|bridge-hold|high-pull|push-press/,
@@ -315,7 +317,7 @@ function schonErsatz(alt, liste, belegt){
     if(p > bestP || (p === bestP && ex.id < best.id)){ best = ex; bestP = p; }
   });
   if(!best && alt.main === "ausdauer" && (liste.indexOf("sprung") > -1 || liste.indexOf("impact") > -1)) best = SCHON_CARDIO_ERSATZ.map(findExercise).filter(function(ex){
-    return ex && !belegt[ex.id] && !ruecksichtAus(ex, liste) && !libHidden("ex:"+ex.id) && !exAusr(ex).some(function(g){ return ausr.indexOf(g) < 0; });
+    return ex && (ex.level || 2) <= stufe && !belegt[ex.id]   /* Test 25b, N5 (Sportwissenschaftler): auch der Notersatz ist nie schwerer - Stufe-1-Cardio fällt sonst weg */ && !ruecksichtAus(ex, liste) && !libHidden("ex:"+ex.id) && !exAusr(ex).some(function(g){ return ausr.indexOf(g) < 0; });
   })[0] || null;
   return best;
 }
@@ -344,11 +346,36 @@ function schonSauber(items){
   return JSON.parse(JSON.stringify(items.filter(function(it){ return !it.schonWeg; }))).map(function(it){ delete it.schonStatt; delete it.schonGrund; return it; });
 }
 function schonSig(){ return ruecksichtListe().join(","); }
+/* Durchgestrichener Name des Originals. Test 25b, H: trägt der Ersatz denselben Klammerzusatz („(Kurzhantel)“), fällt er weg */
+function schonNameKurz(statt, ersatz){
+  var a = tplText(findExercise(statt).name), b = ersatz && findExercise(ersatz) ? tplText(findExercise(ersatz).name) : "", m = a.match(/\s*(\([^)]*\))\s*$/);
+  return m && b.indexOf(m[1]) > -1 ? a.slice(0, m.index) : a;
+}
+/* Test 25b, N3: eine Zeile „statt ~~Original~~ i“ bzw. „schon begonnen i“ (Satz-Karte, BLOC-Seite) */
+function schonZeileHTML(it, key, kl){
+  return '<span class="rs-statt'+(kl ? ' '+kl : '')+'">'+(it.begonnen ? '<span class="satz-rs-b">'+esc(t("rsBegonnen"))+'</span>'
+    : '<s lang="'+(currentLang() === "en" ? "en" : "de")+'">'+esc(schonNameKurz(it.schonStatt, it.ex))+'</s>')+schonIHTML(it, key)+'</span>';
+}
+/* Test 25b, N3: Kopf der BLOC-Seite - „6 von 7 Übungen · Rücksicht auf Knie“, wenn die Rücksicht etwas weglässt */
+function schonKopfText(p, ids){
+  var roh = stPlanIdsRoh(p), weg = stPlanSchonItems(p).filter(function(it){ return it.schonWeg; });
+  if(!weg.length) return planSummeText(ids);
+  var gr = []; weg.forEach(function(it){ var r = t("rs_"+it.schonGrund); if(gr.indexOf(r) < 0) gr.push(r); });
+  return t("rsVonUebungen", { n:ids.length, m:ids.length + weg.length, r:gr.join(", ") })+(ids.length ? " · "+satzName(planSaetzeSumme(ids)) : "");
+}
+/* Test 25b, N3: im Baukasten markiert ein kleiner Punkt gesperrte Übungen (wählbar bleiben sie): wird getauscht oder fällt weg */
+function schonKachelHTML(ex){
+  var l = ruecksichtListe();
+  if(!ex || !l.length || !ruecksichtAus(ex, l)) return "";
+  var r = t("rs_"+schonGrund(ex, l)), txt = t(schonErsatz(ex, l, {}) ? "rsKachelTausch" : "rsKachelWeg", { r:r });
+  return '<span class="rs-punkt" role="img" title="'+esc(txt)+'" aria-label="'+esc(txt)+'"></span>';
+}
 function schonIHTML(it, i){
   var r = t("rs_" + it.schonGrund);
-  var txt = it.schonWeg ? t("rsTauschWeg", { r:r, a:tplText(findExercise(it.ex).name) })
+  var halte = !it.begonnen && !it.schonWeg && PA_ZEIT.test(it.schonStatt) && !PA_ZEIT.test(it.ex);   // Test 25b, N8: Halteübung durch Wiederholungsübung - Richtwert dazu
+  var txt = it.begonnen ? t("rsBegonnenI", { r:r, a:tplText(findExercise(it.ex).name) }) : it.schonWeg ? t("rsTauschWeg", { r:r, a:tplText(findExercise(it.ex).name) })
     : t("rsTauschStatt", { r:r, a:tplText(findExercise(it.schonStatt).name), b:tplText(findExercise(it.ex).name) });
-  return infoIHTML("rs-t-" + i, txt, { klasse:"geaendert" });
+  return infoIHTML("rs-t-" + i, txt + (halte ? " " + t("rsHalteRichtwert") : ""), { klasse:"geaendert" });
 }
 
 function ruecksichtPlaeneAnpassen(){
@@ -358,11 +385,45 @@ function ruecksichtPlaeneAnpassen(){
     var a = paSauber(JSON.parse(JSON.stringify(gruppen[gid])));
     var neuE = l.filter(function(e){ return e !== "impact"; }), neuI = l.indexOf("impact") > -1 ? "schonend" : (a.impact === "schonend" ? "gerne" : a.impact);
     if(a.einschr.slice().sort().join() === neuE.slice().sort().join() && a.impact === neuI) return;   // passt schon
+    /* Test 25b, N4: wurde der Plan mit dieser Rücksicht erstellt und sie ist jetzt aus, einmal fragen (ruecksichtPlanFragen) */
+    var weg = a.einschr.filter(function(e){ return neuE.indexOf(e) < 0; });
+    if(a.impact === "schonend" && neuI !== "schonend") weg.push("impact");
+    if(weg.length) ruecksichtPlanOffen = { gid:gid, r:weg };
     /* Test 25, A: nicht mehr neu anlegen - das löschte Termine, Häkchen und Fortschritt. Die BLOCs des Plans schonen jetzt beim Training selbst
        (stPlanIds); hier werden nur die Antworten nachgezogen, damit „Plan anpassen“ später mit der aktuellen Rücksicht startet. Gibt 0 zurück. */
     programmListe().forEach(function(p){ if(p && p.gruppe === gid && p.assi){ p.assi.einschr = neuE.slice(); p.assi.impact = neuI; } });
     save();
   });
+  return n;
+}
+/* Test 25b, N4: Plan mit Rücksicht angelegt, Rücksicht aus. Das Original des Plans gibt es nicht (er wurde schon schonend zusammengestellt),
+   darum einmal fragen: „Jetzt neu zusammenstellen? Erledigtes bleibt.“ Ja befüllt die BLOCs des Plans neu - gleiche BLOCs, Namen und Termine,
+   Vergangenes bleibt. Später: ein i auf der Plan-Karte mit „Plan anpassen“ (assi.rsAlt). */
+var ruecksichtPlanOffen = null;
+function ruecksichtPlanFragen(nachher){
+  var o = ruecksichtPlanOffen; ruecksichtPlanOffen = null;
+  if(!o || !paGruppe(o.gid).length) return;
+  var r = o.r.map(function(e){ return t("rs_"+e); }).join(", ");
+  var root = document.getElementById("overlayRoot");
+  root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet" role="dialog" aria-label="'+esc(t("rsPlanFrage", { r:r }))+'"><h3>'+esc(t("rsPlanFrage", { r:r }))+'</h3><p>'+esc(t("rsPlanFrageT"))+'</p>'+
+    '<div class="btn-row"><button type="button" class="btn btn-secondary" data-cancel>'+esc(t("rsPlanSpaeter"))+'</button><button type="button" class="btn btn-primary" data-ok>'+esc(t("rsPlanJa"))+'</button></div></div></div>';
+  function spaeter(){ root.innerHTML = ""; var erster = paGruppe(o.gid)[0]; if(erster && erster.assi){ erster.assi.rsAlt = o.r; save(); } if(nachher) nachher(); }
+  root.querySelector("[data-cancel]").addEventListener("click", spaeter);
+  root.querySelector(".confirm-overlay").addEventListener("click", function(e){ if(e.target.classList.contains("confirm-overlay")) spaeter(); });
+  root.querySelector("[data-ok]").addEventListener("click", function(){ root.innerHTML = ""; ruecksichtPlanNeu(o.gid); showToast(t("ruecksichtPlan")); if(nachher) nachher(); });
+}
+function ruecksichtPlanNeu(gid){
+  var grp = paGruppe(gid), erster = grp[0];
+  if(!erster || !erster.assi) return 0;
+  var a = paSauber(JSON.parse(JSON.stringify(erster.assi))), sp = paErzeuge(a), studio = studioAlle(), sw = paSchwerLevel(a), neuB = [], altB = [], n = 0;
+  sp.tage.forEach(function(t0){ t0.teile.forEach(function(tl){ if(tl.bloc) neuB.push(tl.bloc); }); });
+  grp.forEach(function(p){ p.items.forEach(function(r){ var b = /^plan:/.test(r) ? stPlanFind(String(r).slice(5)) : null; if(b && b.gen === gid && altB.indexOf(b) < 0) altB.push(b); }); });
+  altB.forEach(function(bl, k){
+    var b = neuB[k]; if(!b) return;
+    bl.ids = b.ids.slice(); bl.standard = b.std; if(Object.keys(b.modus).length) bl.modus = b.modus; else delete bl.modus;
+    bl.updatedAt = Date.now(); paZieleSetzen(b, sp, studio, sw); n++;
+  });
+  delete erster.assi.rsAlt; stPlanSchonCache = {}; save();
   return n;
 }
 function ruecksichtBinden(wurzel, nachher){
@@ -371,12 +432,12 @@ function ruecksichtBinden(wurzel, nachher){
       var e = b.getAttribute("data-rs"), an = ruecksichtListe().indexOf(e) < 0;
       var n = ruecksichtSetzen(e, an);
       b.classList.toggle("an", an); b.setAttribute("aria-pressed", an ? "true" : "false");
-      if(n) showToast(t("ruecksichtPlan", { n:n }));
       if(nachher) nachher();
+      ruecksichtPlanFragen(nachher);
     });
   });
   wurzel.querySelectorAll("[data-rsweg]").forEach(function(b){   // Heute: × nimmt eine Rücksicht heraus
-    b.addEventListener("click", function(){ ruecksichtSetzen(b.getAttribute("data-rsweg"), false); showToast(t("ruecksichtWeg", { r:t("rs_" + b.getAttribute("data-rsweg")) })); if(nachher) nachher(); });
+    b.addEventListener("click", function(){ ruecksichtSetzen(b.getAttribute("data-rsweg"), false); showToast(t("ruecksichtWeg", { r:t("rs_" + b.getAttribute("data-rsweg")) })); if(nachher) nachher(); ruecksichtPlanFragen(nachher); });
   });
 }
 /* Heute, ganz unten (Kevin 14.12.): alle Bereiche zum Antippen - an = geschont; Plan, Zufall und Vorschläge passen sich an.
@@ -449,9 +510,8 @@ function ruecksichtKarteBinden(wurzel){
     var r = k.querySelector("[data-rskreset]"); if(l.length) r.removeAttribute("hidden"); else r.setAttribute("hidden", "");
   }
   function umschalten(e){
-    var n = ruecksichtSetzen(e, ruecksichtListe().indexOf(e) < 0);
-    if(n) showToast(t("ruecksichtPlan", { n:n }));
-    zeichnen();
+    ruecksichtSetzen(e, ruecksichtListe().indexOf(e) < 0);
+    zeichnen(); ruecksichtPlanFragen();
   }
   k.addEventListener("click", function(ev){
     var z = ev.target.closest("[data-rs], [data-rsgl], [data-rskreset], [data-rskfold]");
@@ -464,8 +524,8 @@ function ruecksichtKarteBinden(wurzel){
     }
     if(z.hasAttribute("data-rskreset")){
       state.db.settings.ruecksicht = []; save();
-      var n = ruecksichtPlaeneAnpassen(); if(n) showToast(t("ruecksichtPlan", { n:n }));
-      zeichnen(); return;
+      ruecksichtPlaeneAnpassen();
+      zeichnen(); ruecksichtPlanFragen(); return;
     }
     umschalten(z.getAttribute("data-rs") || z.getAttribute("data-rsgl"));
   });
@@ -1227,6 +1287,17 @@ function paBlocNameFrei(name, rez, sp, tage){
   for(var nr = 2; nr < 100; nr++){ var r3 = { k:"blocPlan", v:{ b:basis, n:nr } }; if(frei(paRezText(r3))) return [paRezText(r3), r3]; }
   return [name, rez];
 }
+/* Ziele, Einheit und Timer der Übungen eines neuen Plan-BLOCs (nur, wo noch nichts gesetzt ist) - auch für Test 25b, N4 */
+function paZieleSetzen(b, sp, studio, sw){
+  b.ids.forEach(function(id){
+    var e = studio[id] || (studio[id] = { log:[] }), z = sp.ziele[id], ex0 = findExercise(id);
+    if(z && !e.ziel){ e.ziel = { saetze:z.s, wdh:z.w }; if(e.pause == null) e.pause = z.p; }
+    if(z && PA_ZEIT.test(id) && !e.einheit){ e.einheit = "zeit"; if(!e.timer) e.timer = { reps:z.s, work:PA_ZEIT_SEK_JE[id] || PA_ZEIT_SEK, rest:z.p }; }   // Tragen und Halten: Sätze × Sekunden
+    if(!e.timer && ex0 && ex0.main !== "stretch" && b.modus[id] === "timer"){   // Aufwärmen bzw. Cardio-Runde
+      if(b.cardio){ var c = PA_CARDIO[sw]; e.timer = { reps:c[0], work:c[1], rest:c[2] }; } else e.timer = { reps:1, work:40, rest:10 };
+    }
+  });
+}
 function paAnlegen(a0, ersetzeGid){
   var a = paSauber(a0), sp = paErzeuge(a), gid = ersetzeGid || uid(), sw = paSchwerLevel(a), studio = studioAlle(), liste = programmListe(), pos = liste.length;
   if(ersetzeGid){
@@ -1243,14 +1314,7 @@ function paAnlegen(a0, ersetzeGid){
       var b = tl.bloc, nm = paBlocNameFrei(b.name, b.nameRez || null, sp, a.tage), bl = { id:uid(), name:nm[0], nameRez:nm[1], ids:b.ids.slice(), blockRest:b.cardio ? 60 : 0, updatedAt:Date.now(), gen:gid };
       bl.standard = b.std; if(Object.keys(b.modus).length) bl.modus = b.modus;
       stPlaene().push(bl);
-      b.ids.forEach(function(id){
-        var e = studio[id] || (studio[id] = { log:[] }), z = sp.ziele[id], ex0 = findExercise(id);
-        if(z && !e.ziel){ e.ziel = { saetze:z.s, wdh:z.w }; if(e.pause == null) e.pause = z.p; }
-        if(z && PA_ZEIT.test(id) && !e.einheit){ e.einheit = "zeit"; if(!e.timer) e.timer = { reps:z.s, work:PA_ZEIT_SEK_JE[id] || PA_ZEIT_SEK, rest:z.p }; }   // Tragen und Halten: Sätze × Sekunden
-        if(!e.timer && ex0 && ex0.main !== "stretch" && b.modus[id] === "timer"){   // Aufwärmen bzw. Cardio-Runde
-          if(b.cardio){ var c = PA_CARDIO[sw]; e.timer = { reps:c[0], work:c[1], rest:c[2] }; } else e.timer = { reps:1, work:40, rest:10 };
-        }
-      });
+      paZieleSetzen(b, sp, studio, sw);
       items.push("plan:" + bl.id);
     });
     var p = { id:uid(), name:pt("tagName", { p:sp.name, n:k + 1, z:t0.name }), nameRez:sp.nameRez && t0.nameRez ? { k:"tagName", v:{ p:sp.nameRez, n:k + 1, z:t0.nameRez } } : null, items:items, tage:[t0.tag], wochen:a.wochen, am:"alle", pos:0, gruppe:gid, gen:true, updatedAt:Date.now() };

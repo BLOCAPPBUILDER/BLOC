@@ -3,6 +3,16 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-17 · Test 25b „Rücksicht auf“: Korrekturen (Fassung 2026-12-17-6)
+- **N1** (b388a4c): Sätze bleiben im Training, auch wenn die Rücksicht mitten drin wechselt. Gesperrte Übungen mit Sätzen von heute bleiben (neben dem Ersatz) im Satz-Training, beim Speichern, Zählen und in der Auswertung, mit „schon begonnen“ und i.
+- **N2** (887b61a): Kein stilles Löschen, wenn alles weggeschont ist. Leer-Prüfungen auf die gespeicherte Liste; BLOC-Seite zeigt den Rücksicht-Hinweis samt Speichern; Kalender und Trainingsplan zeigen beim Start den Hinweis.
+- **N3** (19243a2): Tausch und Wegfall sichtbar in Satz-Training, BLOC-Seite („6 von 7 Übungen · Rücksicht auf Knie“, Weggefallenes ausgegraut mit i) und Baukasten (Punkt an gesperrten Kacheln, weiter wählbar).
+- **N4** (3e061ac): Plan mit Rücksicht angelegt, Rücksicht aus: einmal fragen „Jetzt neu zusammenstellen?“. Ja befüllt die Plan-BLOCs neu (gleiche Ids, Namen, Termine; Erledigtes bleibt), Später zeigt ein i mit „Plan anpassen“.
+- **N5–N8** (4ae0646, mit dem Sportwissenschaftler): Cardio-Notersatz nie schwerer; Seitlicher Shuffle bei „Keine Sprünge“ frei; Knie sperrt High Knees und Nordic Curl; Halten → Wiederholungen mit Richtwert im i.
+- **H** (e439c86): durchgestrichener Name ohne doppelten Klammerzusatz, Trennung nur an Silbengrenzen.
+- Einheitstests: die drei roten Prüfungen waren veraltet (Band als Sondertool, Neuladen nur mit gemerktem Timer, englische Ansage-Stimme) und sind angepasst. 251/251 grün.
+- Katalog: Verstoß, doppelt, neue Ausrüstung, schwerer überall 0. Leere BLOCs nur bei allen 7 Bereichen zugleich (6).
+
 ## 2026-12-17 · Rücksicht: Cardio-Ersatz ohne Sprünge (Fassung 2026-12-17-5)
 - Kevin: Bei Sprunggelenk und „Keine Sprünge“ dürfen Bear Crawl, Plank Steps (und Plank Shoulder Taps) den Cardio-Platz übernehmen, wenn kein Ausdauer-Ersatz passt (`SCHON_CARDIO_ERSATZ`).
 - Schattenboxen kommt nie mehr als Ersatz (zu mittelmäßig, `SCHON_NIE_ERSATZ`).

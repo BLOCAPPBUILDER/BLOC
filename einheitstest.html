@@ -223,7 +223,7 @@
     wahr(W.EXERCISES.some(function (ex) { return (ex.equip || []).indexOf("kb") > -1 && W.exIstStudio(ex); }), "Kettlebell zählt zum Fitnessstudio");
     wahr(!W.exIstStudio(null), "ohne Übung");
   });
-  test("Jede Übung (außer Dehnen) hat genau eine Trainingsart (exTrainArt); im Filter zählt Band zusätzlich zum Calisthenic-Park (exTrainArten)", function () {
+  test("Jede Übung (außer Dehnen) hat genau eine Trainingsart (exTrainArt); Band und Sprungseil sind Sondertools (nur mit eigener Wahl)", function () {
     var n = { studio: 0, cali: 0, body: 0 }, zahlKarte = { studio: 0, cali: 0, body: 0 };
     W.EXERCISES.forEach(function (ex) {
       if (ex.main === "stretch") return;
@@ -235,7 +235,7 @@
       gleich(arten, band ? ["studio", "cali"] : [art], "exTrainArten von " + ex.id);
       // trainPasst folgt exTrainArten: genau die Karten der Liste lassen die Übung durch
       gleich(W.TRAIN_ARTEN.filter(function (a) { return W.trainPasst(ex, [a]); }), W.TRAIN_ARTEN.filter(function (a) { return arten.indexOf(a) > -1; }), "trainPasst von " + ex.id);
-      if (!W.libHidden("ex:" + ex.id)) arten.forEach(function (a) { zahlKarte[a]++; });
+      if (!W.libHidden("ex:" + ex.id) && !W.exAusr(ex).some(W.istSonder)) arten.forEach(function (a) { zahlKarte[a]++; });   // Kevin 15.12.: die Karten zählen ohne Sondertools (Band, Sprungseil)
       // Das Sprungseil (rope) ist nur ein Filter-Chip: Seilspringen bleibt Körpergewicht
       if (art === "body") wahr(!(ex.equip || []).some(function (e) { return e !== "none" && e !== "rope"; }) && !W.exAusr(ex).some(function (a) { return a !== "rope"; }) && !W.STUDIO_GERAET[ex.id], ex.id + " ist Körpergewicht, hat aber Ausrüstung " + ex.equip + " oder ein Studio-Gerät");
       if (art === "cali") wahr(!(ex.equip || []).some(function (e) { return e === "gym" || e === "db" || e === "kb" || e === "band"; }), ex.id + " ist Calisthenic-Park, braucht aber Studio-Ausrüstung");
@@ -246,9 +246,10 @@
     gleich(W.exTrainArten(W.findExercise("leg-press")), ["studio"], "Beinpresse");
     gleich(W.exTrainArten(W.findExercise("pull-ups")), ["cali"], "Klimmzüge");
     gleich(W.exTrainArten(W.findExercise("push-ups")), ["body"], "Liegestütze");
-    wahr(W.studioFilterOk("band-squat", ["cali"], []) && W.studioFilterOk("band-squat", ["studio"], []) && !W.studioFilterOk("band-squat", ["body"], []), "Band-Übung passt zu Fitnessstudio und Calisthenic-Park, nicht zu Körpergewicht");
+    // Kevin 15.12.: Band ist ein Sondertool - Band-Übungen kommen nur, wenn das Band gewählt ist (dann bei jeder Trainingsart), ohne Wahl bei „alles“
+    wahr(W.studioFilterOk("band-squat", [], []) && W.studioFilterOk("band-squat", ["cali"], ["band"]) && W.studioFilterOk("band-squat", ["body"], ["band"]) && !W.studioFilterOk("band-squat", ["studio"], []) && !W.studioFilterOk("band-squat", ["studio"], ["kh"]), "Band-Übung als Sondertool: nur mit gewähltem Band (oder ganz ohne Filter)");
     var zahl = W.trainZahlen();
-    gleich([zahl.studio, zahl.cali, zahl.body], [zahlKarte.studio, zahlKarte.cali, zahlKarte.body], "Zahlen auf den Karten (Band zählt bei beiden)");
+    gleich([zahl.studio, zahl.cali, zahl.body], [zahlKarte.studio, zahlKarte.cali, zahlKarte.body], "Zahlen auf den Karten (ohne Sondertools)");
   });
   test("Filter Trainingsart + Ausrüstung (studioFilterOk): beide müssen passen, leer = alles, innerhalb einer Gruppe genügt eine", function () {
     wahr(W.studioFilterOk("leg-press", [], []), "ohne Wahl passt alles");
@@ -2921,7 +2922,9 @@
       var w = { id: "tw-neuladen", name: "Neuladen-Test", items: [{ blockId: null, times: 1 }] };
       var bl = { id: "bl-neuladen", ex: "jumping-jacks", name: "Hampelmann", reps: 3, workSec: 30, restSec: 15, updatedAt: 1 };
       (W.state.db.blocks || (W.state.db.blocks = [])).push(bl); w.items[0].blockId = bl.id;
-      W.state.db.workouts.push(w); W.save();
+      W.state.db.workouts.push(w);
+      W.state.db.settings.timerLauf = { route: "play", id: w.id };   // Kevin 15.12.: nur ein gemerkter laufender Timer führt zur Timer-Liste (sonst war er fertig → Heute)
+      W.save();
       fr = D.createElement("iframe"); fr.style.cssText = "width:375px;height:700px;position:fixed;left:-2000px;top:0"; fr.src = "index.html#play/" + w.id; D.body.appendChild(fr);
       for (var mal = 1; mal <= 2; mal++) {
         await geladen(fr); await warte(1200);
@@ -3110,7 +3113,7 @@
     var natAlt = W.IST_NATIV, spAlt = W.nativPlugins.BlocSprache, webAlt = W.runSagWeb, g = [], web = [];
     try {
       W.runSagWeb = function (x) { web.push(x); }; W.IST_NATIV = true; W.nativPlugins.BlocSprache = { sprechen: function (o) { g.push(o); return o.text === "aus" ? Promise.reject(new Error("x")) : Promise.resolve(); } };
-      W.runSag("1 Kilometer.", "de", true); gleich([g[0].text, g[0].de, g[0].anhaengen, web.length], ["1 Kilometer.", true, true, 0], "nativ");
+      W.runSag("1 Kilometer.", "de", true); gleich([g[0].text, g[0].de, g[0].anhaengen, web.length], ["1 Kilometer.", W.STIMME_DE, true, 0], "nativ");   // seit 2026-12-15-11 immer die englische Stimme (STIMME_DE)
       W.runSag("one", "en"); gleich(g[1].de, false, "Englisch"); W.runSag("aus", "de");
       W.IST_NATIV = false; W.runSag("web", "de"); gleich(web, ["web"], "Browser");
       return new Promise(function (ok) { setTimeout(ok, 30); }).then(function () { gleich(web, ["web", "aus"], "ohne Sprachausgabe hilft der Browser"); fertig(); });
@@ -3561,6 +3564,187 @@
     gleich(W.paSauber({ einschr: ["huefte", "nacken", "quatsch"] }).einschr.join(), "huefte,nacken", "neue Bereiche sind gültige Antworten");
     wahr(W.RUECKSICHT_IDS.indexOf("ruecken") < 0 && W.RUECKSICHT_IDS.indexOf("nacken") < 0, "Kevin 14.12.: Rücken und Nacken stehen nicht mehr zur Wahl");
     (function () { var st = W.state.db.settings, alt = st.ruecksicht; st.ruecksicht = ["knie", "ruecken", "nacken"]; gleich(W.ruecksichtListe().join(), "knie", "gespeicherte Rücken/Nacken-Wahl wird beim Lesen herausgefiltert"); if (alt === undefined) delete st.ruecksicht; else st.ruecksicht = alt; })();
+  });
+
+  /* Test 25b: gemeinsame Helfer - Klick wie mit dem Finger (auch auf SVG), Rücksicht über die Karte auf Heute */
+  function klick(el) { if (!el) throw new Error("Knopf fehlt"); el.dispatchEvent(new W.MouseEvent("click", { bubbles: true })); }
+  function rsKarte(bereich, an) {
+    W.go("#home");
+    var k = W.document.querySelector("section.rsk");
+    wahr(k, "Karte „Rücksicht auf“ auf Heute");
+    if (k.classList.contains("zu")) klick(k.querySelector("[data-rskfold]"));
+    var b = W.document.querySelector('section.rsk [data-rs="' + bereich + '"]');
+    var ist = W.ruecksichtListe().indexOf(bereich) > -1;
+    if (ist !== an) klick(b);
+    gleich(W.ruecksichtListe().indexOf(bereich) > -1, an, "Rücksicht " + bereich + (an ? " an" : " aus"));
+  }
+  function dbSichern() { return JSON.stringify(W.state.db); }
+  function dbZurueck(j) { W.state.db = JSON.parse(j); W.stPlanAktiv = null; W.stPlanBauen = false; W.save(); W.go("#home"); }
+
+  test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
+    var db = dbSichern();
+    try {
+      W.state.db.settings.ruecksicht = []; W.state.db.settings.einheiten = [];
+      W.go("#cover/lib/kb-conditioning"); await warte(50);
+      klick(W.document.querySelector("[data-goplan]")); await warte(50);
+      var p = W.stPlaene().filter(function (x) { return x.fromWo === "lib:kb-conditioning"; })[0];
+      wahr(p && p.ids.indexOf("weighted-reverse-lunge") > -1, "BLOC „Kettlebell Conditioning“ mit Ausfallschritt angelegt");
+      W.go("#satz/" + p.id + "/0"); await warte(50);
+      W.studioSatzLog("kb-swing", 16, 15); W.studioSatzLog("weighted-reverse-lunge", 10, 10); W.studioSatzLog("weighted-reverse-lunge", 10, 10);
+      W.go("#satz/" + p.id + "/0"); await warte(50);
+      klick(W.document.querySelector("[data-satzexit]"));
+      wahr(/3 Sätze/.test(W.document.getElementById("overlayRoot").textContent), "Dialog: 3 Sätze eingetragen");
+      klick(W.document.querySelector("[data-rausspaeter]")); await warte(50);
+      rsKarte("knie", true);
+      W.go("#satz/" + p.id + "/0"); await warte(50);
+      var karten = [].map.call(W.document.querySelectorAll(".satz-karte"), function (k) { return k.getAttribute("data-id"); });
+      wahr(karten.indexOf("weighted-reverse-lunge") > -1, "begonnener Ausfallschritt bleibt im Satz-Training");
+      wahr(/schon begonnen/.test(W.document.querySelector('.satz-karte[data-id="weighted-reverse-lunge"]').textContent), "Hinweis „schon begonnen“");
+      klick(W.document.querySelector("[data-satzexit]"));
+      wahr(/3 Sätze/.test(W.document.getElementById("overlayRoot").textContent), "Dialog sagt weiter 3 Sätze");
+      klick(W.document.querySelector("[data-rausok]")); await warte(100);
+      wahr(/3 Sätze/.test(W.document.querySelector(".satz-ende").textContent), "Abschluss zeigt 3 Sätze");
+      klick(W.document.querySelector("[data-endhaupt]")); await warte(100);
+      var e = W.einheitenListe().filter(function (x) { return x.plan === p.id; }).pop();
+      wahr(e, "Training gespeichert");
+      gleich(e.ex.reduce(function (a, x) { return a + x.s.length; }, 0), 3, "3 Sätze gespeichert");
+      gleich(Math.round(e.ex.reduce(function (a, x) { return a + x.s.reduce(function (b, y) { return b + y[0] * y[1]; }, 0); }, 0)), 440, "440 kg Volumen");
+      function kern(x) { return JSON.stringify([x.id, x.ex, x.saetze, x.vol]); }
+      var vorher = kern(e);
+      rsKarte("knie", false);
+      gleich(kern(W.einheitenListe().filter(function (x) { return x.plan === p.id; }).pop()), vorher, "Knie aus: Einheit unverändert");
+      rsKarte("knie", true);
+      wahr(W.stPlanIds(p).indexOf("weighted-reverse-lunge") < 0, "nach dem Speichern wird der Ausfallschritt beim nächsten Training wieder getauscht");
+    } finally { dbZurueck(db); }
+  });
+
+  test("Test 25b, N2: Selber bauen, alles weggeschont - Hinweis, Speichern-Knopf, Nachfrage beim Zurück; Kalender zeigt den Hinweis", async function () {
+    var db = dbSichern();
+    try {
+      W.state.db.settings.ruecksicht = [];
+      rsKarte("knie", true);
+      klick(W.document.querySelector('[data-builder="selber"]')); await warte(50);
+      wahr(W.stPlanBauen, "Baukasten offen");
+      var p = W.stPlanFind(W.stPlanAktiv);
+      klick(W.document.querySelector('[data-planex="leg-extension"]'));
+      klick(W.document.querySelector("[data-plandone]")); await warte(50);
+      var seite = W.document.getElementById("app").textContent;
+      wahr(seite.indexOf(W.t("rsAllesWeg")) > -1, "Hinweis „Mit deiner Rücksicht bleibt hier keine Übung übrig“");
+      wahr(seite.indexOf(W.t("planEmpty")) < 0, "nicht „noch leer, tippe auf Bearbeiten“");
+      wahr(W.document.querySelector("[data-plansave]"), "Speichern-Knopf bleibt");
+      klick(W.document.querySelector(".topbar .back")); await warte(50);
+      var frage = W.document.getElementById("overlayRoot");
+      wahr(frage.querySelector("[data-act]") && /noch nicht gespeichert/.test(frage.textContent), "Zurück fragt: Speichern · Verwerfen · Abbrechen");
+      wahr(W.stPlanFind(p.id), "BLOC ist nicht still gelöscht");
+      klick(frage.querySelector("[data-act='0']")); await warte(50);
+      wahr(W.stPlanFind(p.id) && !W.stPlanFind(p.id).entwurf, "gespeichert");
+      W.katPlanAufraeumen();
+      wahr(W.stPlanFind(p.id), "Aufräumen löscht ihn nicht");
+      W.state.db.settings.kalender = [{ id: "k25b", datum: W.einheitTagKey(), art: "plan", ref: p.id }];
+      var alt = W.showToast, toast = ""; W.showToast = function (x) { toast = x; };
+      try { W.kalStarten ? W.kalStarten(W.state.db.settings.kalender[0]) : null; } finally { W.showToast = alt; }
+      if (W.kalStarten) { gleich(toast, W.t("rsAllesWeg"), "Kalender-Termin: Hinweis statt nichts"); wahr(W.document.getElementById("app").textContent.indexOf(W.t("rsAllesWeg")) > -1, "und die BLOC-Seite mit dem Hinweis"); }
+      else { W.showToast = function (x) { toast = x; }; try { wahr(W.planStartenOderHinweis(p), "Start wird behandelt"); } finally { W.showToast = alt; } gleich(toast, W.t("rsAllesWeg"), "Start: Hinweis statt nichts"); }
+    } finally { dbZurueck(db); }
+  });
+
+  test("Test 25b, N3: Tausch und Wegfall auch im Satz-Training, auf der BLOC-Seite und im Baukasten", async function () {
+    var db = dbSichern();
+    try {
+      W.state.db.settings.ruecksicht = [];
+      W.go("#cover/lib/kb-conditioning"); await warte(50); klick(W.document.querySelector("[data-goplan]")); await warte(50);
+      var p = W.stPlaene().filter(function (x) { return x.fromWo === "lib:kb-conditioning"; })[0];
+      W.go("#cover/lib/gym-fullbody-b"); await warte(50); klick(W.document.querySelector("[data-goplan]")); await warte(50);
+      var p2 = W.stPlaene().filter(function (x) { return x.fromWo === "lib:gym-fullbody-b"; })[0];
+      rsKarte("knie", true);
+      W.go("#satz/" + p.id + "/0"); await warte(50);
+      var k4 = W.document.querySelectorAll(".satz-karte")[3];
+      gleich(k4.getAttribute("data-id"), "db-bench-squat", "Karte 4 zeigt den Ersatz");
+      wahr(k4.querySelector(".satz-rs s") && /Ausfallschritt rückwärts/.test(k4.querySelector(".satz-rs s").textContent), "durchgestrichenes Original");
+      wahr(k4.querySelector(".satz-rs .info-i"), "mit i");
+      W.stPlanAktiv = p2.id; W.stPlanBauen = false; W.go("#katalog"); await warte(50);
+      wahr(/^6 von 7 Übungen · Rücksicht auf Knie/.test(W.document.getElementById("plan-summe").textContent), "Kopf „6 von 7 Übungen · Rücksicht auf Knie“");
+      var weg = W.document.querySelector('.pz-weg[data-pzweg="leg-extension"]');
+      wahr(weg && weg.querySelector(".info-i"), "Beinstrecken ausgegraut mit i");
+      klick(W.document.querySelector("[data-planedit]")); await warte(50);
+      var kachel = W.document.querySelector('[data-planex="bulgarian-split-squats"]');
+      wahr(kachel && kachel.querySelector(".rs-punkt"), "Baukasten: gesperrte Kachel mit Punkt");
+      wahr(!W.document.querySelector('[data-planex="push-ups"] .rs-punkt'), "freie Kachel ohne Punkt");
+      klick(kachel); wahr(W.stPlanIdsRoh(p2).indexOf("bulgarian-split-squats") > -1, "gesperrte Übung bleibt wählbar");
+    } finally { dbZurueck(db); }
+  });
+
+  test("Test 25b, N4: Plan mit Knie angelegt, Knie aus - Frage, Ja stellt neu zusammen (gleiche BLOCs, Termine, Erledigtes); Später zeigt ein i", async function () {
+    var db = dbSichern();
+    try {
+      W.state.db.settings.ruecksicht = []; W.state.db.settings.einheiten = [{ id: "e25b", tag: "2026-12-14", plan: "x", ex: [], saetze: 0, vol: 0, zu: true }];
+      rsKarte("knie", true);
+      var a = W.paStandard();
+      a.ziele = ["muskel"]; a.ziel = "muskel"; a.niveau = "n12"; a.schwer = "mittel"; a.tage = [0, 2, 4]; a.dauer = 45;
+      a.train = ["studio"]; a.ausr = ["maschine", "kabel", "kh"]; a.bereiche = ["workout"]; a.impact = "gerne"; a.wochen = 6;
+      var res = W.paAnlegen(a), gid = res.gid;
+      function blocs() { return W.stPlaene().filter(function (p) { return p.gen === gid; }); }
+      var vorIds = blocs().map(function (b) { return b.id + ":" + b.name; }).join(), vorK = JSON.stringify(W.state.db.settings.kalender), vorE = JSON.stringify(W.state.db.settings.einheiten);
+      wahr(!blocs().some(function (b) { return b.ids.some(function (id) { return W.ruecksichtAus(W.findExercise(id), ["knie"]); }); }), "mit Knie angelegt: keine Knie-Übung");
+      rsKarte("knie", false);
+      var frage = W.document.getElementById("overlayRoot");
+      wahr(/mit Rücksicht auf Knie erstellt/.test(frage.textContent), "Frage „Dein Plan wurde mit Rücksicht auf Knie erstellt …“");
+      klick(frage.querySelector("[data-ok]")); await warte(50);
+      gleich(blocs().map(function (b) { return b.id + ":" + b.name; }).join(), vorIds, "gleiche BLOC-Ids und Namen");
+      gleich(JSON.stringify(W.state.db.settings.kalender), vorK, "Termine bleiben");
+      gleich(JSON.stringify(W.state.db.settings.einheiten), vorE, "Erledigtes bleibt");
+      wahr(blocs().some(function (b) { return b.ids.some(function (id) { return W.ruecksichtAus(W.findExercise(id), ["knie"]); }); }), "Plan enthält wieder Kniebeuge/Ausfallschritt");
+      // Später: i auf der Plan-Karte
+      rsKarte("knie", true); W.ruecksichtPlanOffen = null;
+      W.paAnlegen(W.paGruppe(gid)[0].assi, gid);
+      var gid2 = W.programmListe().filter(function (p) { return p.assi; }).pop().gruppe;
+      rsKarte("knie", false);
+      var f2 = W.document.getElementById("overlayRoot");
+      wahr(/Rücksicht auf Knie/.test(f2.textContent), "wieder gefragt");
+      klick([].filter.call(f2.querySelectorAll("button"), function (b) { return /Später/.test(b.textContent); })[0]); await warte(50);
+      wahr(W.paGruppe(gid2)[0].assi.rsAlt.join() === "knie", "Später gemerkt");
+      W.go("#koerper"); await warte(50);
+      wahr(W.document.querySelector(".pg-rshinweis .info-i"), "Plan-Karte zeigt das i mit „Plan anpassen“");
+    } finally { dbZurueck(db); }
+  });
+
+  test("Test 25b, N5–N8: nie schwerer auch beim Cardio-Notersatz; Shuffle ohne Sprünge frei; Knie sperrt High Knees und Nordic Curl; Halten → Wdh. mit Richtwert", async function () {
+    var db = dbSichern();
+    try {
+      var schwerer = [];
+      ["knie", "huefte", "schulter", "ellbogen", "handgelenk", "sprung", "impact"].forEach(function (b) {
+        W.state.db.settings.ruecksicht = [b];
+        W.LIB_WORKOUTS.forEach(function (lw) {
+          W.schonItems(lw.exercises.filter(W.findExercise).map(W.itemFromEx)).forEach(function (it) {
+            if (it.schonStatt && (W.findExercise(it.ex).level || 2) > (W.findExercise(it.schonStatt).level || 2)) schwerer.push(b + ": " + it.schonStatt + " → " + it.ex);
+          });
+        });
+      });
+      gleich(schwerer.slice(0, 5).join("; "), "", "kein Ersatz schwerer als das Original");
+      wahr(!W.ruecksichtAus(W.findExercise("lateral-shuffle"), ["impact"]) && W.ruecksichtAus(W.findExercise("lateral-shuffle"), ["sprung"]), "Shuffle: frei bei Keine Sprünge, gesperrt beim Sprunggelenk");
+      ["high-knees", "butt-kicks", "fast-feet", "nordic-curl"].forEach(function (id) { if (W.findExercise(id)) wahr(W.ruecksichtAus(W.findExercise(id), ["knie"]), id + " bei Knie gesperrt"); });
+      W.state.db.settings.ruecksicht = [];
+      rsKarte("knie", true);
+      var it = W.schonItems([{ ex: "wall-sit" }])[0];
+      wahr(it.schonStatt === "wall-sit" && !W.PA_ZEIT.test(it.ex), "Wall Sit wird durch eine Wiederholungsübung ersetzt");
+      wahr(W.schonIHTML(it, "t").indexOf(W.t("rsHalteRichtwert")) > -1, "das i nennt den Richtwert 10 bis 15 Wiederholungen");
+    } finally { dbZurueck(db); }
+  });
+
+  test("Test 25b, H: durchgestrichener Name ohne doppelten Klammerzusatz, nicht mitten im Wort getrennt, ohne „…“", async function () {
+    var db = dbSichern();
+    try {
+      W.state.db.settings.ruecksicht = [];
+      rsKarte("knie", true);
+      W.go("#cover/lib/kb-conditioning"); await warte(100);
+      var s0 = W.document.querySelector(".rs-statt s");
+      wahr(s0, "Cover zeigt das Original durchgestrichen");
+      gleich(s0.textContent, "Ausfallschritt rückwärts", "ohne „(Kurzhantel)“, weil der Ersatz denselben Zusatz trägt");
+      gleich(s0.getAttribute("lang"), "de", "Silbentrennung nach Deutsch");
+      var cs = W.getComputedStyle(s0);
+      wahr(cs.overflowWrap !== "anywhere" && cs.wordBreak !== "break-all", "keine Trennung an beliebiger Stelle");
+      wahr(s0.scrollHeight <= s0.clientHeight + 1, "kein abgeschnittener Text („…“)");
+    } finally { dbZurueck(db); }
   });
 
   test("Schonen umschalten: Plan bleibt, BLOCs schonen beim Training (Test 25, A)", function () {

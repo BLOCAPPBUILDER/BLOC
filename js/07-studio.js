@@ -613,14 +613,41 @@ function stPlanIdsRoh(p){   // nur Übungen, die es noch gibt, jede nur einmal -
 /* Test 25, B: Satz-BLOCs, Satz-Training, Kalender und Uhr folgen „Rücksicht auf“ wie Katalog und Timer: gesperrte Übungen werden fest ersetzt
    (schonIds, gleicher Ersatz bei jedem Aufruf) oder fallen weg. Gespeichert bleibt das Original; im Bearbeiten-Modus des BLOCs sieht man es. */
 var stPlanSchonCache = {};
-function stPlanIds(p){
+/* Test 25b, N3: die geschonten Einträge des BLOCs mit Merkern (schonStatt = Original, schonWeg = fällt weg, schonGrund), wie schonItems im Cover.
+   Test 25b, N1: hat eine gesperrte Übung heute schon Sätze in diesem BLOC (z. B. Knie mitten im Training eingeschaltet), bleibt sie mit dem Merker
+   „begonnen“ drin - neben ihrem Ersatz -, damit beim Speichern, Zählen und in der Auswertung keine Sätze verloren gehen. */
+function stPlanSchonItems(p){
   var roh = stPlanIdsRoh(p);
-  if(typeof schonIds !== "function" || (stPlanBauen && stPlanAktiv === p.id)) return roh;
+  if(typeof schonItems !== "function" || (stPlanBauen && stPlanAktiv === p.id)) return roh.map(function(id){ return { ex:id }; });
   var sig = schonSig();
-  if(!sig) return roh;
+  if(!sig) return roh.map(function(id){ return { ex:id }; });
   var k = sig+"|"+roh.join(",");
-  if(!stPlanSchonCache[k]){ if(Object.keys(stPlanSchonCache).length > 300) stPlanSchonCache = {}; stPlanSchonCache[k] = schonIds(roh); }
-  return stPlanSchonCache[k].slice();
+  if(!stPlanSchonCache[k]){ if(Object.keys(stPlanSchonCache).length > 300) stPlanSchonCache = {}; stPlanSchonCache[k] = schonItems(roh.map(function(id){ return { ex:id }; })); }
+  var out = [];
+  stPlanSchonCache[k].forEach(function(it){
+    var orig = it.schonStatt || (it.schonWeg ? it.ex : null);
+    if(orig && stPlanSatzHeute(p, orig)) out.push({ ex:orig, begonnen:true, schonGrund:it.schonGrund });
+    if(!(it.schonWeg && orig && stPlanSatzHeute(p, orig))) out.push(JSON.parse(JSON.stringify(it)));
+  });
+  return out;
+}
+function stPlanSatzHeute(p, id){   // hat die Übung in diesem BLOC eine noch offene Runde mit Sätzen?
+  var e = studioEintragAlle(id), log = (e && e.log) || [];
+  for(var i = log.length - 1; i >= 0; i--){
+    if(log[i].b !== p.id) continue;
+    return !!(rundeNochOffen(log[i]) && log[i].s && log[i].s.length);
+  }
+  return false;
+}
+function stPlanIds(p){
+  var da = {};
+  return stPlanSchonItems(p).filter(function(it){ if(it.schonWeg || da[it.ex]) return false; da[it.ex] = true; return true; }).map(function(it){ return it.ex; });
+}
+/* Merker zu einer Übung des BLOCs (auch in folgenden BLOCs) für die Anzeige: getauscht (schonStatt), begonnen trotz Rücksicht */
+function stPlanSchonItem(p, id){
+  var l = [p].concat(planFolge(p));
+  for(var i = 0; i < l.length; i++){ var f = stPlanSchonItems(l[i]).filter(function(it){ return it.ex === id && (it.schonStatt || it.begonnen); })[0]; if(f) return f; }
+  return null;
 }
 /* Wie eine Übung gerade gemacht wird: "saetze" (Satz für Satz eintragen) oder "timer". Im geöffneten Plan gilt die Wahl des Plans: die Einstellung der Übung
    in diesem Plan (p.modus[id]), sonst die Art, mit der der Plan angelegt wurde (p.standard = Nach Zeit → Timer, Nach Sätzen → Satz für Satz).
@@ -819,7 +846,7 @@ function planZeileHTML(id, nr, bl, p){   // bl: { art, k, n, bid } - die Übung 
   return '<div class="pz-zeile'+(bl ? ' pz-imblock' : '')+'" data-pz="'+id+'"'+(bl ? ' data-pzblk="'+esc(bl.bid)+'"' : '')+' style="--cat:'+studioFarbe(ex)+'">'+
     '<div class="pz-kopf" role="button" tabindex="0" data-studio="'+id+'" aria-label="'+esc(tplText(ex.name))+'">'+
       '<span class="pz-bild">'+(ILLU[id] ? illuStillHTML(id, "pz-illu") : '<span class="st-ohne">'+(findExercise(id) && findExercise(id).custom ? exSymbol(findExercise(id)) : svgIcon(EQUIP_ICON.gym || EQUIP_ICON.db))+'</span>')+'</span>'+
-      '<span class="pz-text"><span class="pz-name"><i>'+nr+'</i> '+esc(tplText(ex.name))+'</span>'+kachelMuskel(ex)+
+      '<span class="pz-text"><span class="pz-name"><i>'+nr+'</i> '+esc(tplText(ex.name))+'</span>'+(function(){ var it = p ? stPlanSchonItem(p, id) : null; return it ? schonZeileHTML(it, "pz"+nr, "pz-rs") : ""; })()+kachelMuskel(ex)+
         (bl ? '<span class="pz-bm">'+esc(t(bl.art === "zirkel" ? "blkZirkel" : "blkSuper"))+' · '+bl.k+'/'+bl.n+'</span>' : '')+
         '<span class="pz-letzte'+(l ? ' an' : '')+'">'+(l ? esc(t("planZuletzt", { d:studioTagText(l.at), s:studioLetzteText(l) })) : esc(t("planNochNie")))+'</span>'+
         (function(){ var tp = p ? planTipps(p)[id] : null; return tp ? vorschlagZeileHTML(tp, { ja:'data-pzup="'+id+'"', nein:'data-pznein="'+id+'"', info:'data-pztippinfo="'+id+'"' }) : ''; })()+
@@ -849,7 +876,13 @@ function planListeHTML(p){
     teile.push({ html: im ? '<div class="pz-block pz-'+art+'"><div class="pz-blockkopf"><b>'+esc(t(art === "zirkel" ? "blkZirkel" : "blkSuper"))+'</b><span>'+
         esc(t("blkRundenN", { n:runden })+" · "+t("blkAbwechselnd"))+'</span></div>'+zeilen.join("")+'</div>' : zeilen.join(""), letzte:i-1 });
   });
-  return teile.map(function(x, k){ return x.html+(k < teile.length-1 ? verbinder(x.letzte, false) : ""); }).join("");
+  /* Test 25b, N3: weggefallene Übungen ausgegraut am Ende, mit i */
+  var weg = stPlanSchonItems(p).filter(function(it){ return it.schonWeg; }).map(function(it, k){
+    var ex = findExercise(it.ex);
+    return '<div class="pz-zeile pz-weg" data-pzweg="'+esc(it.ex)+'"><div class="pz-kopf"><span class="pz-bild">'+(ILLU[it.ex] ? illuStillHTML(it.ex, "pz-illu") : '')+'</span>'+
+      '<span class="pz-text"><span class="pz-name">'+esc(tplText(ex.name))+'</span><span class="rs-statt pz-rs">'+esc(t("rsFaelltWeg"))+schonIHTML(it, "pzw"+k)+'</span></span></div></div>';
+  }).join("");
+  return teile.map(function(x, k){ return x.html+(k < teile.length-1 ? verbinder(x.letzte, false) : ""); }).join("")+weg;
 }
 /* Oben auf der Plan-Seite: „Für alle gleich“ - alle Übungen auf einmal Satz für Satz oder mit Timer stellen - und die Zeiten des Timers wie im
    Workout-Baukasten (Für alle gleich: Runden, Arbeit, Pause für alle Timer-Übungen; Je Übung: die Werte der Zeilen; Pause zwischen den Übungen).
@@ -1059,6 +1092,13 @@ function planMw(p){
   else { mw = createMyFromDraft({ name:p.name, mode:"individual", reps:6, work:30, rest:10, blockRest:br, items:items }); mw.fromPlan = p.id; save(); }
   return mw;
 }
+/* Test 25b, N2: einen BLOC starten (Kalender, Trainingsplan). Lässt die Rücksicht keine Übung übrig, kommt der Hinweis und die BLOC-Seite statt nichts */
+function planStartenOderHinweis(pl){
+  if(!pl || !stPlanIdsRoh(pl).length) return false;
+  if(!stPlanIds(pl).length){ showToast(t("rsAllesWeg")); go("#studioplan/"+pl.id); return true; }
+  if(planStartArt(pl) === "timer") planAlsWorkout(pl, true); else go("#satz/"+pl.id+"/0");
+  return true;
+}
 function planAlsWorkout(p, direkt){
   var mw = planMw(p);
   coverDraft = null;
@@ -1102,7 +1142,7 @@ function renderStudioPlan(){
     function planKachel(id){
       var ex = findExercise(id);
       // Angaben wie bei Übungen: letzter Satz bzw. Zeit unter dem Namen
-      return ex ? uebKachel({ bild:id, name:tplText(ex.name), attr:'data-planex="'+id+'"', q:exSearchText(ex), cat:studioFarbe(ex), nr:pos[id] || [],
+      return ex ? uebKachel({ bild:id, name:tplText(ex.name), attr:'data-planex="'+id+'"', q:exSearchText(ex), cat:studioFarbe(ex), nr:pos[id] || [], innen:schonKachelHTML(ex),
         unter:studioUnter(id) }) : "";
     }
     gruppen.forEach(function(g){
@@ -1123,7 +1163,7 @@ function renderStudioPlan(){
       '<span class="wb-knoepfe"><button type="button" class="btn btn-primary" data-plandone'+(p.entwurf && !ids.length ? ' disabled' : '')+'>'+(p.entwurf ? esc(t("planWeiter"))+' ›' : ICON_SAVE+' '+t("planDone"))+'</button></span></div></div>';
   } else {
     // Plan = Programm: je Übung Sätze, Wiederholungen, Gewicht und Pause gleich hier einstellen; das letzte Mal steht darunter
-    html += '<div class="plan-kopf"><b id="plan-summe">'+esc(planSummeText(ids))+'</b><span class="plan-kopf-re">'+favBtn("plan:"+p.id)+'<button type="button" class="ghost plan-edit" data-planedit>'+svgIcon(ICON_EDIT)+' '+t("planEdit")+'</button></span></div>'+
+    html += '<div class="plan-kopf"><b id="plan-summe">'+esc(schonKopfText(p, ids))+'</b><span class="plan-kopf-re">'+favBtn("plan:"+p.id)+'<button type="button" class="ghost plan-edit" data-planedit>'+svgIcon(ICON_EDIT)+' '+t("planEdit")+'</button></span></div>'+
       (ids.length ? hw.z(0, "page-hint") : '')+
       (ids.length ? '<div class="seg-row pz-art" role="group" aria-label="'+esc(t("planArtFrage"))+'">'+
           ['saetze', 'timer'].map(function(m){ var an = planStartArt(p) === m; return '<button type="button" data-planart="'+m+'" class="'+(an ? 'active' : '')+'" aria-pressed="'+an+'">'+(m === 'timer' ? ICON_PLAY+' ' : '')+esc(t(m === 'timer' ? 'stModusTimer' : 'planArtWdh'))+'</button>'; }).join("")+'</div>'+
@@ -1131,12 +1171,13 @@ function renderStudioPlan(){
       (ids.length ? planKopfKarteHTML(p, ids) : '')+
       (ids.length && planStartArt(p) === "timer" ? planZeitKarteHTML(p) : '')+
       (ids.length ? auswertungHTML(ids, { chip:planBalanceChipHTML(p, ids), hinweis:planBalanceHTML(p, ids) }) : '')+   // Seite 2: eingeklappt, der Druck-Zug-Hinweis steht darin
-      (ids.length ? '<div class="pz-liste">'+planListeHTML(p)+'</div>' : '<div class="fav-empty">'+esc(t("planEmpty"))+'</div>')+
+      (ids.length ? '<div class="pz-liste">'+planListeHTML(p)+'</div>' : stPlanIdsRoh(p).length ? '<p class="cover-rsleer">'+esc(t("rsAllesWeg"))+'</p>' : '<div class="fav-empty">'+esc(t("planEmpty"))+'</div>')+   // Test 25b, N2: gewählt, aber ganz weggeschont
       // dynamische Leiste: links „Plan speichern“ (beim gespeicherten BLOC „Training speichern“), rechts immer „LOS GEHTS!“
       (ids.length ? '<div class="wb-leiste tr-leiste"><div class="wb-leiste-in">'+
         (p.entwurf ? '<button type="button" class="btn btn-secondary" data-plansave>'+ICON_SAVE+' '+esc(t("planSpeichern"))+'</button>'
           : '<button type="button" class="btn btn-secondary" data-trsave>✓ '+esc(t(einheitHeute(p) || einheitAnhaengen(p) ? "trAktual" : "trSpeichern"))+'</button>')+
-        '<span class="wb-knoepfe"><button type="button" class="btn btn-primary" data-planlos>'+ICON_PLAY+' '+esc(t("letsGoBig"))+'</button></span></div></div>' : '')+
+        '<span class="wb-knoepfe"><button type="button" class="btn btn-primary" data-planlos>'+ICON_PLAY+' '+esc(t("letsGoBig"))+'</button></span></div></div>'
+        : p.entwurf && stPlanIdsRoh(p).length ? '<div class="wb-leiste tr-leiste"><div class="wb-leiste-in"><button type="button" class="btn btn-secondary" data-plansave>'+ICON_SAVE+' '+esc(t("planSpeichern"))+'</button></div></div>' : '')+   // Test 25b, N2: speichern geht auch, wenn gerade alles weggeschont ist
       '<div style="height:'+(ids.length ? 96 : 40)+'px"></div>';
   }
   app.innerHTML = html;
@@ -1156,7 +1197,7 @@ function renderStudioPlan(){
   if(pba) pba.addEventListener("click", function(){ p.balanceAus = true; p.updatedAt = Date.now(); save(); neu(); });
   if(!stPlanBauen) planZeilenBinden(app, function(){   // Summe der Sätze oben nachführen
     var su = app.querySelector("#plan-summe");
-    if(su) su.textContent = planSummeText(stPlanIds(p));
+    if(su) su.textContent = schonKopfText(p, stPlanIds(p));
   }, neu, p);
   an("[data-plandone]", function(){   // Auswahl fertig: zur Plan-Seite (bei einem neuen Plan noch Entwurf - dort Sätze, Gewichte, Zeiten, dann „Plan speichern“)
     stPlanBauen = false; stPlanSel = -1; stPlanQuery = "";

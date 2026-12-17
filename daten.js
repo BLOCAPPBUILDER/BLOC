@@ -4258,7 +4258,7 @@ G("inchworm", "Inchworm", "Inchworm", "bw", 3, 30, 0,
   "Go easy on wrists and shoulders, don't overextend your legs.", "Rushing the movement or losing body tension.",
   "schulter", null, "inchworm inchworm");
 G("lateral-shuffle", "Seitlicher Shuffle", "Lateral Shuffle", "cardio", 4, 30, 0,
-  "Weiche Landung, Knie in Fußrichtung", "Land softly, knees over your feet", 30, 1, 3, "none",
+  "Leise Seitschritte, kein Abspringen, Knie nur leicht gebeugt und in Fußrichtung", "Quiet side steps, no hopping, knees only slightly bent and over your feet", 30, 1, 3, "none",   // Test 25b, Fachprüfung: ohne Flugphase
   ["Seitliches Gesäß, Oberschenkel vorn", "Waden", "Side glutes, Quads", "Calves"],
   "Ausgangsposition: Athletische Hocke, Hände vor dem Körper.|Endposition: Seitlicher Schritt, Hocke bleibt, Füße kreuzen nicht.|Kontrolliert zurück in die Ausgangsposition und ohne Schwung wiederholen.",
   "Starting position: Athletic squat, hands in front of you.|End position: Sideways step, squat stays, feet don't cross.|Return to the starting position under control and repeat without momentum.",

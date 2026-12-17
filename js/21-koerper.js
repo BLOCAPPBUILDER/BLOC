@@ -322,7 +322,7 @@ function progDirektStarten(o){
   if(!playerState){ var pr = document.getElementById("playerRoot"); if(pr && pr.innerHTML) pr.innerHTML = ""; }   // liegengebliebener Timer-Rest würde sonst die Seite nicht wechseln lassen
   if(o.art === "plan"){
     var pl = stPlanFind(o.ref);
-    if(pl && stPlanIds(pl).length){ if(planStartArt(pl) === "timer") planAlsWorkout(pl, true); else go("#satz/"+pl.id+"/0"); return; }
+    if(planStartenOderHinweis(pl)) return;
   } else if(o.art === "workout"){ go("#playmy/"+o.ref); return; }
   else if(o.art === "lib"){ go("#playlib/"+o.ref); return; }
   else if(o.art === "timer"){ go("#play/"+o.ref); return; }
@@ -437,6 +437,8 @@ function progKarteHTML(p){
       '<button type="button" class="fav-btn'+(progFav(p) ? ' on' : '')+'" data-pgfav="'+esc(p.id)+'" aria-pressed="'+progFav(p)+'" title="'+esc(t("favorite"))+'" aria-label="'+esc(t("favorite"))+'">'+(progFav(p) ? '★' : '☆')+'</button>'+
       '<span class="pg-pfeil" aria-hidden="true">'+svgIcon(PG_ICON_PFEIL)+'</span></summary>'+
     '<div class="pg-innen">'+
+      (p.assi && p.assi.rsAlt && p.assi.rsAlt.length ? '<p class="pg-rshinweis">'+infoIHTML("pg-rs-"+p.id, t("rsPlanHinweis", { r:p.assi.rsAlt.map(function(e){ return t("rs_"+e); }).join(", ") }),
+        { akut:true, knopf:pt("planAnpassen"), aktion:function(){ ruecksichtPlanNeu(p.gruppe); showToast(t("ruecksichtPlan")); renderKoerper(); } })+'</p>' : '')+   // Test 25b, N4: „Später“ gewählt
       (p.info ? '<details class="pg-infotext"><summary>'+esc(pt("infoTitel"))+'</summary><p class="pg-info">'+esc(p.info)+'</p></details>' : '')+
       (p.items.length ? '<button type="button" class="btn btn-primary pg-go" data-pggo="'+esc(p.id)+'">'+ICON_PLAY+' '+esc(t("letsGoBig"))+'</button>' : '')+
       (p.items.length ? '<ol class="pg-liste">'+p.items.map(function(r, i){ return progZeileHTML(p, r, i); }).join("")+'</ol>' : '')+
@@ -608,7 +610,7 @@ function pgListen(rub){
   function passt(ref){ return pgWsArt(ref) === ws; }
   var favs = (state.db.settings.favs || []).filter(function(k){ return /^(my|lib|plan):/.test(k) && kalAufloesen(progEintrag(k)).ok && passt(k); });
   var blocs = [];
-  if(rub === "workout") stPlaene().forEach(function(p){ if(!p.entwurf && stPlanIds(p).length) blocs.push("plan:"+p.id); });
+  if(rub === "workout") stPlaene().forEach(function(p){ if(!p.entwurf && stPlanIdsRoh(p).length) blocs.push("plan:"+p.id); });
   if(rub === "workout") (state.db.workouts || []).forEach(function(w){ if(w.items && w.items.length) blocs.push("tw:"+w.id); });   // Timer-Workouts aus Tools › Timer
   (state.db.myWorkouts || []).map(normMy).forEach(function(mw){ if(mw.items.length && passt("my:"+mw.id)) blocs.push("my:"+mw.id); });
   var katalog = [];   // [{ name, ico, refs }]
