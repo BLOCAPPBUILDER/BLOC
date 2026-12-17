@@ -3,6 +3,11 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-17 · Rücksicht: Cardio-Ersatz ohne Sprünge (Fassung 2026-12-17-5)
+- Kevin: Bei Sprunggelenk und „Keine Sprünge“ dürfen Bear Crawl, Plank Steps (und Plank Shoulder Taps) den Cardio-Platz übernehmen, wenn kein Ausdauer-Ersatz passt (`SCHON_CARDIO_ERSATZ`).
+- Schattenboxen kommt nie mehr als Ersatz (zu mittelmäßig, `SCHON_NIE_ERSATZ`).
+- Katalog: 1102 Tausche / 144 weg (vorher 1070 / 176); Sprunggelenk 22 statt 47, „Keine Sprünge“ 4 statt 15 weg; nur noch 4 BLOC-Fälle verlieren die Hälfte.
+
 ## 2026-12-17 · Rücksicht: Ersatz nur, wenn er passt – Mittelweg (Fassung 2026-12-17-4)
 - Kevin: „im Zweifel streichen“, aber mit Mittelweg. `schonPasst`: Ersatz nie schwerer als das Original (leichter erlaubt), Drücken nie durch Ziehen, Grundübung nur durch dasselbe Muster, Isolation nur für denselben Muskel, Ausdauer bleibt Ausdauer. Bei Ellbogen fällt Arm-Isolation ersatzlos weg.
 - `SCHON_WUNSCH`: feste Wunsch-Ersatze aus der Fachprüfung (z. B. Burpee-Klimmzug → Chin-Up, Wall Sit → Kniebeuge zum Stuhl, Cossack → Beinanführen, Hanging Leg Raise → Leg Raises, Farmer Carry → Side Plank).

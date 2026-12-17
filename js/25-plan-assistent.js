@@ -288,6 +288,10 @@ var SCHON_WUNSCH = {
   "weighted-dip":["floor-press", "push-ups"], "clap-push-ups":["push-ups"], "kb-clean":["kb-swing", "kb-deadlift"], "triceps-curls":["triceps-pushdown", "close-grip-push-ups"],
   "band-lunge-squat":["band-lying-leg-press"]
 };
+/* Kevin 17.12.: Schattenboxen ist als Ersatz zu mittelmäßig; ohne Sprünge bzw. bei Sprunggelenk dürfen Bear Crawl und Plank Steps
+   den Cardio-Platz übernehmen (Fachprüfung Teil 5), wenn sonst kein Ausdauer-Ersatz passt */
+var SCHON_NIE_ERSATZ = /^shadow-boxing$/;
+var SCHON_CARDIO_ERSATZ = ["bear-crawl", "plank-steps", "plank-shoulder-taps"];
 function schonErsatz(alt, liste, belegt){
   var art = exTrainArt(alt), ausr = exAusr(alt), muster = exGrundMuster(alt), reg = exProfile(alt).region, grp = paTopGruppe(alt), stufe = alt.level || 2, best = null, bestP = -Infinity;
   var stufeOk = exIstStudio(alt) || schonBrauchtStufe(alt);   // im Fitnessstudio gibt es Bank und Kasten
@@ -305,11 +309,14 @@ function schonErsatz(alt, liste, belegt){
     if(!stufeOk && schonBrauchtStufe(ex)) return;
     if(liste.indexOf("ellbogen") > -1 && paTopGruppe(ex) === "arme") return;   // Fachprüfung 17.12.: bei Ellbogen keine Arm-Übung als Ersatz (Curl statt Trizeps fordert den Ellbogen genauso), sonst fällt sie weg
     if(liste.indexOf("knie") > -1 && /squat|jack/.test(ex.id) && !/chair|box|bench/.test(ex.id)) return;   // wie im Plan-Assistenten: bei Knie als Ersatz keine freie Kniebeuge
-    if(!schonPasst(alt, ex, muster, grp, stufe)) return;
+    if(!schonPasst(alt, ex, muster, grp, stufe) || SCHON_NIE_ERSATZ.test(ex.id)) return;
     var p = (muster && exGrundMuster(ex) === muster ? 4 : 0) + (exProfile(ex).region === reg ? 2 : 0) + (paTopGruppe(ex) === grp ? 2 : 0)
       + (ex.main === alt.main ? 1 : 0) + (art2 === art ? 1 : 0) + 3*Math.max(0, 1 - Math.abs((ex.level || 2) - stufe) / 2) - (Math.abs((ex.level || 2) - stufe) >= 2 ? 6 : 0);
     if(p > bestP || (p === bestP && ex.id < best.id)){ best = ex; bestP = p; }
   });
+  if(!best && alt.main === "ausdauer" && (liste.indexOf("sprung") > -1 || liste.indexOf("impact") > -1)) best = SCHON_CARDIO_ERSATZ.map(findExercise).filter(function(ex){
+    return ex && !belegt[ex.id] && !ruecksichtAus(ex, liste) && !libHidden("ex:"+ex.id) && !exAusr(ex).some(function(g){ return ausr.indexOf(g) < 0; });
+  })[0] || null;
   return best;
 }
 function schonGrund(ex, liste){
