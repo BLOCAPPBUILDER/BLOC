@@ -551,6 +551,8 @@ var PA_NIE = /planche|front-lever|back-lever|human-flag|one-arm|muscle-up|skin-t
 var PA_SPEZIAL = /trap-bar|hex-bar|safety-bar|swiss-bar|cambered|landmine|meadows-row|jammer|deficit-deadlift|box-squat/;
 var PA_POWER = /uppercut|punch|jab|hook-punch|boxing|shadow-box|judo-flip|rotational-overhead-press|woodchop|clean|snatch|jerk|thruster|(kettlebell|kb|db|dumbbell|russian|american|single-arm|one-arm)-swing/;
 /* Test 17, G: olympische und Schlag-Übungen sowie Thruster nie im Kraft-BLOC, bei keinem Ziel (ACSM 2026: Schnellkraft mit höchstens 24 Wdh. gesamt); im Cardio-Zirkel bleiben sie möglich */
+/* Test 27, G9 (Sportwissenschaftler): Technik- und Stabilitätsübungen – das Limit ist die Technik, nicht der Muskel; nicht als Muskel-/Kraftübung, nie für Einsteiger und ab 65 */
+var PA_TECHNIK = /^(turkish-get-up|kb-half-turkish-get-up|kb-windmill|kb-figure-8|kb-halo|kb-bottoms-up-press|kb-overhead-squat|kb-sumo-high-pull)$/;
 var PA_KRAFT_NIE = /uppercut|punch|(^|-)jab(-|$)|boxing|shadow-box|judo-flip|rotational-overhead-press|(^|-)cleans?(-|$)|snatch|jerk|thruster/;
 var PA_ZEIT = /carry|farmer|plate-pinch-hold|boat-hold|bridge-hold|active-hang|dead-hang|(^|-)plank$|hollow-hold|superman-hold|squat-hold|wall-sit|support-hold|^l-sit$|^single-leg-stand$/;   // Test 27, G3: Einbeinstand hält nach Zeit
 var PA_ZEIT_SEK = 35, PA_ZEIT_SEK_JE = { "superman-hold":30, "single-leg-stand":20 };   // Startzeit; Superman Hold für Einsteiger kürzer
@@ -683,6 +685,7 @@ function paAusgeschlossen(ex, a){
   if(a.alter === "65" && id === "lunge-with-rotation") return true;
   if(a.einschr.indexOf("knie") > -1 && /squat/.test(id) && !/chair|box|bench/.test(id)) return true;   // Prüfliste Knie (Kevin 14.12.): Kniebeugen nur als Option (Hinweis info7), nicht automatisch im Plan
   if(PA_POWER.test(id) && a.ziele.some(function(z){ return z === "muskel" || z === "kraft"; })) return true;
+  if(PA_TECHNIK.test(id) && (a.niveau === "gar" || a.alter === "65" || a.ziele.some(function(z){ return z === "muskel" || z === "kraft"; }))) return true;
   return l.some(function(re){ return re.test(id) && !(re !== PA_AUS.impact && PA_AUSNAHME.test(id) && re === PA_AUS.handgelenk); });
 }
 /* Passt die Übung zu Geräten und Trainingsart? Nur was man ausführen kann: Geräte-Übungen brauchen ein gewähltes Gerät (Fitnessstudio-Maschinen ein Studio-Gerät),
