@@ -4048,6 +4048,28 @@
     } finally { W.progKontext = null; dbZurueck(db); }
   });
 
+  test("Test 27, G15: Doppeltipp-Sperre je Karte – nach abgelehnter Eingabe und auf der nächsten Karte zählt der Tipp sofort", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings; s.studio = {}; s.einheiten = []; s.ruecksicht = [];
+      s.stPlaene = (s.stPlaene || []).concat([{ id: "g15", name: "Sperre", ids: ["bench-press", "barbell-squat"] }]);
+      W.document.getElementById("overlayRoot").innerHTML = "";
+      W.go("#satz/g15/0"); await warte(80); W.satzSperren = {};
+      function karte(id) { return W.document.querySelector('.satz-karte[data-id="' + id + '"]'); }
+      function saetze(id) { var h = W.satzHeute(id); return h ? h.s.length : 0; }
+      var k = karte("bench-press"), kIn = k.querySelector("input.satz-kg"), wIn = k.querySelector("input.satz-w");
+      kIn.value = "-5"; wIn.value = "8"; klick(k.querySelector("[data-satzset]"));
+      gleich(saetze("bench-press"), 0, "−5 kg abgelehnt");
+      kIn.value = "40"; klick(k.querySelector("[data-satzset]")); await warte(30);
+      gleich(saetze("bench-press"), 1, "Korrektur gleich danach wird eingetragen");
+      var k2 = karte("barbell-squat"); k2.querySelector("input.satz-kg").value = "60"; k2.querySelector("input.satz-w").value = "5";
+      klick(k2.querySelector("[data-satzset]")); await warte(30);
+      gleich(saetze("barbell-squat"), 1, "Tipp auf der nächsten Karte zählt sofort");
+      klick(karte("barbell-squat").querySelector("[data-satzset]")); await warte(30);
+      gleich(saetze("barbell-squat"), 1, "Doppeltipp auf derselben Karte bleibt gesperrt");
+    } finally { dbZurueck(db); }
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {
