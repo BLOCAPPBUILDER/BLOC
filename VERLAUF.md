@@ -3,6 +3,16 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-17 · Test 26 Fehlersuche: Korrekturen (Fassung 2026-12-17-8)
+- Rücksicht: Treppensteigen ersetzt bei „Keine Sprünge“ leichtes Cardio (Kevin 17.12., Empfehlung Sportwissenschaftler); dort fallen nur noch 3 statt 11 Übungen weg.
+- B1: Eine Sicherung mit einem kaputten Eintrag (null, {}) legt die App nicht mehr lahm. Listen behalten beim Einlesen und bei jedem Start nur gültige Einträge (ein schon kaputter Stand heilt sich), der Dialog zählt nur diese, „nicht gelesen“ nur bei echtem Lesefehler, jede Karte auf Heute ist einzeln abgesichert.
+- F1: Meine Woche und Fortschritt rechnen Tage über das Kalenderdatum – das Training am Sonntag 23:20 der Herbst-Umstellung zählt wieder.
+- F2: Doppeltipp auf „Satz eintragen“ trägt einen Satz ein; „Fertig“ und „Training speichern“ wirken nur einmal.
+- F3: Der unterbrochene Timer bleibt gemerkt, bis man Fortsetzen, Neu starten oder × tippt (auch nach mehrfachem Neuladen); Heute zeigt „Timer wurde unterbrochen · Fortsetzen“.
+- V1: Die Zurück-Taste im Satz-Training fragt wie × (Speichern · Später weiter · Verwerfen).
+- V2: Unter 0 kg, „1.000“ kg und unter 1 Wiederholung werden nicht mehr still korrigiert, sondern mit Hinweis abgelehnt.
+- Feinschliff: Browser-Sicherung heißt `bloc-sicherung-…`, GPX-Datei nach Ortszeit, „So geht's“ und „Home-Bildschirm“ per Tastatur bedienbar, gelöschte eigene Übung behält im Logbuch ihren Namen (ihre Übungsdaten bleiben bewusst für die alten Trainings).
+
 ## 2026-12-17 · Test 25b „Rücksicht auf“: Korrekturen (Fassung 2026-12-17-6, Feinschliff -7)
 - **N1** (b388a4c): Sätze bleiben im Training, auch wenn die Rücksicht mitten drin wechselt. Gesperrte Übungen mit Sätzen von heute bleiben (neben dem Ersatz) im Satz-Training, beim Speichern, Zählen und in der Auswertung, mit „schon begonnen“ und i.
 - **N2** (887b61a): Kein stilles Löschen, wenn alles weggeschont ist. Leer-Prüfungen auf die gespeicherte Liste; BLOC-Seite zeigt den Rücksicht-Hinweis samt Speichern; Kalender und Trainingsplan zeigen beim Start den Hinweis.
