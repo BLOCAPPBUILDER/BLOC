@@ -186,19 +186,24 @@ var PA_AUSDAUER = {
 };
 var PA_CARDIO = { anfaenger:[2, 25, 35], leicht:[3, 30, 30], mittel:[3, 40, 20], schwer:[4, 45, 15] };   // Runden, Arbeit s, Pause s im Intervall-Cardio
 var PA_RIR = { anfaenger:"4", leicht:"3 bis 4", mittel:"2 bis 3", schwer:"1 bis 2" };   // Einsteiger schätzen die Reserve zu knapp (ACSM 2026, Halperin 2022), darum mehr Reserve
-/* Übungen, die je Einschränkung wegfallen (Teilwörter der Übungs-Kennung); Alternativen kommen aus dem Rest des Katalogs */
+/* Übungen, die je Einschränkung wegfallen (Teilwörter der Übungs-Kennung); Alternativen kommen aus dem Rest des Katalogs.
+   Fachprüfung 17.12.2026 (Test25-Fachpruefung-Ersatz.md): Ersatz durfte die geschonte Stelle selbst belasten - ergänzt: Brücke (Handgelenk, Schulter, Ellbogen),
+   Ringe, einarmige und Archer-Liegestütze, Pike/Handstand, Körpergewichts-Curl, High Pull, Dragon Flag (Ellbogen), Windmill, Untergriff- und Sphinx-Liegestütz,
+   Long-Arm, Dragon Flag (Schulter), High Pull und Push Press (Handgelenk), Abdruck von der Stufe (Sprunggelenk), Sprint, Fast Feet, Butt Kicks (Knie).
+   Zu Unrecht gesperrt und freigegeben: Brücke mit Fersengang (Handgelenk), Mountain Climbers (Keine Sprünge), Schattenboxen (Sprunggelenk), Plank Burpees ohne Sprung.
+   Alle Listen sind Praxisregeln, keine Studienaussage (Leitlinien raten zu angepasstem Training, nicht zu einer Meid-Liste). */
 var PA_AUS = {
-  impact:/jump|(^|-)hops?(-|$)|burpee|skater|plyo|tuck-jump|frogs($|-)|sprint|high-knees|fast-feet|star-|(^|-)jacks?($|-)|jumping|butt-kick|box-jump|broad|bound|stand-up|pogo|clap|double-under|boxer|mountain-climb|lateral-shuffle/,
-  knie:/bulgarian|(^|-)leg-extension$|hack-squat|overhead-squat|single-leg-squat|plyo|lunge|split-squat|hindu-squat|pistol|sissy|cossack|shrimp|wall-sit|step-up|push-off|stair|jump|(^|-)hops?(-|$)|burpee|skater|box-jump|boxer|frogs($|-)|bound|squat-hold|deep|duck|(^|-)jacks?($|-)|double-under/,
-  schulter:/overhead|military|pike|handstand|(^|[^p]-)dips?($|-)|upright|high-pull|arnold|snatch|thruster|clap|archer|planche|muscle-up|hang|skin-the-cat|jerk|clean|push-press|(^|-)rings?(-|$)|burpee|shoulder-press|alternating-press|palms-in-press|db-w-press|one-arm-press|kb-press|bottoms-up-press|cuban-press|jammer|triceps-curls|(^|db-)one-arm-triceps-extension|kneeling-cable-triceps|incline-cable-triceps|halo|turkish|waiters|pullover|support-hold|(^|-)l-sit|lever|bar-knee-raise|pull-?ups?|chin-ups?|monkey|toes-to-bar|windshield|wall-walk|hindu-push|crab-walk|deficit-push|decline-push|single-arm-push-up/,
+  impact:/jump|(^|-)hops?(-|$)|burpee|skater|plyo|tuck-jump|frogs($|-)|sprint|high-knees|fast-feet|star-|(^|-)jacks?($|-)|jumping|butt-kick|box-jump|broad|bound|stand-up|pogo|clap|double-under|boxer|lateral-shuffle/,
+  knie:/bulgarian|(^|-)leg-extension$|hack-squat|overhead-squat|single-leg-squat|plyo|lunge|split-squat|hindu-squat|pistol|sissy|cossack|shrimp|wall-sit|step-up|push-off|stair|jump|(^|-)hops?(-|$)|burpee|skater|box-jump|boxer|frogs($|-)|bound|squat-hold|deep|duck|(^|-)jacks?($|-)|double-under|sprint|fast-feet|butt-kick/,
+  schulter:/overhead|military|pike|handstand|(^|[^p]-)dips?($|-)|upright|high-pull|arnold|snatch|thruster|clap|archer|planche|muscle-up|hang|skin-the-cat|jerk|clean|push-press|(^|-)rings?(-|$)|burpee|shoulder-press|alternating-press|palms-in-press|db-w-press|one-arm-press|kb-press|bottoms-up-press|cuban-press|jammer|triceps-curls|(^|db-)one-arm-triceps-extension|kneeling-cable-triceps|incline-cable-triceps|halo|turkish|waiters|pullover|support-hold|(^|-)l-sit|lever|bar-knee-raise|pull-?ups?|chin-ups?|monkey|toes-to-bar|windshield|wall-walk|hindu-push|crab-walk|deficit-push|decline-push|single-arm-push-up|bridge-hold|windmill|reverse-grip-push|sphinx-push|long-arm|dragon/,
   ruecken:/deadlift|good-morning|rdl|bent-over|back-extension|hyper|superman|jackknife|v-sit|sit-up|russian-twist|burpee|jump|clean|snatch|swing|windshield|toes-to-bar|leg-raise|rack-pull|pullover/,
-  handgelenk:/push-up|plank|bear|crawl|handstand|burpee|(^|[^p]-)dips?($|-)|pike|mountain|climber|(^|-)rings?(-|$)|walkout|inchworm|downward|archer|clap|planche|support-hold|crow|frog-stand|crab-walk|wall-walk|(^|tuck-)l-sit|wrist-curl|clean|snatch|(^|barbell-)front-squat|turkish/,
+  handgelenk:/push-up|plank|bear|crawl|handstand|burpee|(^|[^p]-)dips?($|-)|pike|mountain|climber|(^|-)rings?(-|$)|(^|[^g]-)walkout|inchworm|downward|archer|clap|planche|support-hold|crow|frog-stand|crab-walk|wall-walk|(^|tuck-)l-sit|wrist-curl|clean|snatch|(^|barbell-)front-squat|turkish|bridge-hold|high-pull|push-press/,
   /* Schonbereiche 14.12.2026 (BLOC-Schonen-Vorschlag.md): Hüfte nach VA/DoD-Leitlinie Arthrose 2020 (keine tiefen Kniebeugen, Ausfallschritte, Sprünge),
      Ellbogen nach Raman 2012 (keine schweren Griff-, Hang- und Schwungübungen), Nacken als vorsichtige BLOC-Auswahl (keine Last auf dem Kopf, kein schweres Überkopfdrücken) */
   huefte:/deep-squat|hindu-squat|pistol|cossack|overhead-squat|shrimp|sissy|lunge|split-squat|bulgarian|single-leg-squat|squat-hold|duck|jump|(^|-)hops?(-|$)|burpee|skater|plyo|tuck-jump|frogs($|-)|sprint|bound|box-jump|broad|pogo|star-jump|(^|-)jacks?($|-)|double-under|boxer/,
-  ellbogen:/pull-?ups?|chin-ups?|muscle-up|(^|-)hang|dead-hang|monkey|rung|toes-to-bar|reverse-curl|reverse-preacher|zottman|reverse-grip-push|wrist-curl|skull|lying-triceps|lying-cable-triceps|lying-one-arm-triceps|incline-(cable-)?triceps-extension|overhead-cable-triceps|kneeling-cable-triceps|triceps-curls|one-arm-triceps-extension|jm-press|tate-press|sphinx-push|diamond-push|clap|(^|[^g]-)swing|snatch|clean|farmer|suitcase-carry|pinch|(^|[^p]-)dips?($|-)|support-hold|(^|-)l-sit|bar-knee-raise|lever|skin-the-cat|windshield|crow|frog-stand|planche/,
+  ellbogen:/pull-?ups?|chin-ups?|muscle-up|(^|-)hang|dead-hang|monkey|rung|toes-to-bar|reverse-curl|reverse-preacher|zottman|reverse-grip-push|wrist-curl|skull|lying-triceps|lying-cable-triceps|lying-one-arm-triceps|incline-(cable-)?triceps-extension|overhead-cable-triceps|kneeling-cable-triceps|triceps-curls|one-arm-triceps-extension|jm-press|tate-press|sphinx-push|diamond-push|clap|(^|[^g]-)swing|snatch|clean|farmer|suitcase-carry|pinch|(^|[^p]-)dips?($|-)|support-hold|(^|-)l-sit|bar-knee-raise|lever|skin-the-cat|windshield|crow|frog-stand|planche|bridge-hold|(^|-)rings?(-|$)|single-arm-push|archer|pike|handstand|bodyweight-curl|high-pull|dragon/,
   nacken:/handstand|headstand|neck-bridge|wrestler|zercher|barbell-overhead-press|smith-overhead-press|push-press|military|jerk/,
-  sprung:/jump|(^|-)hops?(-|$)|skater|sprint|fast-feet|high-knees|butt-kick|burpee|box-jump|boxer|boxing|double-under|calf-raise|calf-press|calf-machine|seated-calf|lateral-(hop|shuffle|box)|bound|plyo|tuck-jump|star-jump|frogs($|-)|(^|-)jacks?($|-)|mountain|stair/
+  sprung:/jump|(^|-)hops?(-|$)|skater|sprint|fast-feet|high-knees|butt-kick|burpee|box-jump|boxer|double-under|calf-raise|calf-press|calf-machine|seated-calf|lateral-(hop|shuffle|box)|bound|plyo|tuck-jump|star-jump|frogs($|-)|(^|-)jacks?($|-)|mountain|stair|push-off/
 };
 /* B-10: „Rücksicht auf“ im Profil (settings.ruecksicht) - gilt überall: Überrasch mich (auch die Burpee-Regel), Gewichtung, Tauschen,
    Kraft für Läufer und als Vorauswahl im Plan-Assistenten. Die Regeln bleiben PA_AUS; "impact" = keine Sprünge. */
@@ -217,6 +222,7 @@ function ruecksichtListe(){
   }
   return s.ruecksicht.filter(function(e){ return RUECKSICHT_IDS.indexOf(e) > -1; });
 }
+var PA_OHNE_SPRUNG_OK = ["impact", "knie", "huefte", "sprung"];
 function ruecksichtAus(ex, liste){
   var l = liste || ruecksichtListe();
   if(!ex || !l.length) return false;
@@ -224,6 +230,7 @@ function ruecksichtAus(ex, liste){
   return l.some(function(e){
     if(e === "ruecken" && ex.main !== "stretch" && PA_RUECKEN_DREH.test(id)) return true;
     var re = PA_AUS[e];
+    if(id === "plank-burpees" && PA_OHNE_SPRUNG_OK.indexOf(e) > -1) return false;   // Fachprüfung 17.12.: geht ohne Sprung (Beschreibung „Ohne Liegestütz und Sprung möglich“)
     return !!re && re.test(id) && !(e === "handgelenk" && PA_AUSNAHME.test(id));
   });
 }
@@ -260,6 +267,7 @@ function schonErsatz(alt, liste, belegt){
     if(belegt[ex.id] || !schonArtPasst(alt, ex) || (art2 !== art && !(art === "cali" && art2 === "body")) || ex.custom || ruecksichtAus(ex, liste) || libHidden("ex:"+ex.id)) return;
     if(exAusr(ex).some(function(g){ return ausr.indexOf(g) < 0; })) return;
     if(!stufeOk && schonBrauchtStufe(ex)) return;
+    if(liste.indexOf("ellbogen") > -1 && paTopGruppe(ex) === "arme") return;   // Fachprüfung 17.12.: bei Ellbogen keine Arm-Übung als Ersatz (Curl statt Trizeps fordert den Ellbogen genauso), sonst fällt sie weg
     if(liste.indexOf("knie") > -1 && /squat|jack/.test(ex.id) && !/chair|box|bench/.test(ex.id)) return;   // wie im Plan-Assistenten: bei Knie als Ersatz keine freie Kniebeuge
     var p = (muster && exGrundMuster(ex) === muster ? 4 : 0) + (exProfile(ex).region === reg ? 2 : 0) + (paTopGruppe(ex) === grp ? 2 : 0)
       + (ex.main === alt.main ? 1 : 0) + (art2 === art ? 1 : 0) + 3*Math.max(0, 1 - Math.abs((ex.level || 2) - stufe) / 2) - (Math.abs((ex.level || 2) - stufe) >= 2 ? 6 : 0);

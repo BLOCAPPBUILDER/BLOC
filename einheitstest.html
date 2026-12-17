@@ -3531,13 +3531,13 @@
       for (var i = 0; i < 60; i++) {
         s.spZahl = i;   // jedes zweite Mal greift die Burpee-Regel
         var d = W.buildSurprise({ dur: 20, level: 2, train: ["body"], ausr: [], avoid: false });
-        d.items.forEach(function (it) { if (W.PA_AUS.knie.test(it.ex)) verboten.push(it.ex); });
+        d.items.forEach(function (it) { if (W.ruecksichtAus(W.findExercise(it.ex), ["knie"])) verboten.push(it.ex); });   // Fachprüfung 17.12.: Plank Burpees (ohne Sprung) sind erlaubt
       }
       gleich(verboten.join(","), "", "Überrasch mich ohne Knie-belastende Übungen (auch kein Burpee)");
-      wahr(!W.stGenPool({ train: ["body"] }).some(function (ex) { return W.PA_AUS.knie.test(ex.id); }), "Gewichtung ohne Knie-belastende Übungen");
+      wahr(!W.stGenPool({ train: ["body"] }).some(function (ex) { return W.ruecksichtAus(ex, ["knie"]); }), "Gewichtung ohne Knie-belastende Übungen");
       var d2 = { items: [{ ex: "air-squats" }], _params: { train: ["body"], ausr: [] } }, tausch = [];
       for (var k = 0; k < 30; k++) { var c = W.wbTauschKandidat(d2, 0); if (c) tausch.push(c.id); }
-      wahr(tausch.length && !tausch.some(function (id) { return W.PA_AUS.knie.test(id); }), "Tauschen ohne Knie-belastende Übungen");
+      wahr(tausch.length && !tausch.some(function (id) { return W.ruecksichtAus(W.findExercise(id), ["knie"]); }), "Tauschen ohne Knie-belastende Übungen");
       gleich(JSON.stringify(W.laeuferVorgabe().einschr), JSON.stringify(["knie"]), "Kraft für Läufer übernimmt Knie");
       gleich(JSON.stringify(W.paStandard().einschr), JSON.stringify(["knie"]), "Plan-Assistent: Knie ist vorausgewählt");
       s.ruecksicht = ["impact"];
@@ -3585,6 +3585,29 @@
       W.ruecksichtSetzen("knie", false);
       gleich(W.ruecksichtSetzen("knie", false), 0, "nichts zu tun, wenn sich nichts ändert");
     } finally { s.programme = alt.p; s.kalender = alt.k; s.stPlaene = JSON.parse(alt.st); if (alt.r === undefined) delete s.ruecksicht; else s.ruecksicht = alt.r; W.save(); }
+  });
+
+  test("Fachprüfung 17.12.: kein Ersatz belastet die geschonte Stelle (Sicherheitsnetz über alle Katalog-BLOCs)", function () {
+    var s = W.state.db.settings, alt = s.ruecksicht;
+    var WARN = { handgelenk: /bridge-hold|high-pull|push-press|ring-push|archer|pike|handstand|planche/, schulter: /bridge-hold|windmill|reverse-grip-push|sphinx|long-arm|dragon|pike|handstand|(^|-)rings?(-|$)/,
+      ellbogen: /bridge-hold|ring-push|archer|single-arm-push|pike|handstand|dragon|high-pull|bodyweight-curl|curl|triceps|skull|pushdown/, knie: /sprint|fast-feet|butt-kick|jump|lunge/,
+      sprung: /push-off|jump|hop|calf/, huefte: /lunge|jump|pistol|shrimp/, impact: /jump|hop|skater/ };
+    var fehler = [];
+    try {
+      Object.keys(WARN).forEach(function (b) {
+        s.ruecksicht = [b];
+        W.LIB_WORKOUTS.forEach(function (lw) {
+          W.schonItems(lw.exercises.filter(W.findExercise).map(W.itemFromEx)).forEach(function (it) {
+            if (it.schonStatt && (W.ruecksichtAus(W.findExercise(it.ex), [b]) || WARN[b].test(it.ex))) fehler.push(b + ": " + it.schonStatt + " → " + it.ex);
+          });
+        });
+      });
+      gleich(fehler.slice(0, 5).join("; "), "", "Ersatz auf der Warnliste");
+      wahr(!W.ruecksichtAus(W.findExercise("hamstring-walkout"), ["handgelenk"]), "Brücke mit Fersengang ist beim Handgelenk frei");
+      wahr(!W.ruecksichtAus(W.findExercise("plank-burpees"), ["impact"]) && W.ruecksichtAus(W.findExercise("plank-burpees"), ["handgelenk"]), "Plank Burpees ohne Sprung frei, beim Handgelenk gesperrt");
+      wahr(!W.ruecksichtAus(W.findExercise("shadow-boxing"), ["sprung"]) && !W.ruecksichtAus(W.findExercise("mountain-climbers"), ["impact"]), "Schattenboxen (Sprunggelenk) und Mountain Climbers (Keine Sprünge) frei");
+      wahr(W.ruecksichtAus(W.findExercise("bridge-hold"), ["handgelenk"]) && W.ruecksichtAus(W.findExercise("bridge-hold"), ["ellbogen"]) && W.ruecksichtAus(W.findExercise("bridge-hold"), ["schulter"]), "Brücke bei Handgelenk, Ellbogen, Schulter gesperrt");
+    } finally { if (alt === undefined) delete s.ruecksicht; else s.ruecksicht = alt; }
   });
 
   test("Schonen im BLOC (Kevin 14.12.): Ersatz beim Anzeigen und Starten, Original bleibt gespeichert", function () {
