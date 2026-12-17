@@ -110,7 +110,23 @@ function beendenFragen(){
 }
 function bindPlayerControls(){
   var root = document.getElementById("playerRoot");
-  root.addEventListener("click", function(e){
+  /* #playerRoot bleibt bestehen, nur sein Inhalt wird neu gebaut: der Klick-Handler darf nur einmal hängen.
+     Vorher kam bei jedem geöffneten Timer einer dazu - „Weiter“ sprang dann so viele Schritte, wie Timer geöffnet waren (Kevin 17.12.). */
+  if(!root.dataset.klickGebunden){ root.dataset.klickGebunden = "1"; root.addEventListener("click", playerRootKlick); }
+  var volRange = document.getElementById("pl-vol-range");
+  var volVal = document.getElementById("pl-vol-val");
+  volRange.addEventListener("input", function(){
+    state.db.settings.volume = parseInt(volRange.value)/100;
+    volVal.textContent = volRange.value+"%";
+    save();
+  });
+  volRange.addEventListener("change", function(){
+    phaseBeep(playerState.steps[playerState.idx].phase==="done" ? "done" : "work");
+    planAudio(true);   // eingeplante Töne mit der neuen Lautstärke
+  });
+}
+function playerRootKlick(e){
+    if(!playerState) return;
     if(e.target.closest("[data-exit]")){
       beendenFragen();
     }
@@ -142,18 +158,6 @@ function bindPlayerControls(){
     if(e.target.closest("[data-vol-toggle]")){
       document.getElementById("pl-vol-pop").classList.toggle("hidden");
     }
-  });
-  var volRange = document.getElementById("pl-vol-range");
-  var volVal = document.getElementById("pl-vol-val");
-  volRange.addEventListener("input", function(){
-    state.db.settings.volume = parseInt(volRange.value)/100;
-    volVal.textContent = volRange.value+"%";
-    save();
-  });
-  volRange.addEventListener("change", function(){
-    phaseBeep(playerState.steps[playerState.idx].phase==="done" ? "done" : "work");
-    planAudio(true);   // eingeplante Töne mit der neuen Lautstärke
-  });
 }
 
 function exitPlayer(){

@@ -1337,7 +1337,8 @@ function infoStartHTML(exId){
       '<button type="button" data-infomodus="timer" class="'+(m === "timer" ? 'active' : '')+'" aria-pressed="'+(m === "timer")+'">'+ICON_PLAY+' '+esc(t("stModusTimer"))+'</button></div>'+
     '<button type="button" class="btn btn-primary info-play" data-infoplay>'+ICON_PLAY+' '+esc(t("infoStart"))+'</button></details>';
 }
-function openExInfo(exId, live, lib){
+function openExInfo(exId, live, lib, opt){   // opt: { gew:true = Startgewicht-Zeile offen, nachher() nach „Übernehmen“ }
+  opt = opt || {};
   var ex = findExercise(exId), info = EX_INFO[exId], farbe = bereichsFarbe() || (ex && studioFarbe(ex) === "var(--gym-color)" ? "var(--gym-color)" : "");
   if(!ex || !info) return;
   var lang = currentLang()==="en" ? 1 : 0;
@@ -1360,6 +1361,7 @@ function openExInfo(exId, live, lib){
     (hatFoto(exId) ? fotoBuehneHTML(exId, tplText(ex.name), !!state.db.settings.infoBild) : '')+'</div>'+
     (lib && lib.play ? infoStartHTML(exId) : '')+   // aus der Suche: erst die Karte, darin einklappbar „Einstellen & starten“
     gearChipsHTML(ex, live)+griffHTML(exId)+
+    (live ? '' : sgZeileHTML(exId, "info", !!opt.gew))+   // Startgewicht: eingeklappt, beim ersten Mal aus dem Training offen (Kevin 17.12.)
     bandAnkerHTML(exId)+   // Band-Übungen: wo und wie das Band befestigt wird (aufklappbar, unter den Figuren)
     (EX_MUSCLES[exId] ? '<div class="info-mus"><div class="info-mus-t"><div><b>'+esc(musclesLabel(ex))+':</b> '+esc(musclesMain(ex))+'</div>'+
       (musclesAssist(ex) ? '<div class="info-mus-2">'+esc(t(ex.cats.indexOf("stretch") > -1 ? "musAlsoStretched" : "musAssist"))+': '+esc(musclesAssist(ex))+'</div>' : '')+'</div>'+
@@ -1412,6 +1414,12 @@ function openExInfo(exId, live, lib){
     root.innerHTML = "";
   }
   root.querySelectorAll("[data-close]").forEach(function(b){ b.addEventListener("click", close); });
+  (function sgNeu(){   // nach „Übernehmen“: die Zeile zeigt das Maximum, die Karte dahinter wird neu gezeichnet
+    sgBinden(root, exId, function(){
+      var z = root.querySelector('.sg-zeile[data-sgid="'+exId+'"]'); if(z){ z.outerHTML = sgZeileHTML(exId, "info", false); sgNeu(); }
+      if(opt.nachher) opt.nachher();
+    });
+  })();
   fotoBinden(root, tplText(ex.name));
   root.querySelectorAll("[data-lz]").forEach(function(b){ b.addEventListener("click", function(){ var nach = b.getAttribute("data-lz"); close(); openExInfo(nach, false, lib); }); });
   root.querySelector(".confirm-overlay").addEventListener("click", function(e){ if(e.target.classList.contains("confirm-overlay")) close(); });

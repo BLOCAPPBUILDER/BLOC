@@ -90,7 +90,16 @@ function genPlanErstellen(g, f){
 function studioVorschlag(id){
   if(studioPR && studioPR.id !== id) studioPR = null;
   var e = studioEintrag(id) || {}, z = studioZiel(id), h = studioOffen(e);
-  if(h && h.s.length) return { kg:h.s[h.s.length-1][0], wdh:h.s[h.s.length-1][1] };
+  if(h && h.s.length){
+    var ls = h.s[h.s.length-1];
+    /* Probesatz (Startgewicht, „Weiß ich nicht“): aus dem ersten Satz das Gewicht für die übrigen, mit dem Wiederholungsziel des BLOCs.
+       Ein leichter Probesatz hat viele Wdh.: die Schätzung zählt hier bis 20 (sonst fiele der Vorschlag zu leicht aus); höchstens +50 %, nur ab 3 Wdh. */
+    if(h.s.length === 1 && e.probe && !studioLetzte(id, false) && ls[0] > 0 && ls[1] >= 3 && satzTyp(ls) !== "d" && sgMoeglich(id)){
+      var ps = z.schritt || 2.5, pk = Math.min(sgStartKg(id, ls[0]*(1 + Math.min(ls[1], 20)/30)), Math.floor(ls[0]*1.5/ps + 1e-9)*ps);
+      return { kg:Math.round(pk*100)/100, wdh:z.wdh, probe:true };
+    }
+    return { kg:ls[0], wdh:ls[1] };
+  }
   var vor = studioLetzte(id, false), va = vor ? arbeitsSaetze(vor) : [];
   var kg = e.kg != null ? e.kg : (vor ? (rundeArbeitsKg(vor) || 0) : 0);
   var amKg = va.filter(function(x){ return x[0] === kg; }), wdh = amKg.length ? amKg[0][1] : va.length ? va[0][1] : z.wdh;
@@ -434,6 +443,7 @@ function studioKalibrierFrage(id, h){
   /* Test 9 U5 (Sportwissenschaftler): Einsteiger in den ersten 4 Runden jedes Mal, danach etwa alle 6 Runden (≈ alle 2 Wochen), ab Runde 30 nur noch alle 10 */
   if(e.kalibriert && !(einst && runden - (e.kalibriertRunde || 0) >= (runden <= 4 ? 1 : runden <= 30 ? 6 : 10))) return false;
   if(!einst && runden > 2) return false;
+  if(e.rm1 && e.rm1.art === "eingabe" && runden <= 2) return false;   // Startgewicht selbst eingetragen: nicht gleich noch einmal fragen (Produktprüfung 17.12.)
   var z = studioZiel(id), b = studioBereich(id), a = arbeitsSaetze(h);
   return a.length >= z.saetze && a.every(function(x){ return x[0] > 0 && x[1] >= b.max; });
 }
@@ -456,6 +466,101 @@ function studioKalibrieren(id, leicht){
   }
   save();
   return neu;
+}
+/* ---------- Startgewicht beim ersten Mal (Kevin 17.12., abgestimmt mit IT, Produkt und UX) ----------
+   Bei Übungen mit Gewicht fragt BLOC einmal „Was hast du zuletzt geschafft?“ (kg × Wdh., 1 Wdh. = Maximum). Daraus das Maximum (Epley wie in der Statistik,
+   ab 10 Wdh. gedeckelt) und das Startgewicht für das Ziel des BLOCs mit 1–2 Wdh. Reserve: Maximum / (1 + (Ziel + 2) / 30), abgerundet auf die Gewichtsstufe.
+   Gespeichert wird nur e.kg (das normale Arbeitsgewicht) und übungsweit e.rm1 - kein „erhoeht“/„manuell“, damit Tipps, Rekorde und Plateau unberührt bleiben.
+   „Weiß ich nicht“ (e.probe): der erste Satz ist ein Probesatz, danach schlägt studioVorschlag das Gewicht für die restlichen Sätze vor.
+   Nicht bei Übungen ohne Gewicht, nach Zeit oder mit Unterstützung (dort ergibt ein Maximum keinen Sinn). */
+var SG_MAX_WDH = 12;
+function sgMoeglich(id){ var ex = findExercise(id); return !!ex && !studioNurBlock(ex) && !studioNachZeit(id) && !studioAssistiert(id); }
+function sgRm(kg, w){ return satzSchaetzung1RM([kg, w]); }
+function sgStartKg(id, rm){
+  var z = studioZiel(id), s = z.schritt || 2.5, x = rm/(1 + (z.wdh + 2)/30);
+  return Math.max(s, Math.round(Math.floor(x/s + 1e-9)*s*100)/100);
+}
+function sgMaximum(id){   // für die Anzeige: das bessere aus Eingabe und echten Sätzen (die echten Sätze gewinnen, sobald sie besser sind)
+  var e = studioEintragAlle(id) || {}, m = e.rm1 && e.rm1.kg > 0 ? e.rm1.kg : 0;
+  /* gleiche Rechnung wie beim Probesatz (bis 20 Wdh.), damit Vorschlag und „≈ x %“ zusammenpassen; Bestwerte und Rekorde bleiben bei ihrer eigenen Regel */
+  (e.log || []).forEach(function(l){ arbeitsSaetze(l).forEach(function(x){ if(x[0] > 0 && x[1] > 0 && x[4] !== 1) m = Math.max(m, x[1] <= 1 ? x[0] : x[0]*(1 + Math.min(x[1], 20)/30)); }); });
+  return m;
+}
+function sgProzentHTML(id, kg, w){   // „≈ 71 % deines Maximums“; ab 90 % bei mehr als 3 Wdh. nur ein i - gesperrt wird nichts
+  var m = sgMaximum(id); if(!(m > 0) || !(kg > 0)) return "";
+  var p = Math.round(kg/m*100);
+  return '<span>'+esc(t("sgProzent", { p:p }))+'</span>'+(p >= 90 && w > 3 ? infoIHTML("sg-nah", t("sgNah"), { links:true }) : '');
+}
+function sgVorbelegung(id){
+  var e = studioEintragAlle(id) || {};
+  if(e.rm1 && e.rm1.ein) return e.rm1.ein;
+  return [null, trainerNiveau() === "erfahren" && studioTippRang(findExercise(id)) === 0 ? 1 : null];   // Erfahrene: bei Hauptübungen gleich das Maximum
+}
+/* Zeile mit aufklappbarem Kästchen. ort: "karte" (Satz-Training, dunkel), "st" (Übungskarte), "info" (Info-Tafel). */
+function sgZeileHTML(id, ort, offen){
+  if(!sgMoeglich(id)) return "";
+  var vb = sgVorbelegung(id), m = sgMaximum(id), karte = ort !== "info";
+  var titel = karte ? t("sgFrage") : m > 0 ? t("sgMaxZeile", { kg:studioKg(Math.round(m*2)/2) }) : t("sgEintragen");
+  function feld(art, wert, mode, label){
+    return '<div class="sg-f"><span>'+esc(label)+'</span><div class="sg-zaehler"><button type="button" data-sgm="'+art+'" aria-label="&minus;">&minus;</button>'+
+      '<input class="sg-'+art+'" type="text" inputmode="'+mode+'" placeholder="–" value="'+(wert != null ? esc(art === "kg" ? studioKg(wert) : String(wert)) : '')+'" aria-label="'+esc(label)+'">'+
+      '<button type="button" data-sgp="'+art+'" aria-label="&plus;">&plus;</button></div></div>';
+  }
+  return '<div class="sg-zeile sg-'+ort+(offen ? ' offen' : '')+'" data-sgid="'+esc(id)+'">'+
+    '<div class="sg-kopf"><button type="button" class="sg-zeilenknopf" data-sgauf aria-expanded="'+!!offen+'"><span>'+esc(titel)+'</span><span class="tpl-chev" aria-hidden="true">&#9662;</span></button>'+
+      infoIHTML("startgewicht", t("sgInfo"), { links:true, einmal:true })+'</div>'+
+    '<div class="sg-wrap'+(offen ? ' offen' : '')+'"><div class="sg-in"><div class="sg" role="group" aria-label="'+esc(t("sgFrage"))+'">'+
+      '<div class="sg-felder">'+feld("kg", vb[0], "decimal", t("stKg"))+feld("w", vb[1], "numeric", t("stReps"))+'</div>'+
+      '<div class="sg-ergebnis" aria-live="polite"></div>'+
+      '<div class="sg-knoepfe"><button type="button" class="sg-ok" data-sgok>'+esc(t("sgUebernehmen"))+'</button>'+
+        (karte ? '<button type="button" class="sg-weiss" data-sgweiss>'+esc(t("sgWeissNicht"))+'</button>' : '')+'</div>'+
+    '</div></div></div></div>';
+}
+/* Klicks der Zeile; nachher(art) nach „Übernehmen“ ("ok") oder „Weiß ich nicht“ ("weiss") */
+function sgBinden(wurzel, id, nachher){
+  var z = wurzel.querySelector('.sg-zeile[data-sgid="'+id+'"]'); if(!z) return;
+  var kgIn = z.querySelector(".sg-kg"), wIn = z.querySelector(".sg-w"), erg = z.querySelector(".sg-ergebnis"), ok = z.querySelector("[data-sgok]"), sg = z.querySelector(".sg");
+  var schritt = studioZiel(id).schritt || 2.5;
+  function zahl(el){ var n = parseFloat(String(el.value).replace(",", ".")); return isFinite(n) ? n : NaN; }
+  function rechne(){
+    var kg = zahl(kgIn), w = Math.round(zahl(wIn)), beide = kgIn.value !== "" && wIn.value !== "", gut = kg > 0 && kg <= 500 && w >= 1 && w <= SG_MAX_WDH;
+    sg.classList.toggle("fehler", beide && !gut);
+    ok.disabled = !gut;
+    if(!gut){ erg.innerHTML = '<span'+(beide ? ' class="sg-fehler"' : '')+'>'+esc(beide ? t("sgFehler", { n:SG_MAX_WDH }) : t("sgLeer"))+'</span>'; return null; }
+    var rm = sgRm(kg, w), st = sgStartKg(id, rm);
+    erg.innerHTML = '<span>'+esc(t("sgStart"))+'</span><b>'+studioKg(st)+' kg × '+studioZiel(id).wdh+'</b>';
+    return { kg:kg, w:w, rm:rm, st:st };
+  }
+  z.querySelector("[data-sgauf]").addEventListener("click", function(){
+    var auf = !z.classList.contains("offen");
+    z.classList.toggle("offen", auf); z.querySelector(".sg-wrap").classList.toggle("offen", auf); this.setAttribute("aria-expanded", String(auf));
+  });
+  z.querySelectorAll("[data-sgm], [data-sgp]").forEach(function(b){ b.addEventListener("click", function(){
+    var art = b.getAttribute("data-sgm") || b.getAttribute("data-sgp"), plus = b.hasAttribute("data-sgp"), el = art === "kg" ? kgIn : wIn, n = zahl(el);
+    if(art === "kg") el.value = studioKg(Math.max(0, Math.min(500, (isFinite(n) ? n : 0) + (plus ? schritt : -schritt))));
+    else el.value = String(Math.max(1, Math.min(SG_MAX_WDH, (isFinite(n) ? n : plus ? 0 : 2) + (plus ? 1 : -1))));
+    vibrate(10); rechne();
+  }); });
+  kgIn.addEventListener("input", rechne); wIn.addEventListener("input", rechne);
+  ok.addEventListener("click", function(){
+    var r = rechne(); if(!r) return;
+    var en = studioSchreib(id); en.kg = r.st;
+    en.rm1 = { kg:Math.round(r.rm*10)/10, ein:[r.kg, r.w], at:Date.now(), art:"eingabe" }; delete en.probe;
+    studioSpiegeln(id); save(); vibrate([15, 30, 15]);
+    showToast(t("sgUebernommen", { kg:studioKg(r.st) }));
+    if(nachher) nachher("ok");
+  });
+  var ws = z.querySelector("[data-sgweiss]");
+  if(ws) ws.addEventListener("click", function(){ var en = studioSchreib(id); en.probe = Date.now(); save(); if(nachher) nachher("weiss"); });
+  rechne();
+}
+/* „≈ x % deines Maximums“ unter der Eingabe: folgt dem Gewichts- und Wiederholungsfeld (auch den ±-Knöpfen) */
+function sgProzentBinden(wurzel, id, kgIn, wIn){
+  var ziel = wurzel.querySelector('[data-sgpct="'+id+'"]'); if(!ziel || !kgIn) return;
+  function zeig(){ var kg = parseFloat(String(kgIn.value).replace(",", ".")), w = wIn ? parseInt(wIn.value, 10) : 0; ziel.innerHTML = sgProzentHTML(id, kg, w); }
+  kgIn.addEventListener("input", zeig); if(wIn) wIn.addEventListener("input", zeig);
+  wurzel.addEventListener("click", function(e){ if(e.target.closest("[data-kgminus], [data-kgplus], [data-wminus], [data-wplus], [data-ukg]")) setTimeout(zeig, 0); });
+  zeig();
 }
 /* Variantenketten (LZ_KETTEN, leicht → schwer; „Passt es nicht?“ im Infofenster nutzt dieselben): die nächste Stufe einer Übung ohne Gewicht.
    Nur Kraftketten - Sprung- und Cardio-Ketten werden nicht per Tipp gesteigert (KETTE_OHNE_TIPP). */
@@ -847,7 +952,10 @@ function renderStudioKarte(id){
             '<button type="button" class="st-satz st-uebernehmen" data-ukg="'+x[0]+'" data-uw="'+x[1]+'" aria-label="'+esc(t("stUebernehmen")+" "+studioKg(x[0])+" × "+x[1])+'">'+txt+'</button>';
         }).join("")+'</div>' : '')+
       (leicht ? '<div class="st-leicht">'+esc(t("leichtHinweis", { n:leichtSaetze(z.saetze) }))+'</div>' : '')+
-      (v.erstes && !koerper && !(h && h.s.length) ? '<div class="st-leicht">'+esc(t("erstesMalHinweis", { n:bereich.max }))+'</div>' : '')+
+      (v.erstes && !(h && h.s.length) && sgMoeglich(id) ? (e.probe ? '<div class="st-leicht">'+esc(t("sgProbe"))+'</div>' :
+        (trainerNiveau() === "einsteiger" ? '<div class="st-leicht">'+esc(t("erstesMalHinweis", { n:bereich.max }))+'</div>' : '')+sgZeileHTML(id, "st", trainerNiveau() !== "einsteiger")) :
+        (v.erstes && !koerper && !(h && h.s.length) ? '<div class="st-leicht">'+esc(t("erstesMalHinweis", { n:bereich.max }))+'</div>' : ''))+
+      (v.probe ? '<div class="st-leicht">'+esc(t("sgAusProbe", { kg:studioKg(v.kg) }))+'</div>' : '')+
       (stg ? '<div class="st-tipp-kurz">'+vorschlagZeileHTML(stg, { ja:'data-stup', nein:'data-stnein', info:'data-sttippinfo' })+'</div>' : '')+
       '<div class="st-heute"><b>'+esc(t("stToday"))+':</b> '+(h && h.s.length ? h.s.map(function(x, i){
         return '<span class="st-satz">'+(i+1)+'. '+esc(satzText(x).replace("×", " × "))+'</span>'; }).join("") : '<span class="st-leer">–</span>')+'</div>'+
@@ -875,6 +983,7 @@ function renderStudioKarte(id){
         '<div class="st-feld"><label>'+esc(t("stReps"))+'</label><div class="stepper st-step">'+
           '<button type="button" data-wminus>&minus;</button><input type="number" inputmode="numeric" id="st-w" value="'+v.wdh+'"><button type="button" data-wplus>&plus;</button></div></div>'+
       '</div>'+
+      (!koerper && !studioNachZeit(id) ? '<div class="sg-pct" data-sgpct="'+esc(id)+'"></div>' : '')+   // „≈ x % deines Maximums“
       // einstellbarer Schritt der +/−-Knöpfe; bei Langhantel-Übungen dazu der Scheibenrechner
       (koerper ? '' : '<div class="st-schritt">'+esc(t("stSchritt"))+': '+[1, 2.5, 5, 10].map(function(sc){
         return '<button type="button" class="fc-chip'+(z.schritt === sc ? ' on' : '')+'" data-stschritt="'+sc+'">'+studioKg(sc)+'</button>'; }).join("")+
@@ -1003,7 +1112,9 @@ function renderStudioKarte(id){
   }
   an("[data-stskip]", function(){ studioPauseStop(); neu(); });
   an("[data-stblock]", function(){ studioPauseStop(); go("#studio/"+app.querySelector("[data-stblock]").getAttribute("data-stblock")); });
-  an("[data-stinfo]", function(){ openExInfo(id, false); });
+  an("[data-stinfo]", function(){ openExInfo(id, false, null, { nachher:neu }); });
+  sgBinden(app, id, function(){ neu(); });
+  sgProzentBinden(app, id, kgIn, wIn);
   an("[data-ststats]", function(){ openStudioStats(id); });
   an(".topbar [data-exfav]", function(){ toggleExFav(id); neu(); });
   studioTimerBinden(id, eintrag, neu);

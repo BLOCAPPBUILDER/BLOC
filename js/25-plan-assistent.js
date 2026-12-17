@@ -463,9 +463,19 @@ function ruecksichtKugelnHTML(){
 /* Heute, ganz unten (Kevin 17.12., Entwurf „BLOC Rücksicht auf“, Vorschlag 1): einklappbare Karte. Zu: Titel und eine Zeile, was gerade geschont wird.
    Auf: große Figur, die Gelenke links und rechts mit Beschriftung zum Antippen (an = orange mit Höhenlinien-Ringen), darunter „Keine Sprünge“ als Schalter
    und „Auswahl zurücksetzen“. Auf/zu merkt sich settings.rsZu (Voreinstellung: zu). Antippen ändert nur die Karte, Heute wird nicht neu gezeichnet. */
+/* Figur (Kevin 17.12.): dieselbe wie bei der Muskelgruppen-Auswahl (KK_ZONEN_G vorn, js/08-koerperkarte.js), 1,4-fach in die Bühne 360 × 300 gesetzt.
+   Die Gelenke sitzen an den Fugen der Zonen; ändert sich die Muskelfigur, zieht diese mit. */
+function rskX(x){ return 110 + 1.4*x; }
+function rskY(y){ return 2 + 1.4*y; }
 var RSK_GELENKE = [   // Reihenfolge wie im Text; p = linkes Gelenk (rechts gespiegelt), s = Seite der Beschriftung, y = ihre Höhe, k = Knick der Linie
-  { e:"schulter", p:[154,62], s:"left", y:62 }, { e:"ellbogen", p:[143,108], s:"right", y:108 }, { e:"handgelenk", p:[136,151], s:"left", y:151 },
-  { e:"huefte", p:[168,154], s:"right", y:184, k:218 }, { e:"knie", p:[166,214], s:"left", y:214 }, { e:"sprung", p:[165,270], s:"right", y:262, k:212 }];
+  { e:"schulter", p:[rskX(19), rskY(41)], s:"left", y:rskY(41) }, { e:"ellbogen", p:[rskX(17.5), rskY(75)], s:"right", y:rskY(75) },
+  { e:"handgelenk", p:[rskX(15.5), rskY(103)], s:"left", y:rskY(103) }, { e:"huefte", p:[rskX(42), rskY(97)], s:"right", y:rskY(118), k:218 },
+  { e:"knie", p:[rskX(42.5), rskY(145)], s:"left", y:rskY(145) }, { e:"sprung", p:[rskX(43), rskY(190)], s:"right", y:rskY(184), k:212 }];
+function rskFigurHTML(){
+  var z = KK_ZONEN_G.vorn, f = function(n){ return +n.toFixed(1); };
+  return '<g class="rsk-fig rsk-kk"><circle cx="'+rskX(50)+'" cy="'+f(rskY(14))+'" r="14"/><rect x="'+rskX(45)+'" y="'+f(rskY(23))+'" width="14" height="11.2" rx="4.2"/>'+
+    Object.keys(z).map(function(k){ return z[k].map(function(r){ return '<rect x="'+f(rskX(r[0]))+'" y="'+f(rskY(r[1]))+'" width="'+f(1.4*r[2])+'" height="'+f(1.4*r[3])+'" rx="'+f(1.4*r[4])+'"/>'; }).join(""); }).join("")+'</g>';
+}
 function rskBlob(r, s){   // unregelmäßige Höhenlinie um 0,0
   var d = "";
   for(var i = 0; i < 48; i++){ var a = i/48*2*Math.PI, q = r*(1 + .1*Math.sin(2*a + s) + .06*Math.sin(3*a + s*2)); d += (i ? "L" : "M")+(q*Math.cos(a)).toFixed(1)+" "+(q*Math.sin(a)).toFixed(1); }
@@ -484,11 +494,7 @@ function ruecksichtHeuteHTML(){
     return '<g class="rsk-gl" data-rskg="'+g.e+'">'+[g.p[0], 360 - g.p[0]].map(function(x, k){
       return '<g transform="translate('+x+' '+g.p[1]+')"><path class="rsk-ring" d="'+rskBlob(11, i + k*2)+'"/><path class="rsk-ring rsk-ring2" d="'+rskBlob(16, i + k*2 + .5)+'"/>'+
         '<circle class="rsk-dot" r="5.5"/><circle class="rsk-hit" data-rsgl="'+g.e+'" r="15"/></g>'; }).join("")+'</g>'; }).join("");
-  var figur = '<g class="rsk-fig"><circle class="rsk-solid" cx="180" cy="22" r="15"/><path class="rsk-limb" stroke-width="9" d="M180 36V54"/>'+
-    '<path class="rsk-solid" d="M156 52Q180 45 204 52Q212 55 209 68L200 112Q198 124 203 150Q204 163 192 163H168Q156 163 157 150Q162 124 160 112L151 68Q148 55 156 52Z"/>'+
-    '<path class="rsk-limb" stroke-width="13" d="M154 62L143 108M206 62L217 108"/><path class="rsk-limb" stroke-width="10" d="M143 108L136 151L134 161M217 108L224 151L226 161"/>'+
-    '<path class="rsk-limb" stroke-width="20" d="M168 156L166 214M192 156L194 214"/><path class="rsk-limb" stroke-width="14" d="M166 214L165 270M194 214L195 270"/>'+
-    '<path class="rsk-limb" stroke-width="10" d="M164 280L155 285M196 280L205 285"/></g>';
+  var figur = rskFigurHTML();
   var tags = RSK_GELENKE.map(function(g){ var an = l.indexOf(g.e) > -1;
     return '<button type="button" class="rsk-tag'+(an ? ' an' : '')+'" data-rs="'+g.e+'" aria-pressed="'+an+'" style="'+g.s+':0;top:'+(g.y/3).toFixed(2)+'%">'+esc(t("rs_" + g.e))+'</button>'; }).join("");
   var sp = l.indexOf("impact") > -1;
