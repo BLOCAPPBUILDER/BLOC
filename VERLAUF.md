@@ -3,6 +3,11 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-17 · Rücksicht: Ersatz nur, wenn er passt – Mittelweg (Fassung 2026-12-17-4)
+- Kevin: „im Zweifel streichen“, aber mit Mittelweg. `schonPasst`: Ersatz nie schwerer als das Original (leichter erlaubt), Drücken nie durch Ziehen, Grundübung nur durch dasselbe Muster, Isolation nur für denselben Muskel, Ausdauer bleibt Ausdauer. Bei Ellbogen fällt Arm-Isolation ersatzlos weg.
+- `SCHON_WUNSCH`: feste Wunsch-Ersatze aus der Fachprüfung (z. B. Burpee-Klimmzug → Chin-Up, Wall Sit → Kniebeuge zum Stuhl, Cossack → Beinanführen, Hanging Leg Raise → Leg Raises, Farmer Carry → Side Plank).
+- Katalog über alle Bereiche: vorher 1200 Tausche / 46 weg (viele Musterbrüche), streng 1004 / 242, jetzt 1070 / 176. Fast die Hälfte der weggefallenen ist Cardio bei Sprunggelenk und „Keine Sprünge“ (offene Entscheidung Cardio-Ersatz).
+
 ## 2026-12-17 · Rücksicht: Sicherheitslücken der Fachprüfung behoben (Fassung 2026-12-17-3)
 - **Ersatz belastet die geschonte Stelle nicht mehr** (Fachprüfung, `Test25-Fachpruefung-Ersatz.md`): `PA_AUS` ergänzt um Brücke halten (Handgelenk, Schulter, Ellbogen), Ringe, einarmige und Archer-Liegestütze, Pike/Handstand, Körpergewichts-Curl, High Pull, Dragon Flag (Ellbogen), Windmill, Untergriff- und Sphinx-Liegestütz, Long-Arm, Dragon Flag (Schulter), High Pull und Push Press (Handgelenk), Abdruck von der Stufe (Sprunggelenk), Sprint, Fast Feet, Butt Kicks (Knie). Bei Ellbogen kommt keine Arm-Übung als Ersatz.
 - **Freigegeben (Falschtreffer):** Brücke mit Fersengang beim Handgelenk, Mountain Climbers bei „Keine Sprünge“, Schattenboxen beim Sprunggelenk, Plank Burpees (ohne Sprung) bei Knie, Hüfte, Sprunggelenk und „Keine Sprünge“.

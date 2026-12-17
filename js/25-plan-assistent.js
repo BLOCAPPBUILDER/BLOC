@@ -259,9 +259,45 @@ function schonArtPasst(alt, ex){ return ex.main === alt.main || (alt.main === "s
 var SCHON_STUFE = /(^|-)(box|step|steps|stair|stairs|bench|stufe)(-|$)|step-up|push-off|Stufe|Kasten|Treppe|Bank\b/;
 function schonBrauchtStufe(ex){ return SCHON_STUFE.test(ex.id + " " + JSON.stringify(ex.name)); }   // Name auf Deutsch und Englisch mitprüfen
 /* Test 25, fachlich: die Schwierigkeit zählt bis 3 Punkte (vorher 1); mehr als eine Stufe Unterschied nur, wenn es sonst nichts gibt */
+/* Kevin 17.12.: Mittelweg zwischen „immer ein Ersatz“ (46 Übungen fielen weg, viele Musterbrüche) und „im Zweifel streichen“ (242 fielen weg).
+   Ein Ersatz muss passen, sonst fällt die Übung weg (Fachprüfung Regeln 1, 4):
+   - nie schwerer als das Original; leichter ist erlaubt (Rückschritt, z. B. Diamant- → Knie-Liegestütz)
+   - Drücken nie durch Ziehen und umgekehrt; hat der Ersatz ein Grundmuster, muss es das des Originals sein (kein Liegestütz → Kniebeuge)
+   - ohne gleiches Muster: gleiche Hauptmuskelgruppe oder gleiche Körperregion; Ausdauer bleibt Ausdauer (schonArtPasst)
+   Grundübung nur durch dasselbe Muster, Isolation nur für denselben Muskel; bei Ellbogen fällt Arm-Isolation weg. */
+function schonPasst(alt, ex, muster, grp, stufe){
+  if((ex.level || 2) > stufe) return false;
+  var pa = exProfile(alt).pattern, pe = exProfile(ex).pattern;
+  if(pa && pe && pa !== pe) return false;
+  var me = exGrundMuster(ex);
+  if(muster) return me === muster;   // Grundübung nur durch dasselbe Muster (kein Dip → Muscle-up)
+  if(exIsoGruppe(alt)) return ((EX_MUSCLES[alt.id] || [])[0] || "x") === ((EX_MUSCLES[ex.id] || [])[0] || "y");   // Isolation nur für denselben Muskel (kein Trizeps → Curl, kein Beinstrecken → Abspreizen)
+  if(alt.main === "ausdauer") return true;
+  return (!!grp && paTopGruppe(ex) === grp) || exProfile(ex).region === exProfile(alt).region;
+}
+/* Wunsch-Ersatz aus der Fachprüfung 17.12. (Test25-Fachpruefung-Ersatz.md): steht vor der Punktewertung; genommen wird der erste,
+   der die Rücksicht einhält, nicht schon im BLOC steht, keine neue Ausrüstung braucht und nicht schwerer ist */
+var SCHON_WUNSCH = {
+  "burpee-pull-ups":["chin-ups", "inverted-rows", "burpees", "jump-squats"], "burpee-squat-jumps":["jump-squats", "mountain-climbers"],
+  "wall-sit":["chair-squat", "glute-bridge"], "leg-extension":["leg-press"], "bear-crawl":["reverse-lunges"],
+  "mountain-climbers":["high-knees", "jumping-jacks"], "plank-burpees":["high-knees"], "inchworm":["hamstring-stretch"], "downward-dog":["hamstring-stretch", "calf-stretch"],
+  "side-lunges":["side-lying-hip-adduction"], "lateral-lunge-pulses":["side-lying-hip-adduction", "single-leg-glute-bridge"],
+  "cossack-squats":["side-lying-hip-adduction", "sumo-squat", "single-leg-glute-bridge"], "shrimp-squat":["sumo-squat", "single-leg-glute-bridge"],
+  "reverse-plank":["single-leg-glute-bridge"], "hanging-leg-raise":["leg-raises", "hollow-rock"], "toes-to-bar":["leg-raises", "hollow-rock"], "hanging-leg-raise-twist":["leg-raises", "hollow-rock"],
+  "farmer-carry":["side-plank"], "suitcase-carry":["side-plank"], "triceps-dips":["push-ups", "incline-push-up"], "parallel-bar-dips":["push-ups", "incline-push-up"],
+  "weighted-dip":["floor-press", "push-ups"], "clap-push-ups":["push-ups"], "kb-clean":["kb-swing", "kb-deadlift"], "triceps-curls":["triceps-pushdown", "close-grip-push-ups"],
+  "band-lunge-squat":["band-lying-leg-press"]
+};
 function schonErsatz(alt, liste, belegt){
   var art = exTrainArt(alt), ausr = exAusr(alt), muster = exGrundMuster(alt), reg = exProfile(alt).region, grp = paTopGruppe(alt), stufe = alt.level || 2, best = null, bestP = -Infinity;
   var stufeOk = exIstStudio(alt) || schonBrauchtStufe(alt);   // im Fitnessstudio gibt es Bank und Kasten
+  if(liste.indexOf("ellbogen") > -1 && exIsoGruppe(alt) === "arme") return null;   // Fachprüfung: Arm-Isolation bei Ellbogen ersatzlos
+  var wunsch = (SCHON_WUNSCH[alt.id] || []).map(findExercise).filter(function(ex){
+    return ex && !belegt[ex.id] && !ex.custom && !ruecksichtAus(ex, liste) && !libHidden("ex:"+ex.id) && (ex.level || 2) <= stufe
+      && !exAusr(ex).some(function(g){ return ausr.indexOf(g) < 0; }) && (stufeOk || !schonBrauchtStufe(ex))
+      && !(liste.indexOf("ellbogen") > -1 && paTopGruppe(ex) === "arme");
+  })[0];
+  if(wunsch) return wunsch;
   EXERCISES.forEach(function(ex){
     var art2 = exTrainArt(ex);
     if(belegt[ex.id] || !schonArtPasst(alt, ex) || (art2 !== art && !(art === "cali" && art2 === "body")) || ex.custom || ruecksichtAus(ex, liste) || libHidden("ex:"+ex.id)) return;
@@ -269,6 +305,7 @@ function schonErsatz(alt, liste, belegt){
     if(!stufeOk && schonBrauchtStufe(ex)) return;
     if(liste.indexOf("ellbogen") > -1 && paTopGruppe(ex) === "arme") return;   // Fachprüfung 17.12.: bei Ellbogen keine Arm-Übung als Ersatz (Curl statt Trizeps fordert den Ellbogen genauso), sonst fällt sie weg
     if(liste.indexOf("knie") > -1 && /squat|jack/.test(ex.id) && !/chair|box|bench/.test(ex.id)) return;   // wie im Plan-Assistenten: bei Knie als Ersatz keine freie Kniebeuge
+    if(!schonPasst(alt, ex, muster, grp, stufe)) return;
     var p = (muster && exGrundMuster(ex) === muster ? 4 : 0) + (exProfile(ex).region === reg ? 2 : 0) + (paTopGruppe(ex) === grp ? 2 : 0)
       + (ex.main === alt.main ? 1 : 0) + (art2 === art ? 1 : 0) + 3*Math.max(0, 1 - Math.abs((ex.level || 2) - stufe) / 2) - (Math.abs((ex.level || 2) - stufe) >= 2 ? 6 : 0);
     if(p > bestP || (p === bestP && ex.id < best.id)){ best = ex; bestP = p; }
