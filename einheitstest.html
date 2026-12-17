@@ -3678,6 +3678,34 @@
     } finally { dbZurueck(db); }
   });
 
+  test("Test 26, F3: unterbrochener Timer übersteht zweimaliges Neuladen (Katalog und eigener Timer), Heute zeigt „Fortsetzen“", async function () {
+    var dbAlt = dbSichern(), D = W.document, fr = null;
+    async function geladen(f) { for (var i = 0; i < 80; i++) { await warte(100); try { if (f.contentWindow.state && f.contentWindow.document.getElementById("app").innerHTML) return; } catch (e) {} } }
+    async function pruefen(start, was) {
+      fr = D.createElement("iframe"); fr.style.cssText = "width:375px;height:700px;position:fixed;left:-2000px;top:0"; fr.src = "index.html#home"; D.body.appendChild(fr);
+      await geladen(fr); var F = fr.contentWindow;
+      F.state.db.settings.introGesehen = true; await start(F); await warte(2500);
+      wahr(F.document.getElementById("playerRoot").innerHTML !== "" && F.state.db.settings.timerLauf, was + ": Timer läuft und ist gemerkt");
+      for (var mal = 1; mal <= 2; mal++) {
+        F.location.reload(); await warte(300); await geladen(fr); await warte(800); F = fr.contentWindow;
+        gleich([F.document.getElementById("playerRoot").innerHTML === "", F.location.hash], [true, "#intervall"], was + ", " + mal + ". Neuladen: kein Selbststart, Timer-Liste");
+        wahr(/Timer wurde unterbrochen/.test(F.document.getElementById("app").textContent) && F.document.querySelector("[data-tuweiter]"), was + ", " + mal + ". Neuladen: Hinweis mit „Fortsetzen“");
+      }
+      F.go("#home"); await warte(100);
+      var h = F.document.querySelector("#app [data-tufort]");
+      wahr(h && /Timer wurde unterbrochen/.test(h.textContent), was + ": Heute zeigt „Timer unterbrochen · Fortsetzen“");
+      h.click(); await warte(400);
+      wahr(F.document.getElementById("playerRoot").innerHTML !== "", was + ": Fortsetzen auf Heute öffnet den Timer");
+      F.stopPlayer && F.stopPlayer(); F.timerLaufVergessen(); fr.remove(); fr = null;
+    }
+    try {
+      await pruefen(async function (F) { F.go("#cover/lib/cardio-express"); await warte(100); F.document.querySelector("#app [data-go]").click(); }, "Cardio Express");
+      var w = { id: "tw-f3", name: "Eigener F3", items: [{ blockId: "bl-f3", times: 1 }] };
+      var bl = { id: "bl-f3", ex: "jumping-jacks", name: "Hampelmann", reps: 3, workSec: 30, restSec: 15, updatedAt: 1 };
+      await pruefen(async function (F) { F.state.db.blocks.push(bl); F.state.db.workouts.push(w); F.save(); F.go("#play/" + w.id); }, "eigener Timer");
+    } finally { if (fr) fr.remove(); W.state.db = JSON.parse(dbAlt); W.save(); }
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {

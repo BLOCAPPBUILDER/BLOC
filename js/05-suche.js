@@ -228,6 +228,8 @@ function renderHome(){
   heuteSicher(function(){ ruecksichtKarteBinden(app); });   // Rücksicht auf: einklappbare Karte, ändert sich an Ort und Stelle
   heuteSicher(bindBuilderKarte);
   app.querySelectorAll("[data-bereich]:not([data-bereich=\"faq\"])").forEach(function(el){ langDruck(el, openBereicheSheet); });
+  var tuFort = app.querySelector("[data-tufort]");
+  if(tuFort) tuFort.addEventListener("click", function(){ if(!timerLaufFortsetzen()) go("#intervall"); });   // Test 26, F3: direkt weiter, angehalten an der gemerkten Stelle
   var heroKnopf = app.querySelector("[data-herostart]");
   if(heroKnopf) heroKnopf.addEventListener("click", function(){
     var modus = heroKnopf.getAttribute("data-herostart");
@@ -287,6 +289,10 @@ function heroNeuHTML(){
   var offen = trainingOffenInfo();   // Test 11, D: angefangenes Training
   if(offen) return '<section class="geplant-neu"><button type="button" class="gn-main" data-nav="#satz/'+esc(offen.p.id)+'/0">'+
     '<span class="gn-play" aria-hidden="true">'+ICON_PLAY+'</span><span class="gn-text"><small>'+esc(t("heroFortsetzen"))+'</small><b>'+esc(offen.p.name)+'</b><span>'+esc(t("heroOffenSaetze", { s:satzName(offen.n) }))+'</span></span>'+
+    '<span class="gn-chev" aria-hidden="true">'+ICON_CHEV+'</span></button></section>';
+  var tl = state.db.settings.timerLauf, tw = tl && /^play/.test(tl.route || "") && !playerState ? timerLaufWorkout(tl) : null;
+  if(tw) return '<section class="geplant-neu"><button type="button" class="gn-main" data-tufort>'+   // Test 26, F3: unterbrochener Timer wie „Training fortsetzen“
+    '<span class="gn-play" aria-hidden="true">'+ICON_PLAY+'</span><span class="gn-text"><small>'+esc(t("timerUnterbrochenTitel"))+'</small><b>'+esc(tw.name || t("untitled"))+'</b><span>'+esc(t("timerFortsetzen"))+'</span></span>'+
     '<span class="gn-chev" aria-hidden="true">'+ICON_CHEV+'</span></button></section>';
   var heute = heroHeutige(), modus = "baukasten", label = t("heroTitel"), titel = t("heroLos"), sub = "";
   if(heute.length){ var info = kalHeroInfo(heute); modus = "plan"; label = t("heroGeplantNeu"); titel = info.titel; sub = info.sub; }
