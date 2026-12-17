@@ -3722,6 +3722,11 @@
       });
       gleich(schwerer.slice(0, 5).join("; "), "", "kein Ersatz schwerer als das Original");
       wahr(!W.ruecksichtAus(W.findExercise("lateral-shuffle"), ["impact"]) && W.ruecksichtAus(W.findExercise("lateral-shuffle"), ["sprung"]), "Shuffle: frei bei Keine Sprünge, gesperrt beim Sprunggelenk");
+      W.state.db.settings.ruecksicht = ["impact"];
+      let treppe = 0;
+      W.LIB_WORKOUTS.forEach(function(lw){ W.schonItems(lw.exercises.filter(W.findExercise).map(W.itemFromEx)).forEach(function(it){ if(it.ex === "stair-climbing" && it.schonStatt) treppe++; }); });
+      wahr(treppe > 0, "Kevin 17.12.: Treppensteigen ersetzt bei Keine Sprünge leichtes Cardio (" + treppe + "×)");
+      wahr(W.schonTreppeOk(W.findExercise("stair-climbing"), ["impact"]) && !W.schonTreppeOk(W.findExercise("stair-climbing"), ["knie"]), "sonst zählt die Treppe weiter nicht als Ersatz");
       ["high-knees", "butt-kicks", "fast-feet", "nordic-curl"].forEach(function (id) { if (W.findExercise(id)) wahr(W.ruecksichtAus(W.findExercise(id), ["knie"]), id + " bei Knie gesperrt"); });
       W.state.db.settings.ruecksicht = [];
       rsKarte("knie", true);

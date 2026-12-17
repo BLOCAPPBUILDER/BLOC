@@ -259,6 +259,9 @@ function ruecksichtSetzen(e, an){
 function schonArtPasst(alt, ex){ return ex.main === alt.main || (alt.main === "stange" && (ex.main === "kraft" || ex.main === "rumpf")); }
 /* Test 25, G: Stufe, Kasten, Bank und Treppe zählen im Ausrüstungsmodell nicht - als Ersatz nur, wenn das Original selbst eine braucht */
 var SCHON_STUFE = /(^|-)(box|step|steps|stair|stairs|bench|stufe)(-|$)|step-up|push-off|Stufe|Kasten|Treppe|Bank\b/;
+/* Kevin 17.12. (Sportwissenschaftler, Test 25b): bei „Keine Sprünge“ darf Treppensteigen leichtes Cardio ersetzen, obwohl die Treppe sonst nicht als Ausrüstung zählt -
+   sonst bliebe für Jumping Jacks, High Knees & Co. (Stufe 1) kaum ein stehender Ersatz ohne Sprung */
+function schonTreppeOk(ex, liste){ return ex.id === "stair-climbing" && liste.indexOf("impact") > -1; }
 function schonBrauchtStufe(ex){ return SCHON_STUFE.test(ex.id + " " + JSON.stringify(ex.name)); }   // Name auf Deutsch und Englisch mitprüfen
 /* Test 25, fachlich: die Schwierigkeit zählt bis 3 Punkte (vorher 1); mehr als eine Stufe Unterschied nur, wenn es sonst nichts gibt */
 /* Kevin 17.12.: Mittelweg zwischen „immer ein Ersatz“ (46 Übungen fielen weg, viele Musterbrüche) und „im Zweifel streichen“ (242 fielen weg).
@@ -300,7 +303,7 @@ function schonErsatz(alt, liste, belegt){
   if(liste.indexOf("ellbogen") > -1 && exIsoGruppe(alt) === "arme") return null;   // Fachprüfung: Arm-Isolation bei Ellbogen ersatzlos
   var wunsch = (SCHON_WUNSCH[alt.id] || []).map(findExercise).filter(function(ex){
     return ex && !belegt[ex.id] && !ex.custom && !ruecksichtAus(ex, liste) && !libHidden("ex:"+ex.id) && (ex.level || 2) <= stufe
-      && !exAusr(ex).some(function(g){ return ausr.indexOf(g) < 0; }) && (stufeOk || !schonBrauchtStufe(ex))
+      && !exAusr(ex).some(function(g){ return ausr.indexOf(g) < 0; }) && (stufeOk || !schonBrauchtStufe(ex) || schonTreppeOk(ex, liste))
       && !(liste.indexOf("ellbogen") > -1 && paTopGruppe(ex) === "arme");
   })[0];
   if(wunsch) return wunsch;
@@ -308,7 +311,7 @@ function schonErsatz(alt, liste, belegt){
     var art2 = exTrainArt(ex);
     if(belegt[ex.id] || !schonArtPasst(alt, ex) || (art2 !== art && !(art === "cali" && art2 === "body")) || ex.custom || ruecksichtAus(ex, liste) || libHidden("ex:"+ex.id)) return;
     if(exAusr(ex).some(function(g){ return ausr.indexOf(g) < 0; })) return;
-    if(!stufeOk && schonBrauchtStufe(ex)) return;
+    if(!stufeOk && schonBrauchtStufe(ex) && !schonTreppeOk(ex, liste)) return;
     if(liste.indexOf("ellbogen") > -1 && paTopGruppe(ex) === "arme") return;   // Fachprüfung 17.12.: bei Ellbogen keine Arm-Übung als Ersatz (Curl statt Trizeps fordert den Ellbogen genauso), sonst fällt sie weg
     if(liste.indexOf("knie") > -1 && /squat|jack/.test(ex.id) && !/chair|box|bench/.test(ex.id)) return;   // wie im Plan-Assistenten: bei Knie als Ersatz keine freie Kniebeuge
     if(!schonPasst(alt, ex, muster, grp, stufe) || SCHON_NIE_ERSATZ.test(ex.id)) return;
