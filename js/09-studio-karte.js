@@ -529,10 +529,15 @@ function sgBinden(wurzel, id, nachher){
   var schritt = studioZiel(id).schritt || 2.5;
   function zahl(el){ var n = parseFloat(String(el.value).replace(",", ".")); return isFinite(n) ? n : NaN; }
   function rechne(){
-    var kg = zahl(kgIn), w = Math.round(zahl(wIn)), beide = kgIn.value !== "" && wIn.value !== "", gut = kg > 0 && kg <= 500 && w >= 1 && w <= SG_MAX_WDH;
-    sg.classList.toggle("fehler", beide && !gut);
+    /* Test 27, G11: Fehler je Feld – erst das Gewicht (auch „1.000“ wie in der Satzkarte), dann die Wiederholungen */
+    var roh = String(kgIn.value).trim(), kg = zahl(kgIn), w = Math.round(zahl(wIn)), beide = roh !== "" && wIn.value !== "";
+    var tausend = /[.,].*[.,]/.test(roh) || /^\d+[.,]\d{3}$/.test(roh), kgGut = !tausend && kg >= 0.5 && kg <= 500, wGut = w >= 1 && w <= SG_MAX_WDH, gut = kgGut && wGut;
+    var fehler = !beide ? "" : tausend ? t("satzKgTausend", { kg:roh.replace(/[.,]/g, "") }) : !kgGut ? t("sgFehlerKg") : !wGut ? t("sgFehler", { n:SG_MAX_WDH }) : "";
+    sg.classList.toggle("fehler", !!fehler);
+    kgIn.closest(".sg-zaehler").classList.toggle("feld-fehlt", beide && !kgGut);
+    wIn.closest(".sg-zaehler").classList.toggle("feld-fehlt", beide && kgGut && !wGut);
     ok.disabled = !gut;
-    if(!gut){ erg.innerHTML = '<span'+(beide ? ' class="sg-fehler"' : '')+'>'+esc(beide ? t("sgFehler", { n:SG_MAX_WDH }) : t("sgLeer"))+'</span>'; return null; }
+    if(!gut){ erg.innerHTML = '<span'+(fehler ? ' class="sg-fehler"' : '')+'>'+esc(fehler || t("sgLeer"))+'</span>'; return null; }
     var rm = sgRm(kg, w), st = sgStartKg(id, rm);
     erg.innerHTML = '<span>'+esc(t("sgStart"))+'</span><b>'+studioKg(st)+' kg × '+studioZiel(id).wdh+'</b>';
     return { kg:kg, w:w, rm:rm, st:st };

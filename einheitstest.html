@@ -3986,6 +3986,36 @@
     } finally { dbZurueck(db); }
   });
 
+  test("Test 27, G10/G11: Startgewicht-Kästchen – Fehler am richtigen Feld, „1.000“ abgelehnt, Probesatz-Text mit 1–2 Wdh. Reserve", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings, j = Date.now(); s.studio = {}; W.state.db.history = [];
+      W.stPlaene().push({ id: "g11", name: "G11", ids: ["bench-press", "barbell-squat"], updatedAt: j }); W.save();
+      W.document.getElementById("overlayRoot").innerHTML = "";
+      W.go("#satz/g11/0"); await warte(80);
+      var z = W.document.querySelector('.sg-zeile[data-sgid="bench-press"]');
+      wahr(z, "Startgewicht-Kästchen da");
+      var kg = z.querySelector(".sg-kg"), w = z.querySelector(".sg-w"), ok = z.querySelector("[data-sgok]"), erg = z.querySelector(".sg-ergebnis");
+      function setze(a, b) { kg.value = a; w.value = b; kg.dispatchEvent(new W.Event("input")); }
+      [["0", "3"], ["-20", "3"], ["501", "3"]].forEach(function (x) {
+        setze(x[0], x[1]);
+        wahr(/0,5 und 500 kg/.test(erg.textContent) && !/Wiederholungen/.test(erg.textContent), x[0] + " kg → Gewichts-Hinweis: " + erg.textContent);
+        wahr(ok.disabled, x[0] + " kg → Übernehmen gesperrt");
+        wahr(kg.closest(".sg-zaehler").classList.contains("feld-fehlt") && !w.closest(".sg-zaehler").classList.contains("feld-fehlt"), x[0] + " kg → nur das Gewichtsfeld markiert");
+      });
+      setze("1.000", "3");
+      wahr(/Meintest du 1000 kg/.test(erg.textContent), "„1.000“ → " + erg.textContent);
+      wahr(ok.disabled, "„1.000“ → Übernehmen gesperrt");
+      setze("60", "20");
+      wahr(/Wiederholungen/.test(erg.textContent) && w.closest(".sg-zaehler").classList.contains("feld-fehlt"), "20 Wdh. → Wiederholungs-Hinweis am Wdh.-Feld: " + erg.textContent);
+      setze("60", "5");
+      wahr(!ok.disabled && /Startgewicht/.test(erg.textContent), "60 kg × 5 → Startgewicht: " + erg.textContent);
+      W.studioSchreib("barbell-squat").probe = j; W.renderSatzTraining("g11", 1); await warte(80);
+      var k2 = W.document.querySelector('.satz-karte[data-id="barbell-squat"]');
+      wahr(k2 && /bis nur noch 1–2/.test(k2.textContent), "Probesatz-Text nennt 1–2 Wdh. Reserve");
+    } finally { dbZurueck(db); }
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {

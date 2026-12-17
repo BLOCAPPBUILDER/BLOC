@@ -2623,7 +2623,7 @@ details > summary{ min-height:44px; box-sizing:border-box; }
 .sg-ergebnis b{ font-size:20px; font-variant-numeric:tabular-nums; }
 .sg-ergebnis .sg-fehler{ opacity:1; }
 .sg-ergebnis .sg-fehler::before{ content:"! "; font-weight:700; color:var(--danger); }
-.sg.fehler .sg-zaehler{ border-color:var(--danger); }
+.sg-zaehler.feld-fehlt{ border-color:var(--danger); }   /* Test 27, G11: nur das Feld mit dem Fehler */
 .sg-knoepfe{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
 .sg-ok, .sg-weiss{ min-height:48px; padding:0 14px; border-radius:14px; font:inherit; font-size:15px; cursor:pointer; }
 .sg-ok{ flex:1 1 130px; border:1px solid var(--accent); background:var(--accent); color:#fff; font-weight:650; }
