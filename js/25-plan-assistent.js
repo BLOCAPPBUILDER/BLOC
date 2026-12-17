@@ -196,9 +196,9 @@ var PA_AUS = {
   /* Schonbereiche 14.12.2026 (BLOC-Schonen-Vorschlag.md): Hüfte nach VA/DoD-Leitlinie Arthrose 2020 (keine tiefen Kniebeugen, Ausfallschritte, Sprünge),
      Ellbogen nach Raman 2012 (keine schweren Griff-, Hang- und Schwungübungen), Nacken als vorsichtige BLOC-Auswahl (keine Last auf dem Kopf, kein schweres Überkopfdrücken) */
   huefte:/deep-squat|hindu-squat|pistol|cossack|overhead-squat|shrimp|sissy|lunge|split-squat|bulgarian|single-leg-squat|squat-hold|duck|jump|(^|-)hops?(-|$)|burpee|skater|plyo|tuck-jump|frogs($|-)|sprint|bound|box-jump|broad|pogo|star-jump|(^|-)jacks?($|-)|double-under|boxer/,
-  ellbogen:/pull-?ups?|chin-ups?|muscle-up|(^|-)hang|dead-hang|monkey|rung|toes-to-bar|reverse-curl|reverse-preacher|zottman|reverse-grip-push|wrist-curl|skull|lying-triceps|lying-cable-triceps|lying-one-arm-triceps|incline-(cable-)?triceps-extension|overhead-cable-triceps|kneeling-cable-triceps|triceps-curls|one-arm-triceps-extension|jm-press|tate-press|sphinx-push|diamond-push|clap|(^|[^g]-)swing|snatch|clean|farmer|suitcase-carry|pinch|(^|[^p]-)dips?($|-)|support-hold|(^|-)l-sit|bar-knee-raise|lever|skin-the-cat|windshield|crow|frog-stand/,
+  ellbogen:/pull-?ups?|chin-ups?|muscle-up|(^|-)hang|dead-hang|monkey|rung|toes-to-bar|reverse-curl|reverse-preacher|zottman|reverse-grip-push|wrist-curl|skull|lying-triceps|lying-cable-triceps|lying-one-arm-triceps|incline-(cable-)?triceps-extension|overhead-cable-triceps|kneeling-cable-triceps|triceps-curls|one-arm-triceps-extension|jm-press|tate-press|sphinx-push|diamond-push|clap|(^|[^g]-)swing|snatch|clean|farmer|suitcase-carry|pinch|(^|[^p]-)dips?($|-)|support-hold|(^|-)l-sit|bar-knee-raise|lever|skin-the-cat|windshield|crow|frog-stand|planche/,
   nacken:/handstand|headstand|neck-bridge|wrestler|zercher|barbell-overhead-press|smith-overhead-press|push-press|military|jerk/,
-  sprung:/jump|(^|-)hops?(-|$)|skater|sprint|fast-feet|high-knees|butt-kick|burpee|box-jump|boxer|boxing|double-under|calf-raise|calf-press|calf-machine|seated-calf|lateral-(hop|shuffle|box)|bound|plyo|tuck-jump|star-jump|(^|-)jacks?($|-)|mountain|stair/
+  sprung:/jump|(^|-)hops?(-|$)|skater|sprint|fast-feet|high-knees|butt-kick|burpee|box-jump|boxer|boxing|double-under|calf-raise|calf-press|calf-machine|seated-calf|lateral-(hop|shuffle|box)|bound|plyo|tuck-jump|star-jump|frogs($|-)|(^|-)jacks?($|-)|mountain|stair/
 };
 /* B-10: „Rücksicht auf“ im Profil (settings.ruecksicht) - gilt überall: Überrasch mich (auch die Burpee-Regel), Gewichtung, Tauschen,
    Kraft für Läufer und als Vorauswahl im Plan-Assistenten. Die Regeln bleiben PA_AUS; "impact" = keine Sprünge. */
@@ -238,7 +238,8 @@ function ruecksichtSetzen(e, an){
   state.db.settings.ruecksicht = RUECKSICHT_IDS.filter(function(x){ return l.indexOf(x) > -1; }); save();
   return ruecksichtPlaeneAnpassen();
 }
-/* Kevin 14.12.: Ändert sich die Rücksicht, rechnet BLOC die Pläne aus dem Plan-Assistenten mit der neuen Schonung neu (wie „Plan anpassen“).
+/* Kevin 14.12.: Ändert sich die Rücksicht, rechnete BLOC die Pläne aus dem Plan-Assistenten neu. Seit Test 25 (17.12.) schonen die BLOCs des Plans beim Training,
+   der Plan mit Terminen und Fortschritt bleibt; nachgezogen werden nur die Antworten (einschr, impact).
    Überrasch mich liest die Rücksicht ohnehin bei jedem Zusammenstellen. Gibt die Zahl der angepassten Pläne zurück. */
 /* Kevin 14.12.: BLOCs (Katalog, eigene, Timer) passen sich beim Anzeigen und Starten an die Rücksicht an.
    Gespeichert bleibt das Original - ohne Rücksicht ist der BLOC wieder wie vorher. Der Ersatz ist fest (gleiche Übung bei jedem Öffnen):
@@ -247,15 +248,21 @@ function ruecksichtSetzen(e, an){
    ersetzt werden. Sonst blieben bei Schulter und Ellbogen nur Rudern und Curls übrig, und aus „Brust Kraft (Park)“ wurden Curls statt Liegestütze.
    Bei Gleichstand gewinnt die Stufe, die näher am Original liegt, dann gleiche Art und gleiche Trainingsart, zuletzt das Alphabet. */
 function schonArtPasst(alt, ex){ return ex.main === alt.main || (alt.main === "stange" && (ex.main === "kraft" || ex.main === "rumpf")); }
+/* Test 25, G: Stufe, Kasten, Bank und Treppe zählen im Ausrüstungsmodell nicht - als Ersatz nur, wenn das Original selbst eine braucht */
+var SCHON_STUFE = /(^|-)(box|step|steps|stair|stairs|bench|stufe)(-|$)|step-up|push-off|Stufe|Kasten|Treppe|Bank\b/;
+function schonBrauchtStufe(ex){ return SCHON_STUFE.test(ex.id + " " + JSON.stringify(ex.name)); }   // Name auf Deutsch und Englisch mitprüfen
+/* Test 25, fachlich: die Schwierigkeit zählt bis 3 Punkte (vorher 1); mehr als eine Stufe Unterschied nur, wenn es sonst nichts gibt */
 function schonErsatz(alt, liste, belegt){
-  var art = exTrainArt(alt), ausr = exAusr(alt), muster = exGrundMuster(alt), reg = exProfile(alt).region, grp = paTopGruppe(alt), stufe = alt.level || 2, best = null, bestP = -1;
+  var art = exTrainArt(alt), ausr = exAusr(alt), muster = exGrundMuster(alt), reg = exProfile(alt).region, grp = paTopGruppe(alt), stufe = alt.level || 2, best = null, bestP = -Infinity;
+  var stufeOk = exIstStudio(alt) || schonBrauchtStufe(alt);   // im Fitnessstudio gibt es Bank und Kasten
   EXERCISES.forEach(function(ex){
     var art2 = exTrainArt(ex);
     if(belegt[ex.id] || !schonArtPasst(alt, ex) || (art2 !== art && !(art === "cali" && art2 === "body")) || ex.custom || ruecksichtAus(ex, liste) || libHidden("ex:"+ex.id)) return;
     if(exAusr(ex).some(function(g){ return ausr.indexOf(g) < 0; })) return;
+    if(!stufeOk && schonBrauchtStufe(ex)) return;
     if(liste.indexOf("knie") > -1 && /squat|jack/.test(ex.id) && !/chair|box|bench/.test(ex.id)) return;   // wie im Plan-Assistenten: bei Knie als Ersatz keine freie Kniebeuge
     var p = (muster && exGrundMuster(ex) === muster ? 4 : 0) + (exProfile(ex).region === reg ? 2 : 0) + (paTopGruppe(ex) === grp ? 2 : 0)
-      + (ex.main === alt.main ? 1 : 0) + (art2 === art ? 1 : 0) + Math.max(0, 1 - Math.abs((ex.level || 2) - stufe) / 2);
+      + (ex.main === alt.main ? 1 : 0) + (art2 === art ? 1 : 0) + 3*Math.max(0, 1 - Math.abs((ex.level || 2) - stufe) / 2) - (Math.abs((ex.level || 2) - stufe) >= 2 ? 6 : 0);
     if(p > bestP || (p === bestP && ex.id < best.id)){ best = ex; bestP = p; }
   });
   return best;
@@ -299,9 +306,10 @@ function ruecksichtPlaeneAnpassen(){
     var a = paSauber(JSON.parse(JSON.stringify(gruppen[gid])));
     var neuE = l.filter(function(e){ return e !== "impact"; }), neuI = l.indexOf("impact") > -1 ? "schonend" : (a.impact === "schonend" ? "gerne" : a.impact);
     if(a.einschr.slice().sort().join() === neuE.slice().sort().join() && a.impact === neuI) return;   // passt schon
-    a.einschr = neuE; a.impact = neuI;
-    if(!paVollstaendig(a)) return;
-    try { paAnlegen(a, gid); n++; } catch(err){}
+    /* Test 25, A: nicht mehr neu anlegen - das löschte Termine, Häkchen und Fortschritt. Die BLOCs des Plans schonen jetzt beim Training selbst
+       (stPlanIds); hier werden nur die Antworten nachgezogen, damit „Plan anpassen“ später mit der aktuellen Rücksicht startet. Gibt 0 zurück. */
+    programmListe().forEach(function(p){ if(p && p.gruppe === gid && p.assi){ p.assi.einschr = neuE.slice(); p.assi.impact = neuI; } });
+    save();
   });
   return n;
 }
