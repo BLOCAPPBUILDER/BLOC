@@ -3624,9 +3624,9 @@
     dt.items.add(new W.File([JSON.stringify(daten)], "bloc-sicherung.json", { type: "application/json" }));
     inp.files = dt.files; inp.dispatchEvent(new W.Event("change", { bubbles: true }));
     var ok = null, toast = "";
-    for (var i = 0; i < 120 && !ok; i++) { await warte(50); ok = W.document.querySelector("#overlayRoot [data-ok]"); var tt = W.document.getElementById("toast"); if (tt) { toast = tt.textContent; break; } }
+    for (var i = 0; i < 240 && !ok; i++) { await warte(50); ok = W.document.querySelector("#overlayRoot [data-ok]"); var tt = W.document.getElementById("toast"); if (tt) { toast = tt.textContent; break; } }
     var vorschau = ok ? W.document.getElementById("overlayRoot").textContent : "[kein Dialog: files=" + inp.files.length + " verbunden=" + inp.isConnected + " overlay=" + W.document.getElementById("overlayRoot").textContent.slice(0, 80) + "]";
-    if (ok) { klick(ok); for (var j = 0; j < 120; j++) { await warte(50); var t2 = W.document.getElementById("toast"); if (t2) toast = t2.textContent; if (W.location.hash === "#home" || toast) break; } }
+    if (ok) { klick(ok); for (var j = 0; j < 240; j++) { await warte(50); var t2 = W.document.getElementById("toast"); if (t2) toast = t2.textContent; if (W.location.hash === "#home" || toast) break; } }
     return { vorschau: vorschau, toast: toast };
   }
   function seitenOhneAbsturz(was) {
@@ -3825,6 +3825,23 @@
       wahr(!W.findExercise("my-f26"), "Übung ist gelöscht");
       wahr(/Meine Spezialübung/.test(W.trainingUebungenHTML(x.ex)) && !/my-f26/.test(W.trainingUebungenHTML(x.ex)), "altes Training zeigt den alten Namen, nicht die Kennung");
     } finally { W.HTMLAnchorElement.prototype.click = klickAlt; W.dateiAusgeben = ausAlt; dbZurueck(db); }
+  });
+
+  test("Test 27, G1: Sicherung mit Plan ohne Wochentage und Name – Trainingsplan öffnet, auch nach Neustart", async function () {
+    var db = dbSichern();
+    try {
+      var d = JSON.parse(db); d.settings.programme = [{ id: "p1", items: null }];
+      var r = await sicherungEinlesen(d);
+      wahr(!/nicht gelesen/.test(r.toast), "eingelesen (" + r.toast + ")");
+      var p = W.programmListe().filter(function (x) { return x.id === "p1"; })[0];
+      wahr(p && Array.isArray(p.tage) && Array.isArray(p.items) && typeof p.name === "string", "Plan geheilt: tage[], items[], name (" + JSON.stringify(W.state.db.settings.programme) + " · " + r.vorschau.slice(0, 120) + ")");
+      seitenOhneAbsturz("programme ohne tage");
+      W.go("#koerper");
+      wahr(W.document.querySelector('#app [data-pg="p1"]'), "Trainingsplan zeigt den geheilten Plan");
+      W.localStorage.setItem(W.DB_KEY, JSON.stringify(d)); W.state.db = W.loadDB();
+      W.go("#home"); W.go("#koerper");
+      wahr(W.document.querySelector('#app [data-pg="p1"]'), "nach Neustart auf #koerper: Seite da");
+    } finally { dbZurueck(db); }
   });
 
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {

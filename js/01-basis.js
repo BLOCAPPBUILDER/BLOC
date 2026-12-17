@@ -221,7 +221,11 @@ function rohSaeubern(p){
   if(!ob(p.settings)){ delete p.settings; return; }
   var s = p.settings;
   liste(s, "stPlaene", function(x){ return mitId(x) && strListe(x, "ids"); });
-  liste(s, "programme", function(x){ return mitId(x) && strListe(x, "items"); });
+  liste(s, "programme", function(x){   // Test 27, G1: auch Wochentage und Name - ohne tage[] lässt sich „Trainingsplan“ nicht öffnen
+    if(typeof x.name !== "string") x.name = "";
+    x.tage = Array.isArray(x.tage) ? x.tage.filter(function(d){ return typeof d === "number" && d >= 0 && d <= 6; }) : [];
+    return mitId(x) && strListe(x, "items");
+  });
   liste(s, "einheiten", function(x){ if(!Array.isArray(x.ex)) x.ex = []; x.ex = x.ex.filter(function(u){ if(!ob(u)) return false; if(!Array.isArray(u.s)) u.s = []; return true; }); return true; });
   liste(s, "runs");
   if(s.kalender != null && !ob(s.kalender)) delete s.kalender;

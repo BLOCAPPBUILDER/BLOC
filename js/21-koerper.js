@@ -430,8 +430,8 @@ function progZeileHTML(p, ref, i){
     '<span class="pg-los" aria-hidden="true">'+svgIcon(P_PLAY)+'</span></li>';
 }
 function progKarteHTML(p){
-  var offen = !!pgOffen[p.id], tage = p.tage.slice().sort(function(a, b){ return a - b; });
-  var farben = p.items.slice(0, 4).map(function(r){ return '<i style="background:'+kalAufloesen(progEintrag(r)).farbe+'"></i>'; }).join("");
+  var offen = !!pgOffen[p.id], tage = (p.tage || []).slice().sort(function(a, b){ return a - b; });
+  var farben = (p.items || []).slice(0, 4).map(function(r){ return '<i style="background:'+kalAufloesen(progEintrag(r)).farbe+'"></i>'; }).join("");
   var aktiv = progAktiv(p);
   return '<details class="pg-karte'+(aktiv ? ' pg-aktiv' : '')+'"'+(aktiv ? ' style="border-color:#2fb36b;box-shadow:0 0 0 1px #2fb36b"' : '')+' data-pg="'+esc(p.id)+'"'+(offen ? ' open' : '')+'><summary>'+
       '<span class="pg-farben" aria-hidden="true">'+(farben || '<i></i>')+'</span>'+
