@@ -3706,6 +3706,32 @@
     } finally { if (fr) fr.remove(); W.state.db = JSON.parse(dbAlt); W.save(); }
   });
 
+  test("Test 26, V1: Zurück-Taste im Satz-Training fragt wie × (Speichern · Später weiter · Verwerfen)", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings; s.studio = {}; s.einheiten = []; s.ruecksicht = [];
+      s.stPlaene = (s.stPlaene || []).concat([{ id: "v1", name: "Zurück-Test", ids: ["bench-press", "squat"] }]);
+      W.document.getElementById("overlayRoot").innerHTML = ""; W.state.db.settings.introGesehen = true;
+      W.go("#home"); W.go("#satz/v1/0"); await warte(80);
+      W.nativZurueck(); await warte(50);
+      wahr(!W.document.querySelector("#overlayRoot [data-rausspaeter]"), "ohne eingetragenen Satz: Zurück ohne Frage");
+      W.go("#satz/v1/0"); await warte(80);
+      klick(W.document.querySelector('.satz-karte[data-id="bench-press"] [data-satzset]')); await warte(50);
+      var hinweis = W.document.getElementById("overlayRoot").innerHTML;
+      if (hinweis) { W.nativZurueck(); await warte(50); wahr(!W.document.getElementById("overlayRoot").innerHTML && W.navTop() === "#satz/v1/0", "Zurück schließt zuerst den offenen Hinweis"); }
+      W.nativZurueck(); await warte(50);
+      var or = W.document.getElementById("overlayRoot");
+      wahr(or.querySelector("[data-rausok]") && or.querySelector("[data-rausspaeter]") && or.querySelector("[data-rausweg]"), "Android-Zurück: Frage Speichern · Später weiter · Verwerfen (" + W.navTop() + " · Satz " + JSON.stringify(W.satzHeute("bench-press")) + " · " + (W.document.getElementById("toast") || {}).textContent + " · " + or.textContent.slice(0, 80) + ")");
+      gleich(W.navTop(), "#satz/v1/0", "die Seite bleibt offen, solange man nicht gewählt hat");
+      W.zurueckSchritt(); await warte(50);   // nochmal Zurück schließt nur die Frage
+      wahr(!or.querySelector("[data-rausspaeter]") && W.navTop() === "#satz/v1/0", "zweites Zurück schließt die Frage, Training bleibt");
+      W.dispatchEvent(new W.PopStateEvent("popstate")); await warte(50);
+      wahr(or.querySelector("[data-rausspaeter]"), "Browser-Zurück: dieselbe Frage");
+      klick(or.querySelector("[data-rausspaeter]")); await warte(80);
+      wahr(W.document.querySelector("#app .geplant-neu") && /Training fortsetzen/.test(W.document.querySelector("#app .geplant-neu").textContent), "„Später weiter“: Heute zeigt „Training fortsetzen“");
+    } finally { dbZurueck(db); }
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {

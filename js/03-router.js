@@ -126,6 +126,8 @@ function zurueckSchritt(){
   if(bauVerlassenFrage() || exEditVerlassenFrage() || runVorFrage()){ syncGuard(); return; }
   // 1b'. Satz-Training: Abschlusskarte offen → zurück ins Training (B-01)
   if(satzEndeZurueck()){ syncGuard(); return; }
+  // 1b''. Satz-Training mit eingetragenen Sätzen: dieselbe Frage wie × (Test 26, V1)
+  if(satzZurueckFrage()){ syncGuard(); return; }
   // 1c. Plan-Bau und Gewichtung liegen auf der Katalogseite: Zurück geht erst zur Liste (wie der Pfeil oben), nicht gleich zur Startseite
   if(katPlanVerlassen()){ syncGuard(); return; }
   // 2. laufender Timer: nicht einfach weg - erst nachfragen

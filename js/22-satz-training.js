@@ -479,6 +479,10 @@ function renderSatzTraining(planId, start){
     });
   }
   root.querySelector("[data-satzexit]").addEventListener("click", verlassen);
+  satzVerlassenFrage = function(){   // Test 26, V1: Zurück-Taste fragt wie × (Speichern · Später weiter · Verwerfen), sobald Sätze eingetragen sind
+    if(!root.isConnected || root.querySelector(".satz-ende") || !ids.some(satzHeute)) return false;
+    verlassen(); return true;
+  };
   progChipBinden(root, "plan:"+p.id, function(){ studioPauseStop(); if(satzUhr){ clearInterval(satzUhr); satzUhr = 0; } });
   root.querySelector("[data-satzsave]").addEventListener("click", fertigTippen);   // B-01: ✓ oben wie „Fertig“ unten (mit Rückfrage, wenn Sätze fehlen)
   function pauseZeigen(){
@@ -610,6 +614,8 @@ function satzStandardHTML(tipps){
 }
 
 /* B-01: Android-Zurück auf der Abschlusskarte führt zurück ins Training (statt nach Heute) */
+var satzVerlassenFrage = null;
+function satzZurueckFrage(){ return /^#satz\//.test(navTop()) && typeof satzVerlassenFrage === "function" && satzVerlassenFrage(); }
 function satzEndeZurueck(){
   var b = document.querySelector("#satzRoot > .satz-ende [data-endzurueck]");
   if(!b) return false;
