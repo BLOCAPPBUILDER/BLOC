@@ -558,7 +558,7 @@ function fkKurveHTML(wochen, ziel){
     '<text x="'+x(0)+'" y="'+(H - 2)+'" class="schw-t2">'+esc(datum(w[0].ab))+'</text><text x="'+x(w.length - 1)+'" y="'+(H - 2)+'" text-anchor="end" class="schw-t2">'+esc(t("fkKurveJetzt"))+'</text></svg>';
   return '<section class="card fk-kurve"><div class="fk-kurve-kopf"><div><b>'+esc(t("fkKurveTitel"))+'</b><small>'+esc(t(letzt.n === 1 ? "fkKurveSub1" : "fkKurveSub", { m:Math.round(letzt.s/60), n:letzt.n }))+'</small></div>'+
     '<span class="stat-seg">'+[4, 12].map(function(k){ return '<button type="button" data-fkkurve="'+k+'" class="'+(n === k ? 'active' : '')+'">'+esc(t("fkKurveW", { n:k }))+'</button>'; }).join("")+'</span></div>'+svg+
-    '<div class="fk-kurve-leg"><span><i class="voll"></i>'+esc(t("fkKurveZiel"))+'</span></div></section>';
+    (w.some(function(x){ return x.n >= ziel; }) ? '<div class="fk-kurve-leg"><span><i class="voll"></i>'+esc(t("fkKurveZiel"))+'</span></div>' : '')+'</section>';   // Test 27, G14: Legende nur mit vollem Punkt
 }
 function statPz(sek){ var s = Math.round(sek); return Math.floor(s/60)+":"+("0"+s%60).slice(-2); }
 function statMin(sek){ return sek > 0 && sek < 30 ? "<1" : String(Math.round(sek/60)); }

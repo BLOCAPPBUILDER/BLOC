@@ -4016,6 +4016,20 @@
     } finally { dbZurueck(db); }
   });
 
+  test("Test 27, G14: Legende „Wochenziel geschafft“ nur, wenn ein Punkt voll ist", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings, j = Date.now(); s.runs = [];
+      W.state.db.history = [{ id: "g14", at: j - 3600000, name: "Kraft", dur: 1800, bereich: "lib", items: [] }];
+      var ziel = W.statModule().ziel;
+      W.go("#home"); W.go("#stats");
+      wahr(W.document.querySelector("#app .fk-kurve") && !W.document.querySelector("#app .fk-kurve-leg"), "1 Training (Ziel " + ziel + "): keine Legende");
+      W.state.db.history = []; for (var k = 0; k < ziel; k++) W.state.db.history.push({ id: "g14" + k, at: j - 3600000 - k * 3 * 3600000, name: "Kraft", dur: 1800, bereich: "lib", items: [] });
+      W.go("#home"); W.go("#stats");
+      wahr(W.document.querySelector("#app .fk-kurve-leg"), ziel + " Trainings: Legende da");
+    } finally { dbZurueck(db); }
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {
