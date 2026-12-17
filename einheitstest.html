@@ -223,7 +223,7 @@
     wahr(W.EXERCISES.some(function (ex) { return (ex.equip || []).indexOf("kb") > -1 && W.exIstStudio(ex); }), "Kettlebell zählt zum Fitnessstudio");
     wahr(!W.exIstStudio(null), "ohne Übung");
   });
-  test("Jede Übung (außer Dehnen) hat genau eine Trainingsart (exTrainArt); im Filter zählt Band zusätzlich zum Calisthenic-Park (exTrainArten)", function () {
+  test("Jede Übung (außer Dehnen) hat genau eine Trainingsart (exTrainArt); Band und Sprungseil sind Sondertools (nur mit eigener Wahl)", function () {
     var n = { studio: 0, cali: 0, body: 0 }, zahlKarte = { studio: 0, cali: 0, body: 0 };
     W.EXERCISES.forEach(function (ex) {
       if (ex.main === "stretch") return;
@@ -235,7 +235,7 @@
       gleich(arten, band ? ["studio", "cali"] : [art], "exTrainArten von " + ex.id);
       // trainPasst folgt exTrainArten: genau die Karten der Liste lassen die Übung durch
       gleich(W.TRAIN_ARTEN.filter(function (a) { return W.trainPasst(ex, [a]); }), W.TRAIN_ARTEN.filter(function (a) { return arten.indexOf(a) > -1; }), "trainPasst von " + ex.id);
-      if (!W.libHidden("ex:" + ex.id)) arten.forEach(function (a) { zahlKarte[a]++; });
+      if (!W.libHidden("ex:" + ex.id) && !W.exAusr(ex).some(W.istSonder)) arten.forEach(function (a) { zahlKarte[a]++; });   // Kevin 15.12.: die Karten zählen ohne Sondertools (Band, Sprungseil)
       // Das Sprungseil (rope) ist nur ein Filter-Chip: Seilspringen bleibt Körpergewicht
       if (art === "body") wahr(!(ex.equip || []).some(function (e) { return e !== "none" && e !== "rope"; }) && !W.exAusr(ex).some(function (a) { return a !== "rope"; }) && !W.STUDIO_GERAET[ex.id], ex.id + " ist Körpergewicht, hat aber Ausrüstung " + ex.equip + " oder ein Studio-Gerät");
       if (art === "cali") wahr(!(ex.equip || []).some(function (e) { return e === "gym" || e === "db" || e === "kb" || e === "band"; }), ex.id + " ist Calisthenic-Park, braucht aber Studio-Ausrüstung");
@@ -246,9 +246,10 @@
     gleich(W.exTrainArten(W.findExercise("leg-press")), ["studio"], "Beinpresse");
     gleich(W.exTrainArten(W.findExercise("pull-ups")), ["cali"], "Klimmzüge");
     gleich(W.exTrainArten(W.findExercise("push-ups")), ["body"], "Liegestütze");
-    wahr(W.studioFilterOk("band-squat", ["cali"], []) && W.studioFilterOk("band-squat", ["studio"], []) && !W.studioFilterOk("band-squat", ["body"], []), "Band-Übung passt zu Fitnessstudio und Calisthenic-Park, nicht zu Körpergewicht");
+    // Kevin 15.12.: Band ist ein Sondertool - Band-Übungen kommen nur, wenn das Band gewählt ist (dann bei jeder Trainingsart), ohne Wahl bei „alles“
+    wahr(W.studioFilterOk("band-squat", [], []) && W.studioFilterOk("band-squat", ["cali"], ["band"]) && W.studioFilterOk("band-squat", ["body"], ["band"]) && !W.studioFilterOk("band-squat", ["studio"], []) && !W.studioFilterOk("band-squat", ["studio"], ["kh"]), "Band-Übung als Sondertool: nur mit gewähltem Band (oder ganz ohne Filter)");
     var zahl = W.trainZahlen();
-    gleich([zahl.studio, zahl.cali, zahl.body], [zahlKarte.studio, zahlKarte.cali, zahlKarte.body], "Zahlen auf den Karten (Band zählt bei beiden)");
+    gleich([zahl.studio, zahl.cali, zahl.body], [zahlKarte.studio, zahlKarte.cali, zahlKarte.body], "Zahlen auf den Karten (ohne Sondertools)");
   });
   test("Filter Trainingsart + Ausrüstung (studioFilterOk): beide müssen passen, leer = alles, innerhalb einer Gruppe genügt eine", function () {
     wahr(W.studioFilterOk("leg-press", [], []), "ohne Wahl passt alles");
@@ -2921,7 +2922,9 @@
       var w = { id: "tw-neuladen", name: "Neuladen-Test", items: [{ blockId: null, times: 1 }] };
       var bl = { id: "bl-neuladen", ex: "jumping-jacks", name: "Hampelmann", reps: 3, workSec: 30, restSec: 15, updatedAt: 1 };
       (W.state.db.blocks || (W.state.db.blocks = [])).push(bl); w.items[0].blockId = bl.id;
-      W.state.db.workouts.push(w); W.save();
+      W.state.db.workouts.push(w);
+      W.state.db.settings.timerLauf = { route: "play", id: w.id };   // Kevin 15.12.: nur ein gemerkter laufender Timer führt zur Timer-Liste (sonst war er fertig → Heute)
+      W.save();
       fr = D.createElement("iframe"); fr.style.cssText = "width:375px;height:700px;position:fixed;left:-2000px;top:0"; fr.src = "index.html#play/" + w.id; D.body.appendChild(fr);
       for (var mal = 1; mal <= 2; mal++) {
         await geladen(fr); await warte(1200);
@@ -3110,7 +3113,7 @@
     var natAlt = W.IST_NATIV, spAlt = W.nativPlugins.BlocSprache, webAlt = W.runSagWeb, g = [], web = [];
     try {
       W.runSagWeb = function (x) { web.push(x); }; W.IST_NATIV = true; W.nativPlugins.BlocSprache = { sprechen: function (o) { g.push(o); return o.text === "aus" ? Promise.reject(new Error("x")) : Promise.resolve(); } };
-      W.runSag("1 Kilometer.", "de", true); gleich([g[0].text, g[0].de, g[0].anhaengen, web.length], ["1 Kilometer.", true, true, 0], "nativ");
+      W.runSag("1 Kilometer.", "de", true); gleich([g[0].text, g[0].de, g[0].anhaengen, web.length], ["1 Kilometer.", W.STIMME_DE, true, 0], "nativ");   // seit 2026-12-15-11 immer die englische Stimme (STIMME_DE)
       W.runSag("one", "en"); gleich(g[1].de, false, "Englisch"); W.runSag("aus", "de");
       W.IST_NATIV = false; W.runSag("web", "de"); gleich(web, ["web"], "Browser");
       return new Promise(function (ok) { setTimeout(ok, 30); }).then(function () { gleich(web, ["web", "aus"], "ohne Sprachausgabe hilft der Browser"); fertig(); });
