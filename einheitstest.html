@@ -3884,6 +3884,24 @@
     } finally { dbZurueck(db); }
   });
 
+  test("Test 27, G4: Beweglichkeit, 3 Tage, 20 Min – die Mobility-Tage dauern 15–20 Min", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings; s.programme = []; s.kalender = { e: [] }; s.ruecksicht = [];
+      var r = W.paAnlegen({ ziele: ["beweglich"], niveau: "reg", schwer: "mittel", tage: [0, 2, 4], dauer: 20, train: ["zuhause"], ausr: [], impact: "gerne", einschr: [], bereiche: ["workout"], wochen: 6 }, null);
+      function min(ref) {
+        if (ref.indexOf("lib:") === 0) { var lw = W.findLibWorkout(ref.slice(4)); return lw ? W.workoutDuration(W.libWorkoutRun(lw)) / 60 : 0; }
+        var pl = W.stPlanFind(ref.slice(5)); return pl ? W.stPlanIds(pl).length * 50 / 60 : 0;
+      }
+      var mob = W.paGruppe(r.gid).filter(function (p) { return p.tage[0] === 0 || p.tage[0] === 4; });
+      gleich(mob.length, 2, "Mo und Fr sind Plan-Tage");
+      mob.forEach(function (p) {
+        var m = Math.round(p.items.reduce(function (x, ref) { return x + min(ref); }, 0));
+        wahr(m >= 15 && m <= 21, p.name + ": " + m + " Min (" + p.items.join(", ") + ")");
+      });
+    } finally { dbZurueck(db); }
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {

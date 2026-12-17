@@ -1090,7 +1090,7 @@ function paErzeuge(a0){
     } else {   // mob, erh
       tname = typ === "erh" ? pt("erh") : pt("mob"); trez = { k:typ === "erh" ? "erh" : "mob" };
       var d1 = dehnTeil(typ, ["brust", "ruecken", "schulter", "arme", "bauch", "beine", "po", "rumpf"], seed, mobIdx++); if(d1) teile.push(d1);
-      if(typ === "mob" && a.dauer >= 45){ var d2 = dehnTeil(typ, ["ruecken", "beine", "po"], seed + "b", mobIdx++); if(d2 && (!d1 || d2.lib !== d1.lib)) teile.push(d2); }
+      if(typ === "mob") paMobAuffuellen(teile, a, pools, seed, eigen);   // Test 27, G4: der Mobility-Tag füllt etwa die gewählte Dauer
     }
     tageSpecs.push({ tag:tag, typ:typ, name:tname, nameRez:trez, teile:teile });
   });
@@ -1297,6 +1297,30 @@ function paBlocNameFrei(name, rez, sp, tage){
   return [name, rez];
 }
 /* Ziele, Einheit und Timer der Übungen eines neuen Plan-BLOCs (nur, wo noch nichts gesetzt ist) - auch für Test 25b, N4 */
+/* Test 27, G4: Mobility-Tag bis etwa zur gewählten Dauer (mindestens drei Viertel, höchstens gut 15 % drüber) aus weiteren Dehn-Workouts zusammensetzen;
+   eigener Übungspool (keine Katalog-Workouts): den Dehn-BLOC entsprechend verlängern (etwa 50 s je Übung) */
+var PA_MOB_EXTRA = ["stretch-full", "stretch-evening", "stretch-quick", "stretch-morning", "stretch-post-legs", "stretch-post-upper"];
+function paTeilSek(tl){
+  if(tl.lib){ var lw = findLibWorkout(tl.lib.slice(4)); return lw ? workoutDuration(libWorkoutRun(lw)) : 0; }
+  return tl.bloc ? tl.bloc.ids.length*50 : 0;
+}
+function paMobAuffuellen(teile, a, pools, seed, eigen){
+  var ziel = (a.dauer || 20)*60, sum = teile.reduce(function(x, tl){ return x + paTeilSek(tl); }, 0);
+  if(sum >= ziel*0.75) return;
+  var bl = teile.filter(function(tl){ return tl.bloc; })[0];
+  if(eigen || (bl && !teile.some(function(tl){ return tl.lib; }))){
+    if(!bl) return;
+    var n = Math.max(bl.bloc.ids.length, Math.min(20, Math.round(ziel/50))), ids = paDehnen(pools, ["brust", "ruecken", "schulter", "arme", "bauch", "beine", "po", "rumpf"], n, seed + "m", {});
+    if(ids.length > bl.bloc.ids.length){ bl.bloc.ids = ids; bl.bloc.modus = {}; ids.forEach(function(id){ bl.bloc.modus[id] = "timer"; }); }
+    return;
+  }
+  var kand = PA_LIB_DEHN.mob.concat(PA_MOB_EXTRA);
+  for(var i = 0; i < kand.length && sum < ziel*0.75 && teile.length < 6; i++){
+    var ref = paLibRef(kand[i]); if(!ref || teile.some(function(tl){ return tl.lib === ref; })) continue;
+    var sek = paTeilSek({ lib:ref }); if(sum + sek > ziel*1.15) continue;
+    teile.push({ lib:ref }); sum += sek;
+  }
+}
 function paZieleSetzen(b, sp, studio, sw){
   b.ids.forEach(function(id){
     var e = studio[id] || (studio[id] = { log:[] }), z = sp.ziele[id], ex0 = findExercise(id);
