@@ -4070,6 +4070,25 @@
     } finally { dbZurueck(db); }
   });
 
+  test("Test 27, G12: „Wirklich 2,5 kg?“ auch weit unter dem Arbeitsgewicht (unter −50 %), −36 % ohne Frage", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings; s.studio = { "bench-press": { kg: 62.5, log: [{ at: Date.now() - 86400000 * 3, s: [[62.5, 8], [62.5, 8]] }] } }; s.einheiten = [];
+      s.stPlaene = (s.stPlaene || []).concat([{ id: "g12", name: "Rückfrage", ids: ["bench-press"] }]);
+      var or = W.document.getElementById("overlayRoot"); or.innerHTML = "";
+      W.go("#satz/g12/0"); await warte(80); W.satzSperren = {};
+      var k = W.document.querySelector('.satz-karte[data-id="bench-press"]');
+      k.querySelector("input.satz-kg").value = "2,5"; k.querySelector("input.satz-w").value = "8"; klick(k.querySelector("[data-satzset]")); await warte(30);
+      wahr(/Wirklich 2,5 kg/.test(or.textContent), "2,5 kg bei 62,5 kg → Rückfrage: " + or.textContent.slice(0, 80));
+      gleich(W.satzHeute("bench-press") ? W.satzHeute("bench-press").s.length : 0, 0, "noch nichts eingetragen");
+      var nein = or.querySelector("[data-cancel], .confirm-cancel, button:not([data-ok])"); klick(nein); await warte(30); or.innerHTML = "";
+      W.satzSperren = {}; k = W.document.querySelector('.satz-karte[data-id="bench-press"]');
+      k.querySelector("input.satz-kg").value = "40"; k.querySelector("input.satz-w").value = "8"; klick(k.querySelector("[data-satzset]")); await warte(30);
+      wahr(!/Wirklich/.test(or.textContent), "40 kg (−36 %) ohne Rückfrage");
+      gleich(W.satzHeute("bench-press").s.length, 1, "40 kg eingetragen");
+    } finally { dbZurueck(db); }
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {
