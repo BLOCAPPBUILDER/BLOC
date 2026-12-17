@@ -2588,3 +2588,4 @@ details > summary{ min-height:44px; box-sizing:border-box; }
 .pz-weg{ opacity:.5; }
 .pz-weg .pz-name{ text-decoration:line-through; text-decoration-color:var(--accent); }
 .rs-punkt{ position:absolute; top:6px; left:6px; width:10px; height:10px; border-radius:50%; background:#e8892b; box-shadow:0 0 0 2px var(--bg, #fff); }
+.pg-rshinweis{ margin:4px 0 0; }

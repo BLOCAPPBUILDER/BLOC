@@ -3671,6 +3671,40 @@
     } finally { dbZurueck(db); }
   });
 
+  test("Test 25b, N4: Plan mit Knie angelegt, Knie aus - Frage, Ja stellt neu zusammen (gleiche BLOCs, Termine, Erledigtes); Später zeigt ein i", async function () {
+    var db = dbSichern();
+    try {
+      W.state.db.settings.ruecksicht = []; W.state.db.settings.einheiten = [{ id: "e25b", tag: "2026-12-14", plan: "x", ex: [], saetze: 0, vol: 0, zu: true }];
+      rsKarte("knie", true);
+      var a = W.paStandard();
+      a.ziele = ["muskel"]; a.ziel = "muskel"; a.niveau = "n12"; a.schwer = "mittel"; a.tage = [0, 2, 4]; a.dauer = 45;
+      a.train = ["studio"]; a.ausr = ["maschine", "kabel", "kh"]; a.bereiche = ["workout"]; a.impact = "gerne"; a.wochen = 6;
+      var res = W.paAnlegen(a), gid = res.gid;
+      function blocs() { return W.stPlaene().filter(function (p) { return p.gen === gid; }); }
+      var vorIds = blocs().map(function (b) { return b.id + ":" + b.name; }).join(), vorK = JSON.stringify(W.state.db.settings.kalender), vorE = JSON.stringify(W.state.db.settings.einheiten);
+      wahr(!blocs().some(function (b) { return b.ids.some(function (id) { return W.ruecksichtAus(W.findExercise(id), ["knie"]); }); }), "mit Knie angelegt: keine Knie-Übung");
+      rsKarte("knie", false);
+      var frage = W.document.getElementById("overlayRoot");
+      wahr(/mit Rücksicht auf Knie erstellt/.test(frage.textContent), "Frage „Dein Plan wurde mit Rücksicht auf Knie erstellt …“");
+      klick(frage.querySelector("[data-ok]")); await warte(50);
+      gleich(blocs().map(function (b) { return b.id + ":" + b.name; }).join(), vorIds, "gleiche BLOC-Ids und Namen");
+      gleich(JSON.stringify(W.state.db.settings.kalender), vorK, "Termine bleiben");
+      gleich(JSON.stringify(W.state.db.settings.einheiten), vorE, "Erledigtes bleibt");
+      wahr(blocs().some(function (b) { return b.ids.some(function (id) { return W.ruecksichtAus(W.findExercise(id), ["knie"]); }); }), "Plan enthält wieder Kniebeuge/Ausfallschritt");
+      // Später: i auf der Plan-Karte
+      rsKarte("knie", true); W.ruecksichtPlanOffen = null;
+      W.paAnlegen(W.paGruppe(gid)[0].assi, gid);
+      var gid2 = W.programmListe().filter(function (p) { return p.assi; }).pop().gruppe;
+      rsKarte("knie", false);
+      var f2 = W.document.getElementById("overlayRoot");
+      wahr(/Rücksicht auf Knie/.test(f2.textContent), "wieder gefragt");
+      klick([].filter.call(f2.querySelectorAll("button"), function (b) { return /Später/.test(b.textContent); })[0]); await warte(50);
+      wahr(W.paGruppe(gid2)[0].assi.rsAlt.join() === "knie", "Später gemerkt");
+      W.go("#koerper"); await warte(50);
+      wahr(W.document.querySelector(".pg-rshinweis .info-i"), "Plan-Karte zeigt das i mit „Plan anpassen“");
+    } finally { dbZurueck(db); }
+  });
+
   test("Schonen umschalten: Plan bleibt, BLOCs schonen beim Training (Test 25, A)", function () {
     var s = W.state.db.settings, alt = { p: s.programme, k: s.kalender, st: JSON.stringify(s.stPlaene || []), r: s.ruecksicht };
     try {
