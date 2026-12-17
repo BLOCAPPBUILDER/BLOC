@@ -3728,6 +3728,22 @@
     } finally { dbZurueck(db); }
   });
 
+  test("Test 25b, H: durchgestrichener Name ohne doppelten Klammerzusatz, nicht mitten im Wort getrennt, ohne „…“", async function () {
+    var db = dbSichern();
+    try {
+      W.state.db.settings.ruecksicht = [];
+      rsKarte("knie", true);
+      W.go("#cover/lib/kb-conditioning"); await warte(100);
+      var s0 = W.document.querySelector(".rs-statt s");
+      wahr(s0, "Cover zeigt das Original durchgestrichen");
+      gleich(s0.textContent, "Ausfallschritt rückwärts", "ohne „(Kurzhantel)“, weil der Ersatz denselben Zusatz trägt");
+      gleich(s0.getAttribute("lang"), "de", "Silbentrennung nach Deutsch");
+      var cs = W.getComputedStyle(s0);
+      wahr(cs.overflowWrap !== "anywhere" && cs.wordBreak !== "break-all", "keine Trennung an beliebiger Stelle");
+      wahr(s0.scrollHeight <= s0.clientHeight + 1, "kein abgeschnittener Text („…“)");
+    } finally { dbZurueck(db); }
+  });
+
   test("Schonen umschalten: Plan bleibt, BLOCs schonen beim Training (Test 25, A)", function () {
     var s = W.state.db.settings, alt = { p: s.programme, k: s.kalender, st: JSON.stringify(s.stPlaene || []), r: s.ruecksicht };
     try {

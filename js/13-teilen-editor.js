@@ -511,7 +511,7 @@ function renderDraftPage(d, cfg){
       innen:'<span class="wb-nr">×</span>', unter:'<span class="rs-statt">'+schonIHTML(it, i)+'</span>' });
     if(it.schonStatt) return uebKachel({ bild:ex.id, name:tplText(ex.name), attr:'data-wbitem="'+i+'"', cat:exFarbe(ex), klasse:"wb-ablauf rs-getauscht",
       innen:'<span class="wb-nr">'+(i+1)+'</span>',
-      unter:'<span class="rs-statt"><s>'+esc(tplText(findExercise(it.schonStatt).name))+'</s>'+schonIHTML(it, i)+'</span>' });
+      unter:'<span class="rs-statt"><s lang="'+(currentLang() === "en" ? "en" : "de")+'">'+esc(schonNameKurz(it.schonStatt, it.ex))+'</s>'+schonIHTML(it, i)+'</span>' });   // Test 25b, H
     return uebKachel({ bild:ex.id, name:tplText(ex.name), attr:'data-wbitem="'+i+'"', cat:exFarbe(ex), klasse:"wb-ablauf",
       innen:'<span class="wb-nr">'+(i+1)+'</span>',
       unter:exIstStudio(ex) ? (gymSatzKachel(ex.id) ? '<span class="st-sub an">'+esc(gymSatzKachel(ex.id))+'</span>' : '') : '<span class="st-sub">'+timingText(tm, ex.perSide)+'</span>' });   // Fitnessstudio: Gewicht × Wiederholungen nur nach Eintrag oder eigenem Ziel

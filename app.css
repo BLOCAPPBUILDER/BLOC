@@ -2500,7 +2500,7 @@ details > summary{ min-height:44px; box-sizing:border-box; }
 .info-i.geaendert .ii-knopf svg{ opacity:1; color:var(--accent); }
 .rs-statt{ display:flex; align-items:center; justify-content:center; gap:2px; min-height:24px; font-size:11.5px; color:var(--text-dim); }
 .rs-statt s{ text-decoration-color:var(--accent); text-decoration-thickness:2px; overflow:hidden; max-width:calc(100% - 30px);
-  /* Test 25, H: bis zu drei Zeilen statt „Ausfallsch…“ */ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; line-clamp:3; white-space:normal; text-align:center; line-height:1.25; overflow-wrap:anywhere; hyphens:auto; }
+  /* Test 25, H: bis zu drei Zeilen statt „Ausfallsch…“ */ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; line-clamp:3; white-space:normal; text-align:center; line-height:1.25; overflow-wrap:normal; word-break:normal; -webkit-hyphens:auto; hyphens:auto; }   /* Test 25b, H: nur an Silbengrenzen trennen (lang="de") */
 .cover-rsleer{ margin:6px 0 12px; font-size:14px; line-height:1.4; color:var(--text-dim); }
 .wb-kachel.rs-weg .fig-bild, .wb-kachel.rs-weg .fig-name{ opacity:.6; }
 .wb-kachel.rs-weg .fig-name{ text-decoration:line-through; text-decoration-color:var(--accent); text-decoration-thickness:2px; }

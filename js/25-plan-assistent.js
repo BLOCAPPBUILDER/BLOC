@@ -346,7 +346,11 @@ function schonSauber(items){
   return JSON.parse(JSON.stringify(items.filter(function(it){ return !it.schonWeg; }))).map(function(it){ delete it.schonStatt; delete it.schonGrund; return it; });
 }
 function schonSig(){ return ruecksichtListe().join(","); }
-function schonNameKurz(statt, ersatz){ return tplText(findExercise(statt).name); }   // durchgestrichener Name des Originals
+/* Durchgestrichener Name des Originals. Test 25b, H: trägt der Ersatz denselben Klammerzusatz („(Kurzhantel)“), fällt er weg */
+function schonNameKurz(statt, ersatz){
+  var a = tplText(findExercise(statt).name), b = ersatz && findExercise(ersatz) ? tplText(findExercise(ersatz).name) : "", m = a.match(/\s*(\([^)]*\))\s*$/);
+  return m && b.indexOf(m[1]) > -1 ? a.slice(0, m.index) : a;
+}
 /* Test 25b, N3: eine Zeile „statt ~~Original~~ i“ bzw. „schon begonnen i“ (Satz-Karte, BLOC-Seite) */
 function schonZeileHTML(it, key, kl){
   return '<span class="rs-statt'+(kl ? ' '+kl : '')+'">'+(it.begonnen ? '<span class="satz-rs-b">'+esc(t("rsBegonnen"))+'</span>'
