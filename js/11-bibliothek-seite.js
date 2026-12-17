@@ -81,7 +81,7 @@ function exZuProgramm(id, ws){   // ws: „warm“ / „dehn“ aus Mobility & S
     mw.items.push(itemFromEx(id)); mw.updatedAt = Date.now(); save(); fertig(mw.name);
   }
   function inPlan(p){
-    var l = stPlanIds(p);
+    var l = stPlanIdsRoh(p);
     if(l.indexOf(id) > -1) return fertig(p.name, true);
     l.push(id); p.ids = l; p.updatedAt = Date.now(); save(); fertig(p.name);
   }

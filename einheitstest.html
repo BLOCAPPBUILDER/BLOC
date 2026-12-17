@@ -3563,7 +3563,7 @@
     (function () { var st = W.state.db.settings, alt = st.ruecksicht; st.ruecksicht = ["knie", "ruecken", "nacken"]; gleich(W.ruecksichtListe().join(), "knie", "gespeicherte Rücken/Nacken-Wahl wird beim Lesen herausgefiltert"); if (alt === undefined) delete st.ruecksicht; else st.ruecksicht = alt; })();
   });
 
-  test("Schonen umschalten rechnet den Trainingsplan neu (Kevin 14.12.)", function () {
+  test("Schonen umschalten: Plan bleibt, BLOCs schonen beim Training (Test 25, A)", function () {
     var s = W.state.db.settings, alt = { p: s.programme, k: s.kalender, st: JSON.stringify(s.stPlaene || []), r: s.ruecksicht };
     try {
       s.ruecksicht = ["knie"];
@@ -3572,10 +3572,17 @@
       a.train = ["body"]; a.ausr = ["keine"]; a.bereiche = ["workout"]; a.impact = "gerne"; a.wochen = 6;
       var res = W.paAnlegen(a);
       gleich(W.programmListe().filter(function (p) { return p.gruppe === res.gid && p.assi; })[0].assi.einschr.join(), "knie", "Plan mit Knie angelegt");
+      var vorP = JSON.stringify(W.programmListe().map(function (p) { return [p.id, p.items]; })), vorK = JSON.stringify(s.kalender);
       var n = W.ruecksichtSetzen("knie", false);
-      gleich(n, 1, "ein Plan angepasst");
+      gleich(n, 0, "Test 25, A: der Plan wird nicht neu angelegt");
       var neu = W.programmListe().filter(function (p) { return p.gruppe === res.gid && p.assi; })[0];
-      wahr(neu && neu.assi.einschr.length === 0, "der Plan rechnet jetzt ohne Knie");
+      wahr(neu && neu.assi.einschr.length === 0, "die Antworten rechnen jetzt ohne Knie");
+      gleich(JSON.stringify(W.programmListe().map(function (p) { return [p.id, p.items]; })), vorP, "Plan und BLOCs bleiben dieselben");
+      gleich(JSON.stringify(s.kalender), vorK, "Termine und Häkchen bleiben");
+      W.ruecksichtSetzen("knie", true);
+      var bl = W.stPlaene().filter(function (p) { return p.gen === res.gid; });
+      wahr(bl.length && bl.every(function (p) { return W.stPlanIds(p).every(function (id) { return !W.ruecksichtAus(W.findExercise(id), ["knie"]); }); }), "mit Knie schonen die BLOCs des Plans beim Training");
+      W.ruecksichtSetzen("knie", false);
       gleich(W.ruecksichtSetzen("knie", false), 0, "nichts zu tun, wenn sich nichts ändert");
     } finally { s.programme = alt.p; s.kalender = alt.k; s.stPlaene = JSON.parse(alt.st); if (alt.r === undefined) delete s.ruecksicht; else s.ruecksicht = alt.r; W.save(); }
   });

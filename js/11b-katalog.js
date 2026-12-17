@@ -258,12 +258,13 @@ function bauArtBinden(modus, fn){
    in Meine auf); ein noch nicht gespeichertes Workout wandert dabei in den Plan, ein gespeichertes bleibt. */
 function bauNachSaetzen(b){
   var d = b.d, ids = [];
-  d.items.forEach(function(it){ var ex = findExercise(it.ex); if(ex && ex.main !== "stretch" && ids.indexOf(it.ex) < 0) ids.push(it.ex); });
+  /* Test 25, C: gespeichert wird das Original (vor dem Tausch durch „Rücksicht auf“, auch weggefallene Übungen) - geschont wird erst beim Training (stPlanIds) */
+  d.items.forEach(function(it){ var id = it.schonStatt || it.ex, ex = findExercise(id); if(ex && ex.main !== "stretch" && ids.indexOf(id) < 0) ids.push(id); });
   katPlanAufraeumen();
   var l = stPlaene(), key = "my:"+d.id, p = null;
   if(!b.neu) l.forEach(function(x){ if(x.fromWo === key && !x.entwurf) p = x; });
   if(p){   // vorhandener Plan zu diesem Workout: fehlende Übungen kommen dazu
-    var pl = stPlanIds(p);
+    var pl = stPlanIdsRoh(p);
     ids.forEach(function(id){ if(pl.indexOf(id) < 0) pl.push(id); });
     p.ids = pl; p.updatedAt = Date.now();
   } else {
@@ -482,7 +483,8 @@ function katPlaeneBinden(){
    nur geöffnet) und zeigt ihn - dort stehen Gewicht × Wiederholungen vorn, „Mit Timer starten“ ist der optionale zweite Knopf */
 function katPlanAusDraft(d){
   var ids = [];
-  d.items.forEach(function(it){ var ex = findExercise(it.ex); if(ex && ex.main !== "stretch" && ids.indexOf(it.ex) < 0) ids.push(it.ex); });
+  /* Test 25, C: gespeichert wird das Original (vor dem Tausch durch „Rücksicht auf“, auch weggefallene Übungen) - geschont wird erst beim Training (stPlanIds) */
+  d.items.forEach(function(it){ var id = it.schonStatt || it.ex, ex = findExercise(id); if(ex && ex.main !== "stretch" && ids.indexOf(id) < 0) ids.push(id); });
   if(!ids.length) return;
   var l = stPlaene(), p = null;
   /* Test 12, A: ein Workout, das aus einem BLOC entstanden ist, öffnet diesen BLOC - keine Kopie */

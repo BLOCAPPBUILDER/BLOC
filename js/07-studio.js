@@ -606,9 +606,21 @@ var stPlanHerkunft = null;   // '''#koerper''', wenn der BLOC aus einem Training
 var stPlanAktiv = null, stPlanBauen = false, stPlanQuery = "", stPlanSel = -1;   // stPlanSel: im Plan-Bau ausgewählte Übung des Plans (zum Verschieben)
 function stPlaene(){ var s = state.db.settings; if(!Array.isArray(s.stPlaene)) s.stPlaene = []; return s.stPlaene; }
 function stPlanFind(id){ var l = stPlaene(); for(var i=0;i<l.length;i++) if(l[i].id === id) return l[i]; return null; }
-function stPlanIds(p){   // nur Übungen, die es noch gibt, jede nur einmal
+function stPlanIdsRoh(p){   // nur Übungen, die es noch gibt, jede nur einmal - so wie gespeichert (Bearbeiten, Teilen)
   var da = {};
   return (Array.isArray(p.ids) ? p.ids : []).filter(function(id){ if(da[id] || !findExercise(id)) return false; da[id] = true; return true; });
+}
+/* Test 25, B: Satz-BLOCs, Satz-Training, Kalender und Uhr folgen „Rücksicht auf“ wie Katalog und Timer: gesperrte Übungen werden fest ersetzt
+   (schonIds, gleicher Ersatz bei jedem Aufruf) oder fallen weg. Gespeichert bleibt das Original; im Bearbeiten-Modus des BLOCs sieht man es. */
+var stPlanSchonCache = {};
+function stPlanIds(p){
+  var roh = stPlanIdsRoh(p);
+  if(typeof schonIds !== "function" || (stPlanBauen && stPlanAktiv === p.id)) return roh;
+  var sig = schonSig();
+  if(!sig) return roh;
+  var k = sig+"|"+roh.join(",");
+  if(!stPlanSchonCache[k]){ if(Object.keys(stPlanSchonCache).length > 300) stPlanSchonCache = {}; stPlanSchonCache[k] = schonIds(roh); }
+  return stPlanSchonCache[k].slice();
 }
 /* Wie eine Übung gerade gemacht wird: "saetze" (Satz für Satz eintragen) oder "timer". Im geöffneten Plan gilt die Wahl des Plans: die Einstellung der Übung
    in diesem Plan (p.modus[id]), sonst die Art, mit der der Plan angelegt wurde (p.standard = Nach Zeit → Timer, Nach Sätzen → Satz für Satz).
@@ -1188,7 +1200,7 @@ function renderStudioPlan(){
   var nm = app.querySelector("#plan-name");
   if(nm) nm.addEventListener("input", function(){ p.name = nm.value.trim() || t("planDefault", { n:stPlaene().indexOf(p)+1 }); p.updatedAt = Date.now(); save(); });
   kachelKlick(app, "[data-planex]", function(el){
-    var id = el.getAttribute("data-planex"), l = stPlanIds(p), i = l.indexOf(id);
+    var id = el.getAttribute("data-planex"), l = stPlanIdsRoh(p), i = l.indexOf(id);
     if(i > -1) l.splice(i, 1); else l.push(id);
     stPlanSel = -1;
     p.ids = l; p.updatedAt = Date.now(); save(); ankerNeuZeichnen("data-planex", id, neu);   // die Kachel bleibt, wo sie ist (oben kommen Körperkarte und Plan dazu)
@@ -1199,14 +1211,14 @@ function renderStudioPlan(){
   });
   app.querySelectorAll("[data-planmv]").forEach(function(b){
     b.addEventListener("click", function(){
-      var l = stPlanIds(p), j = stPlanSel + (+b.getAttribute("data-planmv"));
+      var l = stPlanIdsRoh(p), j = stPlanSel + (+b.getAttribute("data-planmv"));
       if(stPlanSel < 0 || j < 0 || j >= l.length) return;
       var x = l.splice(stPlanSel, 1)[0]; l.splice(j, 0, x);
       p.ids = l; p.updatedAt = Date.now(); stPlanSel = j; save(); neu();
     });
   });
   an("[data-plandelsel]", function(){
-    var l = stPlanIds(p);
+    var l = stPlanIdsRoh(p);
     if(stPlanSel > -1 && stPlanSel < l.length){ l.splice(stPlanSel, 1); p.ids = l; p.updatedAt = Date.now(); save(); }
     stPlanSel = -1; neu();
   });

@@ -197,7 +197,7 @@ function uebungDateiOeffnen(j, extern){
 }
 /* BLOC (Plan aus Übungen mit Sätzen): Übungen, Art, Pause und je Übung die Ziele (Sätze, Wiederholungen, Pause, Einheit, Timer) - ohne Gewichte und Verlauf */
 function planPayload(p){
-  var ids = stPlanIds(p), custom = [], z = {}, m = {}, aktivAlt = stPlanAktiv;
+  var ids = stPlanIdsRoh(p), custom = [], z = {}, m = {}, aktivAlt = stPlanAktiv;
   stPlanAktiv = p.id;   // die Werte dieses BLOCs teilen
   ids.forEach(function(id){
     var ex = findExercise(id), e = studioEintrag(id) || {}, r = {};
@@ -216,8 +216,8 @@ function planPayload(p){
   return o;
 }
 function planTeilen(p){
-  if(!p || !stPlanIds(p).length){ showToast(t("progTeilenLeer")); return; }
-  var namen = stPlanIds(p).map(function(id){ return tplText(findExercise(id).name); });
+  if(!p || !stPlanIdsRoh(p).length){ showToast(t("progTeilenLeer")); return; }
+  var namen = stPlanIdsRoh(p).map(function(id){ return tplText(findExercise(id).name); });
   dateiTeilenBloc("plan", p.name, Object.assign({ bloc:"plan", v:1 }, planPayload(p)), t("shareBlocMsg", { n:p.name })+"\n"+namen.map(function(n, i){ return (i + 1)+". "+n; }).join("\n"));
 }
 /* Eingelesener BLOC: prüft alles; fremde eigene Übungen stehen vorläufig in EXERCISES (wie beim Link), angelegt wird erst mit planAnlegen */
@@ -617,16 +617,20 @@ function renderDraftPage(d, cfg){
   var warmDehn = d.src==="lib" && libIstWarmDehn(findLibWorkout(d.key.slice(4)));
   /* Überwiegend Fitnessstudio-Übungen: Gewicht × Wiederholungen steht vorn (Plan), der Timer ist ein zweiter, optionaler Knopf */
   var gymLastig = !d.ws && !warmDehn && exs.length > 0 && exs.filter(exIstStudio).length*2 >= exs.length;
+  var rsLeer = !!cfg.cover && !exs.length && d.items.some(function(it){ return it.schonWeg; });   // Test 25, F: alles weggeschont
   var head = cfg.cover
     ? '<div class="card cover-hero">'+
         '<div class="cover-kicker">'+t(kind)+'</div>'+
         '<h2 class="cover-name">'+esc(d.name)+'</h2>'+
-        '<div class="cover-meta">'+t("exCount", { n:exs.length })+SEP+dauer+'</div>'+
+        /* Test 25, F: alles weggeschont - sagen warum, und ein passendes Workout anbieten (Überrasch mich hält die Rücksicht ein) */
+        (rsLeer
+          ? '<p class="cover-rsleer">'+esc(t("rsAllesWeg"))+'</p><button type="button" class="btn btn-primary" data-rssurprise>'+esc(t("surprise"))+'</button>'
+          : '<div class="cover-meta">'+t("exCount", { n:exs.length })+SEP+dauer+'</div>')+
         (exs.length ? '<div class="cat-tags">'+catTags(cats)+'</div>' : '')+
         (exs.length ? '<div class="cover-equip">'+esc(t("equipLabel"))+': '+esc(woEquipText(exs))+'</div>' : '')+
         (d.src === "lib" && LIB_WORKOUT_INFO[d.key.slice(4)] ? '<details class="cover-info-klapp"><summary>'+esc(t("coverUeber"))+'<span class="tpl-chev" aria-hidden="true">&#9662;</span></summary><p class="cover-info">'+esc(LIB_WORKOUT_INFO[d.key.slice(4)][currentLang() === "en" ? 1 : 0])+'</p></details>' : '')+
         (exs.length ? kkKopfHTML(d.items.map(function(it){ return it.ex; }), !!(warmDehn || d.ws)) : '')+
-        (gymLastig
+        (rsLeer ? '' : gymLastig
           ? '<button class="btn btn-primary" data-goplan'+(exs.length?'':' disabled')+'>'+svgIcon(CAT_ICON.weight)+' '+t("coverGewichte")+'</button>'+
             '<button class="btn btn-secondary" data-go'+(exs.length?'':' disabled')+'>'+ICON_PLAY+' '+t("katPlanStart")+'</button>'
           : '<button class="btn btn-primary" data-go'+(exs.length?'':' disabled')+'>'+ICON_PLAY+' '+t("letsGo")+'</button>')+
@@ -834,6 +838,7 @@ function renderDraftPage(d, cfg){
       }
       showToast(t("savedMy"));
     });
+    on("[data-rssurprise]", function(){ openSurprise(); });   // Test 25, F
     on("[data-reroll]", function(){
       var nd = d.ws ? buildWsSurprise(d._params) : buildSurprise(d._params);
       if(nd){ coverDraft = nd; renderDraftPage(nd, cfg); window.scrollTo(0,0); }

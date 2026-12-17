@@ -3,6 +3,15 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-17 · Test 25 „Rücksicht auf“: Befunde behoben (Fassung 2026-12-17-2)
+- **A, Plan-Fortschritt bleibt:** Rücksicht umschalten legt den Plan aus dem Plan-Assistenten nicht mehr neu an (das löschte Termine und Häkchen). Die BLOCs schonen beim Training selbst, nachgezogen werden nur die Antworten (`ruecksichtPlaeneAnpassen`).
+- **B, Satz-BLOCs und Uhr schonen:** `stPlanIds` liefert die geschonte Liste (fester Ersatz, zwischengespeichert), `stPlanIdsRoh` das Gespeicherte für Bearbeiten und Teilen. Damit folgen Satz-Training, Kalender, Uhr und Timer-Start der Rücksicht.
+- **C, Original bleibt:** „Nach Sätzen trainieren“ speichert die Übungen vor dem Tausch, auch weggefallene (`katPlanAusDraft`).
+- **D:** „Frogs“ gilt beim Sprunggelenk als gesperrt.
+- **F:** Ist ein BLOC ganz weggeschont, erklärt das Deckblatt es in einem Satz und bietet „Überrasch mich“ statt eines grauen Startknopfs.
+- **G und fachliche Punkte:** Ersatz braucht keine Stufe, keinen Kasten und keine Bank, wenn das Original keine braucht (außer im Fitnessstudio). Die Schwierigkeit zählt bis 3 Punkte statt 1, mehr als eine Stufe Unterschied nur als letzte Wahl. Pseudo-Planche ist beim Ellbogen gesperrt. Prüfung über alle Katalog-BLOCs: 1060 Tausche, 0 Verstöße.
+- **H:** Der durchgestrichene Originalname darf drei Zeilen haben statt „Ausfallsch…“.
+
 ## 2026-12-17 · Rücksicht als Karte, Flagge, Zwischenzeit 2 h, Mülleimer, Hell/Dunkel (Fassung 2026-12-17-1)
 - **„Rücksicht auf“ auf Heute einklappbar (Entwurf „BLOC Rücksicht auf“, Vorschlag 1):** zu nur Titel und eine Zeile („Schont Knie und Hüfte, ohne Sprünge“), auf eine große Figur mit Gelenken und Beschriftungen zum Antippen (orange mit Höhenlinien-Ringen), „Keine Sprünge“ als Schalter, „Auswahl zurücksetzen“. Auf/zu merkt sich `settings.rsZu` (Voreinstellung zu). Ersetzt die Kugeln (`ruecksichtHeuteHTML`, `ruecksichtKarteBinden` in js/25-plan-assistent.js).
 - **Ukraine Twist:** Die Flagge liegt wieder hinter der Figur, in Hell und Dunkel (das Höhenlinien-Design hatte den Hintergrund der Figur geleert), auch bei Ukraine Twist (Kettlebell) und in den Studio-Kacheln.
