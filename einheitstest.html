@@ -3933,6 +3933,27 @@
     } finally { dbZurueck(db); W.applyLang(); }
   });
 
+  test("Test 27, G7: Kettlebell-Swing – kein Startgewicht-Kästchen, kein „≈ % deines Maximums“; Bankdrücken unverändert", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings, j = Date.now(); s.studio = {}; W.state.db.history = [];
+      s.studio["kb-swing"] = { log: [{ at: j - 86400000 * 3, s: [[16, 15], [16, 15]] }], rm1: { kg: 30, w: 1 } };
+      var pl = { id: "g7", name: "G7", ids: ["kb-swing", "bench-press"], updatedAt: j }; W.stPlaene().push(pl); W.save();
+      W.document.getElementById("overlayRoot").innerHTML = "";
+      W.go("#satz/g7/0"); await warte(80);
+      for (var k = 0; k < 2; k++) {
+        if (k === 1) { s.studio["kb-swing"] = { log: [] }; W.renderSatzTraining("g7", 0); await warte(80); }
+        var karte = W.document.querySelector('.satz-karte[data-id="kb-swing"]');
+        wahr(karte, "Swing-Karte da (" + (k ? "erstes Mal" : "mit Sätzen") + ")");
+        wahr(!karte.querySelector(".sg-zeile"), "kein Startgewicht-Kästchen beim Swing");
+        wahr(!/deines Maximums/.test(karte.textContent), "kein „≈ % deines Maximums“ beim Swing: " + karte.textContent.slice(0, 160));
+      }
+      s.studio = {}; W.renderSatzTraining("g7", 1); await warte(80);
+      var bank = W.document.querySelector('.satz-karte[data-id="bench-press"]');
+      wahr(bank && bank.querySelector(".sg-zeile"), "Bankdrücken zeigt das Kästchen weiter");
+    } finally { dbZurueck(db); }
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {

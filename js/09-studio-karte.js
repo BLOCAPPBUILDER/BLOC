@@ -474,7 +474,12 @@ function studioKalibrieren(id, leicht){
    „Weiß ich nicht“ (e.probe): der erste Satz ist ein Probesatz, danach schlägt studioVorschlag das Gewicht für die restlichen Sätze vor.
    Nicht bei Übungen ohne Gewicht, nach Zeit oder mit Unterstützung (dort ergibt ein Maximum keinen Sinn). */
 var SG_MAX_WDH = 12;
-function sgMoeglich(id){ var ex = findExercise(id); return !!ex && !studioNurBlock(ex) && !studioNachZeit(id) && !studioAssistiert(id); }
+/* Test 27, G7 (Sportwissenschaftler): Schwung-, Technik- und Ganzkörperübungen - dort setzt die Technik das Limit, nicht die Kraft; ein Maximum nach Epley passt nicht.
+   Push Press bleibt erlaubt (Startgewicht rechnet ohnehin mit 2 Wdh. Reserve). */
+var SG_NEIN = ["kb-swing", "kb-one-arm-swing", "kb-snatch", "single-arm-db-snatch", "kb-clean", "db-clean", "power-clean", "hang-clean", "clean-and-press", "kb-sumo-high-pull",
+  "turkish-get-up", "kb-half-turkish-get-up", "kb-windmill", "kb-figure-8", "kb-halo", "kb-bottoms-up-press", "kb-overhead-squat", "sled-push",
+  "rotational-uppercut", "rotational-overhead-press", "db-thruster", "barbell-thruster"];
+function sgMoeglich(id){ var ex = findExercise(id); return !!ex && SG_NEIN.indexOf(id) < 0 && !studioNurBlock(ex) && !studioNachZeit(id) && !studioAssistiert(id); }
 function sgRm(kg, w){ return satzSchaetzung1RM([kg, w]); }
 function sgStartKg(id, rm){
   var z = studioZiel(id), s = z.schritt || 2.5, x = rm/(1 + (z.wdh + 2)/30);
@@ -487,6 +492,7 @@ function sgMaximum(id){   // für die Anzeige: das bessere aus Eingabe und echte
   return m;
 }
 function sgProzentHTML(id, kg, w){   // „≈ 71 % deines Maximums“; ab 90 % bei mehr als 3 Wdh. nur ein i - gesperrt wird nichts
+  if(!sgMoeglich(id)) return "";   // Test 27, G7: auch aus echten Sätzen kein „≈ %“ bei Schwung- und Technikübungen
   var m = sgMaximum(id); if(!(m > 0) || !(kg > 0)) return "";
   var p = Math.round(kg/m*100);
   return '<span>'+esc(t("sgProzent", { p:p }))+'</span>'+(p >= 90 && w > 3 ? infoIHTML("sg-nah", t("sgNah"), { links:true }) : '');
