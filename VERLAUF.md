@@ -3,6 +3,12 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-17 · Rücksicht: Sicherheitslücken der Fachprüfung behoben (Fassung 2026-12-17-3)
+- **Ersatz belastet die geschonte Stelle nicht mehr** (Fachprüfung, `Test25-Fachpruefung-Ersatz.md`): `PA_AUS` ergänzt um Brücke halten (Handgelenk, Schulter, Ellbogen), Ringe, einarmige und Archer-Liegestütze, Pike/Handstand, Körpergewichts-Curl, High Pull, Dragon Flag (Ellbogen), Windmill, Untergriff- und Sphinx-Liegestütz, Long-Arm, Dragon Flag (Schulter), High Pull und Push Press (Handgelenk), Abdruck von der Stufe (Sprunggelenk), Sprint, Fast Feet, Butt Kicks (Knie). Bei Ellbogen kommt keine Arm-Übung als Ersatz.
+- **Freigegeben (Falschtreffer):** Brücke mit Fersengang beim Handgelenk, Mountain Climbers bei „Keine Sprünge“, Schattenboxen beim Sprunggelenk, Plank Burpees (ohne Sprung) bei Knie, Hüfte, Sprunggelenk und „Keine Sprünge“.
+- Neuer Einheitstest als Sicherheitsnetz über alle Katalog-BLOCs und Bereiche: 1200 Tausche, keiner auf der Warnliste.
+- Offen (Entscheidung Kevin): Strenge, Cardio-Ersatz, Arm-Isolation bei Ellbogen, Wiederholungen beim leichteren Ersatz, Muster-Regeln (z. B. Drücken nur durch Drücken).
+
 ## 2026-12-17 · Test 25 „Rücksicht auf“: Befunde behoben (Fassung 2026-12-17-2)
 - **A, Plan-Fortschritt bleibt:** Rücksicht umschalten legt den Plan aus dem Plan-Assistenten nicht mehr neu an (das löschte Termine und Häkchen). Die BLOCs schonen beim Training selbst, nachgezogen werden nur die Antworten (`ruecksichtPlaeneAnpassen`).
 - **B, Satz-BLOCs und Uhr schonen:** `stPlanIds` liefert die geschonte Liste (fester Ersatz, zwischengespeichert), `stPlanIdsRoh` das Gespeicherte für Bearbeiten und Teilen. Damit folgen Satz-Training, Kalender, Uhr und Timer-Start der Rücksicht.
