@@ -3645,6 +3645,32 @@
     } finally { dbZurueck(db); }
   });
 
+  test("Test 25b, N3: Tausch und Wegfall auch im Satz-Training, auf der BLOC-Seite und im Baukasten", async function () {
+    var db = dbSichern();
+    try {
+      W.state.db.settings.ruecksicht = [];
+      W.go("#cover/lib/kb-conditioning"); await warte(50); klick(W.document.querySelector("[data-goplan]")); await warte(50);
+      var p = W.stPlaene().filter(function (x) { return x.fromWo === "lib:kb-conditioning"; })[0];
+      W.go("#cover/lib/gym-fullbody-b"); await warte(50); klick(W.document.querySelector("[data-goplan]")); await warte(50);
+      var p2 = W.stPlaene().filter(function (x) { return x.fromWo === "lib:gym-fullbody-b"; })[0];
+      rsKarte("knie", true);
+      W.go("#satz/" + p.id + "/0"); await warte(50);
+      var k4 = W.document.querySelectorAll(".satz-karte")[3];
+      gleich(k4.getAttribute("data-id"), "db-bench-squat", "Karte 4 zeigt den Ersatz");
+      wahr(k4.querySelector(".satz-rs s") && /Ausfallschritt rückwärts/.test(k4.querySelector(".satz-rs s").textContent), "durchgestrichenes Original");
+      wahr(k4.querySelector(".satz-rs .info-i"), "mit i");
+      W.stPlanAktiv = p2.id; W.stPlanBauen = false; W.go("#katalog"); await warte(50);
+      wahr(/^6 von 7 Übungen · Rücksicht auf Knie/.test(W.document.getElementById("plan-summe").textContent), "Kopf „6 von 7 Übungen · Rücksicht auf Knie“");
+      var weg = W.document.querySelector('.pz-weg[data-pzweg="leg-extension"]');
+      wahr(weg && weg.querySelector(".info-i"), "Beinstrecken ausgegraut mit i");
+      klick(W.document.querySelector("[data-planedit]")); await warte(50);
+      var kachel = W.document.querySelector('[data-planex="bulgarian-split-squats"]');
+      wahr(kachel && kachel.querySelector(".rs-punkt"), "Baukasten: gesperrte Kachel mit Punkt");
+      wahr(!W.document.querySelector('[data-planex="push-ups"] .rs-punkt'), "freie Kachel ohne Punkt");
+      klick(kachel); wahr(W.stPlanIdsRoh(p2).indexOf("bulgarian-split-squats") > -1, "gesperrte Übung bleibt wählbar");
+    } finally { dbZurueck(db); }
+  });
+
   test("Schonen umschalten: Plan bleibt, BLOCs schonen beim Training (Test 25, A)", function () {
     var s = W.state.db.settings, alt = { p: s.programme, k: s.kalender, st: JSON.stringify(s.stPlaene || []), r: s.ruecksicht };
     try {

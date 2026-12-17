@@ -846,7 +846,7 @@ function planZeileHTML(id, nr, bl, p){   // bl: { art, k, n, bid } - die Übung 
   return '<div class="pz-zeile'+(bl ? ' pz-imblock' : '')+'" data-pz="'+id+'"'+(bl ? ' data-pzblk="'+esc(bl.bid)+'"' : '')+' style="--cat:'+studioFarbe(ex)+'">'+
     '<div class="pz-kopf" role="button" tabindex="0" data-studio="'+id+'" aria-label="'+esc(tplText(ex.name))+'">'+
       '<span class="pz-bild">'+(ILLU[id] ? illuStillHTML(id, "pz-illu") : '<span class="st-ohne">'+(findExercise(id) && findExercise(id).custom ? exSymbol(findExercise(id)) : svgIcon(EQUIP_ICON.gym || EQUIP_ICON.db))+'</span>')+'</span>'+
-      '<span class="pz-text"><span class="pz-name"><i>'+nr+'</i> '+esc(tplText(ex.name))+'</span>'+kachelMuskel(ex)+
+      '<span class="pz-text"><span class="pz-name"><i>'+nr+'</i> '+esc(tplText(ex.name))+'</span>'+(function(){ var it = p ? stPlanSchonItem(p, id) : null; return it ? schonZeileHTML(it, "pz"+nr, "pz-rs") : ""; })()+kachelMuskel(ex)+
         (bl ? '<span class="pz-bm">'+esc(t(bl.art === "zirkel" ? "blkZirkel" : "blkSuper"))+' · '+bl.k+'/'+bl.n+'</span>' : '')+
         '<span class="pz-letzte'+(l ? ' an' : '')+'">'+(l ? esc(t("planZuletzt", { d:studioTagText(l.at), s:studioLetzteText(l) })) : esc(t("planNochNie")))+'</span>'+
         (function(){ var tp = p ? planTipps(p)[id] : null; return tp ? vorschlagZeileHTML(tp, { ja:'data-pzup="'+id+'"', nein:'data-pznein="'+id+'"', info:'data-pztippinfo="'+id+'"' }) : ''; })()+
@@ -876,7 +876,13 @@ function planListeHTML(p){
     teile.push({ html: im ? '<div class="pz-block pz-'+art+'"><div class="pz-blockkopf"><b>'+esc(t(art === "zirkel" ? "blkZirkel" : "blkSuper"))+'</b><span>'+
         esc(t("blkRundenN", { n:runden })+" · "+t("blkAbwechselnd"))+'</span></div>'+zeilen.join("")+'</div>' : zeilen.join(""), letzte:i-1 });
   });
-  return teile.map(function(x, k){ return x.html+(k < teile.length-1 ? verbinder(x.letzte, false) : ""); }).join("");
+  /* Test 25b, N3: weggefallene Übungen ausgegraut am Ende, mit i */
+  var weg = stPlanSchonItems(p).filter(function(it){ return it.schonWeg; }).map(function(it, k){
+    var ex = findExercise(it.ex);
+    return '<div class="pz-zeile pz-weg" data-pzweg="'+esc(it.ex)+'"><div class="pz-kopf"><span class="pz-bild">'+(ILLU[it.ex] ? illuStillHTML(it.ex, "pz-illu") : '')+'</span>'+
+      '<span class="pz-text"><span class="pz-name">'+esc(tplText(ex.name))+'</span><span class="rs-statt pz-rs">'+esc(t("rsFaelltWeg"))+schonIHTML(it, "pzw"+k)+'</span></span></div></div>';
+  }).join("");
+  return teile.map(function(x, k){ return x.html+(k < teile.length-1 ? verbinder(x.letzte, false) : ""); }).join("")+weg;
 }
 /* Oben auf der Plan-Seite: „Für alle gleich“ - alle Übungen auf einmal Satz für Satz oder mit Timer stellen - und die Zeiten des Timers wie im
    Workout-Baukasten (Für alle gleich: Runden, Arbeit, Pause für alle Timer-Übungen; Je Übung: die Werte der Zeilen; Pause zwischen den Übungen).
@@ -1136,7 +1142,7 @@ function renderStudioPlan(){
     function planKachel(id){
       var ex = findExercise(id);
       // Angaben wie bei Übungen: letzter Satz bzw. Zeit unter dem Namen
-      return ex ? uebKachel({ bild:id, name:tplText(ex.name), attr:'data-planex="'+id+'"', q:exSearchText(ex), cat:studioFarbe(ex), nr:pos[id] || [],
+      return ex ? uebKachel({ bild:id, name:tplText(ex.name), attr:'data-planex="'+id+'"', q:exSearchText(ex), cat:studioFarbe(ex), nr:pos[id] || [], innen:schonKachelHTML(ex),
         unter:studioUnter(id) }) : "";
     }
     gruppen.forEach(function(g){
@@ -1157,7 +1163,7 @@ function renderStudioPlan(){
       '<span class="wb-knoepfe"><button type="button" class="btn btn-primary" data-plandone'+(p.entwurf && !ids.length ? ' disabled' : '')+'>'+(p.entwurf ? esc(t("planWeiter"))+' ›' : ICON_SAVE+' '+t("planDone"))+'</button></span></div></div>';
   } else {
     // Plan = Programm: je Übung Sätze, Wiederholungen, Gewicht und Pause gleich hier einstellen; das letzte Mal steht darunter
-    html += '<div class="plan-kopf"><b id="plan-summe">'+esc(planSummeText(ids))+'</b><span class="plan-kopf-re">'+favBtn("plan:"+p.id)+'<button type="button" class="ghost plan-edit" data-planedit>'+svgIcon(ICON_EDIT)+' '+t("planEdit")+'</button></span></div>'+
+    html += '<div class="plan-kopf"><b id="plan-summe">'+esc(schonKopfText(p, ids))+'</b><span class="plan-kopf-re">'+favBtn("plan:"+p.id)+'<button type="button" class="ghost plan-edit" data-planedit>'+svgIcon(ICON_EDIT)+' '+t("planEdit")+'</button></span></div>'+
       (ids.length ? hw.z(0, "page-hint") : '')+
       (ids.length ? '<div class="seg-row pz-art" role="group" aria-label="'+esc(t("planArtFrage"))+'">'+
           ['saetze', 'timer'].map(function(m){ var an = planStartArt(p) === m; return '<button type="button" data-planart="'+m+'" class="'+(an ? 'active' : '')+'" aria-pressed="'+an+'">'+(m === 'timer' ? ICON_PLAY+' ' : '')+esc(t(m === 'timer' ? 'stModusTimer' : 'planArtWdh'))+'</button>'; }).join("")+'</div>'+
@@ -1191,7 +1197,7 @@ function renderStudioPlan(){
   if(pba) pba.addEventListener("click", function(){ p.balanceAus = true; p.updatedAt = Date.now(); save(); neu(); });
   if(!stPlanBauen) planZeilenBinden(app, function(){   // Summe der Sätze oben nachführen
     var su = app.querySelector("#plan-summe");
-    if(su) su.textContent = planSummeText(stPlanIds(p));
+    if(su) su.textContent = schonKopfText(p, stPlanIds(p));
   }, neu, p);
   an("[data-plandone]", function(){   // Auswahl fertig: zur Plan-Seite (bei einem neuen Plan noch Entwurf - dort Sätze, Gewichte, Zeiten, dann „Plan speichern“)
     stPlanBauen = false; stPlanSel = -1; stPlanQuery = "";

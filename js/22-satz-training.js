@@ -224,7 +224,7 @@ function satzRingSetzen(karte, rest, vorbei){
 function satzSchonHTML(id, i){
   var p = satzKontext.plan || (stPlanAktiv ? stPlanFind(stPlanAktiv) : null), it = p && typeof stPlanSchonItem === "function" ? stPlanSchonItem(p, id) : null;
   if(!it) return "";
-  return '<div class="rs-statt satz-rs">'+(it.begonnen ? '<span class="satz-rs-b">'+esc(t("rsBegonnen"))+'</span>' : '<s lang="'+(currentLang() === "en" ? "en" : "de")+'">'+esc(schonNameKurz(it.schonStatt, it.ex))+'</s>')+schonIHTML(it, "s"+i)+'</div>';
+  return '<div>'+schonZeileHTML(it, "s"+i, "satz-rs")+'</div>';
 }
 function satzKarteHTML(id, i, n){
   var ex = findExercise(id);

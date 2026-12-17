@@ -345,6 +345,25 @@ function schonSauber(items){
 }
 function schonSig(){ return ruecksichtListe().join(","); }
 function schonNameKurz(statt, ersatz){ return tplText(findExercise(statt).name); }   // durchgestrichener Name des Originals
+/* Test 25b, N3: eine Zeile „statt ~~Original~~ i“ bzw. „schon begonnen i“ (Satz-Karte, BLOC-Seite) */
+function schonZeileHTML(it, key, kl){
+  return '<span class="rs-statt'+(kl ? ' '+kl : '')+'">'+(it.begonnen ? '<span class="satz-rs-b">'+esc(t("rsBegonnen"))+'</span>'
+    : '<s lang="'+(currentLang() === "en" ? "en" : "de")+'">'+esc(schonNameKurz(it.schonStatt, it.ex))+'</s>')+schonIHTML(it, key)+'</span>';
+}
+/* Test 25b, N3: Kopf der BLOC-Seite - „6 von 7 Übungen · Rücksicht auf Knie“, wenn die Rücksicht etwas weglässt */
+function schonKopfText(p, ids){
+  var roh = stPlanIdsRoh(p), weg = stPlanSchonItems(p).filter(function(it){ return it.schonWeg; });
+  if(!weg.length) return planSummeText(ids);
+  var gr = []; weg.forEach(function(it){ var r = t("rs_"+it.schonGrund); if(gr.indexOf(r) < 0) gr.push(r); });
+  return t("rsVonUebungen", { n:ids.length, m:ids.length + weg.length, r:gr.join(", ") })+(ids.length ? " · "+satzName(planSaetzeSumme(ids)) : "");
+}
+/* Test 25b, N3: im Baukasten markiert ein kleiner Punkt gesperrte Übungen (wählbar bleiben sie): wird getauscht oder fällt weg */
+function schonKachelHTML(ex){
+  var l = ruecksichtListe();
+  if(!ex || !l.length || !ruecksichtAus(ex, l)) return "";
+  var r = t("rs_"+schonGrund(ex, l)), txt = t(schonErsatz(ex, l, {}) ? "rsKachelTausch" : "rsKachelWeg", { r:r });
+  return '<span class="rs-punkt" role="img" title="'+esc(txt)+'" aria-label="'+esc(txt)+'"></span>';
+}
 function schonIHTML(it, i){
   var r = t("rs_" + it.schonGrund);
   var txt = it.begonnen ? t("rsBegonnenI", { r:r, a:tplText(findExercise(it.ex).name) }) : it.schonWeg ? t("rsTauschWeg", { r:r, a:tplText(findExercise(it.ex).name) })

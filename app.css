@@ -2583,3 +2583,8 @@ details > summary{ min-height:44px; box-sizing:border-box; }
 /* Test 25b, N1/N3: Tausch und „schon begonnen“ auf der Satz-Karte */
 .satz-rs{ justify-content:flex-start; margin-top:2px; }
 .satz-rs-b{ font-size:11.5px; color:var(--accent); font-weight:600; }
+/* Test 25b, N3: BLOC-Seite und Baukasten */
+.pz-rs{ justify-content:flex-start; min-height:20px; }
+.pz-weg{ opacity:.5; }
+.pz-weg .pz-name{ text-decoration:line-through; text-decoration-color:var(--accent); }
+.rs-punkt{ position:absolute; top:6px; left:6px; width:10px; height:10px; border-radius:50%; background:#e8892b; box-shadow:0 0 0 2px var(--bg, #fff); }

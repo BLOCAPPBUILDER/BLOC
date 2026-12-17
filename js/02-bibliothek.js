@@ -427,7 +427,7 @@ function uebKachel(o){
 /* Antippen und Enter/Leertaste für Kacheln (Knöpfe in der Kachel, z. B. Info und Stern, zählen nicht) */
 function kachelKlick(root, sel, fn){
   root.querySelectorAll(sel).forEach(function(el){
-    el.addEventListener("click", function(e){ if(e.target.closest("[data-exinfo], [data-exfav]")) return; fn(el); });
+    el.addEventListener("click", function(e){ if(e.target.closest("[data-exinfo], [data-exfav], .info-i")) return; fn(el); });
     el.addEventListener("keydown", function(e){ if(e.target === el && (e.key==="Enter" || e.key===" ")){ e.preventDefault(); fn(el); } });
   });
 }
