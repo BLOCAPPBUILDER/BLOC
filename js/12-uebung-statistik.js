@@ -269,14 +269,23 @@ function wochePlusHTML(start){
 }
 /* Test-Design „Neu“: Meine Woche als Schwingen - Minuten je Tag als weiche Fläche, darunter die zwei Wochen davor; heute Geplantes gestrichelt.
    Gleiche Daten wie die Tagespunkte (ein Besuch = ein Training), ein Tipp führt wie bisher in den Kalender. */
+/* Test 27, G5: geplante Minuten eines Trainingsplan-Termins – die beim Anlegen gewählte Dauer, sonst die Summe der Teile */
+function progTerminMin(e){
+  var pg = e && (e.prog || e.art === "programm") ? programmFinde(e.prog ? e.prog.id : e.ref) : null;
+  if(!pg) return 0;
+  var assi = pg.assi || (pg.gruppe && typeof paGruppe === "function" ? (paGruppe(pg.gruppe).filter(function(q){ return q.assi; })[0] || {}).assi : null);
+  if(assi && +assi.dauer > 0) return +assi.dauer;
+  var sek = (pg.items || []).reduce(function(x, ref){ var o = progEintrag(ref); try { return x + (o.art ? kalDauerOrt(o).sek : 0); } catch(err){ return x; } }, 0);
+  return Math.round(sek/60);
+}
 function schwingenHTML(w, keys, titel, summe, geplant, plan){
   var namen = t("weekDays").split(" "), d2 = new Date(w.start - 4*86400000), d3 = new Date(w.start - 11*86400000);
   var vor1 = wocheDaten(d2).min, vor2 = wocheDaten(d3).min, jetzt = w.min.slice();
   var heuteMin = 0;
   if(w.heute > -1 && typeof kalAn === "function") kalAn(keys[w.heute]).filter(function(e){ return !kalErledigt(e); }).forEach(function(e){
     var sek = 0; try { sek = kalDauerOrt(e).sek; } catch(err){}
-    var lauf = !sek && e.art === "run" ? kalLaufMin(e) : 0;
-    heuteMin += sek ? sek/60 : lauf || e.min || 30;
+    var lauf = !sek && e.art === "run" ? kalLaufMin(e) : 0, prog = !sek && !lauf ? progTerminMin(e) : 0;
+    heuteMin += sek ? sek/60 : lauf || prog || e.min || 30;
   });
   heuteMin = Math.round(heuteMin);
   var W = 320, H = 118, B = H - 12, maxV = Math.max(40, Math.max.apply(null, jetzt.concat(vor1, vor2, [jetzt[w.heute] + heuteMin || 0])));

@@ -3902,6 +3902,21 @@
     } finally { dbZurueck(db); }
   });
 
+  test("Test 27, G5: „heute …′“ in Meine Woche zeigt die echte Plandauer (20 bzw. 45 Min)", async function () {
+    var db = dbSichern();
+    try {
+      var heute = (new Date().getDay() + 6) % 7;
+      for (var dauer of [20, 45]) {
+        var s = W.state.db.settings; s.programme = []; s.kalender = { e: [] }; s.ruecksicht = []; W.state.db.einheiten = [];
+        W.paAnlegen({ ziele: ["muskel"], niveau: "reg", schwer: "mittel", tage: [heute, (heute + 3) % 7], dauer: dauer, train: ["studio"], ausr: ["kh", "maschine"], impact: "gerne", einschr: [], bereiche: ["workout"], wochen: 4 }, null);
+        wahr(W.kalAn(W.kalTagKey(Date.now())).length > 0, dauer + " Min: heute steht ein Termin");
+        W.go("#home"); W.go("#home");
+        var tx = W.document.querySelector("#app .schw-t2");
+        wahr(tx && tx.textContent.indexOf(String(dauer)) > -1 && !/\b30\b/.test(tx.textContent), dauer + "-Min-Plan → " + (tx ? tx.textContent : "kein „heute“"));
+      }
+    } finally { dbZurueck(db); }
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {
