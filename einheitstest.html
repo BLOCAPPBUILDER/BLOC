@@ -3954,6 +3954,21 @@
     } finally { dbZurueck(db); }
   });
 
+  test("Test 27, G8: Muskelaufbau, gar nicht aktiv, keine Geräte – Körpergewichtsübungen mindestens 12 Wdh. (Wand-Liegestütz 2 × 12)", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings; s.programme = []; s.kalender = { e: [] }; s.ruecksicht = []; s.studio = {};
+      var r = W.paAnlegen({ ziele: ["muskel"], niveau: "gar", schwer: "anfaenger", tage: [0, 3], dauer: 30, train: ["zuhause"], ausr: [], impact: "gerne", einschr: [], bereiche: ["workout"], wochen: 6 }, null);
+      var bl = W.stPlaene().filter(function (p) { return p.gen === r.gid; }), ids = [];
+      bl.forEach(function (p) { W.stPlanIds(p).forEach(function (id) { if (ids.indexOf(id) < 0) ids.push(id); }); });
+      var kg = ids.filter(function (id) { var ex = W.findExercise(id); return ex && W.studioNurBlock(ex) && !W.HALTE_UEBUNG.test(id) && !ex.equip.some(function (e) { return e === "bar" || e === "dip"; }); });
+      wahr(kg.length >= 3, "Plan hat Körpergewichtsübungen (" + kg.join(", ") + ")");
+      var unter = kg.filter(function (id) { return W.studioZiel(id).wdh < 12; }).map(function (id) { return id + " " + W.studioZiel(id).saetze + "×" + W.studioZiel(id).wdh; });
+      gleich(unter, [], "keine Körpergewichtsübung unter 12 Wdh.");
+      if (ids.indexOf("wall-push-up") > -1) gleich([W.studioZiel("wall-push-up").saetze, W.studioZiel("wall-push-up").wdh], [2, 12], "Wand-Liegestütz 2 × 12");
+    } finally { dbZurueck(db); }
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {

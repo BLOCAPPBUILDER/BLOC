@@ -913,6 +913,7 @@ function paErzeuge(a0){
     if(r === "haupt" && jung) w = kraft ? 5 : muskel ? 8 : wdh;
     else if(r === "neben" && jung) w = kraft || muskel ? 8 : wdh;
     else if(r === "iso"){ w = Math.max(wdh, 12); sz = Math.max(2, saetze - 1); ps = Math.min(pause, 75); }
+    if(ex && studioNurBlock(ex) && !ex.equip.some(function(e0){ return e0 === "bar" || e0 === "dip"; })) w = Math.max(w, 12);   // Test 27, G8: ohne Gewicht wie im Ausdauer-Zweig mindestens 12 – die Last lässt sich nicht erhöhen
     return { s:sz, w:w, p:ps };
   }
   typen.forEach(function(typ, i){
