@@ -880,7 +880,7 @@ function planListeHTML(p){
   var weg = stPlanSchonItems(p).filter(function(it){ return it.schonWeg; }).map(function(it, k){
     var ex = findExercise(it.ex);
     return '<div class="pz-zeile pz-weg" data-pzweg="'+esc(it.ex)+'"><div class="pz-kopf"><span class="pz-bild">'+(ILLU[it.ex] ? illuStillHTML(it.ex, "pz-illu") : '')+'</span>'+
-      '<span class="pz-text"><span class="pz-name">'+esc(tplText(ex.name))+'</span><span class="rs-statt pz-rs">'+esc(t("rsFaelltWeg"))+schonIHTML(it, "pzw"+k)+'</span></span></div></div>';
+      '<span class="pz-text"><span class="pz-name">'+esc(tplText(ex.name))+'</span><span class="rs-statt pz-rs">'+esc(t("rsFaelltWeg"))+schonIHTML(it, "pzw"+k, true)+'</span></span></div></div>';
   }).join("");
   return teile.map(function(x, k){ return x.html+(k < teile.length-1 ? verbinder(x.letzte, false) : ""); }).join("")+weg;
 }
