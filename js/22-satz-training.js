@@ -249,7 +249,11 @@ function satzKarteHTML(id, i, n){
       (!h && satzKontext.wartend.indexOf(id) > -1 ? '<div class="satz-hinweis">'+esc(t("tippWartet"))+'</div>' : '')+
       (satzKontext.leicht ? '<div class="satz-hinweis">'+esc(t("leichtHinweis", { n:z.saetze }))+' <button type="button" class="satz-leicht-aus" data-leichtaus>'+esc(t("leichtAus"))+'</button></div>' : '')+
       (satzKontext.danach && satzKontext.danach[id] ? '<div class="satz-hinweis satz-danach">'+esc(t("leichtDanach", { n:tplText(findExercise(satzKontext.danach[id]).name) }))+'</div>' : '')+
-      (v.erstes && !koerper && !zeitE && !h && !info ? '<div class="satz-hinweis">'+esc(t("erstesMalHinweis", { n:b.max }))+'</div>' : '')+
+      /* Startgewicht beim ersten Mal (Kevin 17.12.): Kästchen statt Textstreifen; Einsteiger sehen den Hinweis und die Zeile eingeklappt */
+      (v.erstes && !h && sgMoeglich(id) ? (e.probe ? '<div class="satz-hinweis">'+esc(t("sgProbe"))+'</div>' :
+        (trainerNiveau() === "einsteiger" ? '<div class="satz-hinweis">'+esc(t("erstesMalHinweis", { n:b.max }))+'</div>' : '')+sgZeileHTML(id, "karte", trainerNiveau() !== "einsteiger")) :
+        (v.erstes && !koerper && !zeitE && !h && !info ? '<div class="satz-hinweis">'+esc(t("erstesMalHinweis", { n:b.max }))+'</div>' : ''))+
+      (v.probe && !bs ? '<div class="satz-hinweis">'+esc(t("sgAusProbe", { kg:studioKg(v.kg) }))+'</div>' : '')+
       (letzte ? '<div class="satz-zeile"><span>'+esc(t("stLetztes"))+'</span>'+(satzGleichText(letzte) ? [letzte.s[0]] : letzte.s).map(function(x){
         return '<button type="button" class="satz-chip" data-ukg="'+x[0]+'" data-uw="'+x[1]+'" aria-label="'+esc(t("stUebernehmen")+" "+studioKg(x[0])+" × "+x[1])+'">'+esc(satzGleichText(letzte) || satzText(x).replace("×", " × "))+'</button>'; }).join("")+'</div>' : '')+
 
@@ -275,6 +279,7 @@ function satzKarteHTML(id, i, n){
       '</div>')+
       (anstrengungModus() && !bs ? '<div class="satz-rpe" role="group" aria-label="'+esc(t("rpeTitel"))+'"><span>'+(anstrengungModus() === "rir" ? "RIR" : "RPE")+'</span>'+[6, 7, 8, 9, 10].map(function(r){
         var an = satzKontext.rpe[id] === r; return '<button type="button" class="'+(an ? 'an' : '')+'" data-satzrpe="'+r+'" aria-pressed="'+an+'">'+(anstrengungModus() === "rir" ? 10 - r : r)+'</button>'; }).join("")+'</div>' : '')+
+      (!koerper && !zeitE && !bs ? '<div class="sg-pct" data-sgpct="'+esc(id)+'"></div>' : '')+   // „≈ x % deines Maximums“
     '</div><div class="satz-aktion">'+
       '<div class="satz-pause" hidden><span>'+esc(t("stPause"))+'</span><b></b><button type="button" data-satzskip>'+esc(t("stSkip"))+'</button></div>'+
       (fertig && i < n-1 && !bs ? '<button type="button" class="satz-weiter" data-satzweiter>'+esc(t("satzNaechste"))+' ›</button>' : '')+   // bei der letzten Übung übernimmt der Fertig-Knopf unten
@@ -586,9 +591,11 @@ function renderSatzTraining(planId, start){
       var s0 = state.db.settings; s0.leichtAus = s0.leichtAus || {}; s0.leichtAus[kalTagKey(Date.now())+"|"+p.id] = true; save();
       studioPauseStop(); renderSatzTraining(p.id, i);
     });
+    sgBinden(k, id, function(){ studioPauseStop(); karteNeu(i); });
+    sgProzentBinden(k, id, kgIn, wIn);
     if((a = k.querySelector("[data-satzinfo]"))) a.addEventListener("click", function(){
-      openExInfo(id, false);
-      if(studioVorschlag(id).erstes && !koerper && !zeitE && !satzHeute(id)){ var kopf = document.querySelector("#overlayRoot .info-head"); if(kopf) kopf.insertAdjacentHTML("afterend", '<div class="info-tip">'+esc(t("erstesMalHinweis", { n:studioBereich(id).max }))+'</div>'); }   // Startgewicht-Hinweis steht jetzt hier statt auf der Karte
+      openExInfo(id, false, null, { gew:studioVorschlag(id).erstes && !satzHeute(id), nachher:function(){ karteNeu(i); } });
+      if(studioVorschlag(id).erstes && !koerper && !zeitE && !satzHeute(id) && !sgMoeglich(id)){ var kopf = document.querySelector("#overlayRoot .info-head"); if(kopf) kopf.insertAdjacentHTML("afterend", '<div class="info-tip">'+esc(t("erstesMalHinweis", { n:studioBereich(id).max }))+'</div>'); }   // Startgewicht-Hinweis steht jetzt hier statt auf der Karte
     });
   }
   Array.prototype.forEach.call(wisch.children, bindKarte);

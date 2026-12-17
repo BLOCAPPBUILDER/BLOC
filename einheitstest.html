@@ -1402,6 +1402,39 @@
       wahr(!W.studioKalibrierFrage("chest-press-machine", s.studio["chest-press-machine"].log[0]), "danach nicht mehr");
     } finally { s.studio = alt; }
   });
+  test("Startgewicht beim ersten Mal: Maximum aus kg × Wdh., Startgewicht mit Reserve auf die Stufe abgerundet, Probesatz, Kalibrierfrage, nicht bei Unterstützung", function () {
+    var s = W.state.db.settings, alt = { studio:s.studio, stPlaene:s.stPlaene }, n = Date.now();
+    try {
+      s.stPlaene = [];
+      s.studio = { "chest-press-machine": { schritt:2.5, ziel:{ saetze:3, wdh:10 }, log:[] } };
+      nah(W.sgRm(60, 8), 76, 0.001, "60 × 8 → Maximum 76 kg");
+      gleich(W.sgRm(100, 1), 100, "1 Wdh. = Maximum");
+      gleich(W.sgStartKg("chest-press-machine", 100), 70, "Maximum 100, Ziel 10 → 71,4 → abgerundet 70 kg");
+      s.studio["chest-press-machine"].ziel = { saetze:3, wdh:5 };
+      gleich(W.sgStartKg("chest-press-machine", 100), 80, "Ziel 5 (Kraft) → 81 % → 80 kg");
+      s.studio["chest-press-machine"].ziel = { saetze:3, wdh:10 };
+      wahr(W.studioVorschlag("chest-press-machine").erstes, "noch nie trainiert, kein Gewicht: erstes Mal");
+      wahr(W.sgMoeglich("chest-press-machine"), "Gerät mit Gewicht: Kästchen möglich");
+      wahr(!W.sgMoeglich("assisted-dip"), "Unterstützung: kein Kästchen");
+      wahr(!W.sgMoeglich("push-ups"), "ohne Gewicht: kein Kästchen");
+      // Probesatz: 20 × 20 bei Ziel 10 → Vorschlag mit Ziel-Wdh., höchstens +50 %
+      s.studio["chest-press-machine"].probe = n;
+      s.studio["chest-press-machine"].log = [{ at:n, s:[[20, 20]] }];
+      var v = W.studioVorschlag("chest-press-machine");
+      gleich([v.kg, v.wdh, v.probe], [22.5, 10, true], "Probesatz 20 × 20 → 22,5 kg × 10 (33,3 / 1,4 = 23,8, abgerundet)");
+      s.studio["chest-press-machine"].log = [{ at:n, s:[[10, 20]] }];
+      gleich(W.studioVorschlag("chest-press-machine").kg, 10, "Probesatz passt schon (10 × 20 → 11,9): beim Gewicht bleiben");
+      s.studio["chest-press-machine"].log = [{ at:n, s:[[60, 3]] }];
+      gleich(W.studioVorschlag("chest-press-machine").kg, 45, "zu schwerer Probesatz (60 × 3 → Maximum 66) → leichter weiter (45 kg)");
+      // Kalibrierfrage: nach eigener Eingabe in den ersten Runden stumm
+      s.studio = { "chest-press-machine": { kg:40, schritt:2.5, ziel:{ saetze:3, wdh:10 }, rm1:{ kg:57, ein:[50, 4], art:"eingabe", at:n }, log:[{ at:n, s:[[40, 12], [40, 12], [40, 12]] }] } };
+      wahr(!W.studioKalibrierFrage("chest-press-machine", s.studio["chest-press-machine"].log[0]), "Startgewicht selbst eingetragen: keine Kalibrierfrage");
+      gleich(W.studioProg("chest-press-machine"), null, "Startgewicht löst keinen Steigerungs-Tipp aus");
+      gleich(W.sgMaximum("chest-press-machine"), 57, "Maximum: die Eingabe (57) zählt, solange die echten Sätze darunter liegen (40 × 12 = 56)");
+      s.studio["chest-press-machine"].log[0].s[0] = [45, 12];
+      nah(W.sgMaximum("chest-press-machine"), 63, 0.001, "bessere echte Sätze gewinnen (45 × 12 = 63)");
+    } finally { s.studio = alt.studio; s.stPlaene = alt.stPlaene; }
+  });
   test("Test 4 Q6/Q7 und fachlich: Planende ab 80 %, Knie-Plan mit Bein-Grundübung und ohne Kniebeuge im Aufwärmen, Sätze nach Dauer", function () {
     var lena = W.paErzeuge({ ziele:["allgemein"], niveau:"gar", schwer:"anfaenger", tage:[0, 3], dauer:30, train:["studio"], ausr:["kh", "maschine", "kabel"], impact:"schonend", einschr:["knie"], bereiche:["workout"] });
     lena.tage.forEach(function (t0) { t0.teile.forEach(function (tl) {

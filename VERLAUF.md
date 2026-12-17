@@ -3,6 +3,17 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-17 · Startgewicht beim ersten Mal, Timer-Weiter, Rücksicht-Figur (Fassung 2026-12-17-9)
+- **Startgewicht** (Kevin 17.12., abgestimmt mit IT, Produkt und UX): Bei Übungen mit Gewicht fragt das erste Mal ein Kästchen „Was hast du zuletzt geschafft?“ (kg × Wdh., 1 Wdh. = Maximum) statt des Textstreifens. BLOC schätzt das Maximum (Epley) und schlägt das Startgewicht für das Ziel mit 1–2 Wdh. Reserve vor (Maximum / (1 + (Ziel + 2) / 30), abgerundet auf die Gewichtsstufe; Ziel 10 ≈ 71 %, Ziel 5 ≈ 81 %). Gespeichert nur `kg` und übungsweit `rm1` – kein „erhöht/manuell“, Tipps und Rekorde bleiben unberührt.
+- „Weiß ich nicht“ → Probesatz: leicht anfangen, danach schlägt BLOC das Gewicht für die übrigen Sätze vor („Aus deinem Probesatz: …“; Schätzung bis 20 Wdh., höchstens +50 %).
+- Einsteiger sehen den bisherigen Hinweis und die Zeile eingeklappt; Erfahrene haben bei Hauptübungen „1 Wdh.“ vorbelegt. Nicht bei Übungen ohne Gewicht, nach Zeit oder mit Unterstützung.
+- Info-Tafel jeder Übung (auch aus der Suche): eingeklappte Zeile „Startgewicht eintragen“ bzw. „Dein Maximum ≈ … kg“; aus dem ersten Training heraus offen.
+- Unter der Gewichtseingabe klein „≈ x % deines Maximums“ (live); ab 90 % bei mehr als 3 Wdh. nur ein i, gesperrt wird nichts. Nach eigener Eingabe entfällt die Kalibrierfrage in den ersten zwei Runden.
+- **Timer „Weiter“**: sprang so viele Schritte, wie an dem Tag Timer geöffnet wurden (der Klick-Handler hing bei jedem Öffnen erneut an `#playerRoot`). Jetzt einmal gebunden.
+- **Timer-Striche**: der laufende Satz ist kräftig orange und pulsiert (vorher 45–50 % Deckkraft); bei „Bewegung reduzieren“ ruhig.
+- **Rücksicht auf**: die Figur ist jetzt dieselbe wie bei der Muskelgruppen-Auswahl (`KK_ZONEN_G`), Gelenke an den Fugen der Zonen.
+- Einheitstest: neuer Test zum Startgewicht, 259/259 grün.
+
 ## 2026-12-17 · Test 26 Fehlersuche: Korrekturen (Fassung 2026-12-17-8)
 - Rücksicht: Treppensteigen ersetzt bei „Keine Sprünge“ leichtes Cardio (Kevin 17.12., Empfehlung Sportwissenschaftler); dort fallen nur noch 3 statt 11 Übungen weg.
 - B1: Eine Sicherung mit einem kaputten Eintrag (null, {}) legt die App nicht mehr lahm. Listen behalten beim Einlesen und bei jedem Start nur gültige Einträge (ein schon kaputter Stand heilt sich), der Dialog zählt nur diese, „nicht gelesen“ nur bei echtem Lesefehler, jede Karte auf Heute ist einzeln abgesichert.

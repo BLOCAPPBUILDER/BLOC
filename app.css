@@ -2558,6 +2558,7 @@ details > summary{ min-height:44px; box-sizing:border-box; }
 .rsk-stage svg{ position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
 .rsk-limb{ fill:none; stroke:var(--rsk-koerper); stroke-linecap:round; }
 .rsk-solid{ fill:var(--rsk-koerper); stroke:none; }
+.rsk-kk :is(circle, rect){ fill:var(--kk-grau); }   /* Figur wie bei der Muskelgruppen-Auswahl (Kevin 17.12.) */
 .rsk-lead{ fill:none; stroke:var(--rsk-linie); stroke-width:1.5; transition:stroke .2s; }
 .rsk-dot{ fill:var(--rsk-fest); stroke:var(--rsk-koerper); stroke-width:2; transition:fill .2s, stroke .2s; }
 .rsk-ring{ fill:none; stroke:var(--accent); stroke-width:1.4; opacity:0; transform:scale(.3); transition:transform .35s ease-out, opacity .25s; }
@@ -2595,3 +2596,43 @@ details > summary{ min-height:44px; box-sizing:border-box; }
 .satz-rs .info-i .ii-lasche, .pz-rs .info-i .ii-lasche{ position:static; flex:1 1 100%; width:auto; max-width:100%; margin-top:6px; border-radius:16px; box-sizing:border-box; }
 .wb-kachel .fig-bild .rs-punkt, .rs-punkt{ position:absolute; width:14px !important; height:14px !important; top:8px !important; left:8px !important; z-index:3; transform:none !important; animation:none !important;
   background:#e8892b !important; border:2px solid #fff !important; box-shadow:0 1px 3px rgba(0,0,0,.35) !important; opacity:1 !important; border-radius:50%; }
+/* ---------- Startgewicht beim ersten Mal (Kevin 17.12., UX-Spezifikation): neutral wie die Karte, nur „Übernehmen“ in Akzent.
+   Farben aus currentColor, damit es auf der hellen Info-Tafel, der Übungskarte und der Satzkarte (hell und dunkel) gleich ruhig wirkt. */
+.sg-zeile{ margin:10px 0 12px; border:1px solid color-mix(in srgb, currentColor 16%, transparent); border-radius:16px; background:color-mix(in srgb, currentColor 4%, transparent); text-align:left; }
+.sg-kopf{ display:flex; align-items:center; gap:4px; padding-right:4px; }
+.sg-zeilenknopf{ flex:1; min-width:0; display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:48px; padding:0 8px 0 14px; border:0; background:none; color:inherit; font:inherit; font-size:14px; font-weight:600; text-align:left; cursor:pointer; }
+.sg-zeilenknopf .tpl-chev{ transition:transform .22s ease; opacity:.7; }
+.sg-zeile.offen .sg-zeilenknopf .tpl-chev{ transform:rotate(180deg); }
+.sg-wrap{ display:grid; grid-template-rows:0fr; transition:grid-template-rows .22s ease; }
+.sg-wrap.offen{ grid-template-rows:1fr; }
+.sg-in{ overflow:hidden; min-height:0; }
+.sg-wrap:not(.offen) .sg-in{ visibility:hidden; transition:visibility 0s .22s; }
+.sg{ padding:2px 12px 12px; font-size:14px; line-height:1.35; }
+.sg-felder{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.sg-f{ min-width:0; }
+.sg-f > span{ display:block; margin:0 0 4px; text-align:center; font-size:12px; opacity:.78; }
+.sg-zaehler{ display:flex; align-items:center; height:48px; border:1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius:14px; background:color-mix(in srgb, currentColor 6%, transparent); overflow:hidden; }
+.sg-zaehler:focus-within{ outline:2px solid var(--accent); outline-offset:1px; }
+.sg-zaehler button{ flex:none; width:44px; height:48px; border:0; background:transparent; color:inherit; font-size:22px; cursor:pointer; }
+.sg-zaehler button:active{ background:color-mix(in srgb, currentColor 14%, transparent); }
+.sg-zaehler input{ flex:1; min-width:0; width:100%; height:48px; padding:0; border:0; background:transparent; color:inherit; -webkit-text-fill-color:currentColor; text-align:center; font:inherit; font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; }
+.sg-zaehler input:focus{ outline:0; }
+.sg-zaehler input::placeholder{ color:inherit; opacity:.4; -webkit-text-fill-color:currentColor; }
+.sg-ergebnis{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; min-height:26px; margin:10px 2px 0; }
+.sg-ergebnis span{ opacity:.78; }
+.sg-ergebnis b{ font-size:20px; font-variant-numeric:tabular-nums; }
+.sg-ergebnis .sg-fehler{ opacity:1; }
+.sg-ergebnis .sg-fehler::before{ content:"! "; font-weight:700; color:var(--danger); }
+.sg.fehler .sg-zaehler{ border-color:var(--danger); }
+.sg-knoepfe{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.sg-ok, .sg-weiss{ min-height:48px; padding:0 14px; border-radius:14px; font:inherit; font-size:15px; cursor:pointer; }
+.sg-ok{ flex:1 1 130px; border:1px solid var(--accent); background:var(--accent); color:#fff; font-weight:650; }
+.sg-weiss{ flex:1 1 110px; border:1px solid color-mix(in srgb, currentColor 22%, transparent); background:transparent; color:inherit; }
+.sg-ok:active, .sg-weiss:active{ transform:scale(.98); }
+.sg-ok:disabled{ opacity:.4; cursor:default; transform:none; }
+.sg-ok:focus-visible, .sg-weiss:focus-visible, .sg-zeilenknopf:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.sg-karte{ margin:4px 0 8px; }
+.satz-karte:has(.sg-zeile.offen) .satz-figur{ display:none; }   /* Kästchen offen: die Figur macht Platz, die Karte scrollt nicht */
+.sg-pct{ display:flex; align-items:center; justify-content:center; gap:4px; min-height:0; margin:6px 0 0; font-size:12px; opacity:.74; font-variant-numeric:tabular-nums; }
+.sg-pct:empty{ display:none; }
+@media (prefers-reduced-motion: reduce){ .sg-wrap, .sg-zeilenknopf .tpl-chev{ transition:none; } }

@@ -12,7 +12,7 @@ function studioEintragAlle(id){ return (state.db.settings.studio || {})[id] || n
    Die Runden tragen ihren BLOC (l.b): Vorschlag, „Letztes Mal“ und Steigerung vergleichen nur Trainings desselben BLOCs. Logbuch, Bestwerte und Pausen-Erkennung bleiben übungsweit.
    Ein BLOC ohne eigene Werte nutzt die Werte der Übung; beim ersten Ändern bekommen auch die anderen BLOCs ihren bisherigen Stand fest zugeordnet. */
 var STUDIO_JE_BLOC = ["kg", "pause", "ziel", "timer", "erhoeht", "manuell", "tippRuhe", "zielBasis", "ruecknahmeKg", "ruecknahmeN", "satzPlus", "vorStufe", "kalibriert", "kalibriertRunde"];
-var STUDIO_GETEILT = ["log", "best", "notiz", "schritt", "einheit", "modus", "zuletzt"];
+var STUDIO_GETEILT = ["log", "best", "notiz", "schritt", "einheit", "modus", "zuletzt", "rm1", "probe"];   // rm1/probe: Startgewicht beim ersten Mal (übungsweit)
 function studioWertKopie(v){ return v && typeof v === "object" ? JSON.parse(JSON.stringify(v)) : v; }
 function studioWerteKopie(e){ var o = {}; STUDIO_JE_BLOC.forEach(function(k){ if(e[k] !== undefined) o[k] = studioWertKopie(e[k]); }); return o; }
 function studioBlocPlan(id){   // der geöffnete BLOC (oder der erste folgende), in dem die Übung steht
