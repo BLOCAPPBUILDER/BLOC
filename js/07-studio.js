@@ -401,7 +401,7 @@ function studioKachel(id){
   var e = studioEintragAlle(id), last = e && e.log && e.log.length ? e.log[e.log.length-1] : null;
   var la = last ? arbeitsSaetze(last) : [], sub = la.length ? (la[0][0] > 0 ? studioKg(la[0][0])+" kg · " : "")+la.length+" × "+la[0][1] : t("stNoData");
   if(studioNurBlock(ex) && !la.length && zielGesetzt(id)){ sub = satzKurz(id).replace("×", " × "); last = null; }   // ohne Eintrag das selbst gesetzte Ziel: „3 × 12“ bzw. „3 × 40 s“
-  return '<div class="fig-karte st-kachel" role="button" tabindex="0" data-studio="'+id+'" data-q="'+esc(exSearchText(ex))+'" style="--cat:'+studioFarbe(ex)+'">'+
+  return '<div class="fig-karte st-kachel'+(/^(weighted-)?russian-twists?$/.test(id) ? ' ua-kachel' : '')+'" role="button" tabindex="0" data-studio="'+id+'" data-q="'+esc(exSearchText(ex))+'" style="--cat:'+studioFarbe(ex)+'">'+
     '<span class="fig-bild">'+(ILLU[id] ? illuHTML(id, "fig-illu") : '<span class="st-ohne">'+(ex.custom ? exSymbol(ex) : svgIcon(EQUIP_ICON.gym || EQUIP_ICON.db))+'</span>')+exFavBtn(id)+'</span>'+
     '<span class="fig-name">'+esc(tplText(ex.name))+'</span>'+kachelMuskel(ex)+(sub === t("stNoData") ? '' : '<span class="st-sub'+(last ? ' an' : '')+'">'+esc(sub)+'</span>')+
     (last ? wochenKurve(studioWochen(id), "st-spark") : '')+'</div>';

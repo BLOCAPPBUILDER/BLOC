@@ -1199,7 +1199,7 @@
       klick("button.back");
       await bis(function () { return $(".training-seite"); }, 3000, "zurück auf Training");
     }],
-    ["Statistik: ein Training = Timer bis 60 Minuten Abstand, Woche · Monat · Jahr, Archiv", async function () {
+    ["Statistik: ein Training = Timer bis 2 Stunden Abstand, Woche · Monat · Jahr, Archiv", async function () {
       await heim();
       var db = JSON.parse(W.localStorage.getItem(KEY)), M = 60000, D = 86400000, n = Date.now();
       db.history = [
@@ -2257,15 +2257,18 @@
     }],
     ["B-10: Schonen in den Einstellungen und ganz unten auf Heute antippen – an und wieder aus", async function () {
       await heim();
-      var s = W.state.db.settings, alt = s.ruecksicht;
+      var s = W.state.db.settings, alt = s.ruecksicht, altZu = s.rsZu;
       try {
-        s.ruecksicht = []; W.save();
+        s.ruecksicht = []; s.rsZu = true; W.save();
         W.go("#settings");
         var knie = await bis(function () { return $('.rs-karte [data-rs="knie"]'); }, 2000, "Karte „Rücksicht auf“ in den Einstellungen");
         klick(knie);
         pruefe(JSON.stringify(W.state.db.settings.ruecksicht) === '["knie"]' && knie.classList.contains("an"), "Knie lässt sich anwählen");
         await heim();
-        var hk = await bis(function () { return $('.rs-heute [data-rs="knie"].an'); }, 2000, "Heute ganz unten: Knie ist an");
+        await bis(function () { return $('.rs-heute.zu .rsk-sum') && /Knie|Knee/.test($('.rs-heute .rsk-sum').textContent); }, 2000, "Heute ganz unten: zugeklappte Karte nennt Knie");
+        klick('.rs-heute [data-rskfold]');
+        var hk = await bis(function () { return $('.rs-heute:not(.zu) [data-rs="knie"].an'); }, 2000, "aufgeklappt: Knie ist an");
+        pruefe(W.state.db.settings.rsZu === false, "auf/zu wird gemerkt");
         pruefe(sichtbar(hk) && hk.getBoundingClientRect().height >= 36, "Chip zu klein oder unsichtbar");
         pruefe($$('.rs-heute [data-rs]').length === W.RUECKSICHT_IDS.length, "alle Bereiche stehen zum Antippen da");
         klick(hk);
@@ -2273,7 +2276,13 @@
         pruefe(!W.state.db.settings.ruecksicht.length, "Knie ist aus");
         klick('.rs-heute [data-rs="ellbogen"]');
         await bis(function () { return $('.rs-heute [data-rs="ellbogen"].an'); }, 2000, "Ellbogen lässt sich auf Heute anwählen");
-      } finally { if (alt === undefined) delete s.ruecksicht; else s.ruecksicht = alt; W.save(); W.go("#home"); }
+        $('.rs-heute [data-rsgl="knie"]').dispatchEvent(new W.MouseEvent("click", { bubbles: true }));   // SVG kennt kein .click()
+        await bis(function () { return $('.rs-heute [data-rs="knie"].an') && $('.rs-heute .rsk-gl[data-rskg="knie"].an'); }, 2000, "Knie lässt sich auch am Gelenk der Figur anwählen");
+        klick('.rs-heute [data-rs="impact"]');
+        await bis(function () { return $('.rs-heute [data-rs="impact"][aria-checked="true"]'); }, 2000, "Keine Sprünge als Schalter");
+        klick('.rs-heute [data-rskreset]');
+        await bis(function () { return !W.state.db.settings.ruecksicht.length; }, 2000, "Auswahl zurücksetzen leert alles");
+      } finally { if (alt === undefined) delete s.ruecksicht; else s.ruecksicht = alt; if (altZu === undefined) delete s.rsZu; else s.rsZu = altZu; W.save(); W.go("#home"); }
     }],
     ["Schonen im BLOC: Übung durchgestrichen mit orangem i, Ersatz startet", async function () {
       await heim();

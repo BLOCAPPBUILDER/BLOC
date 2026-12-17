@@ -509,8 +509,8 @@ function renderKalender(){
     // Woche: Summe und die zwei Knöpfe „Woche kopieren“ / „Alle Einträge löschen“ (immer da, bei leerer Woche melden sie es per Hinweis); Monat: nur die Summe
     (!monat ? (sum.km > 0 ? '<div class="kal-summe">'+esc(runKm(sum.km*1000).replace(/[,.]00$/, "")+" km Run")+'</div>' : '')+
       '<div class="kal-aktionen"><button type="button" class="btn btn-secondary kal-kopieren" data-kalkopieren>'+svgIcon('<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/>')+' '+esc(t("kalKopieren"))+'</button>'+
-        // Idee 3 (Kevin 14.12.): Löschen steht nicht gleichwertig daneben, sondern klein und grau im „…“-Menü - mit Rückgängig statt Rückfrage
-        '<button type="button" class="iconbtn kal-mehr" data-kalloeschen aria-label="'+esc(t("kalMehr"))+'">'+svgIcon('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>')+'</button></div>' : '')+
+        // Idee 3 (Kevin 14.12.): Löschen steht nicht gleichwertig daneben, sondern klein und grau hinter dem Mülleimer (Kevin 17.12., vorher „…“) - mit Rückgängig statt Rückfrage
+        '<button type="button" class="iconbtn kal-mehr" data-kalloeschen aria-label="'+esc(t("kalAlleLoeschen"))+'">'+svgIcon(P_TRASH)+'</button></div>' : '')+
     (monat ? '<div class="kal-summe">'+esc((sum.n - vpN - unN > 0 ? t("kalGeplant", { n:sum.n - vpN - unN })+(vpN ? " · "+t("kalVerpasstN", { n:vpN }) : "")+(sum.ok ? " · "+t("kalErledigtN", { n:sum.ok }) : "")+(sum.km > 0 ? " · "+runKm(sum.km*1000).replace(/[,.]00$/, "")+" km Run" : "") : sum.frei ? "" : t("kalNichtsGeplant"))+
       (sum.frei ? (sum.n ? " · " : "")+t("kalOhnePlanN", { n:sum.frei }) : ""))+'</div>' : '');
   if(!monat){

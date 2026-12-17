@@ -221,9 +221,9 @@ function renderHome(){
         '<span class="sec-link-chev'+(favShowAll?' up':'')+'">'+ICON_CHEV+'</span></button>' : '')+
     '</div>'+
     (favHTML || '<div class="fav-platzhalter"><span class="fp-ico" aria-hidden="true">&#9734;</span><span>'+esc(t("favPlatz"))+'</span></div>')+
-    ruecksichtHeuteHTML();   // ganz unten: aktive Rücksicht mit × zum Herausnehmen
+    ruecksichtHeuteHTML();   // ganz unten: „Rücksicht auf“ als einklappbare Karte mit Figur
   bindCommon();
-  ruecksichtBinden(app, renderHome);
+  ruecksichtKarteBinden(app);   // Rücksicht auf: einklappbare Karte, ändert sich an Ort und Stelle
   bindBuilderKarte();
   app.querySelectorAll("[data-bereich]:not([data-bereich=\"faq\"])").forEach(function(el){ langDruck(el, openBereicheSheet); });
   var heroKnopf = app.querySelector("[data-herostart]");

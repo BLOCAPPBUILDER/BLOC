@@ -252,6 +252,9 @@
 :root[data-stil="ivory"] .wb-kachel[style*="--c-stretch"], :root[data-stil="ivory"] .wb-mini[style*="--c-stretch"]{ --ort:#8cc5a4; }
 :root[data-stil="ivory"] .wb-kachel .st-mus::before{ content:""; display:inline-block; width:6px; height:6px; margin:0 5px 1px 0; border-radius:50%; background:var(--ort); vertical-align:middle; }
 :root[data-stil="ivory"] .wb-kachel .fig-bild{ background:none !important; }
+/* Ukraine Twist: die Flagge bleibt hinter der Figur, in Hell und Dunkel (Kevin 2026-12-17) */
+:root[data-stil="ivory"] .fig-karte.ua-kachel .fig-bild{ background:linear-gradient(rgba(255,255,255,.22), rgba(255,255,255,.22)), var(--ua-flag) center / cover no-repeat !important; }
+:root[data-stil="ivory"][data-glas] .fig-karte.ua-kachel .fig-bild{ background:linear-gradient(rgba(0,0,0,.12), rgba(0,0,0,.12)), var(--ua-flag) center / cover no-repeat !important; }
 :root[data-stil="ivory"] .wb-kachel.gewaehlt, :root[data-stil="ivory"] .wb-mini.sel{ background:#fff !important; border-color:rgba(29,27,24,.7) !important; box-shadow:0 8px 22px rgba(90,70,40,.18) !important; }
 :root[data-stil="ivory"][data-glas] .wb-kachel.gewaehlt, :root[data-stil="ivory"][data-glas] .wb-mini.sel{ background:rgba(255,255,255,.13) !important; border-color:rgba(255,255,255,.75) !important; box-shadow:0 8px 24px rgba(0,0,0,.35) !important; }
 :root[data-stil="ivory"] .wb-kachel .wb-nr{ background:var(--accent) !important; color:#fff !important; }

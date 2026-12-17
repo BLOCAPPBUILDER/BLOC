@@ -182,7 +182,7 @@ function wocheDaten(basis){   // basis: ein Tag der gewünschten Woche (Voreinst
   var start = d.getTime() - ((d.getDay() + 6) % 7)*86400000;   // Montag 0:00
   var tage = [0,0,0,0,0,0,0], min = [0,0,0,0,0,0,0], n = 0, sek = 0;
   /* Test 7 S6: ein abgebrochenes Satz-Training (Verlaufseintrag mit studio, aber nichts gespeichert) zählt wie im Kalender nicht als Training */
-  besucheAlle(verlaufGezaehlt()).forEach(function(b){   // ein Besuch = ein Training (Timer bis 60 Minuten Abstand)
+  besucheAlle(verlaufGezaehlt()).forEach(function(b){   // ein Besuch = ein Training (Timer bis 2 Stunden Abstand, die Zwischenzeit zählt mit)
     if(b.von < start) return;
     var tag = Math.floor((b.von - start)/86400000);
     if(tag > 6) return;

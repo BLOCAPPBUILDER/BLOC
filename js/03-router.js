@@ -242,7 +242,8 @@ function fotoHash(s){ var h = 0; s = String(s); for(var i = 0; i < s.length; i++
 function bereichFotosNeu(){
   return { run:"img/bereich-run.jpg", bike:"img/bereich-bike.jpg", warm:"img/neu-p-mobility-sitz.jpg", intervall:"img/neu-p-dehnung-silhouette.jpg" };
 }
-/* Kopfzeilen-Symbole im Aussehen „New“: fester Aufbau, überall nur Suche + Einstellungen rechts. Hell/Dunkel und Körperdaten stehen in den Einstellungen. */
+/* Kopfzeilen-Symbole im Aussehen „New“: Suche + Einstellungen rechts; auf Heute und Training steht seit 2026-12-17 wieder Hell/Dunkel links neben der Lupe (Kevin). */
+var SYM_SONNE = '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>';
 var SYM_SUCHE = '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/>';
 function themeIstDunkel(){
   var th = state.db.settings.theme;
@@ -250,11 +251,22 @@ function themeIstDunkel(){
   if(th === "light") return false;
   return !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
 }
-function kopfSymboleNeu(){
-  var s = '<button type="button" class="iconbtn kopf-sym" data-nav="#search" aria-label="'+esc(t("search"))+'">'+svgIcon(SYM_SUCHE)+'</button>';
+function kopfSymboleNeu(art){
+  var s = "";
+  if(art === "home" || art === "training")   // Hell ↔ Dunkel: das Symbol zeigt das aktuelle Aussehen (Mond = dunkel)
+    s += '<button type="button" class="iconbtn kopf-sym" data-themetoggle aria-label="'+esc(t("themeWechsel"))+'">'+svgIcon(themeIstDunkel() ? ICON_MOON : SYM_SONNE)+'</button>';
+  s += '<button type="button" class="iconbtn kopf-sym" data-nav="#search" aria-label="'+esc(t("search"))+'">'+svgIcon(SYM_SUCHE)+'</button>';
   s += '<button type="button" class="iconbtn kopf-sym" data-nav="#settings" aria-label="'+esc(t("settings"))+'">'+ICON_SETTINGS+'</button>';
   return s;
 }
+/* Wechsel Hell ↔ Dunkel (aus „System“ wird das Gegenteil des aktuellen Aussehens); ein Klick-Hörer für alle Kopfzeilen */
+document.addEventListener("click", function(e){
+  var b = e.target.closest ? e.target.closest("[data-themetoggle]") : null;
+  if(!b) return;
+  var th = state.db.settings.theme;
+  state.db.settings.theme = th === "light" ? "dark" : th === "dark" ? "light" : (themeIstDunkel() ? "light" : "dark");
+  save(); applyTheme(); render();
+});
 /* Runder Hauptknopf rechts neben der Leiste (New): Heute = Training starten, Training = Bauen, Kalender = Einplanen, Fortschritt = keiner */
 function hauptAktionNeu(route){
   if(route === "home" && fokusAus("katalog")) return null;   // ohne Workout (Fokus) gibt es hier nichts zu starten

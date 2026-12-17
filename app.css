@@ -2537,3 +2537,44 @@ details > summary{ min-height:44px; box-sizing:border-box; }
 .rs-leg{ position:relative; display:flex; align-items:center; justify-content:center; gap:8px; padding:0 0 12px; font-size:11.5px; color:var(--text-dim); }
 .rs-leg i{ display:block; width:90px; height:5px; border-radius:3px; background:linear-gradient(90deg, #ecc2a2, var(--accent)); }
 .section-title.rs-titel{ display:flex; align-items:center; gap:4px; }
+
+/* „Rücksicht auf“ auf Heute als einklappbare Karte (Kevin 2026-12-17, Entwurf „BLOC Rücksicht auf“, Vorschlag 1).
+   --rsk-fest: deckende Kartenfarbe für Punkte und Beschriftungen (das Glas der Karte ist halbtransparent). */
+.rsk{ --rsk-fest:#fdfaf4; --rsk-koerper:color-mix(in srgb, var(--text) 74%, transparent); --rsk-linie:color-mix(in srgb, var(--text) 20%, transparent);
+  display:block; margin:24px 0 8px; padding:4px 12px 12px; border-radius:26px; background:var(--iv-glas, var(--surface)); border:1px solid var(--iv-rand, var(--border));
+  box-shadow:var(--iv-schatten, 0 10px 28px rgba(0,0,0,.12)); color:var(--text); }
+:root[data-glas] .rsk{ --rsk-fest:#2a2826; }
+.rsk-kopf{ display:flex; align-items:center; gap:2px; }
+.rsk-fold{ flex:1; min-width:0; display:block; padding:14px 4px; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; border-radius:18px; }
+.rsk-titel{ display:block; font-size:18px; font-weight:700; }
+.rsk-sum{ display:block; margin-top:2px; font-size:13.5px; color:var(--text-dim); }
+.rsk-chev{ flex:none; width:44px; height:44px; display:grid; place-items:center; border:0; background:none; color:var(--text-dim); cursor:pointer; }
+.rsk-chev svg{ width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; transform:rotate(180deg); transition:transform .25s; }
+.rsk.zu .rsk-chev svg{ transform:none; }
+.rsk.zu .rsk-panel{ display:none; }
+.rsk-stage{ position:relative; aspect-ratio:360/300; }
+.rsk-stage svg{ position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+.rsk-limb{ fill:none; stroke:var(--rsk-koerper); stroke-linecap:round; }
+.rsk-solid{ fill:var(--rsk-koerper); stroke:none; }
+.rsk-lead{ fill:none; stroke:var(--rsk-linie); stroke-width:1.5; transition:stroke .2s; }
+.rsk-dot{ fill:var(--rsk-fest); stroke:var(--rsk-koerper); stroke-width:2; transition:fill .2s, stroke .2s; }
+.rsk-ring{ fill:none; stroke:var(--accent); stroke-width:1.4; opacity:0; transform:scale(.3); transition:transform .35s ease-out, opacity .25s; }
+.rsk-hit{ fill:transparent; cursor:pointer; pointer-events:all; }
+.rsk-lead.an{ stroke:var(--accent); stroke-width:2; }
+.rsk-gl.an .rsk-dot{ fill:var(--accent); stroke:var(--rsk-fest); }
+.rsk-gl.an .rsk-ring{ opacity:.85; transform:scale(1); }
+.rsk-gl.an .rsk-ring2{ opacity:.4; }
+.rsk-tag{ position:absolute; transform:translateY(-50%); min-height:44px; padding:0 12px; border-radius:22px; background:var(--rsk-fest); border:1.5px solid var(--rsk-linie);
+  color:var(--text); font:inherit; font-size:14px; font-weight:600; cursor:pointer; transition:background .2s, color .2s, border-color .2s; -webkit-tap-highlight-color:transparent; }
+.rsk-tag.an{ background:var(--iv-aktiv-bg, var(--text)); border-color:var(--iv-aktiv-bg, var(--text)); color:var(--iv-aktiv-text, var(--bg)); }
+.rsk-sprung{ display:flex; width:100%; align-items:center; gap:12px; min-height:56px; margin-top:12px; padding:0 14px 0 16px; border:0; border-radius:20px;
+  background:color-mix(in srgb, var(--text) 6%, transparent); color:var(--text); font:inherit; font-weight:600; text-align:left; cursor:pointer; }
+.rsk-sprung span{ flex:1; }
+.rsk-sprung i{ flex:none; width:48px; height:28px; border-radius:14px; background:color-mix(in srgb, var(--text) 45%, transparent); padding:3px; transition:background .2s; }
+.rsk-sprung i::after{ content:""; display:block; width:22px; height:22px; border-radius:50%; background:#fff; transition:transform .2s; }
+.rsk-sprung.an i{ background:var(--accent); }
+.rsk-sprung.an i::after{ transform:translateX(20px); }
+.rsk-reset{ display:block; margin:6px auto -6px; min-height:44px; padding:0 16px; border:0; background:none; color:var(--text-dim); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+.rsk-reset[hidden]{ display:block !important; visibility:hidden; }
+.rsk .info-i{ flex:none; }
+@media (prefers-reduced-motion: reduce){ .rsk-ring, .rsk-chev svg, .rsk-sprung i, .rsk-sprung i::after{ transition:none; } }

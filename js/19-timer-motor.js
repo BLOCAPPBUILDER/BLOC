@@ -397,7 +397,7 @@ function enterStep(idx, opt){
   el.setAttribute("data-phase", step.phase);
   el.style.setProperty("--pl-foto", "url(img/neu-p-freiluft-meer.jpg)");   // helles, bläuliches, geblurrtes Foto (Meer) hinter dem Glas
   // Ukraine Twist: während der ganzen Übung die wehende Flagge als Hintergrund
-  var ua = step.ex === "russian-twists" && (step.phase === "work" || step.phase === "rest");
+  var ua = /^(weighted-)?russian-twists?$/.test(step.ex || "") && (step.phase === "work" || step.phase === "rest");
   el.classList.toggle("ua", ua);
   if(ua) el.style.setProperty("--phase-text", "#ffffff");
   phaseBg(ua ? UA_FLAG_BG : pv.bg);
