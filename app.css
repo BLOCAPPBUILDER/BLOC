@@ -2287,7 +2287,10 @@ details[open] > summary > .pg-pfeil{ transform:rotate(180deg); }
 .bloc-sheet .bloc-opt .pg-figs{ width:100%; flex-direction:row; flex-wrap:wrap; }
 /* Training im Trainingsplan: kleine Zeile oben */
 .pl-prog, .satz-root .pl-prog{ display:flex; align-items:center; gap:6px; margin:6px auto 0; padding:5px 12px; border-radius:99px; border:1px solid rgba(255,255,255,.35); background:rgba(255,255,255,.12); color:#fff; font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; position:relative; z-index:3; }
-.pl-prog svg{ width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2; }
+.pl-prog svg{ width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2; flex:none; }
+.pl-prog{ max-width:calc(100% - 32px); box-sizing:border-box; }   /* Test 27, G16: nicht über den Rand */
+.pl-prog-name{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pl-prog-nr{ flex:none; white-space:nowrap; }
 .pg-go{ width:100%; border-radius:14px; padding:13px; display:flex; align-items:center; justify-content:center; gap:8px; font-weight:800; letter-spacing:.04em; }
 :root[data-layout="new"] body.mit-tabs .topbar .back.zeigen{ display:flex; }
 .pg-sek{ margin:0 0 6px; } .pg-sek > summary{ display:flex; align-items:center; gap:8px; padding:10px 4px; cursor:pointer; list-style:none; font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--text-dim); }

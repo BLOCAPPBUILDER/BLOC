@@ -4030,6 +4030,24 @@
     } finally { dbZurueck(db); }
   });
 
+  test("Test 27, G16: Langer Planname in der Trainings-Zeile – gekürzt, „1/1“ bleibt im Bild", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings, j = Date.now(), lang = "Ganzkörper A · Tag 1 · Muskelaufbau · 3× pro Woche · Sehr langer Name, der nie auf eine Zeile passt und weit über den Rand ragen würde";
+      W.stPlaene().push({ id: "g16", name: "G16", ids: ["bench-press"], updatedAt: j });
+      s.programme = [{ id: "pg16", name: lang, items: ["plan:g16"], tage: [0], updatedAt: j }]; W.save();
+      W.document.getElementById("overlayRoot").innerHTML = "";
+      W.go("#satz/g16/0"); await warte(50);
+      W.progKontext = { pid: "pg16", i: 0 }; W.renderSatzTraining("g16", 0); await warte(80);
+      var chip = W.document.querySelector("#satzRoot .pl-prog, .satz-root .pl-prog"), nr = chip && chip.querySelector(".pl-prog-nr"), b = W.innerWidth || W.document.documentElement.clientWidth;
+      wahr(chip, "Planzeile da");
+      var rc = chip.getBoundingClientRect();
+      wahr(rc.right <= b + 0.5 && rc.left >= -0.5, "Zeile bleibt im Bild (" + Math.round(rc.left) + "–" + Math.round(rc.right) + " von " + b + ")");
+      wahr(nr && nr.getBoundingClientRect().right <= b + 0.5 && /1\/1/.test(nr.textContent), "„1/1“ sichtbar");
+      wahr(Math.round(rc.height) < 40, "einzeilig (" + Math.round(rc.height) + " px)");
+    } finally { W.progKontext = null; dbZurueck(db); }
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {
