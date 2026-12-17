@@ -442,6 +442,11 @@ function uhrPlan(ref){ return String(ref || "").indexOf("plan:") === 0 ? stPlanF
 /* Test 23, B: der Schlüssel kommt aus der Original-Zeit der Uhr (s.k); geht die Uhr mehr als 5 min vor, wird nur die Zeit für Tag und Reihenfolge begrenzt.
    Sonst wäre der Schlüssel bei jeder Lieferung neu und derselbe Satz käme mehrfach dazu. */
 function uhrSatzKey(s){ return [s.workout, s.uebung, s.satz, s.k != null ? s.k : s.at].join("|"); }
+/* Test 27, G13: Werte, die kein echter Satz sein können (Gewicht unter 0 oder über 500 kg, keine Wiederholung) */
+function uhrSatzUnmoeglich(o){
+  var kg = o.kg == null || o.kg === "" ? 0 : +o.kg, w = +o.wdh;
+  return !isFinite(kg) || kg < 0 || kg > 500 || !isFinite(w) || Math.round(w) < 1;
+}
 function uhrSatzSauber(o){
   var orig = Math.round(+o.at), at = orig, jetzt = Date.now();
   if(!(at > 0 && at <= jetzt + 300000)) at = jetzt;
@@ -677,6 +682,7 @@ function uhrUebernehmen(texte){
     if(o.art === "verwerfen"){ if(o.sid){ verworfen.push(String(o.sid)); weg[o.sid] = 1; } return; }
     if(o.art === "fertig"){ var f = uhrSatzSauber(o); fertig[f.sid] = f.at; return; }
     if(!o.uebung) return;
+    if(uhrSatzUnmoeglich(o)){ erg.unmoeglich = (erg.unmoeglich || 0) + 1; return; }   // Test 27, G13: nicht still auf 0–500 kg bzw. 1 Wdh. biegen, sondern verwerfen und melden
     saetze.push({ o:o, x:uhrSatzSauber(o) });
   });
   saetze = saetze.filter(function(q){ return !weg[q.x.sid]; });
@@ -734,11 +740,13 @@ function uhrSaetzeAbholen(){
 /* Nach dem Übernehmen (Wear und Garmin): Satz-Seite, Meldung, Startseite neu, Rückfragen */
 function uhrNachUebernahme(l, erg){
     if(erg.n || erg.korrigiert || erg.verworfen || erg.tipp) uhrSatzSeite(l);
-    if(erg.trainings.length){ var x = erg.trainings[erg.trainings.length-1]; showToast(t("uhrTraining", { n:x.name || t("trFrei"), d:kalTagText(x.tag) })); }
-    else if(erg.n) showToast(erg.n === 1 ? t("uhrSaetze1") : t("uhrSaetze", { n:erg.n }));
-    else if(erg.timer) showToast(t("uhrTimerDa"));
-    else if(erg.verworfen) showToast(t("uhrVerworfen"));
-    else if(erg.rest) showToast(t("uhrUnbekannt", { n:erg.rest }));
+    var uhrMeldung = function(m){ showToast(erg.unmoeglich ? m+" · "+t("uhrUnmoeglich", { n:erg.unmoeglich }) : m); };   // Test 27, G13: verworfene Uhr-Sätze immer nennen
+    if(erg.trainings.length){ var x = erg.trainings[erg.trainings.length-1]; uhrMeldung(t("uhrTraining", { n:x.name || t("trFrei"), d:kalTagText(x.tag) })); }
+    else if(erg.n) uhrMeldung(erg.n === 1 ? t("uhrSaetze1") : t("uhrSaetze", { n:erg.n }));
+    else if(erg.timer) uhrMeldung(t("uhrTimerDa"));
+    else if(erg.verworfen) uhrMeldung(t("uhrVerworfen"));
+    else if(erg.rest) uhrMeldung(t("uhrUnbekannt", { n:erg.rest }));
+    else if(erg.unmoeglich) showToast(t("uhrUnmoeglich", { n:erg.unmoeglich }));
     if(erg.n || erg.korrigiert || erg.verworfen || erg.timer || erg.lauf || erg.trainings.length){   // Startseite und Kalender zeigen es gleich
       var seite = parseHash()[0] || "home", ov = document.getElementById("overlayRoot");
       if(["home", "kalender", "stats"].indexOf(seite) > -1 && !(ov && ov.innerHTML)){ var y = window.scrollY; render(); window.scrollTo(0, y); }

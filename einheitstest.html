@@ -4089,6 +4089,18 @@
     } finally { dbZurueck(db); }
   });
 
+  test("Test 27, G13: Uhr-Sätze mit 600 kg, −20 kg oder 0 Wdh. werden verworfen und gemeldet, nicht still begrenzt", function () {
+    return uhrWelt(async function (c) {
+      c.setze([c.satz(c.A, 1, 600, 5, c.mo), c.satz(c.A, 2, -20, 5, c.mo + 60000), c.satz(c.A, 3, 100, 0, c.mo + 120000), c.satz(c.A, 4, 100, 5, c.mo + 180000)]);
+      var alt = W.document.getElementById("toast"); if (alt) alt.remove();
+      await W.uhrSaetzeAbholen();
+      var alle = []; (c.s.studio[c.A].log || []).forEach(function (l) { if (l.uhr) alle = alle.concat(l.s); });
+      gleich(alle.map(function (x) { return x[0] + "×" + x[1]; }), ["100×5"], "nur der echte Satz ist eingetragen");
+      var toast = W.document.getElementById("toast");
+      wahr(toast && /3 × Uhr-Satz mit unmöglichem Wert/.test(toast.textContent), "Meldung nennt die verworfenen Sätze: " + (toast ? toast.textContent : "keine"));
+    });
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {
