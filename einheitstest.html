@@ -3591,9 +3591,9 @@
     dt.items.add(new W.File([JSON.stringify(daten)], "bloc-sicherung.json", { type: "application/json" }));
     inp.files = dt.files; inp.dispatchEvent(new W.Event("change", { bubbles: true }));
     var ok = null, toast = "";
-    for (var i = 0; i < 40 && !ok; i++) { await warte(50); ok = W.document.querySelector("#overlayRoot [data-ok]"); var tt = W.document.getElementById("toast"); if (tt) { toast = tt.textContent; break; } }
-    var vorschau = ok ? W.document.getElementById("overlayRoot").textContent : "";
-    if (ok) { klick(ok); for (var j = 0; j < 40; j++) { await warte(50); var t2 = W.document.getElementById("toast"); if (t2) toast = t2.textContent; if (W.location.hash === "#home" || toast) break; } }
+    for (var i = 0; i < 120 && !ok; i++) { await warte(50); ok = W.document.querySelector("#overlayRoot [data-ok]"); var tt = W.document.getElementById("toast"); if (tt) { toast = tt.textContent; break; } }
+    var vorschau = ok ? W.document.getElementById("overlayRoot").textContent : "[kein Dialog: files=" + inp.files.length + " verbunden=" + inp.isConnected + " overlay=" + W.document.getElementById("overlayRoot").textContent.slice(0, 80) + "]";
+    if (ok) { klick(ok); for (var j = 0; j < 120; j++) { await warte(50); var t2 = W.document.getElementById("toast"); if (t2) toast = t2.textContent; if (W.location.hash === "#home" || toast) break; } }
     return { vorschau: vorschau, toast: toast };
   }
   function seitenOhneAbsturz(was) {
@@ -3627,7 +3627,7 @@
         var d = JSON.parse(JSON.stringify(basis)); faelle[f][1](d);
         var r; try { r = await sicherungEinlesen(d); } catch (e) { throw new Error(faelle[f][0] + " (Fall " + f + "): " + e.message + " · Stapel " + JSON.stringify(W.navStack)); }
         wahr(!/nicht gelesen/.test(r.toast), faelle[f][0] + ": Meldung „nicht gelesen“, obwohl eingelesen (" + r.toast + ")");
-        wahr(W.stPlaene().some(function (p) { return p.id === "p26"; }), faelle[f][0] + ": Daten sind ersetzt");
+        wahr(W.stPlaene().some(function (p) { return p.id === "p26"; }), faelle[f][0] + ": Daten sind ersetzt (Meldung: " + r.toast + " · Dialog: " + r.vorschau.slice(0, 160) + " · " + W.location.hash + ")");
         seitenOhneAbsturz(faelle[f][0]);
         W.localStorage.setItem(KEYS, JSON.stringify(d));   // schon gespeicherter kaputter Stand: der Neustart heilt ihn
         W.state.db = W.loadDB();
@@ -3671,8 +3671,11 @@
       W.go("#satz/f2/0"); await warte(80);
       function knopf() { return W.document.querySelector('.satz-karte[data-id="bench-press"] [data-satzset]'); }
       function saetze() { var h = W.satzHeute("bench-press"); return h ? h.s.length : 0; }
-      klick(knopf()); await warte(120); klick(knopf()); await warte(50);
-      gleich(saetze(), 1, "zwei Tipps im Abstand von 120 ms: 1 Satz");
+      W.satzSperren = {};
+      var t0 = W.Date.now(); klick(knopf()); await warte(120); var abstand = W.Date.now() - t0;
+      if (abstand < 450) klick(knopf()); else { t0 = W.Date.now(); klick(knopf()); abstand = W.Date.now() - t0; }   // Rechner ausgelastet: zweiten Tipp sofort, damit der Abstand unter 500 ms bleibt
+      await warte(50);
+      gleich(saetze(), 1, "zwei Tipps im Abstand von " + abstand + " ms: 1 Satz");
       await warte(1000); klick(knopf()); await warte(50);
       gleich(saetze(), 2, "nach 1 s: zweiter Satz");
     } finally { dbZurueck(db); }
@@ -3725,7 +3728,7 @@
       gleich(W.navTop(), "#satz/v1/0", "die Seite bleibt offen, solange man nicht gewählt hat");
       W.zurueckSchritt(); await warte(50);   // nochmal Zurück schließt nur die Frage
       wahr(!or.querySelector("[data-rausspaeter]") && W.navTop() === "#satz/v1/0", "zweites Zurück schließt die Frage, Training bleibt");
-      W.dispatchEvent(new W.PopStateEvent("popstate")); await warte(50);
+      W.navSkipPop = 0; W.dispatchEvent(new W.PopStateEvent("popstate")); await warte(50);   // navSkipPop: übrige eigene history.back() früherer Prüfungen nicht mitzählen
       wahr(or.querySelector("[data-rausspaeter]"), "Browser-Zurück: dieselbe Frage");
       klick(or.querySelector("[data-rausspaeter]")); await warte(80);
       wahr(W.document.querySelector("#app .geplant-neu") && /Training fortsetzen/.test(W.document.querySelector("#app .geplant-neu").textContent), "„Später weiter“: Heute zeigt „Training fortsetzen“");

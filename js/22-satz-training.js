@@ -530,6 +530,7 @@ function renderSatzTraining(planId, start){
         satzKontext.bearbeiten = null; vibrate([20, 30, 40]);
         if(okA) showToast(t("satzGeaendert", { n:bq.q + 1 }));
         karteNeu(i); pauseZeigen(); punkteFertig();
+        satzSperren.satz = Date.now() + 500;
         return;
       }
       var kg = koerper ? 0 : kgWert(), w = Math.max(1, Math.min(wMax, parseInt(wIn.value) || 1)), e = studioEintrag(id) || {};
@@ -552,6 +553,7 @@ function renderSatzTraining(planId, start){
       var punkte = wisch.children[i].querySelectorAll(".satz-saetze .an"); if(punkte.length) punkte[punkte.length - 1].classList.add("pop");
       if(state.db.settings.sound) phaseBeep("tick");
       fertigKnopf(true);   // nach dem letzten Satz wird „Fertig“ hell (vorher ausgegraut); das Antippen zeigt die Zusammenfassung
+      satzSperren.satz = Date.now() + 500;   // Test 26, F2: die Sperre zählt ab dem fertig gebauten neuen Knopf (auf langsamen Geräten dauert das Eintragen selbst über 500 ms)
     });
     if((a = k.querySelector("[data-satzskip]"))) a.addEventListener("click", function(){ studioPauseStop(); k.querySelector(".satz-pause").hidden = true; });
     if((a = k.querySelector("[data-ringskip]"))) a.addEventListener("click", function(){ tipp(); studioPauseStop(); k.querySelector(".satz-pause").hidden = true; k.querySelector(".satz-ring").hidden = true; });
