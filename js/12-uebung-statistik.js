@@ -1118,10 +1118,12 @@ function trainingZahlenHTML(d){
     [d.dauer ? fmtDuration(d.dauer >= 60 ? Math.round(d.dauer/60)*60 : d.dauer) : "–", t("trDauer")], [String(d.rek), t("stRekord")], [String(d.wdh || 0), t("stWdhGesamt")]];
   return '<div class="st-stats-zahlen">'+zahlen.map(function(z){ return '<div><b>'+esc(z[0])+'</b><span>'+esc(z[1])+'</span></div>'; }).join("")+'</div>';
 }
+/* Name einer Übung im Logbuch; eine inzwischen gelöschte eigene Übung behält ihren alten Namen (Test 26) */
+function exNameVerlauf(id){ var e = findExercise(id), g = state.db.settings.exGeloescht; return e ? tplText(e.name) : g && typeof g[id] === "string" ? g[id] : id; }
 function trainingUebungenHTML(ex){
   return ex.map(function(x){
     var e = findExercise(x.id);
-    return '<div class="st-v-zeile"><span>'+esc(e ? tplText(e.name) : x.id)+(x.rekord ? '<i class="st-rekord" title="'+esc(t("stRekord"))+'">★</i>' : '')+'</span>'+
+    return '<div class="st-v-zeile"><span>'+esc(exNameVerlauf(x.id))+(x.rekord ? '<i class="st-rekord" title="'+esc(t("stRekord"))+'">★</i>' : '')+'</span>'+
       '<b>'+esc(x.s.length ? x.s.map(satzText).join(" · ") : "✓")+'</b></div>';
   }).join("");
 }
@@ -1337,7 +1339,7 @@ function einheitSatzAendern(x, i, j, kg, w){
 function trainingUebungenAendernHTML(ex, wahl){
   return ex.map(function(x, i){
     var e = findExercise(x.id);
-    return '<div class="st-v-zeile tr-v-edit"><span>'+esc(e ? tplText(e.name) : x.id)+(x.rekord ? '<i class="st-rekord" title="'+esc(t("stRekord"))+'">★</i>' : '')+'</span>'+
+    return '<div class="st-v-zeile tr-v-edit"><span>'+esc(exNameVerlauf(x.id))+(x.rekord ? '<i class="st-rekord" title="'+esc(t("stRekord"))+'">★</i>' : '')+'</span>'+
       '<span class="tr-saetze">'+(x.s.length ? x.s.map(function(s, j){ var st = satzText(s), an = wahl && wahl.i === i && wahl.j === j;
         return '<button type="button" class="tr-satz'+(an ? ' an' : '')+'" data-tredit="'+i+':'+j+'" aria-pressed="'+!!an+'" aria-label="'+esc(t("satzAendern", { n:j + 1, w:st }))+'">'+esc(st)+'</button>'; }).join("") : '<b>✓</b>')+'</span></div>';
   }).join("");

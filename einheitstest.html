@@ -3758,6 +3758,39 @@
     } finally { dbZurueck(db); }
   });
 
+  test("Test 26, Feinschliff: Dateinamen in Ortszeit, Einstellungszeilen per Tastatur, gelöschte eigene Übung behält ihren Namen", async function () {
+    var db = dbSichern(), klickAlt = W.HTMLAnchorElement.prototype.click, ausAlt = W.dateiAusgeben;
+    try {
+      var name = null;
+      W.HTMLAnchorElement.prototype.click = function () { if (this.download) name = this.download; };
+      W.exportBackup();
+      gleich(name, "bloc-sicherung-" + W.kalTagKey(Date.now()) + ".json", "Browser-Export heißt wie Teilen und App");
+      var at = new Date(2027, 0, 5, 0, 30).getTime(), lauf = { id: "r26", at: at, dist: 3000, dur: 1200000, pts: [[52.5, 13.4, 0, null], [52.51, 13.41, 600, null]] };
+      W.state.db.settings.runs = (W.state.db.settings.runs || []).concat([lauf]);
+      W.dateiAusgeben = function (n) { name = n; return Promise.resolve(); };
+      W.go("#rundetail/r26"); await warte(80);
+      klick(W.document.querySelector("#app [data-rungpx]")); await warte(30);
+      gleich(name, "bloc-lauf-2027-01-05.gpx", "GPX nach Ortszeit (Lauf 0:30 Uhr hat nicht das Datum des Vortags)");
+      wahr(W.runGpxText(lauf).indexOf("<name>BLOC 2027-01-05") > -1, "GPX-Name nach Ortszeit");
+      W.document.getElementById("overlayRoot").innerHTML = "";
+      W.go("#settings"); await warte(50);
+      ["#hilfe", "#install"].forEach(function (h) {
+        var z = W.document.querySelector('#app .list-item[data-nav="' + h + '"]');
+        wahr(z && z.getAttribute("role") === "button" && z.getAttribute("tabindex") === "0", h + ": role=button und tabindex=0");
+      });
+      var hz = W.document.querySelector('#app .list-item[data-nav="#hilfe"]');
+      hz.dispatchEvent(new W.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      await warte(50);
+      gleich(W.navTop(), "#hilfe", "Enter öffnet „So geht's“");
+      var c = W.customSauber({ id: "my-f26", name: "Meine Spezialübung" }); W.state.db.customEx.push(c); W.syncCustomEx();
+      var x = { id: "e-f26", tag: W.kalTagKey(Date.now()), plan: "", name: "Mit eigener Übung", ex: [{ id: "my-f26", s: [[10, 8]] }], saetze: 1, at: Date.now(), zu: true };
+      W.einheitenListe().push(x); W.save();
+      W.deleteCustomExNow("my-f26");
+      wahr(!W.findExercise("my-f26"), "Übung ist gelöscht");
+      wahr(/Meine Spezialübung/.test(W.trainingUebungenHTML(x.ex)) && !/my-f26/.test(W.trainingUebungenHTML(x.ex)), "altes Training zeigt den alten Namen, nicht die Kennung");
+    } finally { W.HTMLAnchorElement.prototype.click = klickAlt; W.dateiAusgeben = ausAlt; dbZurueck(db); }
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {

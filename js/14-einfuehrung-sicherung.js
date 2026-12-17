@@ -190,7 +190,7 @@ function exportBackup(){
   var blob = new Blob([JSON.stringify(state.db,null,2)], {type:"application/json"});
   var url = URL.createObjectURL(blob);
   var a = document.createElement("a");
-  a.href = url; a.download = "sporttimer-backup-"+kalTagKey(Date.now())+".json";
+  a.href = url; a.download = "bloc-sicherung-"+kalTagKey(Date.now())+".json";   // Test 26: derselbe Name wie beim Teilen und in der App
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
   state.db.settings.lastExport = Date.now();
