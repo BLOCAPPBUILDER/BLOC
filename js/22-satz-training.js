@@ -315,6 +315,9 @@ function leichtVarianten(ids){
   Object.keys(tipps).forEach(function(id){ var tp = tipps[id]; if((tp.art === "variante" || tp.art === "varianteWdh") && tp.naechste && findExercise(tp.naechste)) o[id] = tp.naechste; });
   return o;
 }
+/* Test 26, F2: Sperre gegen Doppeltipps - ein zweiter Tipp innerhalb von ms (Voreinstellung 500) auf denselben Knopf wird verworfen */
+var satzSperren = {};
+function satzDoppelt(key, ms){ var j = Date.now(), m = ms || 500, bis = satzSperren[key] || 0; if(j < bis && bis - j <= m) return true; satzSperren[key] = j + m; return false; }   // bis - j <= m: eine verstellte Uhr sperrt nicht dauerhaft
 function renderSatzTraining(planId, start){
   var p = stPlanFind(planId), ids = p ? satzListe(p) : [];
   if(!p || !ids.length){ go("#katalog"); return; }
@@ -425,6 +428,7 @@ function renderSatzTraining(planId, start){
       zeile.innerHTML = '<p class="satz-kal-ok">'+texte.map(esc).join("<br>")+'</p>';
     }); });
     box.querySelector("[data-endhaupt]").addEventListener("click", function(){
+      if(box.getAttribute("data-gespeichert")) return; box.setAttribute("data-gespeichert", "1");   // Test 26, F2: „Training speichern“ nur einmal je Ende-Karte
       var e = null;
       try{ e = stilleSpeicherung(); }catch(err){ e = null; }   // auch wenn das Speichern hakt: nicht auf der Karte hängen bleiben
       if(!saveOk) speicherVollMelden();   // Test 24, B: Speicher voll – ehrlich sagen, Sicherung anbieten
@@ -513,6 +517,7 @@ function renderSatzTraining(planId, start){
     }); });
     if((a = k.querySelector("[data-satzabbruch]"))) a.addEventListener("click", function(){ tipp(); satzKontext.bearbeiten = null; karteNeu(i); pauseZeigen(); });
     k.querySelector("[data-satzset]").addEventListener("click", function satzLos(ok){
+      if(ok !== true && satzDoppelt("satz")) return;   // Test 26, F2: ein Doppeltipp trägt nur einen Satz ein (die Karte wird sofort neu gebaut, der neue Knopf nähme sonst den zweiten Tipp an)
       if(satzFelderLeer(koerper ? null : kgIn, wIn)) return;
       if(ok !== true && !koerper && satzKgStopp(id, kgIn, function(){ satzLos(true); })) return;
       var bq = satzKontext.bearbeiten;
@@ -585,7 +590,7 @@ function renderSatzTraining(planId, start){
   satzUhr = setInterval(function(){ if(!document.getElementById("satzRoot")){ clearInterval(satzUhr); satzUhr = 0; return; } pauseZeigen(); }, 300);
   root.querySelector("[data-satzfertig]").addEventListener("click", fertigTippen);
   function fertigTippen(){
-    if(root.querySelector(".satz-ende")) return;
+    if(root.querySelector(".satz-ende") || document.querySelector("#overlayRoot .confirm-overlay")) return;   // Test 26, F2: Doppeltipp öffnet die Rückfrage nur einmal
     if(alleFertig() || letzteFertig()) return abschluss();
     var soll = 0, ist = 0; ids.forEach(function(sid){ soll += satzZielSaetze(sid); var h = satzHeute(sid); ist += h ? Math.min(h.s.length, satzZielSaetze(sid)) : 0; });
     if(!ist){ showToast(t("satzNochNichts")); return; }

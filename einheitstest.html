@@ -3663,6 +3663,21 @@
     } finally { W.Date = EchtDate; dbZurueck(db); }
   });
 
+  test("Test 26, F2: Doppeltipp auf „Satz eintragen“ trägt einen Satz ein, zwei Tipps mit 1 s Abstand zwei", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings; s.studio = {}; s.einheiten = []; s.ruecksicht = [];
+      s.stPlaene = (s.stPlaene || []).concat([{ id: "f2", name: "Doppeltipp", ids: ["bench-press", "squat"] }]);
+      W.go("#satz/f2/0"); await warte(80);
+      function knopf() { return W.document.querySelector('.satz-karte[data-id="bench-press"] [data-satzset]'); }
+      function saetze() { var h = W.satzHeute("bench-press"); return h ? h.s.length : 0; }
+      klick(knopf()); await warte(120); klick(knopf()); await warte(50);
+      gleich(saetze(), 1, "zwei Tipps im Abstand von 120 ms: 1 Satz");
+      await warte(1000); klick(knopf()); await warte(50);
+      gleich(saetze(), 2, "nach 1 s: zweiter Satz");
+    } finally { dbZurueck(db); }
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {
