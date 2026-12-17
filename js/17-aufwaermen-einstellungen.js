@@ -378,8 +378,8 @@ function renderSettings(){
       '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z"/>')+
     einstMehr("app", t("mehrApp"), t("mehrAppSub"),
       zeile('data-intro role="button" tabindex="0"', t("introRow"), t("introRowSub"))+
-      zeile('data-nav="#hilfe"', t("hilfeRow"), t("hilfeRowSub"))+
-      zeile('data-nav="#install"', t("installRow"), t("installRowSub"))+
+      zeile('data-nav="#hilfe" role="button" tabindex="0"', t("hilfeRow"), t("hilfeRowSub"))+
+      zeile('data-nav="#install" role="button" tabindex="0"', t("installRow"), t("installRowSub"))+
       '<div class="opt-label" style="margin-top:6px">'+t("shareTitle")+'</div>'+
       '<div class="share-card"><div class="share-url" id="share-url">'+esc(appUrl())+'</div>'+
       '<button type="button" class="btn btn-secondary" data-sharecopy>'+t("shareCopy")+'</button></div>',
@@ -419,6 +419,8 @@ function renderSettings(){
   /* App teilen: Link kopieren, per WhatsApp oder über das Teilen-Menü des Handys */
   app.querySelector("[data-sharecopy]").addEventListener("click", function(){ copyText(appUrl(), t("shareCopied")); });
   app.querySelector("[data-intro]").addEventListener("click", openIntro);
+  /* Test 26: Listenzeilen mit role="button" (So geht's, App auf den Home-Bildschirm, Einführung) mit Enter und Leertaste bedienbar */
+  app.querySelectorAll('.list-item[role="button"]').forEach(function(el){ el.addEventListener("keydown", function(e){ if(e.target === el && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); el.click(); } }); });
   app.querySelector("[data-koerperzeile]").addEventListener("click", function(){ openKoerperSheet(function(){ renderSettings(); }); });
   app.querySelector("[data-opensounds]").addEventListener("click", function(){
     openSoundSheet(function(){ renderSettings(); });
@@ -470,11 +472,11 @@ function renderSettings(){
         if(!inhalt.summe && hatEigenes(state.db)){ showToast(t("importLeer")); return; }
         confirmSheet(t("importQ"), t("importText")+" "+t("importVorschau", { a:inhalt.blocs, b:inhalt.trainings, c:inhalt.termine, d:aktuell.blocs, e:aktuell.trainings }), t("importBtn"), function(){
           function ersetzen(){
-            try{
-              var db = dbAusRoh(parsed);
-              state.db = db; save(); syncCustomEx(); applyTheme(); applyLang(); applySpace();
-              go("#home");
-            }catch(e){ showToast(t("fileError")); }
+            var db;
+            try{ db = dbAusRoh(JSON.parse(JSON.stringify(parsed))); }catch(e){ showToast(t("fileError")); return; }   // Test 26, B1: nur ein Fehler beim Lesen/Umwandeln heißt „nicht gelesen“ - die Daten bleiben dann unverändert
+            state.db = db; save();
+            try{ syncCustomEx(); applyTheme(); applyLang(); applySpace(); go("#home"); }
+            catch(e){ try{ console.error(e); go("#settings"); }catch(e2){ location.reload(); } }   // gespeichert ist schon: beim Neuzeichnen kein „nicht gelesen“, sondern weiter in die Einstellungen
           }
           if(!hatEigenes(state.db)){ ersetzen(); return; }
           var snap = { zeit:Date.now(), daten:JSON.parse(JSON.stringify(state.db)) };   // vorher den aktuellen Stand sichern

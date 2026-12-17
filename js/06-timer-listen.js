@@ -66,7 +66,12 @@ function deleteMyNow(id){
   unfav("my:"+id);
   save();
 }
+/* Test 26: eine gelöschte eigene Übung bleibt in gespeicherten Trainings mit ihrem Namen lesbar (settings.exGeloescht[id] = Name).
+   settings.studio[id] (Runden, Bestwerte, Arbeitsgewicht) bleibt bewusst stehen: daraus rechnen Logbuch, Wochenvolumen und Rekorde der alten Trainings;
+   ohne die Übung erscheint es nirgends mehr zur Auswahl. Wer die Daten ganz loswerden will, löscht die Trainings im Logbuch. */
 function deleteCustomExNow(id){
+  var alt = findCustom(id), s = state.db.settings;
+  if(alt && alt.name){ if(!s.exGeloescht || typeof s.exGeloescht !== "object") s.exGeloescht = {}; s.exGeloescht[id] = String(alt.name); }
   state.db.customEx = (state.db.customEx || []).filter(function(x){ return x.id !== id; });
   (state.db.myWorkouts || []).forEach(function(mw){
     if(Array.isArray(mw.items)) mw.items = mw.items.filter(function(it){ return (it && it.ex || it) !== id; });

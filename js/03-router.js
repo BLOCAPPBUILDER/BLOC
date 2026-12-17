@@ -126,6 +126,8 @@ function zurueckSchritt(){
   if(bauVerlassenFrage() || exEditVerlassenFrage() || runVorFrage()){ syncGuard(); return; }
   // 1b'. Satz-Training: Abschlusskarte offen → zurück ins Training (B-01)
   if(satzEndeZurueck()){ syncGuard(); return; }
+  // 1b''. Satz-Training mit eingetragenen Sätzen: dieselbe Frage wie × (Test 26, V1)
+  if(satzZurueckFrage()){ syncGuard(); return; }
   // 1c. Plan-Bau und Gewichtung liegen auf der Katalogseite: Zurück geht erst zur Liste (wie der Pfeil oben), nicht gleich zur Startseite
   if(katPlanVerlassen()){ syncGuard(); return; }
   // 2. laufender Timer: nicht einfach weg - erst nachfragen
@@ -357,6 +359,15 @@ function render(){
     return goErsetze("#intervall");
   }
   if(route !== "intervall") timerUnterbrochen = null;
+  /* Test 26, F3: der Merker „Timer unterbrochen“ steht in settings.timerLauf und bleibt, bis man Fortsetzen, Neu starten oder × tippt -
+     auch nach dem zweiten Neuladen (dann steht schon #intervall in der Adresse) und wenn man die Timer-Liste später wieder öffnet */
+  else if(!timerUnterbrochen && !playerState){
+    var tl2 = state.db.settings.timerLauf;
+    if(tl2 && /^play/.test(tl2.route || "")){
+      if(tl2.src && tl2.src.type === "draft" && tl2.draft) coverDraft = tl2.draft;
+      timerUnterbrochen = { route:tl2.route, id:tl2.id || "", lauf:true };
+    }
+  }
   if((route === "home" || route === "training" || route === "kalender") && typeof kalTerminVerlassen === "function") kalTerminVerlassen();
   tabLeiste(route);
   if(route==="home" || route==="training"){   // Filter und aufklappbare Bereiche (Air-Filter, Studio-Filter, Studio-Timer) beginnen bei jedem neuen Besuch zugeklappt

@@ -205,9 +205,35 @@ function streckenSauber(r){
     if(x.hr && x.hr.serie != null) x.hr.serie = Array.isArray(x.hr.serie) ? x.hr.serie.filter(function(q){ return Array.isArray(q) && zahl(q[0]) && zahl(q[1]) && q[1] >= 25 && q[1] <= 250; }).map(function(q){ return [Math.round(q[0]), Math.round(q[1])]; }) : undefined;
   });
 }
+/* Test 26, B1: ein einzelner kaputter Eintrag (null, Zahl, Text, {} ohne id) darf die App nicht lahmlegen.
+   Listen behalten nur Objekte; was Seiten zwingend brauchen (id, ids, items, ex), wird ergänzt oder der Eintrag fällt weg.
+   Läuft beim Einlesen einer Sicherung und bei jedem Start, sodass sich ein schon gespeicherter kaputter Stand selbst heilt. */
+function rohSaeubern(p){
+  function ob(x){ return !!x && typeof x === "object" && !Array.isArray(x); }
+  function liste(o, k, mehr){ if(o && Array.isArray(o[k])) o[k] = o[k].filter(function(x){ return ob(x) && (!mehr || mehr(x)); }); else if(o && o[k] != null) delete o[k]; }
+  function mitId(x){ return typeof x.id === "string" && x.id !== ""; }
+  function strListe(x, k){ x[k] = Array.isArray(x[k]) ? x[k].filter(function(v){ return typeof v === "string"; }) : []; return true; }
+  function objListe(x, k){ x[k] = Array.isArray(x[k]) ? x[k].filter(ob) : []; return true; }
+  liste(p, "workouts", function(x){ return mitId(x) && objListe(x, "items"); });   // Timer und eigene Workouts: ohne id nicht zu öffnen, items muss eine Liste sein
+  liste(p, "myWorkouts", function(x){ return mitId(x) && objListe(x, "items"); });
+  ["blocks", "customEx", "history"].forEach(function(k){ liste(p, k); });
+  if(p.settings == null) return;
+  if(!ob(p.settings)){ delete p.settings; return; }
+  var s = p.settings;
+  liste(s, "stPlaene", function(x){ return mitId(x) && strListe(x, "ids"); });
+  liste(s, "programme", function(x){ return mitId(x) && strListe(x, "items"); });
+  liste(s, "einheiten", function(x){ if(!Array.isArray(x.ex)) x.ex = []; x.ex = x.ex.filter(function(u){ if(!ob(u)) return false; if(!Array.isArray(u.s)) u.s = []; return true; }); return true; });
+  liste(s, "runs");
+  if(s.kalender != null && !ob(s.kalender)) delete s.kalender;
+  if(s.kalender) liste(s.kalender, "e");
+  if(s.studio != null && !ob(s.studio)) delete s.studio;
+  if(s.studio) Object.keys(s.studio).forEach(function(k){ if(!ob(s.studio[k])) delete s.studio[k]; else if(s.studio[k].log != null && !Array.isArray(s.studio[k].log)) delete s.studio[k].log; });
+}
 /* Aus einem gelesenen Stand (localStorage, Sicherungsdatei, Schnappschuss) die Datenbank bauen */
 function dbAusRoh(parsed){
   var db = defaultDB();
+  if(!parsed || typeof parsed !== "object" || Array.isArray(parsed)) parsed = {};
+  rohSaeubern(parsed);
   if(parsed && typeof parsed === "object"){ idBereinigen(parsed); if(parsed.settings) streckenSauber(parsed.settings.runs); }
   db.blocks = Array.isArray(parsed.blocks) ? parsed.blocks : [];
   db.workouts = Array.isArray(parsed.workouts) ? parsed.workouts : [];

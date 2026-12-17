@@ -522,7 +522,7 @@ function runSpeichern(d){   // d: { id, start, dur, dist, pts, splits } -> in de
     s.runs.pop();
     var hi = state.db.history.lastIndexOf(eintrag); if(hi > -1) state.db.history.splice(hi, 1);
     speicherVollMelden(t("runSpeicherVoll"));
-    try{ dateiAusgeben("bloc-lauf-"+new Date(d.start).toISOString().slice(0, 10)+".gpx", runGpxText(x), "application/gpx+xml").catch(function(){}); }catch(e){}
+    try{ dateiAusgeben("bloc-lauf-"+kalTagKey(d.start)+".gpx", runGpxText(x), "application/gpx+xml").catch(function(){}); }catch(e){}
     return false;
   }
   showToast(t("runSaved")); speicherGeprueft = 0;
@@ -747,7 +747,7 @@ function runGpxText(r){
   }), ni = runNahtBei(r, r.pts || []);
   if(ni) pts.splice(ni, 0, '</trkseg><trkseg>');
   pts = pts.join("");
-  return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="BLOC" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>BLOC '+new Date(r.at).toISOString().slice(0, 10)+
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="BLOC" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>BLOC '+kalTagKey(r.at)+
     '</name><trkseg>'+pts+'</trkseg></trk></gpx>';
 }
 /* Kalorien-Schätzung für einen Lauf, eine Wanderung oder eine Radfahrt (nur mit Körperdaten, alles lokal). Alles netto = „zusätzlich verbrannt“,
@@ -1529,7 +1529,7 @@ function renderRunDetail(id){
   nm.addEventListener("input", function(){ x.name = nm.value.trim(); if(!x.name) delete x.name; save(); });
   nt.addEventListener("input", function(){ x.note = nt.value.trim(); if(!x.note) delete x.note; save(); });
   app.querySelector("[data-rungpx]").addEventListener("click", function(){
-    dateiAusgeben("bloc-lauf-"+new Date(x.at).toISOString().slice(0, 10)+".gpx", runGpxText(x), "application/gpx+xml").catch(function(e){ if(!nativAbbruch(e)) showToast(t("dateiFehler")); });
+    dateiAusgeben("bloc-lauf-"+kalTagKey(x.at)+".gpx", runGpxText(x), "application/gpx+xml").catch(function(e){ if(!nativAbbruch(e)) showToast(t("dateiFehler")); });
   });
 }
 

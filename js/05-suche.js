@@ -208,24 +208,28 @@ function renderSearch(){
   if(!gesamtQuery && !suchFilterAuf && !gewaehltIst()) feld.focus();   // Tastatur nur beim ersten Öffnen, nicht nach dem Antippen eines Filters
 }
 /* Startseite: Kopf, Hinweise, Meine Woche (führt in den Kalender), Kopfblock (heutiges Training › Favoriten › Baukasten), Favoriten, darunter die Bereiche */
+/* Test 26, B1: jede Karte auf Heute einzeln absichern - ein Fehler in einer Karte lässt sie weg, statt die ganze Seite (samt Lupe und Zahnrad) zu leeren */
+function heuteSicher(fn, leer){ try{ return fn(); }catch(e){ try{ console.error(e); }catch(e2){} return leer === undefined ? "" : leer; } }
 function renderHome(){
-  if(typeof trainingsNachtragen === "function") trainingsNachtragen();   // Test 11, D
-  var favHTML = favItemsHTML();
-  var nFav = favEntries().length;
+  heuteSicher(function(){ if(typeof trainingsNachtragen === "function") trainingsNachtragen(); });   // Test 11, D
+  var favHTML = heuteSicher(favItemsHTML);
+  var nFav = heuteSicher(function(){ return favEntries().length; }, 0);
   app.innerHTML =
-    kopfNeuHTML() +
-    '<div class="woche-neu">'+wocheHTML()+'</div>'+runHeuteHTML()+heroNeuHTML()+installTipHTML()+speicherFastHTML()+backupTipHTML() +   // Kopf mit Foto, Woche darüber gelegt, heute geplant (die Bereiche stehen unter „Training“)
-    builderKarteHTML() +   // Reihenfolge (Kevin 2026-12-07): Meine Woche, Workout-Builder, Favoriten
+    heuteSicher(kopfNeuHTML, '<section class="kopf-neu"><div class="kn-zeile"><div class="marke-neu"><b>BLOC</b></div><div class="kn-sym">'+heuteSicher(function(){ return kopfSymboleNeu("home"); })+'</div></div></section>') +
+    '<div class="woche-neu">'+heuteSicher(wocheHTML)+'</div>'+heuteSicher(runHeuteHTML)+heuteSicher(heroNeuHTML)+heuteSicher(installTipHTML)+heuteSicher(speicherFastHTML)+heuteSicher(backupTipHTML) +   // Kopf mit Foto, Woche darüber gelegt, heute geplant (die Bereiche stehen unter „Training“)
+    heuteSicher(builderKarteHTML) +   // Reihenfolge (Kevin 2026-12-07): Meine Woche, Workout-Builder, Favoriten
     '<div class="sec-head" data-favsek><div class="section-title">'+t("favorites")+'</div>'+
-      (nFav > FAV_LIMIT && !favRondellAn(favEntries()) ? '<button type="button" class="sec-link" data-favall>'+(favShowAll ? t("favLess") : t("favAllShort"))+
+      (nFav > FAV_LIMIT && !heuteSicher(function(){ return favRondellAn(favEntries()); }, false) ? '<button type="button" class="sec-link" data-favall>'+(favShowAll ? t("favLess") : t("favAllShort"))+
         '<span class="sec-link-chev'+(favShowAll?' up':'')+'">'+ICON_CHEV+'</span></button>' : '')+
     '</div>'+
     (favHTML || '<div class="fav-platzhalter"><span class="fp-ico" aria-hidden="true">&#9734;</span><span>'+esc(t("favPlatz"))+'</span></div>')+
-    ruecksichtHeuteHTML();   // ganz unten: „Rücksicht auf“ als einklappbare Karte mit Figur
+    heuteSicher(ruecksichtHeuteHTML);   // ganz unten: „Rücksicht auf“ als einklappbare Karte mit Figur
   bindCommon();
-  ruecksichtKarteBinden(app);   // Rücksicht auf: einklappbare Karte, ändert sich an Ort und Stelle
-  bindBuilderKarte();
+  heuteSicher(function(){ ruecksichtKarteBinden(app); });   // Rücksicht auf: einklappbare Karte, ändert sich an Ort und Stelle
+  heuteSicher(bindBuilderKarte);
   app.querySelectorAll("[data-bereich]:not([data-bereich=\"faq\"])").forEach(function(el){ langDruck(el, openBereicheSheet); });
+  var tuFort = app.querySelector("[data-tufort]");
+  if(tuFort) tuFort.addEventListener("click", function(){ if(!timerLaufFortsetzen()) go("#intervall"); });   // Test 26, F3: direkt weiter, angehalten an der gemerkten Stelle
   var heroKnopf = app.querySelector("[data-herostart]");
   if(heroKnopf) heroKnopf.addEventListener("click", function(){
     var modus = heroKnopf.getAttribute("data-herostart");
@@ -240,10 +244,9 @@ function renderHome(){
     if(modus === "fav"){ var fs = app.querySelector("[data-favsek]"); if(fs && fs.scrollIntoView) return fs.scrollIntoView({ block:"start", behavior:"smooth" }); }
     katTabSetzen("baukasten"); go("#katalog");
   });
-  bindFavItems(renderHome);
-  favRondellStart();   // Favoriten-Rondell (nur Design-Stil „Neu“)
-  if(typeof paPlanEndeBinden === "function") paPlanEndeBinden(renderHome);
-  bindBackupTip(); bindSpeicherFast();
+  heuteSicher(function(){ bindFavItems(renderHome); favRondellStart(); });   // Favoriten-Rondell (nur Design-Stil „Neu“)
+  heuteSicher(function(){ if(typeof paPlanEndeBinden === "function") paPlanEndeBinden(renderHome); });
+  heuteSicher(function(){ bindBackupTip(); bindSpeicherFast(); });
   var wl = app.querySelector(".woche-link");
   if(wl){   // Meine Woche klappt nicht mehr auf, sondern führt direkt in den Kalender
     var zumKalender = function(){ kalBasis = null; kalAnsicht = "woche"; go("#kalender"); };
@@ -286,6 +289,10 @@ function heroNeuHTML(){
   var offen = trainingOffenInfo();   // Test 11, D: angefangenes Training
   if(offen) return '<section class="geplant-neu"><button type="button" class="gn-main" data-nav="#satz/'+esc(offen.p.id)+'/0">'+
     '<span class="gn-play" aria-hidden="true">'+ICON_PLAY+'</span><span class="gn-text"><small>'+esc(t("heroFortsetzen"))+'</small><b>'+esc(offen.p.name)+'</b><span>'+esc(t("heroOffenSaetze", { s:satzName(offen.n) }))+'</span></span>'+
+    '<span class="gn-chev" aria-hidden="true">'+ICON_CHEV+'</span></button></section>';
+  var tl = state.db.settings.timerLauf, tw = tl && /^play/.test(tl.route || "") && !playerState ? timerLaufWorkout(tl) : null;
+  if(tw) return '<section class="geplant-neu"><button type="button" class="gn-main" data-tufort>'+   // Test 26, F3: unterbrochener Timer wie „Training fortsetzen“
+    '<span class="gn-play" aria-hidden="true">'+ICON_PLAY+'</span><span class="gn-text"><small>'+esc(t("timerUnterbrochenTitel"))+'</small><b>'+esc(tw.name || t("untitled"))+'</b><span>'+esc(t("timerFortsetzen"))+'</span></span>'+
     '<span class="gn-chev" aria-hidden="true">'+ICON_CHEV+'</span></button></section>';
   var heute = heroHeutige(), modus = "baukasten", label = t("heroTitel"), titel = t("heroLos"), sub = "";
   if(heute.length){ var info = kalHeroInfo(heute); modus = "plan"; label = t("heroGeplantNeu"); titel = info.titel; sub = info.sub; }

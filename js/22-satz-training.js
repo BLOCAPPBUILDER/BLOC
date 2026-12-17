@@ -315,6 +315,9 @@ function leichtVarianten(ids){
   Object.keys(tipps).forEach(function(id){ var tp = tipps[id]; if((tp.art === "variante" || tp.art === "varianteWdh") && tp.naechste && findExercise(tp.naechste)) o[id] = tp.naechste; });
   return o;
 }
+/* Test 26, F2: Sperre gegen Doppeltipps - ein zweiter Tipp innerhalb von ms (Voreinstellung 500) auf denselben Knopf wird verworfen */
+var satzSperren = {};
+function satzDoppelt(key, ms){ var j = Date.now(), m = ms || 500, bis = satzSperren[key] || 0; if(j < bis && bis - j <= m) return true; satzSperren[key] = j + m; return false; }   // bis - j <= m: eine verstellte Uhr sperrt nicht dauerhaft
 function renderSatzTraining(planId, start){
   var p = stPlanFind(planId), ids = p ? satzListe(p) : [];
   if(!p || !ids.length){ go("#katalog"); return; }
@@ -425,6 +428,7 @@ function renderSatzTraining(planId, start){
       zeile.innerHTML = '<p class="satz-kal-ok">'+texte.map(esc).join("<br>")+'</p>';
     }); });
     box.querySelector("[data-endhaupt]").addEventListener("click", function(){
+      if(box.getAttribute("data-gespeichert")) return; box.setAttribute("data-gespeichert", "1");   // Test 26, F2: „Training speichern“ nur einmal je Ende-Karte
       var e = null;
       try{ e = stilleSpeicherung(); }catch(err){ e = null; }   // auch wenn das Speichern hakt: nicht auf der Karte hängen bleiben
       if(!saveOk) speicherVollMelden();   // Test 24, B: Speicher voll – ehrlich sagen, Sicherung anbieten
@@ -475,6 +479,10 @@ function renderSatzTraining(planId, start){
     });
   }
   root.querySelector("[data-satzexit]").addEventListener("click", verlassen);
+  satzVerlassenFrage = function(){   // Test 26, V1: Zurück-Taste fragt wie × (Speichern · Später weiter · Verwerfen), sobald Sätze eingetragen sind
+    if(!root.isConnected || root.querySelector(".satz-ende") || !ids.some(satzHeute)) return false;
+    verlassen(); return true;
+  };
   progChipBinden(root, "plan:"+p.id, function(){ studioPauseStop(); if(satzUhr){ clearInterval(satzUhr); satzUhr = 0; } });
   root.querySelector("[data-satzsave]").addEventListener("click", fertigTippen);   // B-01: ✓ oben wie „Fertig“ unten (mit Rückfrage, wenn Sätze fehlen)
   function pauseZeigen(){
@@ -513,6 +521,7 @@ function renderSatzTraining(planId, start){
     }); });
     if((a = k.querySelector("[data-satzabbruch]"))) a.addEventListener("click", function(){ tipp(); satzKontext.bearbeiten = null; karteNeu(i); pauseZeigen(); });
     k.querySelector("[data-satzset]").addEventListener("click", function satzLos(ok){
+      if(ok !== true && satzDoppelt("satz")) return;   // Test 26, F2: ein Doppeltipp trägt nur einen Satz ein (die Karte wird sofort neu gebaut, der neue Knopf nähme sonst den zweiten Tipp an)
       if(satzFelderLeer(koerper ? null : kgIn, wIn)) return;
       if(ok !== true && !koerper && satzKgStopp(id, kgIn, function(){ satzLos(true); })) return;
       var bq = satzKontext.bearbeiten;
@@ -521,6 +530,7 @@ function renderSatzTraining(planId, start){
         satzKontext.bearbeiten = null; vibrate([20, 30, 40]);
         if(okA) showToast(t("satzGeaendert", { n:bq.q + 1 }));
         karteNeu(i); pauseZeigen(); punkteFertig();
+        satzSperren.satz = Date.now() + 500;
         return;
       }
       var kg = koerper ? 0 : kgWert(), w = Math.max(1, Math.min(wMax, parseInt(wIn.value) || 1)), e = studioEintrag(id) || {};
@@ -543,6 +553,7 @@ function renderSatzTraining(planId, start){
       var punkte = wisch.children[i].querySelectorAll(".satz-saetze .an"); if(punkte.length) punkte[punkte.length - 1].classList.add("pop");
       if(state.db.settings.sound) phaseBeep("tick");
       fertigKnopf(true);   // nach dem letzten Satz wird „Fertig“ hell (vorher ausgegraut); das Antippen zeigt die Zusammenfassung
+      satzSperren.satz = Date.now() + 500;   // Test 26, F2: die Sperre zählt ab dem fertig gebauten neuen Knopf (auf langsamen Geräten dauert das Eintragen selbst über 500 ms)
     });
     if((a = k.querySelector("[data-satzskip]"))) a.addEventListener("click", function(){ studioPauseStop(); k.querySelector(".satz-pause").hidden = true; });
     if((a = k.querySelector("[data-ringskip]"))) a.addEventListener("click", function(){ tipp(); studioPauseStop(); k.querySelector(".satz-pause").hidden = true; k.querySelector(".satz-ring").hidden = true; });
@@ -585,7 +596,7 @@ function renderSatzTraining(planId, start){
   satzUhr = setInterval(function(){ if(!document.getElementById("satzRoot")){ clearInterval(satzUhr); satzUhr = 0; return; } pauseZeigen(); }, 300);
   root.querySelector("[data-satzfertig]").addEventListener("click", fertigTippen);
   function fertigTippen(){
-    if(root.querySelector(".satz-ende")) return;
+    if(root.querySelector(".satz-ende") || document.querySelector("#overlayRoot .confirm-overlay")) return;   // Test 26, F2: Doppeltipp öffnet die Rückfrage nur einmal
     if(alleFertig() || letzteFertig()) return abschluss();
     var soll = 0, ist = 0; ids.forEach(function(sid){ soll += satzZielSaetze(sid); var h = satzHeute(sid); ist += h ? Math.min(h.s.length, satzZielSaetze(sid)) : 0; });
     if(!ist){ showToast(t("satzNochNichts")); return; }
@@ -605,6 +616,8 @@ function satzStandardHTML(tipps){
 }
 
 /* B-01: Android-Zurück auf der Abschlusskarte führt zurück ins Training (statt nach Heute) */
+var satzVerlassenFrage = null;
+function satzZurueckFrage(){ return /^#satz\//.test(navTop()) && typeof satzVerlassenFrage === "function" && satzVerlassenFrage(); }
 function satzEndeZurueck(){
   var b = document.querySelector("#satzRoot > .satz-ende [data-endzurueck]");
   if(!b) return false;
