@@ -171,13 +171,13 @@ function katPlanAufraeumen(){
   if(!id || stPlanAktiv === id) return;
   stPlanNeuId = null;
   var p = stPlanFind(id);
-  if(p && !stPlanIds(p).length){ state.db.settings.stPlaene = stPlaene().filter(function(x){ return x.id !== id; }); save(); }
+  if(p && !stPlanIdsRoh(p).length){ state.db.settings.stPlaene = stPlaene().filter(function(x){ return x.id !== id; }); save(); }
 }
 /* Plan-Bau verlassen: ein neuer Plan mit Übungen fragt erst nach (Speichern · Verwerfen · Abbrechen), ein leerer Entwurf geht ohne Frage */
 function planVerlassen(p, weiter){
   if(!p || !p.entwurf){ weiter(); return; }
   function weg(){ state.db.settings.stPlaene = stPlaene().filter(function(x){ return x.id !== p.id; }); save(); }
-  if(!stPlanIds(p).length){ weg(); weiter(); return; }
+  if(!stPlanIdsRoh(p).length){ weg(); weiter(); return; }   // Test 25b, N2: zählt, was gewählt ist - nicht, was die Rücksicht übrig lässt
   openActionSheet(t("planNichtGespeichert", { n:p.name }), [
     { ico:P_CHECK, label:t("save"), fn:function(){ delete p.entwurf; p.updatedAt = Date.now(); save(); showToast(t("planGespeichert")); weiter(); } },
     { ico:P_TRASH, label:t("verwerfen"), danger:true, fn:function(){ weg(); weiter(); } }

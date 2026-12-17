@@ -3615,6 +3615,36 @@
     } finally { dbZurueck(db); }
   });
 
+  test("Test 25b, N2: Selber bauen, alles weggeschont - Hinweis, Speichern-Knopf, Nachfrage beim Zurück; Kalender zeigt den Hinweis", async function () {
+    var db = dbSichern();
+    try {
+      W.state.db.settings.ruecksicht = [];
+      rsKarte("knie", true);
+      klick(W.document.querySelector('[data-builder="selber"]')); await warte(50);
+      wahr(W.stPlanBauen, "Baukasten offen");
+      var p = W.stPlanFind(W.stPlanAktiv);
+      klick(W.document.querySelector('[data-planex="leg-extension"]'));
+      klick(W.document.querySelector("[data-plandone]")); await warte(50);
+      var seite = W.document.getElementById("app").textContent;
+      wahr(seite.indexOf(W.t("rsAllesWeg")) > -1, "Hinweis „Mit deiner Rücksicht bleibt hier keine Übung übrig“");
+      wahr(seite.indexOf(W.t("planEmpty")) < 0, "nicht „noch leer, tippe auf Bearbeiten“");
+      wahr(W.document.querySelector("[data-plansave]"), "Speichern-Knopf bleibt");
+      klick(W.document.querySelector(".topbar .back")); await warte(50);
+      var frage = W.document.getElementById("overlayRoot");
+      wahr(frage.querySelector("[data-act]") && /noch nicht gespeichert/.test(frage.textContent), "Zurück fragt: Speichern · Verwerfen · Abbrechen");
+      wahr(W.stPlanFind(p.id), "BLOC ist nicht still gelöscht");
+      klick(frage.querySelector("[data-act='0']")); await warte(50);
+      wahr(W.stPlanFind(p.id) && !W.stPlanFind(p.id).entwurf, "gespeichert");
+      W.katPlanAufraeumen();
+      wahr(W.stPlanFind(p.id), "Aufräumen löscht ihn nicht");
+      W.state.db.settings.kalender = [{ id: "k25b", datum: W.einheitTagKey(), art: "plan", ref: p.id }];
+      var alt = W.showToast, toast = ""; W.showToast = function (x) { toast = x; };
+      try { W.kalStarten ? W.kalStarten(W.state.db.settings.kalender[0]) : null; } finally { W.showToast = alt; }
+      if (W.kalStarten) { gleich(toast, W.t("rsAllesWeg"), "Kalender-Termin: Hinweis statt nichts"); wahr(W.document.getElementById("app").textContent.indexOf(W.t("rsAllesWeg")) > -1, "und die BLOC-Seite mit dem Hinweis"); }
+      else { W.showToast = function (x) { toast = x; }; try { wahr(W.planStartenOderHinweis(p), "Start wird behandelt"); } finally { W.showToast = alt; } gleich(toast, W.t("rsAllesWeg"), "Start: Hinweis statt nichts"); }
+    } finally { dbZurueck(db); }
+  });
+
   test("Schonen umschalten: Plan bleibt, BLOCs schonen beim Training (Test 25, A)", function () {
     var s = W.state.db.settings, alt = { p: s.programme, k: s.kalender, st: JSON.stringify(s.stPlaene || []), r: s.ruecksicht };
     try {

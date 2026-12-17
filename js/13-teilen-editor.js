@@ -297,7 +297,7 @@ function programmTeilen(p){
     ref = String(ref || "");
     var mw = ref.indexOf("my:") === 0 ? findMy(ref.slice(3)) : null, sp = ref.indexOf("plan:") === 0 ? stPlanFind(ref.slice(5)) : null;
     if(mw) i.push({ w:sharePayload(draftFromMy(mw)) });
-    else if(sp && stPlanIds(sp).length) i.push({ p:planPayload(sp) });
+    else if(sp && stPlanIdsRoh(sp).length) i.push({ p:planPayload(sp) });   // geteilt wird das Original
     else if(ref.indexOf("ls:") === 0){ var lx = laufSetupFinde(ref); if(lx) i.push({ l:{ rad:lx.rad ? 1 : 0, typ:lx.typ, v:lx.v } }); }
     else if(ref.indexOf("lib:") === 0 || ref === "run" || ref === "rad" || ref === "zufall") i.push(ref);
   });

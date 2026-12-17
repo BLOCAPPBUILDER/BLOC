@@ -1086,6 +1086,13 @@ function planMw(p){
   else { mw = createMyFromDraft({ name:p.name, mode:"individual", reps:6, work:30, rest:10, blockRest:br, items:items }); mw.fromPlan = p.id; save(); }
   return mw;
 }
+/* Test 25b, N2: einen BLOC starten (Kalender, Trainingsplan). Lässt die Rücksicht keine Übung übrig, kommt der Hinweis und die BLOC-Seite statt nichts */
+function planStartenOderHinweis(pl){
+  if(!pl || !stPlanIdsRoh(pl).length) return false;
+  if(!stPlanIds(pl).length){ showToast(t("rsAllesWeg")); go("#studioplan/"+pl.id); return true; }
+  if(planStartArt(pl) === "timer") planAlsWorkout(pl, true); else go("#satz/"+pl.id+"/0");
+  return true;
+}
 function planAlsWorkout(p, direkt){
   var mw = planMw(p);
   coverDraft = null;
@@ -1158,12 +1165,13 @@ function renderStudioPlan(){
       (ids.length ? planKopfKarteHTML(p, ids) : '')+
       (ids.length && planStartArt(p) === "timer" ? planZeitKarteHTML(p) : '')+
       (ids.length ? auswertungHTML(ids, { chip:planBalanceChipHTML(p, ids), hinweis:planBalanceHTML(p, ids) }) : '')+   // Seite 2: eingeklappt, der Druck-Zug-Hinweis steht darin
-      (ids.length ? '<div class="pz-liste">'+planListeHTML(p)+'</div>' : '<div class="fav-empty">'+esc(t("planEmpty"))+'</div>')+
+      (ids.length ? '<div class="pz-liste">'+planListeHTML(p)+'</div>' : stPlanIdsRoh(p).length ? '<p class="cover-rsleer">'+esc(t("rsAllesWeg"))+'</p>' : '<div class="fav-empty">'+esc(t("planEmpty"))+'</div>')+   // Test 25b, N2: gewählt, aber ganz weggeschont
       // dynamische Leiste: links „Plan speichern“ (beim gespeicherten BLOC „Training speichern“), rechts immer „LOS GEHTS!“
       (ids.length ? '<div class="wb-leiste tr-leiste"><div class="wb-leiste-in">'+
         (p.entwurf ? '<button type="button" class="btn btn-secondary" data-plansave>'+ICON_SAVE+' '+esc(t("planSpeichern"))+'</button>'
           : '<button type="button" class="btn btn-secondary" data-trsave>✓ '+esc(t(einheitHeute(p) || einheitAnhaengen(p) ? "trAktual" : "trSpeichern"))+'</button>')+
-        '<span class="wb-knoepfe"><button type="button" class="btn btn-primary" data-planlos>'+ICON_PLAY+' '+esc(t("letsGoBig"))+'</button></span></div></div>' : '')+
+        '<span class="wb-knoepfe"><button type="button" class="btn btn-primary" data-planlos>'+ICON_PLAY+' '+esc(t("letsGoBig"))+'</button></span></div></div>'
+        : p.entwurf && stPlanIdsRoh(p).length ? '<div class="wb-leiste tr-leiste"><div class="wb-leiste-in"><button type="button" class="btn btn-secondary" data-plansave>'+ICON_SAVE+' '+esc(t("planSpeichern"))+'</button></div></div>' : '')+   // Test 25b, N2: speichern geht auch, wenn gerade alles weggeschont ist
       '<div style="height:'+(ids.length ? 96 : 40)+'px"></div>';
   }
   app.innerHTML = html;

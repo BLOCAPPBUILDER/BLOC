@@ -322,7 +322,7 @@ function progDirektStarten(o){
   if(!playerState){ var pr = document.getElementById("playerRoot"); if(pr && pr.innerHTML) pr.innerHTML = ""; }   // liegengebliebener Timer-Rest würde sonst die Seite nicht wechseln lassen
   if(o.art === "plan"){
     var pl = stPlanFind(o.ref);
-    if(pl && stPlanIds(pl).length){ if(planStartArt(pl) === "timer") planAlsWorkout(pl, true); else go("#satz/"+pl.id+"/0"); return; }
+    if(planStartenOderHinweis(pl)) return;
   } else if(o.art === "workout"){ go("#playmy/"+o.ref); return; }
   else if(o.art === "lib"){ go("#playlib/"+o.ref); return; }
   else if(o.art === "timer"){ go("#play/"+o.ref); return; }
@@ -608,7 +608,7 @@ function pgListen(rub){
   function passt(ref){ return pgWsArt(ref) === ws; }
   var favs = (state.db.settings.favs || []).filter(function(k){ return /^(my|lib|plan):/.test(k) && kalAufloesen(progEintrag(k)).ok && passt(k); });
   var blocs = [];
-  if(rub === "workout") stPlaene().forEach(function(p){ if(!p.entwurf && stPlanIds(p).length) blocs.push("plan:"+p.id); });
+  if(rub === "workout") stPlaene().forEach(function(p){ if(!p.entwurf && stPlanIdsRoh(p).length) blocs.push("plan:"+p.id); });
   if(rub === "workout") (state.db.workouts || []).forEach(function(w){ if(w.items && w.items.length) blocs.push("tw:"+w.id); });   // Timer-Workouts aus Tools › Timer
   (state.db.myWorkouts || []).map(normMy).forEach(function(mw){ if(mw.items.length && passt("my:"+mw.id)) blocs.push("my:"+mw.id); });
   var katalog = [];   // [{ name, ico, refs }]
