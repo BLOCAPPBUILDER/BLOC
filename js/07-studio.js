@@ -613,14 +613,41 @@ function stPlanIdsRoh(p){   // nur Übungen, die es noch gibt, jede nur einmal -
 /* Test 25, B: Satz-BLOCs, Satz-Training, Kalender und Uhr folgen „Rücksicht auf“ wie Katalog und Timer: gesperrte Übungen werden fest ersetzt
    (schonIds, gleicher Ersatz bei jedem Aufruf) oder fallen weg. Gespeichert bleibt das Original; im Bearbeiten-Modus des BLOCs sieht man es. */
 var stPlanSchonCache = {};
-function stPlanIds(p){
+/* Test 25b, N3: die geschonten Einträge des BLOCs mit Merkern (schonStatt = Original, schonWeg = fällt weg, schonGrund), wie schonItems im Cover.
+   Test 25b, N1: hat eine gesperrte Übung heute schon Sätze in diesem BLOC (z. B. Knie mitten im Training eingeschaltet), bleibt sie mit dem Merker
+   „begonnen“ drin - neben ihrem Ersatz -, damit beim Speichern, Zählen und in der Auswertung keine Sätze verloren gehen. */
+function stPlanSchonItems(p){
   var roh = stPlanIdsRoh(p);
-  if(typeof schonIds !== "function" || (stPlanBauen && stPlanAktiv === p.id)) return roh;
+  if(typeof schonItems !== "function" || (stPlanBauen && stPlanAktiv === p.id)) return roh.map(function(id){ return { ex:id }; });
   var sig = schonSig();
-  if(!sig) return roh;
+  if(!sig) return roh.map(function(id){ return { ex:id }; });
   var k = sig+"|"+roh.join(",");
-  if(!stPlanSchonCache[k]){ if(Object.keys(stPlanSchonCache).length > 300) stPlanSchonCache = {}; stPlanSchonCache[k] = schonIds(roh); }
-  return stPlanSchonCache[k].slice();
+  if(!stPlanSchonCache[k]){ if(Object.keys(stPlanSchonCache).length > 300) stPlanSchonCache = {}; stPlanSchonCache[k] = schonItems(roh.map(function(id){ return { ex:id }; })); }
+  var out = [];
+  stPlanSchonCache[k].forEach(function(it){
+    var orig = it.schonStatt || (it.schonWeg ? it.ex : null);
+    if(orig && stPlanSatzHeute(p, orig)) out.push({ ex:orig, begonnen:true, schonGrund:it.schonGrund });
+    if(!(it.schonWeg && orig && stPlanSatzHeute(p, orig))) out.push(JSON.parse(JSON.stringify(it)));
+  });
+  return out;
+}
+function stPlanSatzHeute(p, id){   // hat die Übung in diesem BLOC eine noch offene Runde mit Sätzen?
+  var e = studioEintragAlle(id), log = (e && e.log) || [];
+  for(var i = log.length - 1; i >= 0; i--){
+    if(log[i].b !== p.id) continue;
+    return !!(rundeNochOffen(log[i]) && log[i].s && log[i].s.length);
+  }
+  return false;
+}
+function stPlanIds(p){
+  var da = {};
+  return stPlanSchonItems(p).filter(function(it){ if(it.schonWeg || da[it.ex]) return false; da[it.ex] = true; return true; }).map(function(it){ return it.ex; });
+}
+/* Merker zu einer Übung des BLOCs (auch in folgenden BLOCs) für die Anzeige: getauscht (schonStatt), begonnen trotz Rücksicht */
+function stPlanSchonItem(p, id){
+  var l = [p].concat(planFolge(p));
+  for(var i = 0; i < l.length; i++){ var f = stPlanSchonItems(l[i]).filter(function(it){ return it.ex === id && (it.schonStatt || it.begonnen); })[0]; if(f) return f; }
+  return null;
 }
 /* Wie eine Übung gerade gemacht wird: "saetze" (Satz für Satz eintragen) oder "timer". Im geöffneten Plan gilt die Wahl des Plans: die Einstellung der Übung
    in diesem Plan (p.modus[id]), sonst die Art, mit der der Plan angelegt wurde (p.standard = Nach Zeit → Timer, Nach Sätzen → Satz für Satz).

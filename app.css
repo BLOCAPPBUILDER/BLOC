@@ -2580,3 +2580,6 @@ details > summary{ min-height:44px; box-sizing:border-box; }
 .rsk-reset[hidden]{ display:block !important; visibility:hidden; }
 .rsk .info-i{ flex:none; }
 @media (prefers-reduced-motion: reduce){ .rsk-ring, .rsk-chev svg, .rsk-sprung i, .rsk-sprung i::after{ transition:none; } }
+/* Test 25b, N1/N3: Tausch und „schon begonnen“ auf der Satz-Karte */
+.satz-rs{ justify-content:flex-start; margin-top:2px; }
+.satz-rs-b{ font-size:11.5px; color:var(--accent); font-weight:600; }

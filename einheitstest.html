@@ -3563,6 +3563,58 @@
     (function () { var st = W.state.db.settings, alt = st.ruecksicht; st.ruecksicht = ["knie", "ruecken", "nacken"]; gleich(W.ruecksichtListe().join(), "knie", "gespeicherte Rücken/Nacken-Wahl wird beim Lesen herausgefiltert"); if (alt === undefined) delete st.ruecksicht; else st.ruecksicht = alt; })();
   });
 
+  /* Test 25b: gemeinsame Helfer - Klick wie mit dem Finger (auch auf SVG), Rücksicht über die Karte auf Heute */
+  function klick(el) { if (!el) throw new Error("Knopf fehlt"); el.dispatchEvent(new W.MouseEvent("click", { bubbles: true })); }
+  function rsKarte(bereich, an) {
+    W.go("#home");
+    var k = W.document.querySelector("section.rsk");
+    wahr(k, "Karte „Rücksicht auf“ auf Heute");
+    if (k.classList.contains("zu")) klick(k.querySelector("[data-rskfold]"));
+    var b = W.document.querySelector('section.rsk [data-rs="' + bereich + '"]');
+    var ist = W.ruecksichtListe().indexOf(bereich) > -1;
+    if (ist !== an) klick(b);
+    gleich(W.ruecksichtListe().indexOf(bereich) > -1, an, "Rücksicht " + bereich + (an ? " an" : " aus"));
+  }
+  function dbSichern() { return JSON.stringify(W.state.db); }
+  function dbZurueck(j) { W.state.db = JSON.parse(j); W.stPlanAktiv = null; W.stPlanBauen = false; W.save(); W.go("#home"); }
+
+  test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
+    var db = dbSichern();
+    try {
+      W.state.db.settings.ruecksicht = []; W.state.db.settings.einheiten = [];
+      W.go("#cover/lib/kb-conditioning"); await warte(50);
+      klick(W.document.querySelector("[data-goplan]")); await warte(50);
+      var p = W.stPlaene().filter(function (x) { return x.fromWo === "lib:kb-conditioning"; })[0];
+      wahr(p && p.ids.indexOf("weighted-reverse-lunge") > -1, "BLOC „Kettlebell Conditioning“ mit Ausfallschritt angelegt");
+      W.go("#satz/" + p.id + "/0"); await warte(50);
+      W.studioSatzLog("kb-swing", 16, 15); W.studioSatzLog("weighted-reverse-lunge", 10, 10); W.studioSatzLog("weighted-reverse-lunge", 10, 10);
+      W.go("#satz/" + p.id + "/0"); await warte(50);
+      klick(W.document.querySelector("[data-satzexit]"));
+      wahr(/3 Sätze/.test(W.document.getElementById("overlayRoot").textContent), "Dialog: 3 Sätze eingetragen");
+      klick(W.document.querySelector("[data-rausspaeter]")); await warte(50);
+      rsKarte("knie", true);
+      W.go("#satz/" + p.id + "/0"); await warte(50);
+      var karten = [].map.call(W.document.querySelectorAll(".satz-karte"), function (k) { return k.getAttribute("data-id"); });
+      wahr(karten.indexOf("weighted-reverse-lunge") > -1, "begonnener Ausfallschritt bleibt im Satz-Training");
+      wahr(/schon begonnen/.test(W.document.querySelector('.satz-karte[data-id="weighted-reverse-lunge"]').textContent), "Hinweis „schon begonnen“");
+      klick(W.document.querySelector("[data-satzexit]"));
+      wahr(/3 Sätze/.test(W.document.getElementById("overlayRoot").textContent), "Dialog sagt weiter 3 Sätze");
+      klick(W.document.querySelector("[data-rausok]")); await warte(100);
+      wahr(/3 Sätze/.test(W.document.querySelector(".satz-ende").textContent), "Abschluss zeigt 3 Sätze");
+      klick(W.document.querySelector("[data-endhaupt]")); await warte(100);
+      var e = W.einheitenListe().filter(function (x) { return x.plan === p.id; }).pop();
+      wahr(e, "Training gespeichert");
+      gleich(e.ex.reduce(function (a, x) { return a + x.s.length; }, 0), 3, "3 Sätze gespeichert");
+      gleich(Math.round(e.ex.reduce(function (a, x) { return a + x.s.reduce(function (b, y) { return b + y[0] * y[1]; }, 0); }, 0)), 440, "440 kg Volumen");
+      function kern(x) { return JSON.stringify([x.id, x.ex, x.saetze, x.vol]); }
+      var vorher = kern(e);
+      rsKarte("knie", false);
+      gleich(kern(W.einheitenListe().filter(function (x) { return x.plan === p.id; }).pop()), vorher, "Knie aus: Einheit unverändert");
+      rsKarte("knie", true);
+      wahr(W.stPlanIds(p).indexOf("weighted-reverse-lunge") < 0, "nach dem Speichern wird der Ausfallschritt beim nächsten Training wieder getauscht");
+    } finally { dbZurueck(db); }
+  });
+
   test("Schonen umschalten: Plan bleibt, BLOCs schonen beim Training (Test 25, A)", function () {
     var s = W.state.db.settings, alt = { p: s.programme, k: s.kalender, st: JSON.stringify(s.stPlaene || []), r: s.ruecksicht };
     try {

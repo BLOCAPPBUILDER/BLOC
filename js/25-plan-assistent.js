@@ -344,9 +344,10 @@ function schonSauber(items){
   return JSON.parse(JSON.stringify(items.filter(function(it){ return !it.schonWeg; }))).map(function(it){ delete it.schonStatt; delete it.schonGrund; return it; });
 }
 function schonSig(){ return ruecksichtListe().join(","); }
+function schonNameKurz(statt, ersatz){ return tplText(findExercise(statt).name); }   // durchgestrichener Name des Originals
 function schonIHTML(it, i){
   var r = t("rs_" + it.schonGrund);
-  var txt = it.schonWeg ? t("rsTauschWeg", { r:r, a:tplText(findExercise(it.ex).name) })
+  var txt = it.begonnen ? t("rsBegonnenI", { r:r, a:tplText(findExercise(it.ex).name) }) : it.schonWeg ? t("rsTauschWeg", { r:r, a:tplText(findExercise(it.ex).name) })
     : t("rsTauschStatt", { r:r, a:tplText(findExercise(it.schonStatt).name), b:tplText(findExercise(it.ex).name) });
   return infoIHTML("rs-t-" + i, txt, { klasse:"geaendert" });
 }
