@@ -775,6 +775,6 @@ function kalHeroInfo(liste){
   teile.forEach(function(x){ if(x.ort && orte.indexOf(x.ort) < 0) orte.push(x.ort); });
   if(sek > 0 && teile.every(function(x){ return x.sek > 0; })) sub = fmtDuration(Math.max(60, Math.round(sek/60)*60))+(orte.length ? " · "+orte.join(" + ") : "");
   else if(teile.length === 1) sub = teile[0].sub;
-  else sub = t("heroAnzahl", { n:teile.length });
+  else sub = t(teile.length === 1 ? "heroAnzahl1" : "heroAnzahl", { n:teile.length });
   return { titel:namen.join(" & "), sub:sub };
 }

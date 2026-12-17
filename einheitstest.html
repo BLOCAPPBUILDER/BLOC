@@ -3917,6 +3917,22 @@
     } finally { dbZurueck(db); }
   });
 
+  test("Test 27, G6: Ein Training in der Woche – Fortschritt sagt „1 Training“, nicht „1 Trainings“", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings, j = Date.now();
+      s.runs = []; W.state.db.history = [{ id: "g6", at: j - 3600000, name: "Kraft", dur: 1800, bereich: "lib", items: [] }];
+      W.go("#home"); W.go("#stats");
+      var app = W.document.getElementById("app"), kurve = app.querySelector(".fk-kurve small");
+      wahr(kurve && /· 1 Training$/.test(kurve.textContent.trim()), "Kurve: " + (kurve ? kurve.textContent : "keine Kurve"));
+      wahr(!/\b1 Trainings\b/.test(app.textContent), "nirgends „1 Trainings“");
+      s.lang = "en"; W.applyLang(); W.go("#home"); W.go("#stats");
+      kurve = W.document.querySelector("#app .fk-kurve small");
+      wahr(kurve && /· 1 workout$/.test(kurve.textContent.trim()), "EN: " + (kurve ? kurve.textContent : "keine Kurve"));
+      gleich(W.t("heroAnzahl1"), "1 session planned", "Heute-Karte EN Einzahl");
+    } finally { dbZurueck(db); W.applyLang(); }
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {
