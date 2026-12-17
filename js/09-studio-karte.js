@@ -1141,10 +1141,22 @@ function satzFelderLeer(kgIn, wIn){
     box.classList.toggle("feld-fehlt", fehlt);
     if(fehlt) f.addEventListener("input", function weg(){ box.classList.remove("feld-fehlt"); f.removeEventListener("input", weg); });
   });
-  if(!leer.length) return false;
+  if(!leer.length) return satzWertFalsch(kgIn, wIn);
   leer[0].focus();
   showToast(t("satzFeldLeer"));
   return true;
+}
+/* Test 26, V2: nichts still korrigieren - unter 0 kg, unter 1 Wiederholung und „1.000“ (Punkt als Tausendertrenner, mehrere Trenner, drei Nachkommastellen)
+   werden nicht eingetragen, sondern mit einem Hinweis wie „Höchstens 500 kg möglich“ beantwortet */
+function satzWertFalsch(kgIn, wIn){
+  function melden(f, text){ var box = f.closest(".stepper") || f; box.classList.add("feld-fehlt"); f.addEventListener("input", function weg(){ box.classList.remove("feld-fehlt"); f.removeEventListener("input", weg); }); f.focus(); showToast(text); return true; }
+  if(kgIn){
+    var roh = String(kgIn.value).trim();
+    if(/^-/.test(roh) || parseFloat(roh.replace(",", ".")) < 0) return melden(kgIn, t("satzKgNeg"));
+    if(/[.,].*[.,]/.test(roh) || /^\d+[.,]\d{3}$/.test(roh)) return melden(kgIn, t("satzKgTausend", { kg:roh.replace(/[.,]/g, "") }));
+  }
+  if(wIn){ var w = String(wIn.value).trim(); if(/^-/.test(w) || parseInt(w) < 1) return melden(wIn, t("satzWdhMin")); }
+  return false;
 }
 function studioSatzLog(id, kg, w, zeit, rpe){   // zeit: w sind Sekunden (Satz mit Zeit statt Wiederholungen); rpe: 6–10 oder 0 (Test 4, Q3)
   var en = studioSchreib(id), jetzt = Date.now();

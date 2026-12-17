@@ -3732,6 +3732,32 @@
     } finally { dbZurueck(db); }
   });
 
+  test("Test 26, V2: −20 kg, 1.000 kg, 0 und −3 Wdh. werden nicht still korrigiert, sondern mit Hinweis abgelehnt", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings; s.studio = {}; s.einheiten = []; s.ruecksicht = [];
+      s.stPlaene = (s.stPlaene || []).concat([{ id: "v2", name: "Eingaben", ids: ["bench-press", "squat"] }]);
+      W.document.getElementById("overlayRoot").innerHTML = "";
+      W.go("#home"); W.go("#satz/v2/0"); await warte(80);
+      function karte() { return W.document.querySelector('.satz-karte[data-id="bench-press"]'); }
+      function saetze() { var h = W.satzHeute("bench-press"); return h ? h.s.length : 0; }
+      var faelle = [["-20", "10", /Gewicht ab 0 kg/], ["1.000", "10", /Meintest du 1000 kg/], ["2,500", "10", /Meintest du 2500 kg/], ["60", "0", /Mindestens 1 Wiederholung/], ["60", "-3", /Mindestens 1 Wiederholung/]];
+      for (var i = 0; i < faelle.length; i++) {
+        var f = faelle[i]; W.satzSperren = {};
+        karte().querySelector(".satz-kg").value = f[0]; karte().querySelector(".satz-w").value = f[1];
+        var alt = W.document.getElementById("toast"); if (alt) alt.remove();
+        klick(karte().querySelector("[data-satzset]")); await warte(60);
+        var tt = W.document.getElementById("toast");
+        gleich(saetze(), 0, f[0] + " kg × " + f[1] + ": kein Eintrag");
+        wahr(tt && f[2].test(tt.textContent), f[0] + " kg × " + f[1] + ": Hinweis " + f[2] + " (war: " + (tt && tt.textContent) + ")");
+        await warte(550);
+      }
+      karte().querySelector(".satz-kg").value = "22,5"; karte().querySelector(".satz-w").value = "10";
+      klick(karte().querySelector("[data-satzset]")); await warte(60);
+      gleich(W.satzHeute("bench-press").s[0].slice(0, 2), [22.5, 10], "22,5 kg × 10 wird eingetragen");
+    } finally { dbZurueck(db); }
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {
