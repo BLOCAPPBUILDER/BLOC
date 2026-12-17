@@ -3,6 +3,24 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-17 · Test 27: Korrekturen Sport, Bug, Uhr, Schonen (Fassung 2026-12-17-10)
+- **G1** Sicherung mit Plan ohne Wochentage/Name: wird beim Einlesen und beim Start geheilt (`tage[]`, `name`), Trainingsplan öffnet auch nach Neustart.
+- **G2** BLOC löschen: bleibt im Plan-Tag nur Aufwärmen/Dehnen, gehen Tag und offene Termine mit; die Frage nennt das.
+- **G3** Einbeinstand ab 65 als Zeitsatz: 2 × 20 s je Bein an Wand oder Stuhl (Sportwissenschaftler), Steigerung bis 3 × 30 s.
+- **G4** Mobility-Tage füllen die gewählte Dauer (weitere Dehn-Workouts, bei eigenem Pool längerer Dehn-BLOC); 20 Min → 16 Min statt 9.
+- **G5** „heute …′“ in Meine Woche: die beim Anlegen gewählte Plandauer statt fest 30.
+- **G6** Einzahl „1 Training“ / „1 workout“ (Kurve, Trainingstage, Heute-Karte).
+- **G7** Kein Startgewicht und kein „≈ % deines Maximums“ bei Schwung-, Technik- und Ganzkörperübungen (Swing, Snatch, Clean, Thruster, Get-up, Windmill, Figure 8, Halo, Schlitten …; Liste vom Sportwissenschaftler). Push Press bleibt erlaubt.
+- **G8** Muskelaufbau/Kraft ohne Gewicht: mindestens 12 Wdh. (außer Stange/Dip), wie im Ausdauer-Zweig.
+- **G9** Turkish Get-up, Windmill, Figure 8, Halo, Bottoms-up Press, Overhead Squat (KB), Sumo High Pull: nicht als Muskel-/Kraftübung, nie für Einsteiger und ab 65.
+- **G10/G11** Startgewicht: Probesatz-Text „bis nur noch 1–2 gehen würden“; Fehler je Feld („Gewicht zwischen 0,5 und 500 kg“), „1.000“ → „Meintest du 1000 kg?“, Übernehmen gesperrt.
+- **G12** „Wirklich x kg?“ auch weit unter dem Arbeitsgewicht (unter der Hälfte, mehr als 5 kg).
+- **G13** Uhr-Sätze mit unmöglichen Werten (unter 0, über 500 kg, keine Wdh.) werden verworfen und gemeldet statt still begrenzt.
+- **G14** Legende „Wochenziel geschafft“ nur mit vollem Punkt.
+- **G15** Doppeltipp-Sperre je Karte; nach abgelehnter Eingabe keine Sperre.
+- **G16** Langer Planname in der Trainings-Zeile mit „…“, die Zählung „1/1“ bleibt.
+- Offen für Kevin: Sprunggelenk-Wegfall (40 statt 22), 1 Krafttag bei Beweglichkeit, Power Clean/Schlitten in „Überrasch mich“ mit Knie, Startgewicht im zweiten BLOC.
+
 ## 2026-12-17 · Startgewicht beim ersten Mal, Timer-Weiter, Rücksicht-Figur (Fassung 2026-12-17-9)
 - **Startgewicht** (Kevin 17.12., abgestimmt mit IT, Produkt und UX): Bei Übungen mit Gewicht fragt das erste Mal ein Kästchen „Was hast du zuletzt geschafft?“ (kg × Wdh., 1 Wdh. = Maximum) statt des Textstreifens. BLOC schätzt das Maximum (Epley) und schlägt das Startgewicht für das Ziel mit 1–2 Wdh. Reserve vor (Maximum / (1 + (Ziel + 2) / 30), abgerundet auf die Gewichtsstufe; Ziel 10 ≈ 71 %, Ziel 5 ≈ 81 %). Gespeichert nur `kg` und übungsweit `rm1` – kein „erhöht/manuell“, Tipps und Rekorde bleiben unberührt.
 - „Weiß ich nicht“ → Probesatz: leicht anfangen, danach schlägt BLOC das Gewicht für die übrigen Sätze vor („Aus deinem Probesatz: …“; Schätzung bis 20 Wdh., höchstens +50 %).
