@@ -341,8 +341,32 @@ document.addEventListener("visibilitychange", function(){
 });
 var renderErster = true;   // Test 23, C: der erste Aufbau nach dem Start (Neuladen)
 var timerUnterbrochen = null;   // Test 24, D: { route, id } – die Timer-Liste zeigt einen Hinweis mit „Neu starten“, bis man sie verlässt
+/* Test 28, M3: Stand aus einem anderen Fenster. Auf ruhigen Seiten (Heute, Tools, Kalender, Fortschritt, Einstellungen; kein Fenster, kein Player, kein Lauf)
+   wird er gleich übernommen – dort hängt nichts an alten Objekten. Sonst wartet er bis zur nächsten ruhigen Seite; wer vorher speichert, wird gefragt. */
+var fensterFrageOffen = false, dbFremdWartet = false;
+function fensterRuhig(){
+  var h = navStack.length ? navTop() : location.hash;
+  return !fensterOffen() && !document.getElementById("playerRoot").innerHTML && /^#?(home|training|kalender|stats|settings)?$/.test(h || "") && !(typeof run !== "undefined" && run);
+}
+function fremdenStandUebernehmen(stumm){
+  if(!FENSTER_SYNC || fensterFrageOffen || standLesen() === dbStand) return false;
+  if(!fensterRuhig()){ dbFremdWartet = true; return false; }
+  state.db = loadDB(); dbStand = standLesen(); dbFremdWartet = false;
+  if(!stumm){ render(); showToast(t("fensterUebernommen")); }
+  return true;
+}
+function fensterKonflikt(){
+  if(fensterFrageOffen) return;
+  fensterFrageOffen = true;
+  confirmSheet(t("fensterQ"), t("fensterText"), t("fensterNeuLaden"),
+    function(){ fensterFrageOffen = false; location.reload(); },
+    function(){ fensterFrageOffen = false; dbStand = standLesen(); save(); }, t("fensterBehalten"));
+}
+window.addEventListener("storage", function(e){ if(e.key === DB_STAND_KEY) fremdenStandUebernehmen(); });
+document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible") fremdenStandUebernehmen(); });
 function render(){
   if(document.getElementById("playerRoot").innerHTML) return; // don't re-render behind active player
+  if(dbFremdWartet && fremdenStandUebernehmen(true)) showToast(t("fensterUebernommen"));   // Test 28, M3: zurück auf einer ruhigen Seite
   var erster = renderErster; renderErster = false;
   if(filterTagOffen){ filterTagOffen = false; filterTagPruefen(); }
   setTimeout(leistenFarbeAbgleichen, 0);   // nach dem Zeichnen: Statusleiste passend (Satz-Training dunkel, sonst das gewählte Design)

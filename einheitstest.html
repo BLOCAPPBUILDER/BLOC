@@ -870,9 +870,11 @@
      der Skripte, nicht erst danach wie im Haupt-Rahmen) und gibt das Fenster zurück. */
   function startMit(roh) {
     return new Promise(function (ok, nein) {
-      var vorher = localStorage.getItem(KEY), f = document.createElement("iframe");
+      var vorher = localStorage.getItem(KEY), f = document.createElement("iframe"), hw = typeof W !== "undefined" && W && W.standLesen ? W : null;
+      if (hw) hw.FENSTER_SYNC = false;   // Test 28, M3
       function aufraeumen() {
         f.src = "about:blank"; f.remove();
+        if (hw) { hw.dbStand = hw.standLesen(); hw.FENSTER_SYNC = true; }
         if (vorher === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, vorher);
         localStorage.removeItem(KEY + "-defekt");
       }
@@ -2957,7 +2959,7 @@
       (W.state.db.blocks || (W.state.db.blocks = [])).push(bl); w.items[0].blockId = bl.id;
       W.state.db.workouts.push(w);
       W.state.db.settings.timerLauf = { route: "play", id: w.id };   // Kevin 15.12.: nur ein gemerkter laufender Timer führt zur Timer-Liste (sonst war er fertig → Heute)
-      W.save();
+      W.save(); syncAus();
       fr = D.createElement("iframe"); fr.style.cssText = "width:375px;height:700px;position:fixed;left:-2000px;top:0"; fr.src = "index.html#play/" + w.id; D.body.appendChild(fr);
       for (var mal = 1; mal <= 2; mal++) {
         await geladen(fr); await warte(1200);
@@ -2967,7 +2969,7 @@
         if (mal === 2) { F.document.querySelector("[data-tuneu]").click(); await warte(400); wahr(F.document.getElementById("playerRoot").innerHTML !== "", "„Neu starten“ startet den Timer"); F.stopPlayer && F.stopPlayer(); }
         if (mal === 1) { F.history.replaceState(null, "", "#play/" + w.id); F.location.reload(); await warte(300); }
       }
-    } finally { if (fr) fr.remove(); W.state.db = dbAlt; W.save(); }
+    } finally { if (fr) fr.remove(); syncAn(); W.state.db = dbAlt; W.save(); }
   });
   test("Test 24, A: Nachholen nimmt den jüngsten Termin der laufenden Woche, dann der Vorwoche; ältere bleiben verpasst", async function () {
     var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, D = W.document;
@@ -3612,6 +3614,9 @@
     gleich(W.ruecksichtListe().indexOf(bereich) > -1, an, "Rücksicht " + bereich + (an ? " an" : " aus"));
   }
   function dbSichern() { return JSON.stringify(W.state.db); }
+  /* Test 28, M3: weitere App-Fenster im Test sollen den Haupt-Rahmen nicht umstellen – solange sie laufen, gleicht W nicht ab; danach gilt der Stempel wieder als gesehen */
+  function syncAus() { W.FENSTER_SYNC = false; }
+  function syncAn() { if (W.standLesen) W.dbStand = W.standLesen(); W.FENSTER_SYNC = true; }
   function dbZurueck(j) { W.state.db = JSON.parse(j); W.stPlanAktiv = null; W.stPlanBauen = false; W.save(); W.go("#home"); }
 
   /* Test 26: gemeinsame Helfer - Sicherung über das echte Datei-Feld der Einstellungen einlesen, Seiten ohne Absturz öffnen */
@@ -3716,7 +3721,7 @@
   });
 
   test("Test 26, F3: unterbrochener Timer übersteht zweimaliges Neuladen (Katalog und eigener Timer), Heute zeigt „Fortsetzen“", async function () {
-    var dbAlt = dbSichern(), D = W.document, fr = null;
+    var dbAlt = dbSichern(), D = W.document, fr = null; syncAus();
     async function geladen(f) { for (var i = 0; i < 80; i++) { await warte(100); try { if (f.contentWindow.state && f.contentWindow.document.getElementById("app").innerHTML) return; } catch (e) {} } }
     async function pruefen(start, was) {
       fr = D.createElement("iframe"); fr.style.cssText = "width:375px;height:700px;position:fixed;left:-2000px;top:0"; fr.src = "index.html#home"; D.body.appendChild(fr);
@@ -3740,7 +3745,7 @@
       var w = { id: "tw-f3", name: "Eigener F3", items: [{ blockId: "bl-f3", times: 1 }] };
       var bl = { id: "bl-f3", ex: "jumping-jacks", name: "Hampelmann", reps: 3, workSec: 30, restSec: 15, updatedAt: 1 };
       await pruefen(async function (F) { F.state.db.blocks.push(bl); F.state.db.workouts.push(w); F.save(); F.go("#play/" + w.id); }, "eigener Timer");
-    } finally { if (fr) fr.remove(); W.state.db = JSON.parse(dbAlt); W.save(); }
+    } finally { if (fr) fr.remove(); syncAn(); W.state.db = JSON.parse(dbAlt); W.save(); }
   });
 
   test("Test 26, V1: Zurück-Taste im Satz-Training fragt wie × (Speichern · Später weiter · Verwerfen)", async function () {
@@ -4119,6 +4124,34 @@
       var r = await sicherungEinlesen(d);
       wahr(/In der Datei: BLOCs 3, Trainings 61, Termine 3\./.test(r.vorschau), "Dialog: " + r.vorschau.slice(0, 200));
     } finally { dbZurueck(db); }
+  });
+
+  test("Test 28, M3: zwei Fenster – das zweite übernimmt den Stand des ersten (beide BLOCs bleiben); mitten im Ablauf fragt es, statt still zu überschreiben", async function () {
+    var db = dbSichern(), D = W.document, fr = null;
+    async function geladen(f) { for (var i = 0; i < 80; i++) { await warte(100); try { if (f.contentWindow.state && f.contentWindow.save && f.contentWindow.document.getElementById("app").innerHTML) return; } catch (e) {} } }
+    function gespeichert() { return (JSON.parse(W.localStorage.getItem(W.DB_KEY)).settings.stPlaene || []).map(function (p) { return p.name; }); }
+    try {
+      W.state.db.settings.introGesehen = true;
+      for (var iw = 0; iw < 40 && !/Willkommen/.test(W.document.getElementById("overlayRoot").textContent); iw++) await warte(50);   // als erster Test: Willkommen-Fenster abwarten
+      W.document.getElementById("overlayRoot").innerHTML = ""; W.syncGuard(); W.go("#home"); W.save();
+      fr = D.createElement("iframe"); fr.style.cssText = "width:375px;height:700px;position:fixed;left:-2000px;top:0"; fr.src = "index.html#home"; D.body.appendChild(fr);
+      await geladen(fr); var A = fr.contentWindow; await warte(300);
+      A.stPlaene().push({ id: "m3a", name: "Nur in A", ids: ["bench-press"], updatedAt: Date.now() }); A.save(); await warte(150);
+      W.stPlaene().push({ id: "m3b", name: "Nur in B", ids: ["barbell-squat"], updatedAt: Date.now() }); W.save(); await warte(150);
+      var namen = gespeichert();
+      wahr(namen.indexOf("Nur in A") > -1 && namen.indexOf("Nur in B") > -1, "ruhige Seite: beide BLOCs gespeichert (" + namen.filter(function (n) { return /Nur in/.test(n); }).join(", ") + ")");
+      wahr(A.stPlaene().some(function (p) { return p.name === "Nur in B"; }), "Fenster A hat „Nur in B“ übernommen");
+      /* mitten im Ablauf: B steht im Satz-Training, A speichert – B fragt vor dem Speichern */
+      W.stPlaene().push({ id: "m3s", name: "Satz", ids: ["bench-press"] }); W.save();
+      W.go("#satz/m3s/0"); await warte(150);
+      A.stPlaene().push({ id: "m3c", name: "Nur in A 2", ids: ["bench-press"], updatedAt: Date.now() }); A.save(); await warte(150);
+      W.state.db.settings.m3 = 1; W.save(); await warte(30);
+      var or = W.document.getElementById("overlayRoot");
+      wahr(/In einem anderen Fenster wurde etwas geändert/.test(or.textContent), "Frage in B: " + or.textContent.slice(0, 80));
+      wahr(gespeichert().indexOf("Nur in A 2") > -1, "nichts still überschrieben: „Nur in A 2“ bleibt gespeichert");
+      klick(or.querySelector("[data-cancel]")); await warte(50);
+      wahr(JSON.parse(W.localStorage.getItem(W.DB_KEY)).settings.m3 === 1, "„Hier behalten“ speichert den Stand von B");
+    } finally { if (fr) { fr.src = "about:blank"; fr.remove(); } await warte(100); syncAn(); W.document.getElementById("overlayRoot").innerHTML = ""; W.fensterFrageOffen = false; dbZurueck(db); }
   });
 
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {

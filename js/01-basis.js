@@ -371,13 +371,20 @@ function loadDB(){
 /* Erster Start auf diesem Gerät = noch nichts gespeichert. Nur dann zeigt BLOC die Einführung von selbst;
    wer die App schon eingerichtet hat, findet sie in den Einstellungen. */
 var ERSTER_START = (function(){ try{ return !localStorage.getItem(DB_KEY); }catch(e){ return false; } })();
+/* Test 28, M3: zwei Fenster (Browser-Tab und installierte App, zwei Tabs) – ein Stempel neben dem Stand zeigt, ob ein anderes Fenster inzwischen gespeichert hat.
+   Dann nie still überschreiben: ruhige Seiten übernehmen den neuen Stand, sonst fragt BLOC vor dem Speichern (fensterKonflikt in 03-router.js). */
+var DB_STAND_KEY = DB_KEY + "-stand", FENSTER_SYNC = true;
+function standLesen(){ try{ return localStorage.getItem(DB_STAND_KEY) || ""; }catch(e){ return ""; } }
+function standNeu(){ try{ var s0 = Date.now().toString(36)+"-"+Math.random().toString(36).slice(2, 8); localStorage.setItem(DB_STAND_KEY, s0); dbStand = s0; }catch(e){ dbStand = standLesen(); } }
+var dbStand = standLesen();
 var state = { db: loadDB() };
 
 /* Speichern kann scheitern (Speicher voll, privates Fenster): dann nicht still „gespeichert“ vortäuschen, sondern warnen
    (höchstens alle 30 s, der Lauf schreibt alle paar Sekunden). Gibt true zurück, wenn es geklappt hat. */
 var speichernWarnung = 0, saveOk = true;   // saveOk: hat das letzte save() geklappt? (Test 23, E: keine Erfolgsmeldung, wenn nicht)
 function save(){
-  try{ localStorage.setItem(DB_KEY, JSON.stringify(state.db)); saveOk = true; return true; }
+  if(FENSTER_SYNC && typeof fensterKonflikt === "function" && standLesen() !== dbStand){ fensterKonflikt(); return true; }   // Test 28, M3: ein anderes Fenster hat gespeichert – erst fragen
+  try{ localStorage.setItem(DB_KEY, JSON.stringify(state.db)); saveOk = true; standNeu(); return true; }
   catch(e){
     saveOk = false;
     if(Date.now() - speichernWarnung > 30000 && !document.querySelector(".toast-knopf")){   // eine Meldung mit Knopf (z. B. „Jetzt als Datei sichern“) nicht überdecken (Test 24, B)
