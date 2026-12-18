@@ -315,16 +315,39 @@ function garminIndex(d){
   }
   return x;
 }
+/* Connect IQ weist große Nachrichten ab (FAILURE_MESSAGE_TOO_LARGE, gemessen bei rund 18 KB): der Katalog (wk, mk) geht in Stücken hinterher */
+var GARMIN_TEIL = 5000, garminFolge = 0;
+function garminNachrichten(d){
+  var x = garminIndex(d), kat = { wk:x.wk, mk:x.mk };
+  delete x.wk; delete x.mk;
+  var l = [{ art:"index", d:x }];
+  ["wk", "mk"].forEach(function(k){
+    var teile = [[]], n = 0;
+    kat[k].forEach(function(rubrik){ rubrik[1].forEach(function(e){
+      var lang = JSON.stringify(e).length, t = teile[teile.length-1];
+      if(n + lang > GARMIN_TEIL && t.length){ t = []; teile.push(t); n = 0; }
+      var r = t[t.length-1];
+      if(!r || r[0] !== rubrik[0]){ r = [rubrik[0], []]; t.push(r); }
+      r[1].push(e); n += lang;
+    }); });
+    teile.forEach(function(t, i){ l.push({ art:"kat", k:k, i:i, n:teile.length, r:t }); });
+  });
+  return l;
+}
 /* An die Garmin schicken, wenn sich etwas geändert hat (oder die Uhr fragt: sofort = true) */
 function garminSync(d, sofort){
   var gp = IST_NATIV && nativPlugin("BlocGarmin");
   if(!gp || typeof gp.daten !== "function") return;
   try{
     if(!d){ uhrBautGerade = true; try{ d = uhrDaten(); } finally { uhrBautGerade = false; } }
-    var json = JSON.stringify({ art:"index", d:garminIndex(d) });
+    var liste = garminNachrichten(d), json = JSON.stringify(liste);
     if(!sofort && json === garminLetztesJson) return;
     garminLetztesJson = json;
-    gp.daten({ json:json }).catch(function(){ garminLetztesJson = ""; });
+    var folge = ++garminFolge;   // ein neuerer Stand bricht den älteren ab
+    (function weiter(i){
+      if(folge !== garminFolge || i >= liste.length) return;
+      gp.daten({ json:JSON.stringify(liste[i]) }).then(function(){ setTimeout(function(){ weiter(i+1); }, 1200); }).catch(function(){ garminLetztesJson = ""; });
+    })(0);
   }catch(e){}
 }
 /* Strichfigur für die Garmin (Monkey C liest kein SVG): je Teil [0 = Linie | 1 = Kreis, Dicke·10, Deckkraft·100, Zahlen·10 …]
