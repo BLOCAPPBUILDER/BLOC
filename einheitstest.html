@@ -4105,6 +4105,22 @@
     });
   });
 
+  test("Test 28, M1: Import-Dialog zählt eigene Workouts, Timer-Trainings und Läufe mit (nicht „0, 0“)", async function () {
+    var db = dbSichern();
+    try {
+      var d = JSON.parse(db), j = Date.now(), st = d.settings;
+      st.introGesehen = true; st.stPlaene = []; st.einheiten = []; st.histAlt = [];
+      st.kalender = { e: [0, 1, 2].map(function (k) { return { id: "m1t" + k, tag: W.kalTagKey(j + (k + 1) * 86400000), art: "lib", ref: "warmup-5" }; }) };
+      st.runs = [{ id: "m1r", at: j - 86400000, dist: 5000, dur: 1800, pts: [] }];
+      d.myWorkouts = [0, 1, 2].map(function (k) { return { id: "m1w" + k, name: "Eigenes " + k, items: [] }; });
+      d.history = []; for (var k = 0; k < 60; k++) d.history.push({ id: "m1h" + k, at: j - (k + 2) * 86400000, name: "Timer", dur: 1200, bereich: "lib", ex: ["air-squats"] });
+      W.state.db.settings.introGesehen = true;
+      for (var iw = 0; iw < 40 && !/Willkommen/.test(W.document.getElementById("overlayRoot").textContent); iw++) await warte(50);
+      var r = await sicherungEinlesen(d);
+      wahr(/In der Datei: BLOCs 3, Trainings 61, Termine 3\./.test(r.vorschau), "Dialog: " + r.vorschau.slice(0, 200));
+    } finally { dbZurueck(db); }
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {
