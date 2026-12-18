@@ -182,6 +182,7 @@ function uhrDaten(){
   }
   var d = {
     v:1,
+    hell:themeIstDunkel() ? 0 : 1,   // „Design: Wie Handy“ auf der Uhr
     ton:state.db.settings.sound === false ? 0 : 1,   // Signaltöne sind auf dem Handy aus: auch die Uhr lässt das Handy nicht tönen
     lang:currentLang() === "en" ? "en" : "de",   // Test 18, C: die Uhr zeigt ihre Texte in der Sprache der App
     grenze:coachModus() !== "aus" && runHrMax() ? Math.round(COACH_ANTEIL*runHrMax()) : 0,   // Coach, wenn die Uhr allein läuft
