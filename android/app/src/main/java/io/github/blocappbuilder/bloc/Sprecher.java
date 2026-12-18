@@ -134,27 +134,57 @@ final class Sprecher {
         } catch (Exception ignored) { }
     }
 
+    private static final java.util.concurrent.ExecutorService BAUER = java.util.concurrent.Executors.newSingleThreadExecutor();
+
     private static void reden(String text, boolean de, boolean anhaengen, Antwort antwort) {
         if (text == null || text.trim().isEmpty()) { if (antwort != null) antwort.ok(); return; }
-        if (tts == null || !fertig) { if (antwort != null) antwort.fehler("keine Sprachausgabe"); return; }
+        Klangspieler.Plan plan = null;
+        try { plan = Klangspieler.planen(app, text, de); } catch (Throwable ignored) { }
+        if (plan == null && (tts == null || !fertig)) { if (antwort != null) antwort.fehler("keine Sprachausgabe"); return; }
         Locale l = de ? Locale.GERMANY : Locale.UK;
         try {
-            if (tts.setLanguage(l) < TextToSpeech.LANG_AVAILABLE) { if (antwort != null) antwort.fehler("Sprache fehlt"); return; }
-            offline(l);
+            if (plan == null && tts.setLanguage(l) < TextToSpeech.LANG_AVAILABLE) { if (antwort != null) antwort.fehler("Sprache fehlt"); return; }
+            if (plan == null) offline(l);
             fokusHolen();
             if (!anhaengen) leeren();
             Stille.fuer(12000);   // Bluetooth-Kopfhörer wecken, während die Stimme entsteht
             String id = "bloc" + (++nr);
             Auftrag a = new Auftrag(text, new File(app.getCacheDir(), "ansage-" + nr + ".wav"));
             offen.put(id, a);
-            int erg = tts.synthesizeToFile(text, new Bundle(), a.datei, id);
-            if (erg != TextToSpeech.SUCCESS) { a.direkt = true; erg = tts.speak(text, TextToSpeech.QUEUE_ADD, new Bundle(), id); }
-            if (erg == TextToSpeech.SUCCESS) { if (antwort != null) antwort.ok(); return; }
+            if (plan != null) {
+                // Fertige Bausteine (Stimmen Thorsten und Alba): auf einem Hintergrund-Thread zusammensetzen, danach wie jede Ansage abspielen.
+                // Klappt das nicht, spricht die Sprachausgabe des Handys denselben Text.
+                final Klangspieler.Plan p = plan;
+                BAUER.execute(() -> {
+                    boolean ok = Klangspieler.bauen(app, p, a.datei);
+                    haupt.post(() -> {
+                        if (offen.get(id) != a) { try { a.datei.delete(); } catch (Exception ignored) { } return; }   // inzwischen abgebrochen
+                        if (ok) { a.da = true; weiter(); }
+                        else if (!ttsAuftrag(id, a, de)) { weg(id, a); weiter(); }
+                    });
+                });
+                if (antwort != null) antwort.ok();
+                return;
+            }
+            if (ttsAuftrag(id, a, de)) { if (antwort != null) antwort.ok(); return; }
             weg(id, a);
         } catch (Exception ignored) { }
         fokusWeg();
         if (tts != null) { tts.shutdown(); tts = null; fertig = false; }   // Dienst der Sprachausgabe weg: nächstes Mal neu verbinden
         if (antwort != null) antwort.fehler("Ansage nicht möglich");
+    }
+
+    /** Den Text mit der Sprachausgabe des Handys sprechen (erst als Datei, sonst direkt). false = nicht möglich */
+    private static boolean ttsAuftrag(String id, Auftrag a, boolean de) {
+        if (tts == null || !fertig) return false;
+        Locale l = de ? Locale.GERMANY : Locale.UK;
+        try {
+            if (tts.setLanguage(l) < TextToSpeech.LANG_AVAILABLE) return false;
+            offline(l);
+            int erg = tts.synthesizeToFile(a.text, new Bundle(), a.datei, id);
+            if (erg != TextToSpeech.SUCCESS) { a.direkt = true; erg = tts.speak(a.text, TextToSpeech.QUEUE_ADD, new Bundle(), id); }
+            return erg == TextToSpeech.SUCCESS;
+        } catch (Exception e) { return false; }
     }
 
     private static void weg(String id, Auftrag a) {
