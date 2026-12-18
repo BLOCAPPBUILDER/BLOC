@@ -109,7 +109,7 @@ final class Figur {
         p.setStrokeJoin(Paint.Join.ROUND);
         p.setStrokeWidth(1.5f);
         p.setPathEffect(new DashPathEffect(new float[]{1, 5}, 0));
-        p.setColor(Zeichner.mitAlpha(0xFFFFFFFF, 0.5f * deckkraft));
+        p.setColor(Zeichner.mitAlpha(Zeichner.h(0xFFFFFFFF), 0.5f * deckkraft));
         c.drawLine(6, 91, 94, 91, p);
         p.setPathEffect(null);
         float wa = 1, wb = 0;
@@ -128,7 +128,7 @@ final class Figur {
     private static void teile(Canvas c, Paint p, List<Teil> l, float deck) {
         if (deck <= 0.01f) return;
         for (Teil t : l) {
-            p.setColor(Zeichner.mitAlpha(0xFFFFFFFF, t.deck * deck));
+            p.setColor(Zeichner.mitAlpha(Zeichner.h(0xFFFFFFFF), t.deck * deck));
             if (t.fuellen) { p.setStyle(Paint.Style.FILL); }
             else { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(t.dicke); }
             c.drawPath(t.pfad, p);

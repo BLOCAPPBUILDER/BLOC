@@ -35,7 +35,20 @@ final class Zeichner {
         return (farbe & 0x00FFFFFF) | (al << 24);
     }
 
-    private void farbe(int f) { p.setColor(mitAlpha(f, alpha)); }
+    /** Helle Darstellung (je Bild in UhrAnsicht gesetzt); roh = Farben unverändert lassen (Zeichen auf Orange) */
+    static boolean hell, roh;
+    static final int ELFENBEIN = 0xFFF5F0E7;
+
+    /** Gleiches Layout, andere Farbsprache: neutrales Hell wird Tinte, Tinte wird Weiß, Farben (Orange, Zonen) bleiben */
+    static int h(int f) {
+        if (!hell || roh || f == ZONEN[0]) return f;
+        int r = (f >> 16) & 255, g = (f >> 8) & 255, b = f & 255, a = f & 0xFF000000;
+        if (Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) > 40) return f;
+        if (r + g + b > 660) return a | 0x2B2A28;
+        if (r + g + b > 330) return a | 0x6A6255;
+        return (f & 0xFFFFFF) == (TINTE & 0xFFFFFF) ? a | 0xFFFFFF : f;
+    }
+    private void farbe(int f) { p.setColor(mitAlpha(h(f), alpha)); }
 
     // ---------- Text ----------
     float text(Canvas c, String t, float x, float y, float groesse, Typeface schrift, int f, float abstand, Paint.Align a) {
@@ -47,7 +60,7 @@ final class Zeichner {
         p.setFontFeatureSettings("tnum");
         p.setTextAlign(a);
         p.setShader(null);
-        farbe(f);
+        farbe(hell && !roh && (f & 0xFFFFFF) == (ORANGE & 0xFFFFFF) ? (f & 0xFF000000) | 0xB8401C : f);   // kleine orange Schrift auf Hell dunkler
         c.drawText(t, x, y, p);
         return p.measureText(t);
     }
@@ -77,8 +90,10 @@ final class Zeichner {
     // ---------- Glas ----------
     private void glasFuellung(float x0, float y0, float x1, float y1) {
         p.setShader(new LinearGradient(x0, y0, x1, y1,
-                new int[]{mitAlpha(0x38FFFFFF, alpha), mitAlpha(0x10FFFFFF, alpha), mitAlpha(0x1AFFFFFF, alpha)},
+                hell ? new int[]{mitAlpha(0xD0FFFDF9, alpha), mitAlpha(0x90FFFDF9, alpha), mitAlpha(0xA8FFFDF9, alpha)}
+                        : new int[]{mitAlpha(0x38FFFFFF, alpha), mitAlpha(0x10FFFFFF, alpha), mitAlpha(0x1AFFFFFF, alpha)},
                 new float[]{0f, 0.6f, 1f}, Shader.TileMode.CLAMP));
+        if (hell) p.setColor(0xFF000000);   // sonst erbt der Verlauf die Deckkraft des Schattens und wirkt grau
     }
 
     void glasKreis(Canvas c, float cx, float cy, float rad, int rand) {
@@ -100,7 +115,7 @@ final class Zeichner {
         p.setColor(mitAlpha(0x22000000, alpha));
         r.set(b.left, b.top + 1.5f, b.right, b.bottom + 1.5f);
         c.drawRoundRect(r, rad, rad, p);
-        if (dunkler) farbe(0x14FFFFFF); else glasFuellung(b.left, b.top, b.right, b.bottom);
+        if (dunkler) { if (hell) p.setColor(mitAlpha(0x66FFFDF9, alpha)); else farbe(0x14FFFFFF); } else glasFuellung(b.left, b.top, b.right, b.bottom);
         c.drawRoundRect(b, rad, rad, p);
         p.setShader(null);
         p.setStyle(Paint.Style.STROKE);
@@ -206,7 +221,9 @@ final class Zeichner {
         c.drawCircle(KM_X, KNOPF_Y + 2.5f, 18.5f, p);
         farbe(grund);
         c.drawCircle(KM_X, KNOPF_Y, 18, p);
+        roh = grund == ORANGE;
         icon.zeichne(this, c, KM_X, KNOPF_Y, 14, vorne);
+        roh = false;
         c.restore();
     }
 

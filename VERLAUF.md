@@ -3,6 +3,11 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-18 · Helle Darstellung auf der Wear-Uhr (Fassung 2026-12-18-1, Uhr 0.22)
+- Einstellungen › **Design**: Wie Handy (Vorgabe) / Hell / Dunkel. Gleiches Layout, andere Farbsprache: Elfenbein mit Höhenlinien statt Foto, dunkle Schrift, Orange bleibt.
+- Umfärbung zentral in `Zeichner.h()`; im Stromspar-Modus bleibt die Uhr schwarz. Das Handy schickt sein Design als `hell` mit den Uhr-Daten.
+- Garmin folgt.
+
 ## 2026-12-18 · Sprach-Bausteine für Ansagen (nur Android-App)
 - **Eigene Stimmen statt Handy-Stimme:** Ansagen bei Lauf, Rad, Intervallen, Coach und Player setzen sich aus fertigen Clips zusammen (Deutsch: Thorsten, CC0; Englisch: Alba, CC BY 4.0). Je Sprache etwa 280 Clips, zusammen rund 1,3 MB.
 - Clips: `android/app/src/main/assets/sprache/de|en/*.ogg` + `manifest.txt`, gebaut mit `scripts/sprache-bauen.py` (Piper, einmalig; Wörterbuch und Zahlwörter stehen im Skript). Die deutsche „Pace“ wird als „Pehs“ gesprochen (Schreibweise im Skript, `MITTE`).

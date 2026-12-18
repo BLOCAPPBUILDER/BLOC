@@ -80,6 +80,7 @@ class MenueBildschirm extends Bildschirm {
                 add("Vibration", Einst.vibText(), Einst.vib == 0 ? VIB_AUS : Einst.vib == 1 ? VIB : VIB_STARK, false, () -> { Einst.vib = (Einst.vib + 1) % 3; einstellen(); uhr.activity.vibriere(250); });
                 add(Texte.s("Medienlautstärke", "Media volume"), "Smartphone", LAUT, false, () -> uhr.zeige(new LautBildschirm(uhr, true, this))).neben = new Zeichner.Icon[]{PHONE, BLUETOOTH};
                 add(Texte.s("Uhr-Lautstärke", "Watch volume"), Texte.s("Lautsprecher", "Speaker"), LAUT, false, () -> uhr.zeige(new LautBildschirm(uhr, false, this))).neben = new Zeichner.Icon[]{ARMBAND};
+                add("Design", Einst.themaText(), Einst.hell() ? SONNE : MOND, false, () -> { Einst.themaWeiter(); einstellen(); });
                 add(Texte.s("Display an", "Display on"), Einst.an(Einst.display) + (Einst.display ? Texte.s(" im Training", " while training") : Texte.s(", spart Akku", ", saves battery")), Einst.display ? SONNE : MOND, false, () -> { Einst.display = !Einst.display; einstellen(); uhr.activity.displayAnwenden(); });
                 add("GPS", Einst.gpsText(), ORT, false, () -> { Einst.gps = Einst.gps.equals("auto") ? "uhr" : "auto"; einstellen(); }).neben = Einst.gps.equals("auto") ? new Zeichner.Icon[]{PHONE, ARMBAND} : new Zeichner.Icon[]{ARMBAND};
                 add("Auto-Pause", Einst.an(Einst.autoPause) + Texte.s(" · Uhr-GPS", " · watch GPS"), AUTOPAUSE, false, () -> { Einst.autoPause = !Einst.autoPause; einstellen(); }).neben = new Zeichner.Icon[]{ARMBAND};
@@ -314,7 +315,9 @@ class MenueBildschirm extends Bildschirm {
         if (e.icon != null) {
             float ix = r.left + 7 + 19;
             z.punkt(c, ix, cy, 19, e.haupt ? Zeichner.ORANGE : 0x2EFFFFFF, false);
+            Zeichner.roh = e.haupt;
             e.icon.zeichne(z, c, ix, cy, 19, Zeichner.WEISS);
+            Zeichner.roh = false;
             tx = ix + 19 + 8;
         }
         float maxB = r.right - 12 - tx;
@@ -345,7 +348,7 @@ class MenueBildschirm extends Bildschirm {
         z.p.setStrokeWidth(dicke);
         z.p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
         z.p.setStrokeJoin(android.graphics.Paint.Join.ROUND);
-        z.p.setColor(Zeichner.mitAlpha(col, z.alpha));
+        z.p.setColor(Zeichner.mitAlpha(Zeichner.h(col), z.alpha));
         c.drawPath(p, z.p);
         c.restore();
         z.p.setStyle(android.graphics.Paint.Style.FILL);

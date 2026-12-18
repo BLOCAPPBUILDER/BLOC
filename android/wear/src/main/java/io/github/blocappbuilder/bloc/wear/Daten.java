@@ -189,12 +189,16 @@ final class Daten {
     static final java.util.Set<String> ansageWas = new java.util.HashSet<>();
 
     // ---------- vom Handy ----------
+    /** Darstellung der Handy-App (für „Design: Wie Handy“) */
+    static boolean handyHell = false;
+
     static Daten ausJson(String text) {
         try {
             JSONObject o = new JSONObject(text);
             Daten d = new Daten();
             d.vomHandy = true;
             d.hfMax = o.optInt("hfmax", 190);
+            handyHell = o.optInt("hell", 0) == 1;
             d.lang = o.optString("lang");
             d.grenze = o.optInt("grenze", 0);
             d.ton = o.optInt("ton", 1) == 1;

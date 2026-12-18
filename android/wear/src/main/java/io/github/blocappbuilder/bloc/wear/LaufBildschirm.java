@@ -416,7 +416,7 @@ class LaufBildschirm extends Bildschirm {
         z.mitte(c, rad ? Texte.s("Fahrt beenden?", "End ride?") : Texte.s("Lauf beenden?", "End run?"), 96, 54, 12, z.fett, Zeichner.WEISS);
         z.mitte(c, wert("km", jetzt) + " km · " + hmmss(zeitMs(jetzt) / 1000), 96, 70, 8.5f, z.halbfett, 0xD9FFFFFF);
         z.pille(c, F_JA, Zeichner.ORANGE);
-        z.mitte(c, Texte.s("Speichern", "Save"), 96, 104, 12, z.fett, Zeichner.WEISS);
+        Zeichner.roh = true; z.mitte(c, Texte.s("Speichern", "Save"), 96, 104, 12, z.fett, Zeichner.WEISS); Zeichner.roh = false;
         z.glasPille(c, F_NEIN, 13, false);
         z.mitte(c, Texte.s("Verwerfen", "Discard"), 96, 138, 9, z.halbfett, Zeichner.WEISS);
         z.mitte(c, Texte.s("Daneben tippen = weiter", "Tap elsewhere = keep going"), 96, 165, 6.4f, z.normal, 0xB3FFFFFF);
@@ -428,7 +428,7 @@ class LaufBildschirm extends Bildschirm {
         z.mitte(c, Texte.s("Start abbrechen?", "Cancel the start?"), 96, 58, 12, z.fett, Zeichner.WEISS);
         z.mitte(c, Texte.s("Es startet nichts, bis du wählst", "Nothing starts until you choose"), 96, 72, 6.8f, z.normal, 0xB3FFFFFF);
         z.pille(c, F_JA, Zeichner.ORANGE);
-        z.mitte(c, Texte.s("Weiter", "Continue"), 96, 104, 12, z.fett, Zeichner.WEISS);
+        Zeichner.roh = true; z.mitte(c, Texte.s("Weiter", "Continue"), 96, 104, 12, z.fett, Zeichner.WEISS); Zeichner.roh = false;
         z.glasPille(c, F_NEIN, 13, false);
         z.mitte(c, Texte.s("Abbrechen", "Cancel"), 96, 138, 9, z.halbfett, Zeichner.WEISS);
     }

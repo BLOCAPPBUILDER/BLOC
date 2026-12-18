@@ -115,6 +115,7 @@ public class UhrAnsicht extends View {
     }
 
     /** Stromspar-Modus: schwarzer Grund, gedimmt, ein Bild je Sekunde, alles wandert minimal (Einbrennen) */
+    private android.graphics.Bitmap bildHell;
     private boolean ambient = false;
     void ambient(boolean an) { ambient = an; invalidate(); }
     boolean training() { return screen != null && screen.aktiv(); }
@@ -283,12 +284,17 @@ public class UhrAnsicht extends View {
         s = Math.min(w, h) / 192f;
         ox = (w - 192 * s) / 2f;
         oy = (h - 192 * s) / 2f;
-        c.drawColor(Color.BLACK);
+        Zeichner.hell = !ambient && Einst.hell();   // im Stromspar-Modus immer schwarz
+        c.drawColor(Zeichner.hell ? Zeichner.ELFENBEIN : Color.BLACK);
         if (bild != null && !ambient) {
             ziel.set(0, 0, w, h);
             z.p.setShader(null);
             z.p.setColor(screen instanceof MenueBildschirm ? 0x96000000 : Color.BLACK);   // feste Deckkraft (nicht die der letzten Zeichnung); im Menü dunkler, damit die Schrift gut lesbar ist
-            c.drawBitmap(bild, null, ziel, z.p);
+            if (Zeichner.hell) {
+                if (bildHell == null) bildHell = BitmapFactory.decodeResource(getResources(), R.drawable.bg_hell);
+                z.p.setColor(Color.BLACK);
+            }
+            c.drawBitmap(Zeichner.hell ? bildHell : bild, null, ziel, z.p);
         }
         c.save();
         c.translate(ox, oy);
@@ -313,11 +319,11 @@ public class UhrAnsicht extends View {
         if (b > 138) { g = 8 * 120 / (b - 18); b = 138; }
         RectF r = new RectF(96 - b / 2, 24, 96 + b / 2, 40);
         z.p.setStyle(Paint.Style.FILL);
-        z.p.setColor(Zeichner.mitAlpha(0xC8141A22, z.alpha));
+        z.p.setColor(Zeichner.mitAlpha(Zeichner.hell ? 0xF5FFFDF9 : 0xC8141A22, z.alpha));
         c.drawRoundRect(r, 8, 8, z.p);
         z.p.setStyle(Paint.Style.STROKE);
         z.p.setStrokeWidth(0.6f);
-        z.p.setColor(Zeichner.mitAlpha(0x4DFFFFFF, z.alpha));
+        z.p.setColor(Zeichner.mitAlpha(Zeichner.h(0x4DFFFFFF), z.alpha));
         c.drawRoundRect(r, 8, 8, z.p);
         z.p.setStyle(Paint.Style.FILL);
         z.mitte(c, hinweis, 96, 35, g, z.fett, Zeichner.WEISS);
