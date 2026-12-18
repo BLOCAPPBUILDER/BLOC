@@ -3,6 +3,9 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-18 · Trainer: weniger Gewicht nur bei 1–5 Wiederholungen (Fassung 2026-12-18-7)
+- Rücknahme-Vorschlag erst, wenn zweimal nur 1–5 Wdh. geschafft wurden. Nach längerer Pause rät der Trainer weiter leichter einzusteigen.
+
 ## 2026-12-18 · Kevins Liste: Hellmodus, Körperdaten, beste Woche (Fassung 2026-12-18-6)
 - BLOCs: Papierkorb immer sichtbar. Pause zwischen den Übungen: Vorgabe 60 s.
 - Startgewicht: reduziert wird nur bei 1–5 Wiederholungen; ab 6 bleibt das eingetragene Gewicht.

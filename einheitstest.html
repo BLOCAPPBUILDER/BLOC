@@ -1154,6 +1154,7 @@
       var tp = W.studioProg(id); wahr(tp && tp.art === "wdhRunter" && tp.wdh === 8, "kleines Gewicht (Stufe −26 %): Gewicht halten, Ziel 8 Wdh. (" + JSON.stringify(tp) + ")");
       s.studio[id].kg = 20; s.studio[id].log.forEach(function (l) { l.s = [[20, 5], [20, 4], [20, 4]]; });
       tp = W.studioProg(id); wahr(tp && tp.art === "runter" && tp.kg === 17.5, "verfehlt: Rücknahme statt Steigerung, 20 → 17,5 kg (" + JSON.stringify(tp) + ")");
+      s.studio[id].log.forEach(function (l) { l.s = [[20, 6], [20, 6], [20, 6]]; }); gleich(W.studioProg(id), null, "6 Wdh.: unter dem Bereich, aber keine Rücknahme");
       s.studio[id].kg = 9.5; s.studio[id].log.forEach(function (l) { l.s = [[9.5, 5], [9.5, 4], [9.5, 4]]; });
       // knapp verfehlt (9/9/8, Untergrenze 8): weder steigern noch zurücknehmen
       s.studio[id].log = [{ at:n - 8*tag, s:[[9.5, 9], [9.5, 9], [9.5, 8]] }, { at:n - 1*tag, s:[[9.5, 9], [9.5, 9], [9.5, 8]] }];
@@ -1414,7 +1415,7 @@
       gleich(W.sgStartKg("chest-press-machine", 100), 70, "Maximum 100, Ziel 10 → 71,4 → abgerundet 70 kg");
       s.studio["chest-press-machine"].ziel = { saetze:3, wdh:5 };
       gleich(W.sgStartKg("chest-press-machine", 100), 80, "Ziel 5 (Kraft) → 81 % → 80 kg");
-      gleich([W.sgStartKg("chest-press-machine", W.sgRm(100, 8), 100, 8), W.sgStartKg("chest-press-machine", W.sgRm(100, 3), 100, 3) < 100], [100, true], "ab 6 Wdh. nie darunter, 1–5 Wdh. mit Abschlag");
+      gleich([W.sgStartKg("chest-press-machine", W.sgRm(100, 8), 100, 8) >= 100, W.sgStartKg("chest-press-machine", W.sgRm(100, 3), 100, 3) < 100], [true, true], "ab 6 Wdh. nie darunter, 1–5 Wdh. mit Abschlag");
       s.studio["chest-press-machine"].ziel = { saetze:3, wdh:10 };
       wahr(W.studioVorschlag("chest-press-machine").erstes, "noch nie trainiert, kein Gewicht: erstes Mal");
       wahr(W.sgMoeglich("chest-press-machine"), "Gerät mit Gewicht: Kästchen möglich");

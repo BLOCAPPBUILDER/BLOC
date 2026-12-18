@@ -167,6 +167,7 @@ function studioStufeTipp(id, z, max, seit){
   if(nx) return { art:"varianteWdh", max:max, wdhNeu:KOERPER_NEU, min:KOERPER_NEU - 2, max0:KOERPER_NEU + 2, seit:seit, naechste:nx };
   return { art:"stufeHinweis", max:max, saetze:z.saetze < 4 ? z.saetze + 1 : 0, alt:z.saetze, rucksack:id === "backpack-row", seit:seit };
 }
+function studioNahMax(saetze){ return saetze.length > 0 && saetze.reduce(function(s, q){ return s + q[1]; }, 0)/saetze.length < SG_HALTEN_WDH; }
 function studioProg(id, mitOffen){
   var e = studioEintrag(id), ex = findExercise(id);
   if(!e || !e.log || !ex) return null;
@@ -211,13 +212,15 @@ function studioProg(id, mitOffen){
     var a = amGewicht(x);
     return a.length > 0 && a.reduce(function(s, q){ return s + q[1]; }, 0)/a.length < b.min;
   }
+  /* Kevin 18.12.: weniger Gewicht (bzw. mehr Unterstützung) nur, wenn in beiden Runden im Schnitt bei 1–5 Wdh. Schluss war */
+  function nahMax(x){ return verfehlt(x) && studioNahMax(amGewicht(x)); }
   if(assist && kg > 0){   // umgekehrte Richtung: geschafft → eine Stufe weniger Unterstützung, verfehlt → eine Stufe mehr
     if(zwei.every(geschafft)){
       var sA = zwei[0].at; for(var iA = l.length - NR - 1; iA >= 0 && geschafft(l[iA]); iA--) sA = l[iA].at;
       var wen = Math.round(Math.max(0, kg - z.schritt)*100)/100;
       return { art:"assist", kg:wen, alt:kg, max:b.max, min:b.min, seit:sA };
     }
-    if(zwei.every(verfehlt) && !(e.erhoeht && e.erhoeht > zwei[0].at)) return { art:"assistRunter", kg:Math.round((kg + z.schritt)*100)/100, alt:kg, wdh:b.min };
+    if(zwei.every(nahMax) && !(e.erhoeht && e.erhoeht > zwei[0].at)) return { art:"assistRunter", kg:Math.round((kg + z.schritt)*100)/100, alt:kg, wdh:b.min };
     return null;
   }
   /* Test 16, H: bei Kraft und Muskelaufbau ohne Gewicht kommt die Variante schon, wenn zwei Runden in allen Sätzen mindestens 15 Wdh. hatten */
@@ -252,6 +255,7 @@ function studioProg(id, mitOffen){
   }
   if(zwei.every(verfehlt) && !(e.erhoeht && e.erhoeht > zwei[0].at)){   // erst nach zwei Runden mit dem neuen Gewicht zurücknehmen
     if(kg > 0){
+      if(!zwei.every(nahMax)) return null;   // ab 6 Wdh. bleibt das Gewicht stehen
       var r = studioRunter(kg, z.schritt);
       if(r > 0) return { art:"runter", kg:r, alt:kg, wdh:b.min };
       return z.wdh > 6 ? { art:"wdhRunter", wdh:Math.max(Math.min(5, z.wdh), z.wdh - 2), alt:z.wdh, kg:kg } : null;   // Stufe zu groß: Gewicht halten, Wdh. senken
@@ -824,7 +828,8 @@ function openStudioStats(id, sicht){
   var fmt = sicht === "vol" ? function(v){ return studioKg(Math.round(v)); } : function(v){ return studioKg(Math.round(v*10)/10); };
   // Rückschritt sichtbar machen: drei Runden in Folge weniger Volumen und deutlich unter dem besten - dann eher Gewicht zurücknehmen
   var v3 = log.filter(function(l){ return !l.leicht; }).slice(-3).map(studioVolumen), warnung = "";   // Leichtwoche ist kein Rückschritt
-  if(v3.length === 3 && v3[0] > v3[1] && v3[1] > v3[2] && v3[2] < b.vol*0.8) warnung = t("stVolFaellt", { p:Math.round((1 - v3[2]/b.vol)*100) });
+  var letzteR = log.filter(function(l){ return !l.leicht; }).slice(-1)[0];
+  if(v3.length === 3 && v3[0] > v3[1] && v3[1] > v3[2] && v3[2] < b.vol*0.8) warnung = t(studioNahMax(arbeitsSaetze(letzteR)) ? "stVolFaellt" : "stVolFaelltHalten", { p:Math.round((1 - v3[2]/b.vol)*100) });
   openStatistik({
     titel:tplText(ex.name), farbe:studioFarbe(ex), hatDaten:log.length > 0, leerText:t("stStatsEmpty"), warnung:warnung,
     best:3, zahlen:[[studioKg(b.kg)+" kg", t("stBestKg")], [kgT(b.rm), t("stSchaetzung")], [kgT(b.vol), t("stBestVol")],
