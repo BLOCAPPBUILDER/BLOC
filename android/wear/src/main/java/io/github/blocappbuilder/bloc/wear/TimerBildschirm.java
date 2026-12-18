@@ -111,7 +111,8 @@ class TimerBildschirm extends Bildschirm {
         letzt = SystemClock.elapsedRealtime();
         boolean done = s.ph.equals("done");
         float anteil = done || s.d <= 0 ? 0 : rest / s.d;
-        z.aussenBogen(c, anteil, false, s.ph.equals("work") ? 1f : 0.55f);
+        boolean ruht = s.ph.endsWith("rest");
+        z.aussenBogen(c, anteil, false, s.ph.equals("work") || ruht ? 1f : 0.55f, ruht ? Zeichner.pauseTon() : Zeichner.WEISS);
         z.marke(c, 25);
 
         Figur fig = mitUebungen && !done ? Figur.hole(s.fig) : null;
@@ -134,11 +135,11 @@ class TimerBildschirm extends Bildschirm {
             z.mitte(c, zeit, 96, ly + 20, 21, z.fett, Zeichner.WEISS);
         } else if (fig != null) {
             fig.zeichne(c, z.p, 96, ly - 17, 30, ein * 0.45f, jetzt, false);
-            z.text(c, label(s.ph), 96, ly + 3, 5.4f, z.fett, 0xA6FFFFFF, 0.22f, android.graphics.Paint.Align.CENTER);
+            z.text(c, label(s.ph), 96, ly + 3, 5.4f, z.fett, ruht ? Zeichner.pauseText() : 0xA6FFFFFF, 0.22f, android.graphics.Paint.Align.CENTER);
             z.alpha = ein * blink;
             z.mitte(c, zeit, 96, ly + 21, 21, z.fett, Zeichner.WEISS);
         } else {
-            z.text(c, label(s.ph), 96, ly - 13, 5.4f, z.fett, 0xA6FFFFFF, 0.22f, android.graphics.Paint.Align.CENTER);
+            z.text(c, label(s.ph), 96, ly - 13, 5.4f, z.fett, ruht ? Zeichner.pauseText() : 0xA6FFFFFF, 0.22f, android.graphics.Paint.Align.CENTER);
             z.alpha = ein * blink;
             z.mitte(c, zeit, 96, ly + 10, 27, z.fett, Zeichner.WEISS);
             z.alpha = ein;

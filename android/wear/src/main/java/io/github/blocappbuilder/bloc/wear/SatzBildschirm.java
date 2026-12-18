@@ -173,7 +173,7 @@ class SatzBildschirm extends Bildschirm {
                 int f = i + 1 == jetztS ? Zeichner.ORANGE : i + 1 < jetztS ? Zeichner.WEISS : 0x38FFFFFF;
                 z.bogen(c, 88, a0, a0 + b, 2.8f, f);
             }
-        } else z.aussenBogen(c, rest / restD, false, 1f);
+        } else z.aussenBogen(c, rest / restD, false, 1f, Zeichner.pauseTon());
         z.marke(c, 25);
 
         // Was gezeigt wird: in der Pause nach dem letzten Satz schon die nächste Übung
@@ -225,7 +225,7 @@ class SatzBildschirm extends Bildschirm {
             }
         } else {
             if (fig != null) fig.zeichne(c, z.p, 96, 65, 30, ein * 0.45f, jetzt, false);
-            z.text(c, Texte.s("SATZPAUSE", "REST"), 96, 85, 5.4f, z.fett, 0xA6FFFFFF, 0.22f, android.graphics.Paint.Align.CENTER);
+            z.text(c, Texte.s("SATZPAUSE", "REST"), 96, 85, 5.4f, z.fett, Zeichner.pauseText(), 0.22f, android.graphics.Paint.Align.CENTER);
             z.alpha = angehalten ? 0.35f + 0.65f * (float) (0.5 + 0.5 * Math.cos(jetzt / 1600.0 * 2 * Math.PI)) : 1f;
             z.mitte(c, mmss((int) Math.ceil(rest)), 96, 104, 21, z.fett, Zeichner.WEISS);
             z.alpha = ein;

@@ -182,15 +182,20 @@ final class Zeichner {
     }
 
     /** Weisser Bogen aussen, -120° bis +120° (unten frei für die Knöpfe); Anteil 0..1 */
-    void aussenBogen(Canvas c, float anteil, boolean zonenStriche, float deckkraft) {
+    /** Pause wie in der Handy-App: Ring und Beschriftung in Türkis (hell tiefer wegen Kontrast, dunkel leuchtend) */
+    static int pauseTon() { return hell ? 0xFF2FA88A : 0xFF4FD1AD; }
+    static int pauseText() { return hell ? 0xFF24806F : 0xFF6FDCBD; }
+
+    void aussenBogen(Canvas c, float anteil, boolean zonenStriche, float deckkraft) { aussenBogen(c, anteil, zonenStriche, deckkraft, WEISS); }
+    void aussenBogen(Canvas c, float anteil, boolean zonenStriche, float deckkraft, int ton) {
         bogen(c, 88, -120, 120, 2.2f, 0x2EFFFFFF);
         if (zonenStriche) for (int i = 1; i < 5; i++) {
             float a = -120 + i * 48;
             linie(c, px(84, a), py(84, a), px(80.5f, a), py(80.5f, a), 1f, 0x8CFFFFFF);
         }
         float a = -120 + 240 * Math.max(0, Math.min(1, anteil));
-        bogen(c, 88, -120, a, 2.6f, mitAlpha(WEISS, deckkraft));
-        if (anteil > 0.002f) punkt(c, px(88, a), py(88, a), 3.4f, WEISS, true);
+        bogen(c, 88, -120, a, 2.6f, mitAlpha(ton, deckkraft));
+        if (anteil > 0.002f) punkt(c, px(88, a), py(88, a), 3.4f, ton, true);
     }
 
     // ---------- Knöpfe ----------

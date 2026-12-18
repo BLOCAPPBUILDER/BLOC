@@ -5,7 +5,7 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 ## 2026-12-18 · Helle Darstellung auf der Wear-Uhr (Fassung 2026-12-18-1, Uhr 0.22)
 - Einstellungen › **Design**: Wie Handy (Vorgabe) / Hell / Dunkel. Gleiches Layout, andere Farbsprache: Elfenbein mit Höhenlinien statt Foto, dunkle Schrift, Orange bleibt.
-- Umfärbung zentral in `Zeichner.h()`; im Stromspar-Modus bleibt die Uhr schwarz. Das Handy schickt sein Design als `hell` mit den Uhr-Daten.
+- Umfärbung zentral in `Zeichner.h()`; im Stromspar-Modus bleibt die Uhr schwarz. Satzpause und Timer-Pause wie am Handy in Türkis (hell und dunkel). Das Handy schickt sein Design als `hell` mit den Uhr-Daten.
 - Garmin folgt.
 
 ## 2026-12-18 · Sprach-Bausteine für Ansagen (nur Android-App)
