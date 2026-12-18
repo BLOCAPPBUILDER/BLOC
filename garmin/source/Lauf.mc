@@ -17,12 +17,14 @@ var gLaufRuhe = 0;         // bis dahin öffnet sich ein Lauf vom Handy nicht vo
 module Lauf {
     // Von der Uhr: art = Laufart {typ, n, f} oder null; werte = auf der Uhr geänderte Werte (null = wie am Handy eingestellt); termin = Kalender-Kennung
     function starten(rad, art, werte, termin, ersetzen) {
+        Tr.warteEnde();
         var v = new LaufView(rad, art, werte, termin, false);
         if (ersetzen) { WatchUi.switchToView(v, new LaufDelegate(v), WatchUi.SLIDE_LEFT); }
         else { WatchUi.pushView(v, new LaufDelegate(v), WatchUi.SLIDE_LEFT); }
     }
     // Auf dem Handy gestartet: die Uhr zeigt mit an
     function vomHandy(d) {
+        Tr.warteEnde();
         var v = new LaufView(false, null, null, null, true);
         WatchUi.pushView(v, new LaufDelegate(v), WatchUi.SLIDE_UP);
         v.live(d);

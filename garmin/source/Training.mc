@@ -243,6 +243,11 @@ module Tr {
         wartUhr.stop();
         wartUhr.start(new Lang.Method(Tr, :zuLange), 9000, false);
     }
+    // nicht mehr auf das Workout warten (ein Lauf öffnet sich): der Timer zählt sonst zum Limit der Uhr („Too Many Timers“)
+    function warteEnde() {
+        wartetAuf = null;
+        if (wartUhr != null) { wartUhr.stop(); }
+    }
     function zuLange() {
         if (wartetAuf == null) { return; }
         wartetAuf = null;

@@ -24,7 +24,10 @@ class MenueView extends WatchUi.View {
         gMenueVorn = true;
         if (stand != gStand) { neuAufbauen(); }
     }
-    function onHide() { gMenueVorn = false; }
+    function onHide() {
+        gMenueVorn = false;
+        if (lauf != null) { lauf.stop(); pos = ziel; }   // Timer freigeben: die Uhr erlaubt nur wenige
+    }
 
     // ---------- Daten ----------
     hidden function heuteTag() {
