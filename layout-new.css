@@ -1057,6 +1057,7 @@ body:has(.kal-nav) #app{ touch-action:pan-y; }   /* waagerechte Wischer gehören
 .satz-stat-balken i{ display:block; width:22px; max-width:22%; border-radius:5px 5px 0 0; background:rgba(255,255,255,.28); }
 .satz-stat-balken i.jetzt{ background:rgba(255,255,255,.85); }
 .satz-stat small{ display:block; margin-top:6px; font-size:11.5px; opacity:.7; }
+.satz-stat small.satz-stat-fehler{ opacity:1; color:#ffb4a8; font-weight:700; }   /* Test 28, M2: nicht gespeichert */
 .satz-vgl-b, .satz-vgl-b.hoch, .satz-vgl-b.runter, .satz-vgl-b.neu, .satz-vgl-b.gleich{ background:rgba(255,255,255,.12); color:inherit; }
 .satz-ende-glas .satz-weiter{ background:transparent; border:1px solid rgba(255,255,255,.35); color:inherit; }
 

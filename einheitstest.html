@@ -4154,6 +4154,28 @@
     } finally { if (fr) { fr.src = "about:blank"; fr.remove(); } await warte(100); syncAn(); W.document.getElementById("overlayRoot").innerHTML = ""; W.fensterFrageOffen = false; dbZurueck(db); }
   });
 
+  test("Test 28, M2: Speicher voll – Meldung schon beim ersten Satz, die Abschlusskarte sagt „Nicht gespeichert“", async function () {
+    var db = dbSichern(), proto = W.Storage.prototype, orig = proto.setItem;
+    try {
+      var s = W.state.db.settings; s.studio = {}; s.einheiten = []; s.introGesehen = true;
+      s.stPlaene = (s.stPlaene || []).concat([{ id: "m2", name: "Voll", ids: ["bench-press"] }]); W.save();
+      for (var iw = 0; iw < 40 && !/Willkommen/.test(W.document.getElementById("overlayRoot").textContent); iw++) await warte(50);
+      W.document.getElementById("overlayRoot").innerHTML = "";
+      W.go("#satz/m2/0"); await warte(80); W.satzSperren = {};
+      var alt = W.document.getElementById("toast"); if (alt) alt.remove();
+      proto.setItem = function (k) { if (k === W.DB_KEY) throw new Error("QuotaExceededError"); return orig.apply(this, arguments); };
+      var k = W.document.querySelector('.satz-karte[data-id="bench-press"]');
+      k.querySelector("input.satz-kg").value = "40"; k.querySelector("input.satz-w").value = "8"; klick(k.querySelector("[data-satzset]")); await warte(50);
+      var toast = W.document.getElementById("toast");
+      wahr(toast && /Nicht gespeichert – Speicher voll/.test(toast.textContent) && toast.querySelector("button"), "Meldung nach dem ersten Satz, mit „Sichern“: " + (toast ? toast.textContent : "keine"));
+      var fertig = W.document.querySelector("[data-satzfertig]"); klick(fertig); await warte(50);
+      var frueh = W.document.querySelector("#overlayRoot .confirm-overlay [data-ok]"); if (frueh) { klick(frueh); await warte(80); }   // 1 von 3 Sätzen: „früher aufhören?“
+      var sp = W.document.querySelector(".satz-ende [data-endhaupt]"); wahr(sp, "Abschlusskarte mit „Speichern“"); if (sp) { klick(sp); await warte(120); }
+      var ende = W.document.querySelector(".satz-ende, .satz-stat"), txt = ende ? W.document.getElementById("satzRoot").textContent : "";
+      wahr(ende && /Nicht gespeichert/.test(txt) && !/Dein erster Eintrag/.test(txt), "Abschlusskarte ohne Erfolgsformulierung: " + (W.document.querySelector(".satz-stat small") || {}).textContent);
+    } finally { proto.setItem = orig; W.document.getElementById("overlayRoot").innerHTML = ""; dbZurueck(db); }
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {

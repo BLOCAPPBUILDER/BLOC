@@ -72,7 +72,7 @@ function satzStatHTML(p, ids, d){
   return '<div class="satz-stat"><div class="satz-stat-zahlen">'+zahlen.map(function(z){ return '<div><b>'+esc(z[0])+'</b><span>'+esc(z[1])+'</span></div>'; }).join("")+'</div>'+
     '<div class="satz-stat-balken" role="img" aria-label="'+esc(t(mitKg ? "satzStatVol" : "satzStatWdh"))+'">'+reihe.map(function(v, i){
       return '<i'+(i === reihe.length-1 ? ' class="jetzt"' : '')+' style="height:'+Math.max(8, Math.round(v/mx*100))+'%"></i>'; }).join("")+'</div>'+
-    '<small>'+esc(frueher.length ? t(mitKg ? "satzStatVol" : "satzStatWdh") : t("satzStatErster"))+'</small></div>';
+    '<small class="satz-stat-text'+(saveOk ? '' : ' satz-stat-fehler')+'">'+esc(!saveOk ? t("speicherVoll") : frueher.length ? t(mitKg ? "satzStatVol" : "satzStatWdh") : t("satzStatErster"))+'</small></div>';   // Test 28, M2: keine Erfolgsformulierung, wenn nicht gespeichert
 }
 /* Zusammenfassung: je Übung der beste Satz heute und der Vergleich mit der Einheit davor (Gewicht, sonst Wiederholungen) */
 function satzVergleichHTML(ids){
@@ -391,6 +391,7 @@ function renderSatzTraining(planId, start){
   function stilleSpeicherung(){
     var e = berichtEintrag();
     trainingSpeichern({ plan:p, ids:ids }, null);
+    if(!saveOk) e.html = e.html.replace(/<small class="satz-stat-text[^"]*">[^<]*<\/small>/, '<small class="satz-stat-text satz-stat-fehler">'+esc(t("speicherVoll"))+'</small>');   // Test 28, M2: das Speichern am Ende ist gescheitert
     satzBasisSetzen(ids);
     return e;
   }
@@ -546,6 +547,7 @@ function renderSatzTraining(planId, start){
       vibrate([40, 30, 70]);
       var h = (studioEintrag(id).log || []).slice(-1)[0], nSatz = h ? h.s.length : 1;
       satzFeedback(nSatz, satzText(zeitE ? [kg, w, "n", 0, 1] : [kg, w]), false);
+      if(!saveOk && !document.querySelector(".toast-knopf")) speicherVollMelden();   // Test 28, M2: Speicher voll – schon beim ersten Satz sagen, nicht erst am Ende
       var pause = e.pause || (koerper ? 60 : 90), bl = satzBlockVon(id), naechsteI = -1;
       if(bl){   // Supersatz/Zirkel: weiter zur nächsten Übung des Blocks ohne Pause; nach der letzten die Pause, dann zurück an den Anfang
         var kb = bl.ids.indexOf(id), letzteB = kb === bl.ids.length - 1;
