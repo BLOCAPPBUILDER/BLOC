@@ -23,6 +23,8 @@ final class Klangbau {
 
     static final int PAUSE_WORT = 90, PAUSE_KOMMA = 220, PAUSE_SATZ = 450;
     private static final int MAX_WOERTER = 5;
+    /** Pace-Sätze gibt es am Stück von 3:00 bis 9:00 je Kilometer (Schlüssel „@Sekunden“); außerhalb spricht die Stimme des Handys */
+    static final int PACE_VON = 180, PACE_BIS = 540;
     private static final Pattern TEIL = Pattern.compile("\\d+(?:[.,]\\d+)?|\\p{L}[\\p{L}\\-]*|[.!?]|[,;:]");
 
     private Klangbau() { }
@@ -43,6 +45,14 @@ final class Klangbau {
         while (i < n) {
             String t = tok.get(i);
             if (istZahl(t)) {
+                int[] pace = paceSatz(tok, i, de);
+                if (pace != null) {
+                    String k = "@" + pace[0];
+                    if (pace[0] < PACE_VON || pace[0] > PACE_BIS || !keys.contains(k)) return null;
+                    out.add(new Schritt(k, PAUSE_SATZ));
+                    i = pace[1];
+                    continue;
+                }
                 boolean ende = i + 1 >= n || istEnde(tok.get(i + 1));
                 String nw = i + 1 < n && istWort(tok.get(i + 1)) ? tok.get(i + 1) : null;
                 boolean eins = zahlWert(t) == 1;
@@ -76,6 +86,20 @@ final class Klangbau {
         }
         return out.isEmpty() ? null : out;
     }
+
+    /** „5 Minuten 30 Sekunden pro Kilometer.“ ab Stelle i: { Sekunden je km, nächste Stelle } oder null */
+    private static int[] paceSatz(List<String> tok, int i, boolean de) {
+        int n = tok.size(), j = i + 2;
+        if (!ganz(tok, i) || i + 1 >= n || !tok.get(i + 1).startsWith("minute")) return null;
+        int sek = Integer.parseInt(tok.get(i)) * 60;
+        if (j + 1 < n && ganz(tok, j) && tok.get(j + 1).startsWith(de ? "sekunde" : "second")) { sek += Integer.parseInt(tok.get(j)); j += 2; }
+        if (j + 1 >= n || !tok.get(j).equals(de ? "pro" : "per") || !tok.get(j + 1).equals(de ? "kilometer" : "kilometre")) return null;
+        j += 2;
+        if (j < n && istEnde(tok.get(j))) j++;
+        return new int[]{sek, j};
+    }
+
+    private static boolean ganz(List<String> tok, int i) { return tok.get(i).length() <= 4 && tok.get(i).matches("\\d+"); }
 
     private static void setzePause(List<Schritt> out, int ms) { if (!out.isEmpty() && out.get(out.size() - 1).pauseMs < ms) out.get(out.size() - 1).pauseMs = ms; }
 

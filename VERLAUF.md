@@ -15,6 +15,7 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 - `Klangbau.java` zerlegt den Text, `Klangspieler.java` entschlüsselt die Clips und baut eine WAV-Datei, `Sprecher.java` spielt sie wie bisher ab. Fehlt irgendein Baustein (zum Beispiel ein Übungsname), spricht wie bisher die Sprachausgabe des Handys den ganzen Satz.
 - Wear und Garmin schicken weiter fertige Sätze ans Handy und profitieren ohne Änderung. Web/iOS bleiben bei der Browser-Stimme.
 - `lizenzen.html`: Namensnennung für Alba (CC BY 4.0) und Thorsten.
+- Nach Hörproben mit Kevin: Pace 3:00–9:00 als ganze Sätze (361 je Sprache, normales Tempo), außerhalb spricht die Standard-Stimme des Handys. Deutsch: „Puls“ heißt in der Ansage „Herzfrequenz“, „Hälfte geschafft“ wird „Halbzeit. Weiter so!“, „Pace“ klingt als „Pehs“. Englisch: „Halfway. Keep going!“, Tempo 0,95 (Deutsch 0,85). Etwas größere Pausen.
 
 ## 2026-12-17 · Test 27: Korrekturen Sport, Bug, Uhr, Schonen (Fassung 2026-12-17-10)
 - **G1** Sicherung mit Plan ohne Wochentage/Name: wird beim Einlesen und beim Start geheilt (`tage[]`, `name`), Trainingsplan öffnet auch nach Neustart.
