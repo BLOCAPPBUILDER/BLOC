@@ -294,7 +294,7 @@ class SatzView extends WatchUi.View {
         if (ende && !korr) { zeichneEnde(dc); Hinweis.zeichne(dc); return; }
 
         var x = u(), pauseSicht = pauseLaeuft && !korr, soll = ziel(x), tippSicht = tippOffen();
-        if (pauseSicht) { Tr.aussenBogen(dc, rest / restD, 1); } else { Tr.stueckBogen(dc, soll, korr ? lSatz : satz); }
+        if (pauseSicht) { Tr.aussenBogen(dc, rest / restD, 1, R.pauseTon()); } else { Tr.stueckBogen(dc, soll, korr ? lSatz : satz); }
 
         // in der Pause nach dem letzten Satz schon die nächste Übung
         var zeigeI = pauseSicht && fertig(i) && naechsteOffene() != i ? naechsteOffene() : i, zeig = ue[zeigeI];
@@ -325,7 +325,7 @@ class SatzView extends WatchUi.View {
             if (!Fig.hat(zeig["fig"])) { R.text(dc, 96, 66, R.fk, T("SATZ ", "SET ") + satz, R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER); }
         } else {
             Fig.zeichne(dc, zeig["fig"], 96, 61, 24, 0.45, false);
-            R.text(dc, 96, 79, R.fk, T("SATZPAUSE", "REST"), R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER);
+            R.text(dc, 96, 79, R.fk, T("SATZPAUSE", "REST"), R.pauseText(), Graphics.TEXT_JUSTIFY_CENTER);
             var blink = angehalten ? 0.35 + 0.65 * (0.5 + 0.5 * Math.cos(j / 1600.0 * 2 * Math.PI)) : 1.0;
             R.text(dc, 96, 96.5, R.schrift(19, true), Tr.mmss(Math.ceil(rest).toNumber()), R.matt(R.WEISS, blink), Graphics.TEXT_JUSTIFY_CENTER);
             if (lUe >= 0) { R.text(dc, 96, 114.5, R.fk, gTasten ? T("UP = ÄNDERN", "UP = EDIT") : T("TIPPEN = ÄNDERN", "TAP = EDIT"), R.BLASS, Graphics.TEXT_JUSTIFY_CENTER); }

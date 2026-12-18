@@ -45,7 +45,7 @@ module S {
 
     function zeichne(dc, n, cx, cy, g, farbe) {
         k = g * R.s / 24.0; mx = R.ox + cx * R.s; my = R.oy + cy * R.s;
-        dc.setColor(farbe, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(R.h(farbe), Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(1);
         if (n == :play) { flaeche(dc, [8, 4.5, 8, 19.5, 20.5, 12]); }
         else if (n == :pause) { rund(dc, 6, 5, 10, 19, 1); rund(dc, 14, 5, 18, 19, 1); }

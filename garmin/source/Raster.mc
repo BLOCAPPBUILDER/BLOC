@@ -24,6 +24,22 @@ module R {
         KREIS = 0x000000; GRAU = 0xAAAAAA; CHIP = 0x555555;
     }
 
+    // Helle Darstellung wie Wear (Zeichner.h): neutrales Hell wird Tinte, dunkle Flächen werden hell, Farben bleiben
+    var hell = false, roh = false;   // roh: Farbe unverändert (Zeichen auf Orange)
+    function h(c) {
+        if (!hell || roh) { return c; }
+        var r0 = (c >> 16) & 0xFF, g0 = (c >> 8) & 0xFF, b0 = c & 0xFF;
+        var hi = r0 > g0 ? r0 : g0; if (b0 > hi) { hi = b0; }
+        var lo = r0 < g0 ? r0 : g0; if (b0 < lo) { lo = b0; }
+        if (hi - lo > 40) { return c; }
+        var l = (r0 + g0 + b0) / 3;
+        if (mip) { var v = ((255 - l + 42) / 85) * 85; return (v << 16) | (v << 8) | v; }
+        var t = l / 255.0;
+        return ((255 - 212 * t).toNumber() << 16) | ((253 - 211 * t).toNumber() << 8) | (249 - 209 * t).toNumber();
+    }
+    function pauseTon() { return mip ? (hell ? 0x00AA55 : 0x55FFAA) : (hell ? 0x2FA88A : 0x4FD1AD); }
+    function pauseText() { return mip ? (hell ? 0x005555 : 0x55FFAA) : (hell ? 0x24806F : 0x6FDCBD); }
+
     var s = 1.0, ox = 0.0, oy = 0.0;
     var schriften = null, hoehen = null;
     var fm = null;
@@ -70,7 +86,8 @@ module R {
 
     // Text mit Mitte der Schrift auf y (Rasterwerte)
     function text(dc, xr, yr, f, t, farbe, ausr) {
-        dc.setColor(farbe, Graphics.COLOR_TRANSPARENT);
+        if (hell && !roh && farbe == ORANGE) { farbe = mip ? 0xAA0000 : 0xB8401C; }   // kleine orange Schrift auf Hell dunkler
+        dc.setColor(h(farbe), Graphics.COLOR_TRANSPARENT);
         dc.drawText(x(xr), y(yr), f, t, ausr | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
@@ -86,7 +103,7 @@ module R {
 
     // Bogen wie Zeichner.bogen (0° oben, im Uhrzeigersinn); Garmin rechnet ab 3 Uhr gegen den Uhrzeigersinn
     function bogen(dc, rad, a0, a1, dicke, farbe) {
-        dc.setColor(farbe, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(h(farbe), Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(r(dicke));
         dc.drawArc(x(96), y(96), r(rad), Graphics.ARC_CLOCKWISE, 90 - a0, 90 - a1);
         dc.setPenWidth(1);
@@ -95,33 +112,33 @@ module R {
     // Bogen um einen beliebigen Mittelpunkt (Halte-Ring)
     function bogen0(dc, cx, cy, rad, a0, a1, dicke, farbe) {
         if (a1 - a0 < 1) { return; }
-        dc.setColor(farbe, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(h(farbe), Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(r(dicke));
         dc.drawArc(x(cx), y(cy), r(rad), Graphics.ARC_CLOCKWISE, 90 - a0, 90 - a1);
         dc.setPenWidth(1);
     }
 
     function kreis(dc, cx, cy, rad, farbe) {
-        dc.setColor(farbe, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(h(farbe), Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(x(cx), y(cy), r(rad));
     }
 
     function ring(dc, cx, cy, rad, dicke, farbe) {
-        dc.setColor(farbe, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(h(farbe), Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(r(dicke));
         dc.drawCircle(x(cx), y(cy), r(rad));
         dc.setPenWidth(1);
     }
 
     // Glas-Pille (auf MIP flach): Fläche und feiner Rand
-    function pille(dc, x0, y0, b, h, fl, rand) {
-        var rr = r(h / 2.0);
-        dc.setColor(fl, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(x(x0), y(y0), r(b), r(h), rr);
+    function pille(dc, x0, y0, b, h0, fl, rand) {
+        var rr = r(h0 / 2.0);
+        dc.setColor(h(fl), Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(x(x0), y(y0), r(b), r(h0), rr);
         if (rand != null) {
-            dc.setColor(rand, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(h(rand), Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(1);
-            dc.drawRoundedRectangle(x(x0), y(y0), r(b), r(h), rr);
+            dc.drawRoundedRectangle(x(x0), y(y0), r(b), r(h0), rr);
         }
     }
 
@@ -129,6 +146,7 @@ module R {
     // Farbe mit Deckkraft a (0–255)
     function argb(a, rgb) {
         var al = a.toNumber(); if (al < 0) { al = 0; } if (al > 255) { al = 255; }
+        if (rgb != 0) { rgb = h(rgb); }   // Schatten bleiben schwarz
         return Graphics.createColor(al, (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
     }
     // Farbe zum Dunklen hin abschwächen (Text blendet beim Blättern aus wie auf Wear)
@@ -139,40 +157,56 @@ module R {
     }
 
     // Grund: schwarz, auf AMOLED das Wear-Bild (bg_lauf); im Menü das fertig abgedunkelte (wie Wear: Bild mit Deckkraft 0x96)
-    var bildMenue = false;
+    var bildArt = -1;
+    function thema() {
+        var t = gEinst instanceof Dictionary ? gEinst["thema"] : null;
+        return t == null ? "handy" : t;
+    }
     function grund(dc, menue) {
-        dc.setColor(GRUND, GRUND);
+        var t = thema();
+        hell = "hell".equals(t) || ("handy".equals(t) && gIdx != null && gIdx["hell"] == 1);
+        var g = hell ? (mip ? 0xFFFFFF : 0xF5F0E7) : GRUND;
+        dc.setColor(g, g);
         dc.clear();
         if (!glas) { return; }
-        if (bild == null || bildMenue != menue) {
+        var art = hell ? 2 : menue ? 1 : 0;
+        if (bild == null || bildArt != art) {
             bild = null;   // nur ein Bild im Speicher
-            bild = WatchUi.loadResource(menue ? Rez.Drawables.HintergrundMenue : Rez.Drawables.Hintergrund);
-            bildMenue = menue;
+            bild = WatchUi.loadResource(art == 2 ? Rez.Drawables.HintergrundHell : art == 1 ? Rez.Drawables.HintergrundMenue : Rez.Drawables.Hintergrund);
+            bildArt = art;
         }
         dc.drawBitmap(0, 0, bild);
     }
 
     // Glas-Pille wie Zeichner.glasPille: Schatten, helle Fläche (dunkler = Info), feiner heller Rand; al = Ausblenden.
     // Uhren ohne Halbdurchsicht (Venu 2S, FR 165): nur der Rand in der Mischfarbe, das Bild bleibt sichtbar.
-    function glasPille(dc, x0, y0, b, h, dunkler, al) {
-        var rr = r(h / 2.0 > 26 ? 26 : h / 2.0);
-        if (dc has :setFill) {
+    function glasPille(dc, x0, y0, b, h0, dunkler, al) {
+        var rr = r(h0 / 2.0 > 26 ? 26 : h0 / 2.0);
+        if (dc has :setFill && hell) {
+            dc.setFill(argb(0x18 * al, 0x000000));
+            dc.fillRoundedRectangle(x(x0), y(y0 + 1.5), r(b), r(h0), rr);
+            roh = true;
+            dc.setFill(argb((dunkler ? 0x66 : 0xB0) * al, 0xFFFDF9));
+            dc.fillRoundedRectangle(x(x0), y(y0), r(b), r(h0), rr);
+            dc.setStroke(argb(0x60 * al, 0x968264));
+            roh = false;
+        } else if (dc has :setFill) {
             dc.setFill(argb(0x22 * al, 0x000000));
-            dc.fillRoundedRectangle(x(x0), y(y0 + 1.5), r(b), r(h), rr);
+            dc.fillRoundedRectangle(x(x0), y(y0 + 1.5), r(b), r(h0), rr);
             dc.setFill(argb((dunkler ? 0x14 : 0x22) * al, 0xFFFFFF));
-            dc.fillRoundedRectangle(x(x0), y(y0), r(b), r(h), rr);
+            dc.fillRoundedRectangle(x(x0), y(y0), r(b), r(h0), rr);
             dc.setStroke(argb(0x52 * al, 0xFFFFFF));
         } else {
-            dc.setColor(matt(0x5C6166, al), Graphics.COLOR_TRANSPARENT);
+            dc.setColor(h(matt(0x5C6166, al)), Graphics.COLOR_TRANSPARENT);
         }
         dc.setPenWidth(1);
-        dc.drawRoundedRectangle(x(x0), y(y0), r(b), r(h), rr);
+        dc.drawRoundedRectangle(x(x0), y(y0), r(b), r(h0), rr);
     }
 
     // Glas-Punkt (Symbol-Hintergrund, auf Wear Weiß mit Deckkraft a)
     function glasPunkt(dc, cx, cy, rad, a, rgb) {
         if (dc has :setFill) { dc.setFill(argb(a, rgb)); }
-        else { dc.setColor(matt(rgb, a / 255.0 * 1.15), Graphics.COLOR_TRANSPARENT); }
+        else { dc.setColor(h(matt(rgb, a / 255.0 * 1.15)), Graphics.COLOR_TRANSPARENT); }
         dc.fillCircle(x(cx), y(cy), r(rad));
     }
 
@@ -182,7 +216,7 @@ module R {
         for (var i = 0; i < 4; i++) { b += dc.getTextWidthInPixels(t[i], f); }
         b += sp * 3;
         var xp = x(96) - b / 2.0;
-        dc.setColor(ORANGE, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(hell ? (mip ? 0xAA0000 : 0xB8401C) : ORANGE, Graphics.COLOR_TRANSPARENT);
         for (var i = 0; i < 4; i++) {
             dc.drawText(xp.toNumber(), y(yr), f, t[i], Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
             xp += dc.getTextWidthInPixels(t[i], f) + sp;

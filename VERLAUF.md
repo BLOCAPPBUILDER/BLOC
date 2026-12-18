@@ -3,6 +3,11 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-18 · Helle Darstellung auf der Garmin-Uhr (Fassung 2026-12-18-3)
+- Menü › Einstellungen › **Design**: Wie Handy (Vorgabe) / Hell / Dunkel, wie auf der Wear-Uhr. Pause in Türkis.
+- Umfärbung zentral in `garmin/source/Raster.mc` (`R.h()`). Das Handy schickt `hell` auch an Garmin.
+- Alle 6 Modelle bauen; die helle Darstellung ist noch nicht auf den Screens geprüft.
+
 ## 2026-12-18 · Test 28: Daten über die Zeit (Fassung 2026-12-18-2)
 - **M1** Sicherung einlesen: der Dialog zählt eigene Workouts als BLOCs und Timer-Trainings (Verlauf, auch der kompakte ältere) sowie Läufe als Trainings – nicht mehr „0, 0“ für Timer- und Lauf-Nutzer. Satz-Trainings und Läufe zählen nicht doppelt.
 - **M3** Zwei Fenster (Browser-Tab und installierte App): ein Stempel `sporttimer-data-v1-stand` neben dem Stand zeigt, ob ein anderes Fenster gespeichert hat. Ruhige Seiten (Heute, Tools, Kalender, Fortschritt, Einstellungen) übernehmen den neuen Stand sofort („Änderungen aus einem anderen Fenster übernommen“); mitten in einem Ablauf fragt BLOC vor dem Speichern „Neu laden“ oder „Hier behalten“. Nie mehr still überschreiben.

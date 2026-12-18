@@ -326,7 +326,7 @@ class LaufView extends WatchUi.View {
         R.grund(dc, false);
         var hf = gIdx != null && gIdx["hfmax"] instanceof Number && gIdx["hfmax"] > 0 ? gIdx["hfmax"] : 190, p = Tr.pulsJetzt();
         var anteil = p > 0 ? (p.toFloat() / hf - 0.5) / 0.5 : 0.0;
-        Tr.aussenBogen(dc, anteil, 1.0);
+        Tr.aussenBogen(dc, anteil, 1.0, R.WEISS);
         for (var z = 0; z < 4; z++) { var a = [-72, -24, 24, 72][z]; R.bogen(dc, 82.2, a - 0.8, a + 0.8, 3.5, R.BOGEN_GRUND); }   // Zonenstriche
         if (grenze > 0) {   // Coach: Strich an der Grenze; darüber wird der Bogen orange
             var g = (grenze.toFloat() / hf - 0.5) / 0.5; if (g < 0) { g = 0.0; } if (g > 1) { g = 1.0; }
@@ -418,7 +418,7 @@ class LaufView extends WatchUi.View {
             var maxX = 1, maxY = 1;
             for (var i = 0; i + 1 < weg.size(); i += 2) { if (weg[i] > maxX) { maxX = weg[i]; } if (weg[i + 1] > maxY) { maxY = weg[i + 1]; } }
             var sk = 112.0 / maxX < 46.0 / maxY ? 112.0 / maxX : 46.0 / maxY, x0 = 96 - maxX * sk / 2, y0 = 69 - maxY * sk / 2;
-            dc.setColor(R.WEISS, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(R.h(R.WEISS), Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(R.r(2.4));
             for (var i = 2; i + 1 < weg.size(); i += 2) {
                 dc.drawLine(R.x(x0 + weg[i - 2] * sk), R.y(y0 + weg[i - 1] * sk), R.x(x0 + weg[i] * sk), R.y(y0 + weg[i + 1] * sk));
@@ -481,7 +481,9 @@ class LaufView extends WatchUi.View {
     hidden function zweiPillen(dc, a, b) {
         var x1 = gTasten ? 32 : 24, x2 = gTasten ? 48 : 36;
         R.pille(dc, x1, 84, 192 - 2 * x1, 32, R.ORANGE, null);
+        R.roh = true;
         R.text(dc, 96, 100, R.schrift(12, false), a, R.WEISS, Graphics.TEXT_JUSTIFY_CENTER);
+        R.roh = false;
         if (R.glas) { R.glasPille(dc, x2, 122, 192 - 2 * x2, 26, false, 1.0); } else { R.pille(dc, x2, 122, 192 - 2 * x2, 26, R.PILLE_MITTE, R.RAND); }
         R.text(dc, 96, 135, R.schrift(9, false), b, R.WEISS, Graphics.TEXT_JUSTIFY_CENTER);
     }

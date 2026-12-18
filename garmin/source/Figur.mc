@@ -27,7 +27,7 @@ module Fig {
                 continue;
             }
             var w = R.r(t[1] / 10.0 * g / 100.0);
-            dc.setColor(f, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(R.h(f), Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(w < 1 ? 1 : w);
             var ax = R.x(x0 + t[3] * k), ay = R.y(y0 + t[4] * k);
             for (var j = 5; j + 1 < t.size(); j += 2) {

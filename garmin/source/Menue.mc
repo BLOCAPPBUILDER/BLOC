@@ -180,6 +180,8 @@ class MenueView extends WatchUi.View {
         var ton = gEinst["ton"], vib = gEinst["vib"];
         add(T("Tonausgabe", "Audio output"), "aus".equals(ton) ? T("Nur Vibration", "Vibration only") : "uhr".equals(ton) ? T("Uhr · nur Töne", "Watch · tones only") : "Smartphone", "aus".equals(ton) ? :stumm : "uhr".equals(ton) ? :armband : :phone, false, "e:ton");
         add("Vibration", vib == 0 ? T("Aus", "Off") : vib == 1 ? "Normal" : T("Stark", "Strong"), vib == 0 ? :vib_aus : vib == 1 ? :vib : :vib_stark, false, "e:vib");
+        var th = R.thema();
+        add("Design", "hell".equals(th) ? T("Hell", "Light") : "dunkel".equals(th) ? T("Dunkel", "Dark") : T("Wie Handy", "Same as phone"), :sonne, false, "e:thema");
         add("GPS", "uhr".equals(gEinst["gps"]) ? T("Immer Uhr", "Always watch") : T("Automatisch", "Automatic"), :ort, false, "e:gps");
         add("Auto-Pause", (gEinst["ap"] ? T("An", "On") : T("Aus", "Off")) + T(" · Uhr-GPS", " · watch GPS"), :autopause, false, "e:ap");
         add(T("Garmin-Aktivität", "Garmin activity"), gEinst["akt"] ? T("An · auch in Garmin Connect", "On · also in Garmin Connect") : T("Aus · nur in BLOC", "Off · BLOC only"), :flagge, false, "e:akt");
@@ -281,6 +283,9 @@ class MenueView extends WatchUi.View {
         } else if (k.equals("vib")) {
             gEinst["vib"] = (gEinst["vib"] + 1) % 3;
             if (gEinst["vib"] > 0 && Attention has :vibrate) { Attention.vibrate([new Attention.VibeProfile(gEinst["vib"] == 2 ? 100 : 60, gEinst["vib"] == 2 ? 375 : 250)]); }
+        } else if (k.equals("thema")) {
+            var th = R.thema();
+            gEinst["thema"] = "handy".equals(th) ? "hell" : "hell".equals(th) ? "dunkel" : "handy";
         } else if (k.equals("gps")) { gEinst["gps"] = "auto".equals(gEinst["gps"]) ? "uhr" : "auto"; }
         else if (k.equals("ap")) { gEinst["ap"] = !gEinst["ap"]; }
         else if (k.equals("akt")) { gEinst["akt"] = !gEinst["akt"]; }
@@ -388,7 +393,9 @@ class MenueView extends WatchUi.View {
             var ir = 19 * sk, ix = x0 + (7 + 19) * sk;
             if (e[3]) { R.kreis(dc, ix, cy, ir, R.matt(R.ORANGE, al)); }
             else { R.glasPunkt(dc, ix, cy, ir, 0x2E * al, 0xFFFFFF); }
+            R.roh = e[3];
             S.zeichne(dc, e[2], ix, cy, ir, R.matt(R.WEISS, al));
+            R.roh = false;
             tx = ix + ir + 8 * sk;
         }
         var maxB = x0 + b - 12 * sk - tx;

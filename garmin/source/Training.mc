@@ -109,13 +109,13 @@ module Tr {
 
     // ---------- Zeichnen (Raster 192, wie Zeichner.java) ----------
     // Bogen außen −120° bis +120°, Anteil 0..1; deck = Deckkraft des Wertes (Arbeit 1, sonst 0,55)
-    function aussenBogen(dc, anteil, deck) {
+    function aussenBogen(dc, anteil, deck, ton) {
         R.bogen(dc, 88, -120, 120, 2.2, R.BOGEN_GRUND);
         if (anteil > 1) { anteil = 1.0; } if (anteil < 0) { anteil = 0.0; }
-        var a = -120 + 240 * anteil, f = deck >= 1 ? R.WEISS : R.matt(R.WEISS, deck);
+        var a = -120 + 240 * anteil, f = deck >= 1 ? ton : R.matt(ton, deck);
         if (anteil > 0.002) {
             R.bogen(dc, 88, -120, a, 2.6, f);
-            R.kreis(dc, R.kx(88, a), R.ky(88, a), 3.4, R.WEISS);
+            R.kreis(dc, R.kx(88, a), R.ky(88, a), 3.4, ton);
         }
     }
     // Bogen in Stücken (je Satz eines), Lücke 4°
@@ -186,7 +186,9 @@ module Tr {
     }
     function knopfGross(dc, grund, vorne, sym) {
         R.kreis(dc, KM_X, KNOPF_Y, 18, grund);
+        R.roh = grund == R.ORANGE;
         S.zeichne(dc, sym, KM_X, KNOPF_Y, 14, vorne);
+        R.roh = false;
     }
     // Touch: welcher Knopf getroffen wurde (1 links, 2 Mitte, 3 rechts, 0 keiner); px, py in Pixeln
     function knopfBei(px, py) {

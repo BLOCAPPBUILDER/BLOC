@@ -80,7 +80,8 @@ class TimerView extends WatchUi.View {
         var x = st(), done = fertig();
         R.setzen(dc);
         R.grund(dc, false);
-        Tr.aussenBogen(dc, done || x[1] <= 0 ? 0 : rest / x[1], "work".equals(x[0]) ? 1 : 0.55);
+        var ruht = !done && x[0].find("rest") != null;
+        Tr.aussenBogen(dc, done || x[1] <= 0 ? 0 : rest / x[1], "work".equals(x[0]) || ruht ? 1 : 0.55, ruht ? R.pauseTon() : R.WEISS);
 
         var nameOben = mitUeb && !done && x[2] != null && !"".equals(x[2]);
         Tr.kopf(dc, nameOben ? x[2] : (done ? w["name"] : null));
@@ -97,10 +98,10 @@ class TimerView extends WatchUi.View {
             R.text(dc, 96, ly + 20, R.schrift(21, true), zeit, zf, Graphics.TEXT_JUSTIFY_CENTER);
         } else if (fig) {
             Fig.zeichne(dc, x[3], 96, ly - 16, 28, 0.45, false);
-            R.text(dc, 96, ly + 4, R.fk, label(x[0]), R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER);
+            R.text(dc, 96, ly + 4, R.fk, label(x[0]), ruht ? R.pauseText() : R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER);
             R.text(dc, 96, ly + 21, R.schrift(19, true), zeit, zf, Graphics.TEXT_JUSTIFY_CENTER);
         } else {
-            R.text(dc, 96, ly - 15, R.fk, label(x[0]), "work".equals(x[0]) ? R.ORANGE : R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER);
+            R.text(dc, 96, ly - 15, R.fk, label(x[0]), "work".equals(x[0]) ? R.ORANGE : ruht ? R.pauseText() : R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER);
             R.text(dc, 96, ly + 5, R.schrift(27, true), zeit, zf, Graphics.TEXT_JUSTIFY_CENTER);
             var unter = "rest".equals(x[0]) ? T("kurz erholen", "recover") : x[4];
             if (unter != null && !"".equals(unter) && dc.getTextWidthInPixels(unter, R.fk) <= 64 * R.s) { R.text(dc, 96, ly + 24, R.fk, unter, R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER); }

@@ -3,4 +3,5 @@
          weil nicht jede AMOLED-Uhr halbdurchsichtig zeichnen kann (Venu 2S, FR 165). Nur AMOLED-Uhren. -->
     <bitmap id="Hintergrund" filename="hintergrund.png" dithering="none"/>
     <bitmap id="HintergrundMenue" filename="hintergrund_menue.png" dithering="none"/>
+    <bitmap id="HintergrundHell" filename="hintergrund_hell.png" dithering="none"/>
 </drawables>

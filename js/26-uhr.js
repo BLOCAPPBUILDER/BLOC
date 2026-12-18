@@ -302,7 +302,7 @@ function garminRubriken(l){
   return r;
 }
 function garminIndex(d){
-  var x = { v:1, lang:d.lang, hfmax:d.hfmax, grenze:d.grenze, ton:d.ton, tag:kalTagKey(Date.now()),
+  var x = { v:1, hell:d.hell, lang:d.lang, hfmax:d.hfmax, grenze:d.grenze, ton:d.ton, tag:kalTagKey(Date.now()),
     fav:d.favoriten.map(garminEintrag), wb:d.workout.blocs.map(garminEintrag), wk:garminRubriken(d.workout.katalog),
     mb:d.mobility.blocs.map(garminEintrag), mk:garminRubriken(d.mobility.katalog), tm:d.timer.map(garminEintrag),
     lauf:d.lauf, rad:d.rad, lfav:d.laufFavs, lt:d.laufTermine, ansage:d.ansage };
