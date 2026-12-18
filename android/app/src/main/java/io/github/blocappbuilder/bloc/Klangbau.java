@@ -21,7 +21,7 @@ final class Klangbau {
         Schritt(String s, int p) { schluessel = s; pauseMs = p; }
     }
 
-    static final int PAUSE_WORT = 30, PAUSE_KOMMA = 140, PAUSE_SATZ = 320;
+    static final int PAUSE_WORT = 90, PAUSE_KOMMA = 220, PAUSE_SATZ = 450;
     private static final int MAX_WOERTER = 5;
     private static final Pattern TEIL = Pattern.compile("\\d+(?:[.,]\\d+)?|\\p{L}[\\p{L}\\-]*|[.!?]|[,;:]");
 

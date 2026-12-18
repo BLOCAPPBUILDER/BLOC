@@ -5,7 +5,7 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 ## 2026-12-18 · Sprach-Bausteine für Ansagen (nur Android-App)
 - **Eigene Stimmen statt Handy-Stimme:** Ansagen bei Lauf, Rad, Intervallen, Coach und Player setzen sich aus fertigen Clips zusammen (Deutsch: Thorsten, CC0; Englisch: Alba, CC BY 4.0). Je Sprache etwa 280 Clips, zusammen rund 1,3 MB.
-- Clips: `android/app/src/main/assets/sprache/de|en/*.ogg` + `manifest.txt`, gebaut mit `scripts/sprache-bauen.py` (Piper, einmalig; Wörterbuch und Zahlwörter stehen im Skript). Die deutsche „Pace“ wird als „Päihs“ gesprochen (Schreibweise im Skript, `MITTE`).
+- Clips: `android/app/src/main/assets/sprache/de|en/*.ogg` + `manifest.txt`, gebaut mit `scripts/sprache-bauen.py` (Piper, einmalig; Wörterbuch und Zahlwörter stehen im Skript). Die deutsche „Pace“ wird als „Pehs“ gesprochen (Schreibweise im Skript, `MITTE`).
 - Zahlen 0–99 als ganze Clips, mittendrin und am Satzende; Hunderter/Tausender und Kommazahlen werden zusammengesetzt. „1 Minuten“ im Text wird zu „eine Minute“.
 - `Klangbau.java` zerlegt den Text, `Klangspieler.java` entschlüsselt die Clips und baut eine WAV-Datei, `Sprecher.java` spielt sie wie bisher ab. Fehlt irgendein Baustein (zum Beispiel ein Übungsname), spricht wie bisher die Sprachausgabe des Handys den ganzen Satz.
 - Wear und Garmin schicken weiter fertige Sätze ans Handy und profitieren ohne Änderung. Web/iOS bleiben bei der Browser-Stimme.

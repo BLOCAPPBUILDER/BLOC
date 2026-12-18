@@ -35,11 +35,11 @@ def en_zahl(n):
 
 # ---------------------------------------------------------------- Wörterbuch
 # BEIDE = mittendrin und am Satzende; MITTE = nur mittendrin; SATZ = feste Sätze, genau so geschrieben (Schlüssel = Text in Kleinbuchstaben)
-# Eintrag: Schlüssel oder (Schlüssel, Sprechtext) – der Sprechtext ersetzt die Schreibweise (z. B. „Pace“ -> „Päihs“, damit die deutsche Stimme es englisch spricht).
+# Eintrag: Schlüssel oder (Schlüssel, Sprechtext) – der Sprechtext ersetzt die Schreibweise (z. B. „Pace“ -> „Pehs“, damit die deutsche Stimme es englisch spricht).
 DE = dict(
     BEIDE=["kilometer", "minute", "minuten", "sekunde", "sekunden", "stunde", "stunden", "kilokalorie", "kilokalorien", "höhenmeter",
            "pro kilometer", "kilometer pro stunde", "eine", "ein", "eins", "hundert", "tausend"],
-    MITTE=[("pace", "Päihs"), "tempo", "durchschnitt", "zeit", "puls", "ziel bis", "intervall", "von", "komma", "und"],
+    MITTE=[("pace", "Pehs"), "tempo", "durchschnitt", "zeit", "puls", "ziel bis", "intervall", "von", "komma", "und"],
     SATZ=["im plan.", "sekunden zu langsam.", "sekunden schneller als geplant.", "los!", "laufen!", "gehen!",
           "lauf beendet.", "gang beendet.", "fahrt beendet.", "trabpause.", "gehpause.", "einlaufen.", "auslaufen.", "intervalle geschafft.",
           "locker treten.", "einfahren.", "ausfahren.", "hälfte geschafft.", "noch ein kilometer.", "noch fünf minuten.", "ziel erreicht.", "stark!",
