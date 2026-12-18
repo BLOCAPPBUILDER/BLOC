@@ -467,7 +467,7 @@ function katPlanZeileHTML(p){
   var ids = stPlanIds(p), namen = ids.slice(0, 3).map(function(id){ var ex = findExercise(id); return ex ? tplText(ex.name) : ""; }).filter(Boolean).join(", ")+(ids.length > 3 ? " …" : "");
   var gr = planGruppen(ids), ort = planOrt(ids);
   return '<div class="list-item entry plan-item" data-plan="'+esc(p.id)+'" role="button" tabindex="0">'+ortThumbHTML(ids)+
-    '<div class="meta"><div class="name">'+esc(p.name)+'</div><div class="sub">'+esc(planAnzahl(ids.length))+(ort ? SEP+esc(ort) : '')+'</div>'+
+    '<div class="meta"><div class="name">'+esc(nameOder(p.name, "blocOhneNamen"))+'</div><div class="sub">'+esc(planAnzahl(ids.length))+(ort ? SEP+esc(ort) : '')+'</div>'+
     (gr ? '<div class="sub pl-gruppen">'+esc(gr)+'</div>' : '')+
     (ids.length ? '<div class="sub pl-namen">'+esc(namen)+'</div>' : '')+'</div>'+
     '<div class="card-aside"><div class="card-acts">'+favBtn("plan:"+p.id)+trashBtn("plan", p.id, p.name)+'</div></div></div>';

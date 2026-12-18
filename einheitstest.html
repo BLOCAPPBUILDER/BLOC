@@ -4176,6 +4176,21 @@
     } finally { proto.setItem = orig; W.document.getElementById("overlayRoot").innerHTML = ""; dbZurueck(db); }
   });
 
+  test("Test 28, M4: Plan und BLOC ohne Namen erscheinen in Listen als „Plan ohne Namen“ bzw. „BLOC ohne Namen“", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings, j = Date.now();
+      s.stPlaene = (s.stPlaene || []).concat([{ id: "m4b", name: "", ids: ["bench-press"], updatedAt: j }]);
+      s.programme = [{ id: "m4p", name: "", items: ["plan:m4b"], tage: [], updatedAt: j }]; W.save();
+      W.document.getElementById("overlayRoot").innerHTML = "";
+      W.go("#home"); W.go("#koerper");
+      var karte = W.document.querySelector('#app [data-pg="m4p"]');
+      wahr(karte && /Plan ohne Namen/.test(karte.textContent), "Trainingsplan: " + (karte ? karte.textContent.slice(0, 60) : "keine Karte"));
+      s.katTab = "blocs"; W.go("#home"); W.go("#library");
+      wahr(/BLOC ohne Namen/.test(W.document.getElementById("app").textContent), "BLOC-Liste zeigt „BLOC ohne Namen“");
+    } finally { dbZurueck(db); }
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {

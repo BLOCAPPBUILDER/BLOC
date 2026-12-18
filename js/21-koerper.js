@@ -435,7 +435,7 @@ function progKarteHTML(p){
   var aktiv = progAktiv(p);
   return '<details class="pg-karte'+(aktiv ? ' pg-aktiv' : '')+'"'+(aktiv ? ' style="border-color:#2fb36b;box-shadow:0 0 0 1px #2fb36b"' : '')+' data-pg="'+esc(p.id)+'"'+(offen ? ' open' : '')+'><summary>'+
       '<span class="pg-farben" aria-hidden="true">'+(farben || '<i></i>')+'</span>'+
-      '<span class="pg-kt"><b>'+esc(p.name)+'</b><small>'+esc((p.items.length === 1 ? t("progMeta1") : t("progMeta", { n:p.items.length }))+(tage.length ? " · "+tage.map(progTagName).join(" ") : ""))+'</small></span>'+
+      '<span class="pg-kt"><b>'+esc(nameOder(p.name))+'</b><small>'+esc((p.items.length === 1 ? t("progMeta1") : t("progMeta", { n:p.items.length }))+(tage.length ? " · "+tage.map(progTagName).join(" ") : ""))+'</small></span>'+
       '<button type="button" class="fav-btn'+(progFav(p) ? ' on' : '')+'" data-pgfav="'+esc(p.id)+'" aria-pressed="'+progFav(p)+'" title="'+esc(t("favorite"))+'" aria-label="'+esc(t("favorite"))+'">'+(progFav(p) ? '★' : '☆')+'</button>'+
       '<span class="pg-pfeil" aria-hidden="true">'+svgIcon(PG_ICON_PFEIL)+'</span></summary>'+
     '<div class="pg-innen">'+

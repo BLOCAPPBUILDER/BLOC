@@ -513,6 +513,8 @@ function esc(str){
 function histKeepDays(){ return 31; }   // für die Statistik der letzten Wochen; „Überrasch mich“ schaut nur auf wenige Tage zurück
 /* Bereich eines Eintrags: b = "lib" (Air) | "intervall" (Timer) | "timer" (Studio) | "warm" (Mobility & Stretch) | "run". Ältere Einträge ohne b werden geschätzt
    (Timer-Workouts und Blöcke, die vor 2026-10-07 gelaufen sind, stehen als Air). */
+/* Test 28, M4: Name für Listen – ein leerer Plan- oder BLOC-Name (z. B. aus einer fremden Sicherung) erscheint als „Plan ohne Namen“ bzw. „BLOC ohne Namen“ */
+function nameOder(n, k){ return typeof n === "string" && n.trim() ? n : t(k || "planOhneNamen"); }
 function bereichVonEintrag(e){ return e.b || (e.studio ? "timer" : (e.ex && e.ex.length ? "lib" : "run")); }
 function wocheKey(ts){
   var d = new Date(ts); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7);
