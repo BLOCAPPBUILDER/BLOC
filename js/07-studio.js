@@ -677,7 +677,7 @@ function studioModusSetzen(id, m){
 /* Einheit einer Übung im Plan: "wdh" (Sätze × Wiederholungen) oder "zeit" (Sätze × Sekunden); Übungen mit Gerät kommen mit Gewicht dazu (Gewicht tracken).
    Ohne eigene Wahl (settings.studio[id].einheit): Übungen ohne Gewicht und Pläne mit Timer rechnen in Zeit, sonst in Wiederholungen. */
 /* Halteübungen (Plank, Seitstütz, Hollow Hold, Tragen …) laufen standardmäßig nach Zeit - auch im eigenen BLOC (Test 5, R2) */
-var HALTE_UEBUNG = /carry|farmer|plate-pinch-hold|boat-hold|bridge-hold|active-hang|dead-hang|(^|-)plank$|hollow-hold|superman-hold|squat-hold|wall-sit|support-hold|^l-sit$/;
+var HALTE_UEBUNG = /carry|farmer|plate-pinch-hold|boat-hold|bridge-hold|active-hang|dead-hang|(^|-)plank$|hollow-hold|superman-hold|squat-hold|wall-sit|support-hold|^l-sit$|^single-leg-stand$/;
 function studioEinheit(id){
   var e = studioEintrag(id);
   if(e && (e.einheit === "wdh" || e.einheit === "zeit")) return e.einheit;
@@ -974,8 +974,18 @@ function planLoeschenFrage(pl, fertig){
   // Test 15, D: Termine dieses BLOCs nennen; offene (auch vergangene) gehen mit, erledigte bleiben mit dem alten Namen
   function terminOffen(e){ return e.art === "plan" && e.ref === pl.id && !e.prog && !kalErledigt(e); }
   var nT = kalListe().filter(terminOffen).length;
-  confirmSheet(t("planDelQ"), "„"+pl.name+"“ – "+(v.length ? t("planDelNutzung", { n:wo })+" " : "")+(nT ? t(nT === 1 ? "planDelTermin1" : "planDelTermine", { n:nT })+" " : "")+t("cantUndo"), t("del"), function(){
+  /* Test 27, G2: bleibt in einem Plan-Tag danach nur Aufwärmen/Dehnen übrig, ist das kein Training mehr – der Tag geht samt seinen offenen Terminen mit (und die Frage sagt das) */
+  var heute = kalTagKey(Date.now());
+  function tagLeer(q){ var rest = q.items.filter(function(x){ return x !== "plan:"+pl.id; }); return rest.every(function(x){ return progTeilNeben(x); }); }
+  function tagTermine(q){ return kalListe().filter(function(e){ return e.prog && e.prog.id === q.id && e.tag >= heute && e.erledigt !== true; }).length; }
+  var tageWeg = v.filter(tagLeer), tagText = tageWeg.map(function(q){ var n = tagTermine(q); return t(n === 1 ? "planDelTagWeg1" : "planDelTagWeg", { t:q.name, n:n }); }).join(" ");
+  confirmSheet(t("planDelQ"), "„"+pl.name+"“ – "+(v.length ? t("planDelNutzung", { n:wo })+" " : "")+(tagText ? tagText+" " : "")+(nT ? t(nT === 1 ? "planDelTermin1" : "planDelTermine", { n:nT })+" " : "")+t("cantUndo"), t("del"), function(){
     v.forEach(function(q){ q.items = q.items.filter(function(x){ return x !== "plan:"+pl.id; }); q.pos = 0; q.updatedAt = Date.now(); if(!q.items.length) programmAusKalender(q); });
+    tageWeg.forEach(function(q){
+      programmAusKalender(q);
+      state.db.settings.programme = programmListe().filter(function(x){ return x.id !== q.id; });
+      state.db.settings.favs = (state.db.settings.favs || []).filter(function(k){ return k !== "prog:"+q.id; });
+    });
     stPlaene().forEach(function(q){ if(Array.isArray(q.folge)) q.folge = q.folge.filter(function(x){ return x !== pl.id; }); });
     var weg = kalListe().filter(terminOffen).map(function(e){ return e.id; });
     kalListe().forEach(function(e){ if(e.art === "plan" && e.ref === pl.id && weg.indexOf(e.id) < 0 && !e.name) e.name = pl.name; });

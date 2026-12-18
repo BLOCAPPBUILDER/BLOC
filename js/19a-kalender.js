@@ -340,7 +340,7 @@ function kalAufloesen(e){
     }
   } else if(e.art === "plan"){
     var p = stPlanFind(e.ref);
-    if(!p){ o.ok = false; if(e.name) o.name = e.name; } else { o.name = p.name; o.sub = (e.leicht && typeof pt === "function" ? pt("leichtwoche")+" · " : "")+planAnzahl(stPlanIds(p).length); o.farbe = kalOrtFarbe(stPlanIds(p).map(findExercise).filter(Boolean)); }
+    if(!p){ o.ok = false; if(e.name) o.name = e.name; } else { o.name = nameOder(p.name, "blocOhneNamen"); o.sub = (e.leicht && typeof pt === "function" ? pt("leichtwoche")+" · " : "")+planAnzahl(stPlanIds(p).length); o.farbe = kalOrtFarbe(stPlanIds(p).map(findExercise).filter(Boolean)); }
   } else if(e.art === "lib"){
     var lw = findLibWorkout(e.ref);
     if(!lw) o.ok = false;
@@ -354,7 +354,7 @@ function kalAufloesen(e){
     if(!tw) o.ok = false; else { o.name = tw.name || t("untitled"); o.sub = t("timerEintrag")+" · "+fmtDuration(workoutDuration(tw)); }
   } else if(e.art === "programm"){   // ganzer Trainingsplan aus der Arena
     var pg = programmFinde(e.ref);
-    if(!pg) o.ok = false; else { o.name = pg.name; o.sub = (e.leicht && typeof pt === "function" ? pt("leichtwoche")+" · " : "")+(pg.items.length === 1 ? t("progMeta1") : t("progMeta", { n:pg.items.length })); }
+    if(!pg) o.ok = false; else { o.name = nameOder(pg.name); o.sub = (e.leicht && typeof pt === "function" ? pt("leichtwoche")+" · " : "")+(pg.items.length === 1 ? t("progMeta1") : t("progMeta", { n:pg.items.length })); }
   } else if(e.art === "sport"){   // anderer Sport aus dem Plan-Assistenten: fester Termin, nichts zu starten
     o.name = e.name || pt("sportName"); o.sub = pt("sportSub"); o.farbe = "var(--text-dim)";
   } else if(e.art === "run"){
@@ -775,6 +775,6 @@ function kalHeroInfo(liste){
   teile.forEach(function(x){ if(x.ort && orte.indexOf(x.ort) < 0) orte.push(x.ort); });
   if(sek > 0 && teile.every(function(x){ return x.sek > 0; })) sub = fmtDuration(Math.max(60, Math.round(sek/60)*60))+(orte.length ? " · "+orte.join(" + ") : "");
   else if(teile.length === 1) sub = teile[0].sub;
-  else sub = t("heroAnzahl", { n:teile.length });
+  else sub = t(teile.length === 1 ? "heroAnzahl1" : "heroAnzahl", { n:teile.length });
   return { titel:namen.join(" & "), sub:sub };
 }

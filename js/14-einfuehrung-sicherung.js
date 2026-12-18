@@ -208,6 +208,11 @@ function importInhalt(d){
   function n(x){ return Array.isArray(x) ? x.filter(function(e){ return !!e && typeof e === "object" && !Array.isArray(e); }).length : 0; }   // Test 26, B1: nur gültige Einträge zählen
   var o = { blocs:n(st.stPlaene), trainings:n(st.einheiten), termine:n(st.kalender && st.kalender.e), uebungen:Object.keys(st.studio || {}).length };
   o.summe = o.blocs + o.trainings + o.termine + o.uebungen + n(st.programme) + n(d.blocks) + n(d.workouts) + n(d.myWorkouts) + n(d.customEx);
+  /* Test 28, M1: im Dialog zählen auch eigene Workouts als BLOCs und Timer-Trainings (Verlauf, auch der kompakte ältere) und Läufe als Trainings.
+     Satz-Trainings und Läufe stehen zusätzlich im Verlauf – dort nur die übrigen zählen, damit nichts doppelt kommt. Die Summe bleibt wie bisher. */
+  var hist = Array.isArray(d.history) ? d.history.filter(function(e){ return !!e && typeof e === "object" && !Array.isArray(e) && !e.studio && bereichVonEintrag(e) !== "run"; }).length : 0;
+  o.blocs += n(d.myWorkouts);
+  o.trainings += hist + (Array.isArray(st.histAlt) ? st.histAlt.length : 0) + n(st.runs);
   return o;
 }
 function hatEigenes(db){ var x = importInhalt(db); return !!(x && x.summe); }   // beschädigte Stände zählen nicht als eigene Inhalte

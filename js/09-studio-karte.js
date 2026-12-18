@@ -474,7 +474,12 @@ function studioKalibrieren(id, leicht){
    „Weiß ich nicht“ (e.probe): der erste Satz ist ein Probesatz, danach schlägt studioVorschlag das Gewicht für die restlichen Sätze vor.
    Nicht bei Übungen ohne Gewicht, nach Zeit oder mit Unterstützung (dort ergibt ein Maximum keinen Sinn). */
 var SG_MAX_WDH = 12;
-function sgMoeglich(id){ var ex = findExercise(id); return !!ex && !studioNurBlock(ex) && !studioNachZeit(id) && !studioAssistiert(id); }
+/* Test 27, G7 (Sportwissenschaftler): Schwung-, Technik- und Ganzkörperübungen - dort setzt die Technik das Limit, nicht die Kraft; ein Maximum nach Epley passt nicht.
+   Push Press bleibt erlaubt (Startgewicht rechnet ohnehin mit 2 Wdh. Reserve). */
+var SG_NEIN = ["kb-swing", "kb-one-arm-swing", "kb-snatch", "single-arm-db-snatch", "kb-clean", "db-clean", "power-clean", "hang-clean", "clean-and-press", "kb-sumo-high-pull",
+  "turkish-get-up", "kb-half-turkish-get-up", "kb-windmill", "kb-figure-8", "kb-halo", "kb-bottoms-up-press", "kb-overhead-squat", "sled-push",
+  "rotational-uppercut", "rotational-overhead-press", "db-thruster", "barbell-thruster"];
+function sgMoeglich(id){ var ex = findExercise(id); return !!ex && SG_NEIN.indexOf(id) < 0 && !studioNurBlock(ex) && !studioNachZeit(id) && !studioAssistiert(id); }
 function sgRm(kg, w){ return satzSchaetzung1RM([kg, w]); }
 function sgStartKg(id, rm){
   var z = studioZiel(id), s = z.schritt || 2.5, x = rm/(1 + (z.wdh + 2)/30);
@@ -487,6 +492,7 @@ function sgMaximum(id){   // für die Anzeige: das bessere aus Eingabe und echte
   return m;
 }
 function sgProzentHTML(id, kg, w){   // „≈ 71 % deines Maximums“; ab 90 % bei mehr als 3 Wdh. nur ein i - gesperrt wird nichts
+  if(!sgMoeglich(id)) return "";   // Test 27, G7: auch aus echten Sätzen kein „≈ %“ bei Schwung- und Technikübungen
   var m = sgMaximum(id); if(!(m > 0) || !(kg > 0)) return "";
   var p = Math.round(kg/m*100);
   return '<span>'+esc(t("sgProzent", { p:p }))+'</span>'+(p >= 90 && w > 3 ? infoIHTML("sg-nah", t("sgNah"), { links:true }) : '');
@@ -523,10 +529,15 @@ function sgBinden(wurzel, id, nachher){
   var schritt = studioZiel(id).schritt || 2.5;
   function zahl(el){ var n = parseFloat(String(el.value).replace(",", ".")); return isFinite(n) ? n : NaN; }
   function rechne(){
-    var kg = zahl(kgIn), w = Math.round(zahl(wIn)), beide = kgIn.value !== "" && wIn.value !== "", gut = kg > 0 && kg <= 500 && w >= 1 && w <= SG_MAX_WDH;
-    sg.classList.toggle("fehler", beide && !gut);
+    /* Test 27, G11: Fehler je Feld – erst das Gewicht (auch „1.000“ wie in der Satzkarte), dann die Wiederholungen */
+    var roh = String(kgIn.value).trim(), kg = zahl(kgIn), w = Math.round(zahl(wIn)), beide = roh !== "" && wIn.value !== "";
+    var tausend = /[.,].*[.,]/.test(roh) || /^\d+[.,]\d{3}$/.test(roh), kgGut = !tausend && kg >= 0.5 && kg <= 500, wGut = w >= 1 && w <= SG_MAX_WDH, gut = kgGut && wGut;
+    var fehler = !beide ? "" : tausend ? t("satzKgTausend", { kg:roh.replace(/[.,]/g, "") }) : !kgGut ? t("sgFehlerKg") : !wGut ? t("sgFehler", { n:SG_MAX_WDH }) : "";
+    sg.classList.toggle("fehler", !!fehler);
+    kgIn.closest(".sg-zaehler").classList.toggle("feld-fehlt", beide && !kgGut);
+    wIn.closest(".sg-zaehler").classList.toggle("feld-fehlt", beide && kgGut && !wGut);
     ok.disabled = !gut;
-    if(!gut){ erg.innerHTML = '<span'+(beide ? ' class="sg-fehler"' : '')+'>'+esc(beide ? t("sgFehler", { n:SG_MAX_WDH }) : t("sgLeer"))+'</span>'; return null; }
+    if(!gut){ erg.innerHTML = '<span'+(fehler ? ' class="sg-fehler"' : '')+'>'+esc(fehler || t("sgLeer"))+'</span>'; return null; }
     var rm = sgRm(kg, w), st = sgStartKg(id, rm);
     erg.innerHTML = '<span>'+esc(t("sgStart"))+'</span><b>'+studioKg(st)+' kg × '+studioZiel(id).wdh+'</b>';
     return { kg:kg, w:w, rm:rm, st:st };
@@ -1065,7 +1076,7 @@ function renderStudioKarte(id){
   }
   an("[data-stset]", function stSatz(ok){
     if(satzFelderLeer(kgIn, wIn)) return;
-    if(ok !== true && satzKgStopp(id, kgIn, function(){ stSatz(true); })) return;
+    if(ok !== true && satzKgStopp(id, kgIn, function(){ stSatz(true); }, null, studioSatzTypWahl)) return;
     var en = eintrag(), jetzt = Date.now(), kg = kgWert(), w = Math.max(1, Math.min(100, parseInt(wIn.value) || 1)), typ = studioSatzTypWahl;
     var davor = studioBestwerteGesamt(id, en.log);   // Bestwerte vor diesem Satz
     var l = studioRundeFuer(en, jetzt, id);
@@ -1224,14 +1235,15 @@ function bindFavItems(refresh){
 /* Test 12, E: leeres (oder unlesbares) Gewicht bzw. Wiederholungen werden nicht still zu 0 kg / 1 Wdh.: Feld markieren, nichts eintragen */
 /* Test 14, C: über 500 kg wird gemeldet statt still begrenzt; deutlich mehr als das Arbeitsgewicht (über 30 % und über 5 kg) fragt kurz nach.
    true: hier anhalten (weiter läuft nach dem Ja). zurueck: bei „Abbrechen“. */
-function satzKgStopp(id, kgIn, weiter, zurueck){
+function satzKgStopp(id, kgIn, weiter, zurueck, typ){   // typ: gewählter Satztyp – Aufwärm- und Drop-Sätze sind bewusst leichter (Test 27, G12)
   if(!kgIn) return false;
   var x = parseFloat(String(kgIn.value).replace(",", "."));
   if(!isFinite(x)) return false;
   if(x > 500){ kgIn.focus(); showToast(t("satzKgMax")); return true; }
   var e = studioEintrag(id), r = e && +e.kg > 0 ? +e.kg : 0;
   /* Test 22, F: auch 0 kg bei vorhandenem Arbeitsgewicht fragt nach; „Abbrechen“ setzt das Feld auf den Wert von vorher zurück */
-  if(r > 0 && !studioAssistiert(id) && ((x > r*1.3 && x - r > 5) || x === 0)){
+  /* Test 27, G12: auch weit darunter (unter der Hälfte, mehr als 5 kg) – 2,5 statt 62,5 kg ist meist vertippt */
+  if(r > 0 && !studioAssistiert(id) && ((x > r*1.3 && x - r > 5) || x === 0 || (x < r*0.5 && r - x > 5 && typ !== "w" && typ !== "d"))){
     var vorher = String(kgIn.defaultValue || ""), vx = parseFloat(vorher.replace(",", "."));
     if(!isFinite(vx) || vx === x) vorher = String(r).replace(".", currentLang() === "en" ? "." : ",");
     confirmSheet(t("satzKgFrage", { kg:studioKg(x) }), t("satzKgFrageText", { r:studioKg(r) }), t("satzKgJa"), weiter, function(){

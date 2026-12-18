@@ -347,7 +347,7 @@ function programmKontextFuer(ref){
 function progChipHTML(ref){
   var k = programmKontextFuer(ref);
   if(!k) return "";
-  return '<button type="button" class="pl-prog" data-plprog>'+svgIcon('<circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M8.2 19h8.3a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7h8.3"/>')+'<span>'+esc(k.p.name)+' · '+(k.i + 1)+'/'+k.p.items.length+'</span></button>';
+  return '<button type="button" class="pl-prog" data-plprog>'+svgIcon('<circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M8.2 19h8.3a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7h8.3"/>')+'<span class="pl-prog-name">'+esc(k.p.name)+'</span><span class="pl-prog-nr"> · '+(k.i + 1)+'/'+k.p.items.length+'</span></button>';   // Test 27, G16: langer Name mit „…“, die Zählung bleibt
 }
 function progChipBinden(box, ref, vorher){
   var b = box.querySelector("[data-plprog]"), k = programmKontextFuer(ref);
@@ -430,12 +430,12 @@ function progZeileHTML(p, ref, i){
     '<span class="pg-los" aria-hidden="true">'+svgIcon(P_PLAY)+'</span></li>';
 }
 function progKarteHTML(p){
-  var offen = !!pgOffen[p.id], tage = p.tage.slice().sort(function(a, b){ return a - b; });
-  var farben = p.items.slice(0, 4).map(function(r){ return '<i style="background:'+kalAufloesen(progEintrag(r)).farbe+'"></i>'; }).join("");
+  var offen = !!pgOffen[p.id], tage = (p.tage || []).slice().sort(function(a, b){ return a - b; });
+  var farben = (p.items || []).slice(0, 4).map(function(r){ return '<i style="background:'+kalAufloesen(progEintrag(r)).farbe+'"></i>'; }).join("");
   var aktiv = progAktiv(p);
   return '<details class="pg-karte'+(aktiv ? ' pg-aktiv' : '')+'"'+(aktiv ? ' style="border-color:#2fb36b;box-shadow:0 0 0 1px #2fb36b"' : '')+' data-pg="'+esc(p.id)+'"'+(offen ? ' open' : '')+'><summary>'+
       '<span class="pg-farben" aria-hidden="true">'+(farben || '<i></i>')+'</span>'+
-      '<span class="pg-kt"><b>'+esc(p.name)+'</b><small>'+esc((p.items.length === 1 ? t("progMeta1") : t("progMeta", { n:p.items.length }))+(tage.length ? " · "+tage.map(progTagName).join(" ") : ""))+'</small></span>'+
+      '<span class="pg-kt"><b>'+esc(nameOder(p.name))+'</b><small>'+esc((p.items.length === 1 ? t("progMeta1") : t("progMeta", { n:p.items.length }))+(tage.length ? " · "+tage.map(progTagName).join(" ") : ""))+'</small></span>'+
       '<button type="button" class="fav-btn'+(progFav(p) ? ' on' : '')+'" data-pgfav="'+esc(p.id)+'" aria-pressed="'+progFav(p)+'" title="'+esc(t("favorite"))+'" aria-label="'+esc(t("favorite"))+'">'+(progFav(p) ? '★' : '☆')+'</button>'+
       '<span class="pg-pfeil" aria-hidden="true">'+svgIcon(PG_ICON_PFEIL)+'</span></summary>'+
     '<div class="pg-innen">'+

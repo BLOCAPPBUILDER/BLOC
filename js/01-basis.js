@@ -221,7 +221,11 @@ function rohSaeubern(p){
   if(!ob(p.settings)){ delete p.settings; return; }
   var s = p.settings;
   liste(s, "stPlaene", function(x){ return mitId(x) && strListe(x, "ids"); });
-  liste(s, "programme", function(x){ return mitId(x) && strListe(x, "items"); });
+  liste(s, "programme", function(x){   // Test 27, G1: auch Wochentage und Name - ohne tage[] lässt sich „Trainingsplan“ nicht öffnen
+    if(typeof x.name !== "string") x.name = "";
+    x.tage = Array.isArray(x.tage) ? x.tage.filter(function(d){ return typeof d === "number" && d >= 0 && d <= 6; }) : [];
+    return mitId(x) && strListe(x, "items");
+  });
   liste(s, "einheiten", function(x){ if(!Array.isArray(x.ex)) x.ex = []; x.ex = x.ex.filter(function(u){ if(!ob(u)) return false; if(!Array.isArray(u.s)) u.s = []; return true; }); return true; });
   liste(s, "runs");
   if(s.kalender != null && !ob(s.kalender)) delete s.kalender;
@@ -367,13 +371,21 @@ function loadDB(){
 /* Erster Start auf diesem Gerät = noch nichts gespeichert. Nur dann zeigt BLOC die Einführung von selbst;
    wer die App schon eingerichtet hat, findet sie in den Einstellungen. */
 var ERSTER_START = (function(){ try{ return !localStorage.getItem(DB_KEY); }catch(e){ return false; } })();
+/* Test 28, M3: zwei Fenster (Browser-Tab und installierte App, zwei Tabs) – ein Stempel neben dem Stand zeigt, ob ein anderes Fenster inzwischen gespeichert hat.
+   Dann nie still überschreiben: ruhige Seiten übernehmen den neuen Stand, sonst fragt BLOC vor dem Speichern (fensterKonflikt in 03-router.js). */
+var DB_STAND_KEY = DB_KEY + "-stand", FENSTER_SYNC = true;
+function standLesen(){ try{ return localStorage.getItem(DB_STAND_KEY) || ""; }catch(e){ return ""; } }
+function standNeu(){ try{ var s0 = Date.now().toString(36)+"-"+Math.random().toString(36).slice(2, 8); localStorage.setItem(DB_STAND_KEY, s0); dbStand = s0; }catch(e){ dbStand = standLesen(); } }
+var dbStand = standLesen();
 var state = { db: loadDB() };
 
 /* Speichern kann scheitern (Speicher voll, privates Fenster): dann nicht still „gespeichert“ vortäuschen, sondern warnen
    (höchstens alle 30 s, der Lauf schreibt alle paar Sekunden). Gibt true zurück, wenn es geklappt hat. */
 var speichernWarnung = 0, saveOk = true;   // saveOk: hat das letzte save() geklappt? (Test 23, E: keine Erfolgsmeldung, wenn nicht)
 function save(){
-  try{ localStorage.setItem(DB_KEY, JSON.stringify(state.db)); saveOk = true; return true; }
+  var st0 = FENSTER_SYNC ? standLesen() : "";   // Test 28, M3: ein anderes Fenster hat gespeichert – erst fragen (kein Stempel, z. B. nach „Alle Daten löschen“: nichts Fremdes)
+  if(st0 && st0 !== dbStand && typeof fensterKonflikt === "function"){ fensterKonflikt(); return true; }
+  try{ localStorage.setItem(DB_KEY, JSON.stringify(state.db)); saveOk = true; standNeu(); return true; }
   catch(e){
     saveOk = false;
     if(Date.now() - speichernWarnung > 30000 && !document.querySelector(".toast-knopf")){   // eine Meldung mit Knopf (z. B. „Jetzt als Datei sichern“) nicht überdecken (Test 24, B)
@@ -502,6 +514,8 @@ function esc(str){
 function histKeepDays(){ return 31; }   // für die Statistik der letzten Wochen; „Überrasch mich“ schaut nur auf wenige Tage zurück
 /* Bereich eines Eintrags: b = "lib" (Air) | "intervall" (Timer) | "timer" (Studio) | "warm" (Mobility & Stretch) | "run". Ältere Einträge ohne b werden geschätzt
    (Timer-Workouts und Blöcke, die vor 2026-10-07 gelaufen sind, stehen als Air). */
+/* Test 28, M4: Name für Listen – ein leerer Plan- oder BLOC-Name (z. B. aus einer fremden Sicherung) erscheint als „Plan ohne Namen“ bzw. „BLOC ohne Namen“ */
+function nameOder(n, k){ return typeof n === "string" && n.trim() ? n : t(k || "planOhneNamen"); }
 function bereichVonEintrag(e){ return e.b || (e.studio ? "timer" : (e.ex && e.ex.length ? "lib" : "run")); }
 function wocheKey(ts){
   var d = new Date(ts); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7);

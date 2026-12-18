@@ -870,9 +870,11 @@
      der Skripte, nicht erst danach wie im Haupt-Rahmen) und gibt das Fenster zurück. */
   function startMit(roh) {
     return new Promise(function (ok, nein) {
-      var vorher = localStorage.getItem(KEY), f = document.createElement("iframe");
+      var vorher = localStorage.getItem(KEY), f = document.createElement("iframe"), hw = typeof W !== "undefined" && W && W.standLesen ? W : null;
+      if (hw) hw.FENSTER_SYNC = false;   // Test 28, M3
       function aufraeumen() {
         f.src = "about:blank"; f.remove();
+        if (hw) { hw.dbStand = hw.standLesen(); hw.FENSTER_SYNC = true; }
         if (vorher === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, vorher);
         localStorage.removeItem(KEY + "-defekt");
       }
@@ -2957,7 +2959,7 @@
       (W.state.db.blocks || (W.state.db.blocks = [])).push(bl); w.items[0].blockId = bl.id;
       W.state.db.workouts.push(w);
       W.state.db.settings.timerLauf = { route: "play", id: w.id };   // Kevin 15.12.: nur ein gemerkter laufender Timer führt zur Timer-Liste (sonst war er fertig → Heute)
-      W.save();
+      W.save(); syncAus();
       fr = D.createElement("iframe"); fr.style.cssText = "width:375px;height:700px;position:fixed;left:-2000px;top:0"; fr.src = "index.html#play/" + w.id; D.body.appendChild(fr);
       for (var mal = 1; mal <= 2; mal++) {
         await geladen(fr); await warte(1200);
@@ -2967,7 +2969,7 @@
         if (mal === 2) { F.document.querySelector("[data-tuneu]").click(); await warte(400); wahr(F.document.getElementById("playerRoot").innerHTML !== "", "„Neu starten“ startet den Timer"); F.stopPlayer && F.stopPlayer(); }
         if (mal === 1) { F.history.replaceState(null, "", "#play/" + w.id); F.location.reload(); await warte(300); }
       }
-    } finally { if (fr) fr.remove(); W.state.db = dbAlt; W.save(); }
+    } finally { if (fr) fr.remove(); syncAn(); W.state.db = dbAlt; W.save(); }
   });
   test("Test 24, A: Nachholen nimmt den jüngsten Termin der laufenden Woche, dann der Vorwoche; ältere bleiben verpasst", async function () {
     var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, D = W.document;
@@ -3612,6 +3614,9 @@
     gleich(W.ruecksichtListe().indexOf(bereich) > -1, an, "Rücksicht " + bereich + (an ? " an" : " aus"));
   }
   function dbSichern() { return JSON.stringify(W.state.db); }
+  /* Test 28, M3: weitere App-Fenster im Test sollen den Haupt-Rahmen nicht umstellen – solange sie laufen, gleicht W nicht ab; danach gilt der Stempel wieder als gesehen */
+  function syncAus() { W.FENSTER_SYNC = false; }
+  function syncAn() { if (W.standLesen) W.dbStand = W.standLesen(); W.FENSTER_SYNC = true; }
   function dbZurueck(j) { W.state.db = JSON.parse(j); W.stPlanAktiv = null; W.stPlanBauen = false; W.save(); W.go("#home"); }
 
   /* Test 26: gemeinsame Helfer - Sicherung über das echte Datei-Feld der Einstellungen einlesen, Seiten ohne Absturz öffnen */
@@ -3622,11 +3627,12 @@
     var inp = W.document.getElementById("import-file"), dt = new W.DataTransfer();
     if (!inp) throw new Error("Einstellungen ohne Datei-Feld: " + W.location.hash);
     dt.items.add(new W.File([JSON.stringify(daten)], "bloc-sicherung.json", { type: "application/json" }));
+    var altT = W.document.getElementById("toast"); if (altT) altT.remove();   // eine alte Meldung würde sonst als Ergebnis gelesen
     inp.files = dt.files; inp.dispatchEvent(new W.Event("change", { bubbles: true }));
     var ok = null, toast = "";
-    for (var i = 0; i < 120 && !ok; i++) { await warte(50); ok = W.document.querySelector("#overlayRoot [data-ok]"); var tt = W.document.getElementById("toast"); if (tt) { toast = tt.textContent; break; } }
+    for (var i = 0; i < 240 && !ok; i++) { await warte(50); ok = W.document.querySelector("#overlayRoot [data-ok]"); var tt = W.document.getElementById("toast"); if (tt) { toast = tt.textContent; break; } }
     var vorschau = ok ? W.document.getElementById("overlayRoot").textContent : "[kein Dialog: files=" + inp.files.length + " verbunden=" + inp.isConnected + " overlay=" + W.document.getElementById("overlayRoot").textContent.slice(0, 80) + "]";
-    if (ok) { klick(ok); for (var j = 0; j < 120; j++) { await warte(50); var t2 = W.document.getElementById("toast"); if (t2) toast = t2.textContent; if (W.location.hash === "#home" || toast) break; } }
+    if (ok) { klick(ok); for (var j = 0; j < 240; j++) { await warte(50); var t2 = W.document.getElementById("toast"); if (t2) toast = t2.textContent; if (W.location.hash === "#home" || toast) break; } }
     return { vorschau: vorschau, toast: toast };
   }
   function seitenOhneAbsturz(was) {
@@ -3715,7 +3721,7 @@
   });
 
   test("Test 26, F3: unterbrochener Timer übersteht zweimaliges Neuladen (Katalog und eigener Timer), Heute zeigt „Fortsetzen“", async function () {
-    var dbAlt = dbSichern(), D = W.document, fr = null;
+    var dbAlt = dbSichern(), D = W.document, fr = null; syncAus();
     async function geladen(f) { for (var i = 0; i < 80; i++) { await warte(100); try { if (f.contentWindow.state && f.contentWindow.document.getElementById("app").innerHTML) return; } catch (e) {} } }
     async function pruefen(start, was) {
       fr = D.createElement("iframe"); fr.style.cssText = "width:375px;height:700px;position:fixed;left:-2000px;top:0"; fr.src = "index.html#home"; D.body.appendChild(fr);
@@ -3739,7 +3745,7 @@
       var w = { id: "tw-f3", name: "Eigener F3", items: [{ blockId: "bl-f3", times: 1 }] };
       var bl = { id: "bl-f3", ex: "jumping-jacks", name: "Hampelmann", reps: 3, workSec: 30, restSec: 15, updatedAt: 1 };
       await pruefen(async function (F) { F.state.db.blocks.push(bl); F.state.db.workouts.push(w); F.save(); F.go("#play/" + w.id); }, "eigener Timer");
-    } finally { if (fr) fr.remove(); W.state.db = JSON.parse(dbAlt); W.save(); }
+    } finally { if (fr) fr.remove(); syncAn(); W.state.db = JSON.parse(dbAlt); W.save(); }
   });
 
   test("Test 26, V1: Zurück-Taste im Satz-Training fragt wie × (Speichern · Später weiter · Verwerfen)", async function () {
@@ -3825,6 +3831,375 @@
       wahr(!W.findExercise("my-f26"), "Übung ist gelöscht");
       wahr(/Meine Spezialübung/.test(W.trainingUebungenHTML(x.ex)) && !/my-f26/.test(W.trainingUebungenHTML(x.ex)), "altes Training zeigt den alten Namen, nicht die Kennung");
     } finally { W.HTMLAnchorElement.prototype.click = klickAlt; W.dateiAusgeben = ausAlt; dbZurueck(db); }
+  });
+
+  test("Test 27, G1: Sicherung mit Plan ohne Wochentage und Name – Trainingsplan öffnet, auch nach Neustart", async function () {
+    var db = dbSichern();
+    try {
+      var d = JSON.parse(db); d.settings.programme = [{ id: "p1", items: null }]; d.settings.introGesehen = true;
+      W.state.db.settings.introGesehen = true;   // als erster Test: das Willkommen-Fenster der frischen App kommt verzögert – abwarten und schließen
+      for (var iw = 0; iw < 40 && !/Willkommen/.test(W.document.getElementById("overlayRoot").textContent); iw++) await warte(50);
+      W.document.getElementById("overlayRoot").innerHTML = ""; W.syncGuard();
+      var r = await sicherungEinlesen(d);
+      wahr(!/nicht gelesen/.test(r.toast), "eingelesen (" + r.toast + ")");
+      var p = W.programmListe().filter(function (x) { return x.id === "p1"; })[0];
+      wahr(p && Array.isArray(p.tage) && Array.isArray(p.items) && typeof p.name === "string", "Plan geheilt: tage[], items[], name (" + JSON.stringify(W.state.db.settings.programme) + " · " + r.toast + ")");
+      seitenOhneAbsturz("programme ohne tage");
+      W.go("#koerper");
+      wahr(W.document.querySelector('#app [data-pg="p1"]'), "Trainingsplan zeigt den geheilten Plan");
+      W.localStorage.setItem(W.DB_KEY, JSON.stringify(d)); W.state.db = W.loadDB();
+      W.go("#home"); W.go("#koerper");
+      wahr(W.document.querySelector('#app [data-pg="p1"]'), "nach Neustart auf #koerper: Seite da");
+    } finally { dbZurueck(db); }
+  });
+
+  test("Test 27, G2: BLOC löschen, danach nur Aufwärmen im Plan-Tag – Tag und seine Termine gehen mit, Frage sagt es", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings; s.programme = []; s.kalender = { e: [] }; s.einheiten = []; s.ruecksicht = [];
+      var r = W.paAnlegen({ ziele: ["muskel"], niveau: "reg", schwer: "mittel", tage: [0, 2, 4], dauer: 45, train: ["studio"], ausr: ["kh", "lh", "maschine"], impact: "gerne", einschr: [], bereiche: ["workout"], wochen: 6 }, null);
+      var g = W.paGruppe(r.gid), tag1 = g[0], heute = W.kalTagKey(Date.now());
+      function termine(q) { return W.kalListe().filter(function (e) { return e.prog && e.prog.id === q.id && e.tag >= heute; }).length; }
+      var haupt = tag1.items.filter(function (x) { return !W.progTeilNeben(x); });
+      wahr(haupt.length === 1 && tag1.items.length > 1, "Tag 1: ein Haupt-BLOC plus Aufwärmen/Dehnen (" + tag1.items.join(", ") + ")");
+      var pl = W.stPlanFind(haupt[0].slice(5)), vorher2 = [JSON.stringify(g[1].items), termine(g[1])], vorher3 = [JSON.stringify(g[2].items), termine(g[2])];
+      wahr(termine(tag1) > 0, "Tag 1 hat Termine");
+      W.document.getElementById("overlayRoot").innerHTML = "";
+      W.planLoeschenFrage(pl, function () {});
+      var or = W.document.getElementById("overlayRoot");
+      wahr(/kein Training mehr/.test(or.textContent) && or.textContent.indexOf(tag1.name) > -1, "Frage nennt, dass Tag 1 kein Training mehr hat: " + or.textContent.slice(0, 200));
+      klick(or.querySelector("[data-ok]")); await warte(50);
+      wahr(!W.programmListe().some(function (q) { return q.id === tag1.id; }), "Tag 1 ist entfernt");
+      gleich(termine(tag1), 0, "keine Termine von Tag 1 mehr");
+      gleich([JSON.stringify(g[1].items), termine(g[1])], vorher2, "Tag 2 unverändert");
+      gleich([JSON.stringify(g[2].items), termine(g[2])], vorher3, "Tag 3 unverändert");
+      W.go("#home");
+      wahr(W.document.getElementById("app").textContent.indexOf(tag1.name) < 0, "Heute zeigt Tag 1 nicht mehr");
+    } finally { dbZurueck(db); }
+  });
+
+  test("Test 27, G3: Einbeinstand ab 65 läuft im Satz-Training als Zeitsatz (2 × 20 s je Bein)", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings; s.programme = []; s.kalender = { e: [] }; s.einheiten = []; s.ruecksicht = []; s.studio = {};
+      var r = W.paAnlegen({ ziele: ["allgemein"], niveau: "gar", alter: "65", schwer: "anfaenger", tage: [0, 3], dauer: 30, train: ["zuhause"], ausr: [], impact: "schonend", einschr: ["knie"], bereiche: ["workout"], wochen: 6 }, null);
+      var pl = W.stPlaene().filter(function (p) { return p.gen === r.gid && p.ids.indexOf("single-leg-stand") > -1; })[0];
+      wahr(pl, "Plan ab 65 enthält den Einbeinstand");
+      W.document.getElementById("overlayRoot").innerHTML = "";
+      W.go("#satz/" + pl.id + "/" + W.stPlanIds(pl).indexOf("single-leg-stand")); await warte(80);
+      var k = W.document.querySelector('.satz-karte[data-id="single-leg-stand"]'), ziel = k && k.querySelector(".satz-ziel").textContent;
+      wahr(ziel && /2 Sätze × 20 s/.test(ziel) && /je Seite/.test(ziel) && !/10–14/.test(ziel), "Karte zeigt „2 Sätze × 20 s je Seite“: " + ziel);
+      wahr(W.studioNachZeit("single-leg-stand"), "zählt als Zeitsatz");
+    } finally { dbZurueck(db); }
+  });
+
+  test("Test 27, G4: Beweglichkeit, 3 Tage, 20 Min – die Mobility-Tage dauern 15–20 Min", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings; s.programme = []; s.kalender = { e: [] }; s.ruecksicht = [];
+      var r = W.paAnlegen({ ziele: ["beweglich"], niveau: "reg", schwer: "mittel", tage: [0, 2, 4], dauer: 20, train: ["zuhause"], ausr: [], impact: "gerne", einschr: [], bereiche: ["workout"], wochen: 6 }, null);
+      function min(ref) {
+        if (ref.indexOf("lib:") === 0) { var lw = W.findLibWorkout(ref.slice(4)); return lw ? W.workoutDuration(W.libWorkoutRun(lw)) / 60 : 0; }
+        var pl = W.stPlanFind(ref.slice(5)); return pl ? W.stPlanIds(pl).length * 50 / 60 : 0;
+      }
+      var mob = W.paGruppe(r.gid).filter(function (p) { return p.tage[0] === 0 || p.tage[0] === 4; });
+      gleich(mob.length, 2, "Mo und Fr sind Plan-Tage");
+      mob.forEach(function (p) {
+        var m = Math.round(p.items.reduce(function (x, ref) { return x + min(ref); }, 0));
+        wahr(m >= 15 && m <= 21, p.name + ": " + m + " Min (" + p.items.join(", ") + ")");
+      });
+    } finally { dbZurueck(db); }
+  });
+
+  test("Test 27, G5: „heute …′“ in Meine Woche zeigt die echte Plandauer (20 bzw. 45 Min)", async function () {
+    var db = dbSichern();
+    try {
+      var heute = (new Date().getDay() + 6) % 7;
+      for (var dauer of [20, 45]) {
+        var s = W.state.db.settings; s.programme = []; s.kalender = { e: [] }; s.ruecksicht = []; W.state.db.einheiten = [];
+        W.paAnlegen({ ziele: ["muskel"], niveau: "reg", schwer: "mittel", tage: [heute, (heute + 3) % 7], dauer: dauer, train: ["studio"], ausr: ["kh", "maschine"], impact: "gerne", einschr: [], bereiche: ["workout"], wochen: 4 }, null);
+        wahr(W.kalAn(W.kalTagKey(Date.now())).length > 0, dauer + " Min: heute steht ein Termin");
+        W.go("#home"); W.go("#home");
+        var tx = W.document.querySelector("#app .schw-t2");
+        wahr(tx && tx.textContent.indexOf(String(dauer)) > -1 && !/\b30\b/.test(tx.textContent), dauer + "-Min-Plan → " + (tx ? tx.textContent : "kein „heute“"));
+      }
+    } finally { dbZurueck(db); }
+  });
+
+  test("Test 27, G6: Ein Training in der Woche – Fortschritt sagt „1 Training“, nicht „1 Trainings“", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings, j = Date.now();
+      s.runs = []; W.state.db.history = [{ id: "g6", at: j - 3600000, name: "Kraft", dur: 1800, bereich: "lib", items: [] }];
+      W.go("#home"); W.go("#stats");
+      var app = W.document.getElementById("app"), kurve = app.querySelector(".fk-kurve small");
+      wahr(kurve && /· 1 Training$/.test(kurve.textContent.trim()), "Kurve: " + (kurve ? kurve.textContent : "keine Kurve"));
+      wahr(!/\b1 Trainings\b/.test(app.textContent), "nirgends „1 Trainings“");
+      s.lang = "en"; W.applyLang(); W.go("#home"); W.go("#stats");
+      kurve = W.document.querySelector("#app .fk-kurve small");
+      wahr(kurve && /· 1 workout$/.test(kurve.textContent.trim()), "EN: " + (kurve ? kurve.textContent : "keine Kurve"));
+      gleich(W.t("heroAnzahl1"), "1 session planned", "Heute-Karte EN Einzahl");
+    } finally { dbZurueck(db); W.applyLang(); }
+  });
+
+  test("Test 27, G7: Kettlebell-Swing – kein Startgewicht-Kästchen, kein „≈ % deines Maximums“; Bankdrücken unverändert", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings, j = Date.now(); s.studio = {}; W.state.db.history = [];
+      s.studio["kb-swing"] = { log: [{ at: j - 86400000 * 3, s: [[16, 15], [16, 15]] }], rm1: { kg: 30, w: 1 } };
+      var pl = { id: "g7", name: "G7", ids: ["kb-swing", "bench-press"], updatedAt: j }; W.stPlaene().push(pl); W.save();
+      W.document.getElementById("overlayRoot").innerHTML = "";
+      W.go("#satz/g7/0"); await warte(80);
+      for (var k = 0; k < 2; k++) {
+        if (k === 1) { s.studio["kb-swing"] = { log: [] }; W.renderSatzTraining("g7", 0); await warte(80); }
+        var karte = W.document.querySelector('.satz-karte[data-id="kb-swing"]');
+        wahr(karte, "Swing-Karte da (" + (k ? "erstes Mal" : "mit Sätzen") + ")");
+        wahr(!karte.querySelector(".sg-zeile"), "kein Startgewicht-Kästchen beim Swing");
+        wahr(!/deines Maximums/.test(karte.textContent), "kein „≈ % deines Maximums“ beim Swing: " + karte.textContent.slice(0, 160));
+      }
+      s.studio = {}; W.renderSatzTraining("g7", 1); await warte(80);
+      var bank = W.document.querySelector('.satz-karte[data-id="bench-press"]');
+      wahr(bank && bank.querySelector(".sg-zeile"), "Bankdrücken zeigt das Kästchen weiter");
+    } finally { dbZurueck(db); }
+  });
+
+  test("Test 27, G8: Muskelaufbau, gar nicht aktiv, keine Geräte – Körpergewichtsübungen mindestens 12 Wdh. (Wand-Liegestütz 2 × 12)", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings; s.programme = []; s.kalender = { e: [] }; s.ruecksicht = []; s.studio = {};
+      var r = W.paAnlegen({ ziele: ["muskel"], niveau: "gar", schwer: "anfaenger", tage: [0, 3], dauer: 30, train: ["zuhause"], ausr: [], impact: "gerne", einschr: [], bereiche: ["workout"], wochen: 6 }, null);
+      var bl = W.stPlaene().filter(function (p) { return p.gen === r.gid; }), ids = [];
+      bl.forEach(function (p) { W.stPlanIds(p).forEach(function (id) { if (ids.indexOf(id) < 0) ids.push(id); }); });
+      var kg = ids.filter(function (id) { var ex = W.findExercise(id); return ex && W.studioNurBlock(ex) && !W.HALTE_UEBUNG.test(id) && !ex.equip.some(function (e) { return e === "bar" || e === "dip"; }); });
+      wahr(kg.length >= 3, "Plan hat Körpergewichtsübungen (" + kg.join(", ") + ")");
+      var unter = kg.filter(function (id) { return W.studioZiel(id).wdh < 12; }).map(function (id) { return id + " " + W.studioZiel(id).saetze + "×" + W.studioZiel(id).wdh; });
+      gleich(unter, [], "keine Körpergewichtsübung unter 12 Wdh.");
+      if (ids.indexOf("wall-push-up") > -1) gleich([W.studioZiel("wall-push-up").saetze, W.studioZiel("wall-push-up").wdh], [2, 12], "Wand-Liegestütz 2 × 12");
+    } finally { dbZurueck(db); }
+  });
+
+  test("Test 27, G9: Muskelaufbau, erfahren, alle Geräte, 4 Tage – kein Turkish Get-up, Windmill, Figure 8 & Co. in den Slots", async function () {
+    var db = dbSichern();
+    try {
+      var TECH = ["turkish-get-up", "kb-half-turkish-get-up", "kb-windmill", "kb-figure-8", "kb-halo", "kb-bottoms-up-press", "kb-overhead-squat", "kb-sumo-high-pull"], treffer = [];
+      [["muskel"], ["kraft"], ["muskel", "allgemein"]].forEach(function (z) {
+        [[0, 1, 3, 4], [0, 2, 4, 5], [1, 2, 4, 6]].forEach(function (tage) {
+          var sp = W.paErzeuge({ ziele: z, niveau: "reg", schwer: "schwer", tage: tage, dauer: 60, train: ["studio", "zuhause"], ausr: ["kh", "lh", "kb", "maschine", "kabel", "bank"], impact: "gerne", einschr: [], bereiche: ["workout"], wochen: 6 });
+          sp.tage.forEach(function (tg) { tg.teile.forEach(function (tl) { if (tl.bloc) tl.bloc.ids.forEach(function (id) { if (TECH.indexOf(id) > -1) treffer.push(z.join("+") + " " + tage.join("") + ": " + id); }); }); });
+        });
+      });
+      gleich(treffer, [], "keine Technikübung als Muskel-/Kraftübung");
+      var ab65 = W.paErzeuge({ ziele: ["allgemein"], niveau: "reg", alter: "65", schwer: "leicht", tage: [0, 2, 4], dauer: 45, train: ["studio"], ausr: ["kh", "kb", "maschine"], impact: "gerne", einschr: [], bereiche: ["workout"], wochen: 6 }), t65 = [];
+      ab65.tage.forEach(function (tg) { tg.teile.forEach(function (tl) { if (tl.bloc) tl.bloc.ids.forEach(function (id) { if (TECH.indexOf(id) > -1) t65.push(id); }); }); });
+      gleich(t65, [], "ab 65 keine Technikübung");
+    } finally { dbZurueck(db); }
+  });
+
+  test("Test 27, G10/G11: Startgewicht-Kästchen – Fehler am richtigen Feld, „1.000“ abgelehnt, Probesatz-Text mit 1–2 Wdh. Reserve", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings, j = Date.now(); s.studio = {}; W.state.db.history = [];
+      W.stPlaene().push({ id: "g11", name: "G11", ids: ["bench-press", "barbell-squat"], updatedAt: j }); W.save();
+      W.document.getElementById("overlayRoot").innerHTML = "";
+      W.go("#satz/g11/0"); await warte(80);
+      var z = W.document.querySelector('.sg-zeile[data-sgid="bench-press"]');
+      wahr(z, "Startgewicht-Kästchen da");
+      var kg = z.querySelector(".sg-kg"), w = z.querySelector(".sg-w"), ok = z.querySelector("[data-sgok]"), erg = z.querySelector(".sg-ergebnis");
+      function setze(a, b) { kg.value = a; w.value = b; kg.dispatchEvent(new W.Event("input")); }
+      [["0", "3"], ["-20", "3"], ["501", "3"]].forEach(function (x) {
+        setze(x[0], x[1]);
+        wahr(/0,5 und 500 kg/.test(erg.textContent) && !/Wiederholungen/.test(erg.textContent), x[0] + " kg → Gewichts-Hinweis: " + erg.textContent);
+        wahr(ok.disabled, x[0] + " kg → Übernehmen gesperrt");
+        wahr(kg.closest(".sg-zaehler").classList.contains("feld-fehlt") && !w.closest(".sg-zaehler").classList.contains("feld-fehlt"), x[0] + " kg → nur das Gewichtsfeld markiert");
+      });
+      setze("1.000", "3");
+      wahr(/Meintest du 1000 kg/.test(erg.textContent), "„1.000“ → " + erg.textContent);
+      wahr(ok.disabled, "„1.000“ → Übernehmen gesperrt");
+      setze("60", "20");
+      wahr(/Wiederholungen/.test(erg.textContent) && w.closest(".sg-zaehler").classList.contains("feld-fehlt"), "20 Wdh. → Wiederholungs-Hinweis am Wdh.-Feld: " + erg.textContent);
+      setze("60", "5");
+      wahr(!ok.disabled && /Startgewicht/.test(erg.textContent), "60 kg × 5 → Startgewicht: " + erg.textContent);
+      W.studioSchreib("barbell-squat").probe = j; W.renderSatzTraining("g11", 1); await warte(80);
+      var k2 = W.document.querySelector('.satz-karte[data-id="barbell-squat"]');
+      wahr(k2 && /bis nur noch 1–2/.test(k2.textContent), "Probesatz-Text nennt 1–2 Wdh. Reserve");
+    } finally { dbZurueck(db); }
+  });
+
+  test("Test 27, G14: Legende „Wochenziel geschafft“ nur, wenn ein Punkt voll ist", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings, j = Date.now(); s.runs = [];
+      W.state.db.history = [{ id: "g14", at: j - 3600000, name: "Kraft", dur: 1800, bereich: "lib", items: [] }];
+      var ziel = W.statModule().ziel;
+      W.go("#home"); W.go("#stats");
+      wahr(W.document.querySelector("#app .fk-kurve") && !W.document.querySelector("#app .fk-kurve-leg"), "1 Training (Ziel " + ziel + "): keine Legende");
+      W.state.db.history = []; for (var k = 0; k < ziel; k++) W.state.db.history.push({ id: "g14" + k, at: j - 3600000 - k * 3 * 3600000, name: "Kraft", dur: 1800, bereich: "lib", items: [] });
+      W.go("#home"); W.go("#stats");
+      wahr(W.document.querySelector("#app .fk-kurve-leg"), ziel + " Trainings: Legende da");
+    } finally { dbZurueck(db); }
+  });
+
+  test("Test 27, G16: Langer Planname in der Trainings-Zeile – gekürzt, „1/1“ bleibt im Bild", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings, j = Date.now(), lang = "Ganzkörper A · Tag 1 · Muskelaufbau · 3× pro Woche · Sehr langer Name, der nie auf eine Zeile passt und weit über den Rand ragen würde";
+      W.stPlaene().push({ id: "g16", name: "G16", ids: ["bench-press"], updatedAt: j });
+      s.programme = [{ id: "pg16", name: lang, items: ["plan:g16"], tage: [0], updatedAt: j }]; W.save();
+      W.document.getElementById("overlayRoot").innerHTML = "";
+      W.go("#satz/g16/0"); await warte(50);
+      W.progKontext = { pid: "pg16", i: 0 }; W.renderSatzTraining("g16", 0); await warte(80);
+      var chip = W.document.querySelector("#satzRoot .pl-prog, .satz-root .pl-prog"), nr = chip && chip.querySelector(".pl-prog-nr"), b = W.innerWidth || W.document.documentElement.clientWidth;
+      wahr(chip, "Planzeile da");
+      var rc = chip.getBoundingClientRect();
+      wahr(rc.right <= b + 0.5 && rc.left >= -0.5, "Zeile bleibt im Bild (" + Math.round(rc.left) + "–" + Math.round(rc.right) + " von " + b + ")");
+      wahr(nr && nr.getBoundingClientRect().right <= b + 0.5 && /1\/1/.test(nr.textContent), "„1/1“ sichtbar");
+      wahr(Math.round(rc.height) < 40, "einzeilig (" + Math.round(rc.height) + " px)");
+    } finally { W.progKontext = null; dbZurueck(db); }
+  });
+
+  test("Test 27, G15: Doppeltipp-Sperre je Karte – nach abgelehnter Eingabe und auf der nächsten Karte zählt der Tipp sofort", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings; s.studio = {}; s.einheiten = []; s.ruecksicht = [];
+      s.stPlaene = (s.stPlaene || []).concat([{ id: "g15", name: "Sperre", ids: ["bench-press", "barbell-squat"] }]);
+      W.document.getElementById("overlayRoot").innerHTML = "";
+      W.go("#satz/g15/0"); await warte(80); W.satzSperren = {};
+      function karte(id) { return W.document.querySelector('.satz-karte[data-id="' + id + '"]'); }
+      function saetze(id) { var h = W.satzHeute(id); return h ? h.s.length : 0; }
+      var k = karte("bench-press"), kIn = k.querySelector("input.satz-kg"), wIn = k.querySelector("input.satz-w");
+      kIn.value = "-5"; wIn.value = "8"; klick(k.querySelector("[data-satzset]"));
+      gleich(saetze("bench-press"), 0, "−5 kg abgelehnt");
+      kIn.value = "40"; klick(k.querySelector("[data-satzset]")); await warte(30);
+      gleich(saetze("bench-press"), 1, "Korrektur gleich danach wird eingetragen");
+      var k2 = karte("barbell-squat"); k2.querySelector("input.satz-kg").value = "60"; k2.querySelector("input.satz-w").value = "5";
+      klick(k2.querySelector("[data-satzset]")); await warte(30);
+      gleich(saetze("barbell-squat"), 1, "Tipp auf der nächsten Karte zählt sofort");
+      klick(karte("barbell-squat").querySelector("[data-satzset]")); await warte(30);
+      gleich(saetze("barbell-squat"), 1, "Doppeltipp auf derselben Karte bleibt gesperrt");
+    } finally { dbZurueck(db); }
+  });
+
+  test("Test 27, G12: „Wirklich 2,5 kg?“ auch weit unter dem Arbeitsgewicht (unter −50 %), −36 % ohne Frage", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings; s.studio = { "bench-press": { kg: 62.5, log: [{ at: Date.now() - 86400000 * 3, s: [[62.5, 8], [62.5, 8]] }] } }; s.einheiten = [];
+      s.stPlaene = (s.stPlaene || []).concat([{ id: "g12", name: "Rückfrage", ids: ["bench-press"] }]);
+      var or = W.document.getElementById("overlayRoot"); or.innerHTML = "";
+      W.go("#satz/g12/0"); await warte(80); W.satzSperren = {};
+      var k = W.document.querySelector('.satz-karte[data-id="bench-press"]');
+      k.querySelector("input.satz-kg").value = "2,5"; k.querySelector("input.satz-w").value = "8"; klick(k.querySelector("[data-satzset]")); await warte(30);
+      wahr(/Wirklich 2,5 kg/.test(or.textContent), "2,5 kg bei 62,5 kg → Rückfrage: " + or.textContent.slice(0, 80));
+      gleich(W.satzHeute("bench-press") ? W.satzHeute("bench-press").s.length : 0, 0, "noch nichts eingetragen");
+      var nein = or.querySelector("[data-cancel], .confirm-cancel, button:not([data-ok])"); klick(nein); await warte(30); or.innerHTML = "";
+      W.satzSperren = {}; k = W.document.querySelector('.satz-karte[data-id="bench-press"]');
+      k.querySelector("input.satz-kg").value = "40"; k.querySelector("input.satz-w").value = "8"; klick(k.querySelector("[data-satzset]")); await warte(30);
+      wahr(!/Wirklich/.test(or.textContent), "40 kg (−36 %) ohne Rückfrage");
+      gleich(W.satzHeute("bench-press").s.length, 1, "40 kg eingetragen");
+    } finally { dbZurueck(db); }
+  });
+
+  test("Test 27, G13: Uhr-Sätze mit 600 kg, −20 kg oder 0 Wdh. werden verworfen und gemeldet, nicht still begrenzt", function () {
+    return uhrWelt(async function (c) {
+      c.setze([c.satz(c.A, 1, 600, 5, c.mo), c.satz(c.A, 2, -20, 5, c.mo + 60000), c.satz(c.A, 3, 100, 0, c.mo + 120000), c.satz(c.A, 4, 100, 5, c.mo + 180000)]);
+      var alt = W.document.getElementById("toast"); if (alt) alt.remove();
+      await W.uhrSaetzeAbholen();
+      var alle = []; (c.s.studio[c.A].log || []).forEach(function (l) { if (l.uhr) alle = alle.concat(l.s); });
+      gleich(alle.map(function (x) { return x[0] + "×" + x[1]; }), ["100×5"], "nur der echte Satz ist eingetragen");
+      var toast = W.document.getElementById("toast");
+      wahr(toast && /3 × Uhr-Satz mit unmöglichem Wert/.test(toast.textContent), "Meldung nennt die verworfenen Sätze: " + (toast ? toast.textContent : "keine"));
+    });
+  });
+
+  test("Test 28, M1: Import-Dialog zählt eigene Workouts, Timer-Trainings und Läufe mit (nicht „0, 0“)", async function () {
+    var db = dbSichern();
+    try {
+      var d = JSON.parse(db), j = Date.now(), st = d.settings;
+      st.introGesehen = true; st.stPlaene = []; st.einheiten = []; st.histAlt = [];
+      st.kalender = { e: [0, 1, 2].map(function (k) { return { id: "m1t" + k, tag: W.kalTagKey(j + (k + 1) * 86400000), art: "lib", ref: "warmup-5" }; }) };
+      st.runs = [{ id: "m1r", at: j - 86400000, dist: 5000, dur: 1800, pts: [] }];
+      d.myWorkouts = [0, 1, 2].map(function (k) { return { id: "m1w" + k, name: "Eigenes " + k, items: [] }; });
+      d.history = []; for (var k = 0; k < 60; k++) d.history.push({ id: "m1h" + k, at: j - (k + 2) * 86400000, name: "Timer", dur: 1200, bereich: "lib", ex: ["air-squats"] });
+      W.state.db.settings.introGesehen = true;
+      for (var iw = 0; iw < 40 && !/Willkommen/.test(W.document.getElementById("overlayRoot").textContent); iw++) await warte(50);
+      var r = await sicherungEinlesen(d);
+      wahr(/In der Datei: BLOCs 3, Trainings 61, Termine 3\./.test(r.vorschau), "Dialog: " + r.vorschau.slice(0, 200));
+    } finally { dbZurueck(db); }
+  });
+
+  test("Test 28, M3: zwei Fenster – das zweite übernimmt den Stand des ersten (beide BLOCs bleiben); mitten im Ablauf fragt es, statt still zu überschreiben", async function () {
+    var db = dbSichern(), D = W.document, fr = null;
+    async function geladen(f) { for (var i = 0; i < 80; i++) { await warte(100); try { if (f.contentWindow.state && f.contentWindow.save && f.contentWindow.document.getElementById("app").innerHTML) return; } catch (e) {} } }
+    function gespeichert() { return (JSON.parse(W.localStorage.getItem(W.DB_KEY)).settings.stPlaene || []).map(function (p) { return p.name; }); }
+    try {
+      W.state.db.settings.introGesehen = true;
+      for (var iw = 0; iw < 40 && !/Willkommen/.test(W.document.getElementById("overlayRoot").textContent); iw++) await warte(50);   // als erster Test: Willkommen-Fenster abwarten
+      W.document.getElementById("overlayRoot").innerHTML = ""; W.syncGuard(); W.go("#home"); W.save();
+      fr = D.createElement("iframe"); fr.style.cssText = "width:375px;height:700px;position:fixed;left:-2000px;top:0"; fr.src = "index.html#home"; D.body.appendChild(fr);
+      await geladen(fr); var A = fr.contentWindow; await warte(300);
+      A.stPlaene().push({ id: "m3a", name: "Nur in A", ids: ["bench-press"], updatedAt: Date.now() }); A.save(); await warte(150);
+      W.stPlaene().push({ id: "m3b", name: "Nur in B", ids: ["barbell-squat"], updatedAt: Date.now() }); W.save(); await warte(150);
+      var namen = gespeichert();
+      wahr(namen.indexOf("Nur in A") > -1 && namen.indexOf("Nur in B") > -1, "ruhige Seite: beide BLOCs gespeichert (" + namen.filter(function (n) { return /Nur in/.test(n); }).join(", ") + ")");
+      wahr(A.stPlaene().some(function (p) { return p.name === "Nur in B"; }), "Fenster A hat „Nur in B“ übernommen");
+      /* mitten im Ablauf: B steht im Satz-Training, A speichert – B fragt vor dem Speichern */
+      W.stPlaene().push({ id: "m3s", name: "Satz", ids: ["bench-press"] }); W.save();
+      W.go("#satz/m3s/0"); await warte(150);
+      A.stPlaene().push({ id: "m3c", name: "Nur in A 2", ids: ["bench-press"], updatedAt: Date.now() }); A.save(); await warte(150);
+      W.state.db.settings.m3 = 1; W.save(); await warte(30);
+      var or = W.document.getElementById("overlayRoot");
+      wahr(/In einem anderen Fenster wurde etwas geändert/.test(or.textContent), "Frage in B: " + or.textContent.slice(0, 80));
+      wahr(gespeichert().indexOf("Nur in A 2") > -1, "nichts still überschrieben: „Nur in A 2“ bleibt gespeichert");
+      klick(or.querySelector("[data-cancel]")); await warte(50);
+      wahr(JSON.parse(W.localStorage.getItem(W.DB_KEY)).settings.m3 === 1, "„Hier behalten“ speichert den Stand von B");
+    } finally { if (fr) { fr.src = "about:blank"; fr.remove(); } await warte(100); syncAn(); W.document.getElementById("overlayRoot").innerHTML = ""; W.fensterFrageOffen = false; dbZurueck(db); }
+  });
+
+  test("Test 28, M2: Speicher voll – Meldung schon beim ersten Satz, die Abschlusskarte sagt „Nicht gespeichert“", async function () {
+    var db = dbSichern(), proto = W.Storage.prototype, orig = proto.setItem;
+    try {
+      var s = W.state.db.settings; s.studio = {}; s.einheiten = []; s.introGesehen = true;
+      s.stPlaene = (s.stPlaene || []).concat([{ id: "m2", name: "Voll", ids: ["bench-press"] }]); W.save();
+      for (var iw = 0; iw < 40 && !/Willkommen/.test(W.document.getElementById("overlayRoot").textContent); iw++) await warte(50);
+      W.document.getElementById("overlayRoot").innerHTML = "";
+      W.go("#satz/m2/0"); await warte(80); W.satzSperren = {};
+      var alt = W.document.getElementById("toast"); if (alt) alt.remove();
+      proto.setItem = function (k) { if (k === W.DB_KEY) throw new Error("QuotaExceededError"); return orig.apply(this, arguments); };
+      var k = W.document.querySelector('.satz-karte[data-id="bench-press"]');
+      k.querySelector("input.satz-kg").value = "40"; k.querySelector("input.satz-w").value = "8"; klick(k.querySelector("[data-satzset]")); await warte(50);
+      var toast = W.document.getElementById("toast");
+      wahr(toast && /Nicht gespeichert – Speicher voll/.test(toast.textContent) && toast.querySelector("button"), "Meldung nach dem ersten Satz, mit „Sichern“: " + (toast ? toast.textContent : "keine"));
+      var fertig = W.document.querySelector("[data-satzfertig]"); klick(fertig); await warte(50);
+      var frueh = W.document.querySelector("#overlayRoot .confirm-overlay [data-ok]"); if (frueh) { klick(frueh); await warte(80); }   // 1 von 3 Sätzen: „früher aufhören?“
+      var sp = W.document.querySelector(".satz-ende [data-endhaupt]"); wahr(sp, "Abschlusskarte mit „Speichern“"); if (sp) { klick(sp); await warte(120); }
+      var ende = W.document.querySelector(".satz-ende, .satz-stat"), txt = ende ? W.document.getElementById("satzRoot").textContent : "";
+      wahr(ende && /Nicht gespeichert/.test(txt) && !/Dein erster Eintrag/.test(txt), "Abschlusskarte ohne Erfolgsformulierung: " + (W.document.querySelector(".satz-stat small") || {}).textContent);
+    } finally { proto.setItem = orig; W.document.getElementById("overlayRoot").innerHTML = ""; dbZurueck(db); }
+  });
+
+  test("Test 28, M4: Plan und BLOC ohne Namen erscheinen in Listen als „Plan ohne Namen“ bzw. „BLOC ohne Namen“", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings, j = Date.now();
+      s.stPlaene = (s.stPlaene || []).concat([{ id: "m4b", name: "", ids: ["bench-press"], updatedAt: j }]);
+      s.programme = [{ id: "m4p", name: "", items: ["plan:m4b"], tage: [], updatedAt: j }]; W.save();
+      W.document.getElementById("overlayRoot").innerHTML = "";
+      W.go("#home"); W.go("#koerper");
+      var karte = W.document.querySelector('#app [data-pg="m4p"]');
+      wahr(karte && /Plan ohne Namen/.test(karte.textContent), "Trainingsplan: " + (karte ? karte.textContent.slice(0, 60) : "keine Karte"));
+      s.katTab = "blocs"; W.go("#home"); W.go("#library");
+      wahr(/BLOC ohne Namen/.test(W.document.getElementById("app").textContent), "BLOC-Liste zeigt „BLOC ohne Namen“");
+    } finally { dbZurueck(db); }
+  });
+
+  test("Test 28, M3b: ohne Stempel (z. B. nach „Alle Daten löschen“) speichert das eigene Fenster ohne Rückfrage", function () {
+    var db = dbSichern();
+    try {
+      W.localStorage.removeItem(W.DB_KEY + "-stand"); W.document.getElementById("overlayRoot").innerHTML = "";
+      W.state.db.settings.m3b = 1; gleich(W.save(), true, "save() klappt");
+      wahr(!/anderen Fenster/.test(W.document.getElementById("overlayRoot").textContent), "keine Fenster-Frage");
+      gleich(JSON.parse(W.localStorage.getItem(W.DB_KEY)).settings.m3b, 1, "wirklich gespeichert");
+      wahr(W.standLesen() && W.standLesen() === W.dbStand, "neuer Stempel gesetzt");
+    } finally { dbZurueck(db); }
   });
 
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {

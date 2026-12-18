@@ -551,9 +551,11 @@ var PA_NIE = /planche|front-lever|back-lever|human-flag|one-arm|muscle-up|skin-t
 var PA_SPEZIAL = /trap-bar|hex-bar|safety-bar|swiss-bar|cambered|landmine|meadows-row|jammer|deficit-deadlift|box-squat/;
 var PA_POWER = /uppercut|punch|jab|hook-punch|boxing|shadow-box|judo-flip|rotational-overhead-press|woodchop|clean|snatch|jerk|thruster|(kettlebell|kb|db|dumbbell|russian|american|single-arm|one-arm)-swing/;
 /* Test 17, G: olympische und Schlag-Übungen sowie Thruster nie im Kraft-BLOC, bei keinem Ziel (ACSM 2026: Schnellkraft mit höchstens 24 Wdh. gesamt); im Cardio-Zirkel bleiben sie möglich */
+/* Test 27, G9 (Sportwissenschaftler): Technik- und Stabilitätsübungen – das Limit ist die Technik, nicht der Muskel; nicht als Muskel-/Kraftübung, nie für Einsteiger und ab 65 */
+var PA_TECHNIK = /^(turkish-get-up|kb-half-turkish-get-up|kb-windmill|kb-figure-8|kb-halo|kb-bottoms-up-press|kb-overhead-squat|kb-sumo-high-pull)$/;
 var PA_KRAFT_NIE = /uppercut|punch|(^|-)jab(-|$)|boxing|shadow-box|judo-flip|rotational-overhead-press|(^|-)cleans?(-|$)|snatch|jerk|thruster/;
-var PA_ZEIT = /carry|farmer|plate-pinch-hold|boat-hold|bridge-hold|active-hang|dead-hang|(^|-)plank$|hollow-hold|superman-hold|squat-hold|wall-sit|support-hold|^l-sit$/;
-var PA_ZEIT_SEK = 35, PA_ZEIT_SEK_JE = { "superman-hold":30 };   // Startzeit; Superman Hold für Einsteiger kürzer
+var PA_ZEIT = /carry|farmer|plate-pinch-hold|boat-hold|bridge-hold|active-hang|dead-hang|(^|-)plank$|hollow-hold|superman-hold|squat-hold|wall-sit|support-hold|^l-sit$|^single-leg-stand$/;   // Test 27, G3: Einbeinstand hält nach Zeit
+var PA_ZEIT_SEK = 35, PA_ZEIT_SEK_JE = { "superman-hold":30, "single-leg-stand":20 };   // Startzeit; Superman Hold für Einsteiger kürzer
 /* Echte Zugübung (Rudern, Latzug, Klimmzug) - nicht Tragen, aufrechtes Rudern oder Rückenstrecker */
 var PA_ZUG = /(^|-)rows?(-|$)|pull-?downs?(-|$)|chin-ups?|pull-ups?/, PA_ZUG_NICHT = /upright|stretch|scapular|pull-apart|rear-delt|biceps|twist|renegade|weighted-pull/;
 function paIstZug(ex){ return !!ex && PA_ZUG.test(ex.id) && !PA_ZUG_NICHT.test(ex.id) && !PA_ZEIT.test(ex.id); }
@@ -683,6 +685,7 @@ function paAusgeschlossen(ex, a){
   if(a.alter === "65" && id === "lunge-with-rotation") return true;
   if(a.einschr.indexOf("knie") > -1 && /squat/.test(id) && !/chair|box|bench/.test(id)) return true;   // Prüfliste Knie (Kevin 14.12.): Kniebeugen nur als Option (Hinweis info7), nicht automatisch im Plan
   if(PA_POWER.test(id) && a.ziele.some(function(z){ return z === "muskel" || z === "kraft"; })) return true;
+  if(PA_TECHNIK.test(id) && (a.niveau === "gar" || a.alter === "65" || a.ziele.some(function(z){ return z === "muskel" || z === "kraft"; }))) return true;
   return l.some(function(re){ return re.test(id) && !(re !== PA_AUS.impact && PA_AUSNAHME.test(id) && re === PA_AUS.handgelenk); });
 }
 /* Passt die Übung zu Geräten und Trainingsart? Nur was man ausführen kann: Geräte-Übungen brauchen ein gewähltes Gerät (Fitnessstudio-Maschinen ein Studio-Gerät),
@@ -913,6 +916,7 @@ function paErzeuge(a0){
     if(r === "haupt" && jung) w = kraft ? 5 : muskel ? 8 : wdh;
     else if(r === "neben" && jung) w = kraft || muskel ? 8 : wdh;
     else if(r === "iso"){ w = Math.max(wdh, 12); sz = Math.max(2, saetze - 1); ps = Math.min(pause, 75); }
+    if(ex && studioNurBlock(ex) && !ex.equip.some(function(e0){ return e0 === "bar" || e0 === "dip"; })) w = Math.max(w, 12);   // Test 27, G8: ohne Gewicht wie im Ausdauer-Zweig mindestens 12 – die Last lässt sich nicht erhöhen
     return { s:sz, w:w, p:ps };
   }
   typen.forEach(function(typ, i){
@@ -1021,7 +1025,7 @@ function paErzeuge(a0){
         }
       }
       var balance = a.alter === "65" && findExercise("single-leg-stand") && !benutzt["single-leg-stand"] ? ["single-leg-stand"] : [];   // ab 65: Gleichgewicht (WHO 2020, ICFSR 2021)
-      var modus = {}; balance.forEach(function(id){ modus[id] = "timer"; });
+      var modus = {}; balance.forEach(function(id){ modus[id] = "timer"; ziele[id] = { s:2, w:1, p:45 }; });   // Test 27, G3 (Sportwissenschaftler): 2 × 20 s je Bein an Wand oder Stuhl, Steigerung bis 3 × 30 s
       /* Test 8 T1 (Entscheidung Kevin): bei „Kraft“ mit Langhantel ist Bankdrücken die Hauptübung des Drucktags (Oberkörper-/Ganzkörpertag), höchstens zweimal pro Woche */
       if((typ === "ok" || typ === "gk") && kraftZiel && a.ausr.indexOf("lh") > -1 && a.einschr.indexOf("schulter") < 0 && nBank < 2 && mainIds.indexOf("bench-press") < 0){
         var bank = findExercise("bench-press");
@@ -1090,7 +1094,7 @@ function paErzeuge(a0){
     } else {   // mob, erh
       tname = typ === "erh" ? pt("erh") : pt("mob"); trez = { k:typ === "erh" ? "erh" : "mob" };
       var d1 = dehnTeil(typ, ["brust", "ruecken", "schulter", "arme", "bauch", "beine", "po", "rumpf"], seed, mobIdx++); if(d1) teile.push(d1);
-      if(typ === "mob" && a.dauer >= 45){ var d2 = dehnTeil(typ, ["ruecken", "beine", "po"], seed + "b", mobIdx++); if(d2 && (!d1 || d2.lib !== d1.lib)) teile.push(d2); }
+      if(typ === "mob") paMobAuffuellen(teile, a, pools, seed, eigen);   // Test 27, G4: der Mobility-Tag füllt etwa die gewählte Dauer
     }
     tageSpecs.push({ tag:tag, typ:typ, name:tname, nameRez:trez, teile:teile });
   });
@@ -1297,6 +1301,30 @@ function paBlocNameFrei(name, rez, sp, tage){
   return [name, rez];
 }
 /* Ziele, Einheit und Timer der Übungen eines neuen Plan-BLOCs (nur, wo noch nichts gesetzt ist) - auch für Test 25b, N4 */
+/* Test 27, G4: Mobility-Tag bis etwa zur gewählten Dauer (mindestens drei Viertel, höchstens gut 15 % drüber) aus weiteren Dehn-Workouts zusammensetzen;
+   eigener Übungspool (keine Katalog-Workouts): den Dehn-BLOC entsprechend verlängern (etwa 50 s je Übung) */
+var PA_MOB_EXTRA = ["stretch-full", "stretch-evening", "stretch-quick", "stretch-morning", "stretch-post-legs", "stretch-post-upper"];
+function paTeilSek(tl){
+  if(tl.lib){ var lw = findLibWorkout(tl.lib.slice(4)); return lw ? workoutDuration(libWorkoutRun(lw)) : 0; }
+  return tl.bloc ? tl.bloc.ids.length*50 : 0;
+}
+function paMobAuffuellen(teile, a, pools, seed, eigen){
+  var ziel = (a.dauer || 20)*60, sum = teile.reduce(function(x, tl){ return x + paTeilSek(tl); }, 0);
+  if(sum >= ziel*0.75) return;
+  var bl = teile.filter(function(tl){ return tl.bloc; })[0];
+  if(eigen || (bl && !teile.some(function(tl){ return tl.lib; }))){
+    if(!bl) return;
+    var n = Math.max(bl.bloc.ids.length, Math.min(20, Math.round(ziel/50))), ids = paDehnen(pools, ["brust", "ruecken", "schulter", "arme", "bauch", "beine", "po", "rumpf"], n, seed + "m", {});
+    if(ids.length > bl.bloc.ids.length){ bl.bloc.ids = ids; bl.bloc.modus = {}; ids.forEach(function(id){ bl.bloc.modus[id] = "timer"; }); }
+    return;
+  }
+  var kand = PA_LIB_DEHN.mob.concat(PA_MOB_EXTRA);
+  for(var i = 0; i < kand.length && sum < ziel*0.75 && teile.length < 6; i++){
+    var ref = paLibRef(kand[i]); if(!ref || teile.some(function(tl){ return tl.lib === ref; })) continue;
+    var sek = paTeilSek({ lib:ref }); if(sum + sek > ziel*1.15) continue;
+    teile.push({ lib:ref }); sum += sek;
+  }
+}
 function paZieleSetzen(b, sp, studio, sw){
   b.ids.forEach(function(id){
     var e = studio[id] || (studio[id] = { log:[] }), z = sp.ziele[id], ex0 = findExercise(id);

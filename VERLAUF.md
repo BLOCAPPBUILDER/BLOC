@@ -3,6 +3,44 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-18 · Test 28: Daten über die Zeit (Fassung 2026-12-18-2)
+- **M1** Sicherung einlesen: der Dialog zählt eigene Workouts als BLOCs und Timer-Trainings (Verlauf, auch der kompakte ältere) sowie Läufe als Trainings – nicht mehr „0, 0“ für Timer- und Lauf-Nutzer. Satz-Trainings und Läufe zählen nicht doppelt.
+- **M3** Zwei Fenster (Browser-Tab und installierte App): ein Stempel `sporttimer-data-v1-stand` neben dem Stand zeigt, ob ein anderes Fenster gespeichert hat. Ruhige Seiten (Heute, Tools, Kalender, Fortschritt, Einstellungen) übernehmen den neuen Stand sofort („Änderungen aus einem anderen Fenster übernommen“); mitten in einem Ablauf fragt BLOC vor dem Speichern „Neu laden“ oder „Hier behalten“. Nie mehr still überschreiben.
+- **M2** Speicher voll: die Meldung mit „Sichern“ kommt schon beim ersten nicht gespeicherten Satz; die Auswertung sagt „Nicht gespeichert – Speicher voll.“ statt „Dein erster Eintrag …“.
+- **M4** Plan bzw. BLOC ohne Namen erscheint in Listen und Kalender als „Plan ohne Namen“ / „BLOC ohne Namen“.
+
+## 2026-12-18 · Helle Darstellung auf der Wear-Uhr (Fassung 2026-12-18-1, Uhr 0.22)
+- Einstellungen › **Design**: Wie Handy (Vorgabe) / Hell / Dunkel. Gleiches Layout, andere Farbsprache: Elfenbein mit Höhenlinien statt Foto, dunkle Schrift, Orange bleibt.
+- Umfärbung zentral in `Zeichner.h()`; im Stromspar-Modus bleibt die Uhr schwarz. Satzpause und Timer-Pause wie am Handy in Türkis (hell und dunkel). Das Handy schickt sein Design als `hell` mit den Uhr-Daten.
+- Garmin folgt.
+
+## 2026-12-18 · Sprach-Bausteine für Ansagen (nur Android-App)
+- **Eigene Stimmen statt Handy-Stimme:** Ansagen bei Lauf, Rad, Intervallen, Coach und Player setzen sich aus fertigen Clips zusammen (Deutsch: Thorsten, CC0; Englisch: Alba, CC BY 4.0). Je Sprache etwa 280 Clips, zusammen rund 1,3 MB.
+- Clips: `android/app/src/main/assets/sprache/de|en/*.ogg` + `manifest.txt`, gebaut mit `scripts/sprache-bauen.py` (Piper, einmalig; Wörterbuch und Zahlwörter stehen im Skript). Die deutsche „Pace“ wird als „Pehs“ gesprochen (Schreibweise im Skript, `MITTE`).
+- Zahlen 0–99 als ganze Clips, mittendrin und am Satzende; Hunderter/Tausender und Kommazahlen werden zusammengesetzt. „1 Minuten“ im Text wird zu „eine Minute“.
+- `Klangbau.java` zerlegt den Text, `Klangspieler.java` entschlüsselt die Clips und baut eine WAV-Datei, `Sprecher.java` spielt sie wie bisher ab. Fehlt irgendein Baustein (zum Beispiel ein Übungsname), spricht wie bisher die Sprachausgabe des Handys den ganzen Satz.
+- Wear und Garmin schicken weiter fertige Sätze ans Handy und profitieren ohne Änderung. Web/iOS bleiben bei der Browser-Stimme.
+- `lizenzen.html`: Namensnennung für Alba (CC BY 4.0) und Thorsten.
+- Nach Hörproben mit Kevin: Pace 3:00–9:00 als ganze Sätze (361 je Sprache, normales Tempo), außerhalb spricht die Standard-Stimme des Handys. Deutsch: „Puls“ heißt in der Ansage „Herzfrequenz“, „Hälfte geschafft“ wird „Halbzeit. Weiter so!“, „Pace“ klingt als „Pehs“. Englisch: „Halfway. Keep going!“, Tempo 0,95 (Deutsch 0,85). Etwas größere Pausen.
+
+## 2026-12-17 · Test 27: Korrekturen Sport, Bug, Uhr, Schonen (Fassung 2026-12-17-10)
+- **G1** Sicherung mit Plan ohne Wochentage/Name: wird beim Einlesen und beim Start geheilt (`tage[]`, `name`), Trainingsplan öffnet auch nach Neustart.
+- **G2** BLOC löschen: bleibt im Plan-Tag nur Aufwärmen/Dehnen, gehen Tag und offene Termine mit; die Frage nennt das.
+- **G3** Einbeinstand ab 65 als Zeitsatz: 2 × 20 s je Bein an Wand oder Stuhl (Sportwissenschaftler), Steigerung bis 3 × 30 s.
+- **G4** Mobility-Tage füllen die gewählte Dauer (weitere Dehn-Workouts, bei eigenem Pool längerer Dehn-BLOC); 20 Min → 16 Min statt 9.
+- **G5** „heute …′“ in Meine Woche: die beim Anlegen gewählte Plandauer statt fest 30.
+- **G6** Einzahl „1 Training“ / „1 workout“ (Kurve, Trainingstage, Heute-Karte).
+- **G7** Kein Startgewicht und kein „≈ % deines Maximums“ bei Schwung-, Technik- und Ganzkörperübungen (Swing, Snatch, Clean, Thruster, Get-up, Windmill, Figure 8, Halo, Schlitten …; Liste vom Sportwissenschaftler). Push Press bleibt erlaubt.
+- **G8** Muskelaufbau/Kraft ohne Gewicht: mindestens 12 Wdh. (außer Stange/Dip), wie im Ausdauer-Zweig.
+- **G9** Turkish Get-up, Windmill, Figure 8, Halo, Bottoms-up Press, Overhead Squat (KB), Sumo High Pull: nicht als Muskel-/Kraftübung, nie für Einsteiger und ab 65.
+- **G10/G11** Startgewicht: Probesatz-Text „bis nur noch 1–2 gehen würden“; Fehler je Feld („Gewicht zwischen 0,5 und 500 kg“), „1.000“ → „Meintest du 1000 kg?“, Übernehmen gesperrt.
+- **G12** „Wirklich x kg?“ auch weit unter dem Arbeitsgewicht (unter der Hälfte, mehr als 5 kg).
+- **G13** Uhr-Sätze mit unmöglichen Werten (unter 0, über 500 kg, keine Wdh.) werden verworfen und gemeldet statt still begrenzt.
+- **G14** Legende „Wochenziel geschafft“ nur mit vollem Punkt.
+- **G15** Doppeltipp-Sperre je Karte; nach abgelehnter Eingabe keine Sperre.
+- **G16** Langer Planname in der Trainings-Zeile mit „…“, die Zählung „1/1“ bleibt.
+- Offen für Kevin: Sprunggelenk-Wegfall (40 statt 22), 1 Krafttag bei Beweglichkeit, Power Clean/Schlitten in „Überrasch mich“ mit Knie, Startgewicht im zweiten BLOC.
+
 ## 2026-12-17 · Startgewicht beim ersten Mal, Timer-Weiter, Rücksicht-Figur (Fassung 2026-12-17-9)
 - **Startgewicht** (Kevin 17.12., abgestimmt mit IT, Produkt und UX): Bei Übungen mit Gewicht fragt das erste Mal ein Kästchen „Was hast du zuletzt geschafft?“ (kg × Wdh., 1 Wdh. = Maximum) statt des Textstreifens. BLOC schätzt das Maximum (Epley) und schlägt das Startgewicht für das Ziel mit 1–2 Wdh. Reserve vor (Maximum / (1 + (Ziel + 2) / 30), abgerundet auf die Gewichtsstufe; Ziel 10 ≈ 71 %, Ziel 5 ≈ 81 %). Gespeichert nur `kg` und übungsweit `rm1` – kein „erhöht/manuell“, Tipps und Rekorde bleiben unberührt.
 - „Weiß ich nicht“ → Probesatz: leicht anfangen, danach schlägt BLOC das Gewicht für die übrigen Sätze vor („Aus deinem Probesatz: …“; Schätzung bis 20 Wdh., höchstens +50 %).

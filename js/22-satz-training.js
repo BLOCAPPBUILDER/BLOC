@@ -72,7 +72,7 @@ function satzStatHTML(p, ids, d){
   return '<div class="satz-stat"><div class="satz-stat-zahlen">'+zahlen.map(function(z){ return '<div><b>'+esc(z[0])+'</b><span>'+esc(z[1])+'</span></div>'; }).join("")+'</div>'+
     '<div class="satz-stat-balken" role="img" aria-label="'+esc(t(mitKg ? "satzStatVol" : "satzStatWdh"))+'">'+reihe.map(function(v, i){
       return '<i'+(i === reihe.length-1 ? ' class="jetzt"' : '')+' style="height:'+Math.max(8, Math.round(v/mx*100))+'%"></i>'; }).join("")+'</div>'+
-    '<small>'+esc(frueher.length ? t(mitKg ? "satzStatVol" : "satzStatWdh") : t("satzStatErster"))+'</small></div>';
+    '<small class="satz-stat-text'+(saveOk ? '' : ' satz-stat-fehler')+'">'+esc(!saveOk ? t("speicherVoll") : frueher.length ? t(mitKg ? "satzStatVol" : "satzStatWdh") : t("satzStatErster"))+'</small></div>';   // Test 28, M2: keine Erfolgsformulierung, wenn nicht gespeichert
 }
 /* Zusammenfassung: je Übung der beste Satz heute und der Vergleich mit der Einheit davor (Gewicht, sonst Wiederholungen) */
 function satzVergleichHTML(ids){
@@ -391,6 +391,7 @@ function renderSatzTraining(planId, start){
   function stilleSpeicherung(){
     var e = berichtEintrag();
     trainingSpeichern({ plan:p, ids:ids }, null);
+    if(!saveOk) e.html = e.html.replace(/<small class="satz-stat-text[^"]*">[^<]*<\/small>/, '<small class="satz-stat-text satz-stat-fehler">'+esc(t("speicherVoll"))+'</small>');   // Test 28, M2: das Speichern am Ende ist gescheitert
     satzBasisSetzen(ids);
     return e;
   }
@@ -526,16 +527,17 @@ function renderSatzTraining(planId, start){
     }); });
     if((a = k.querySelector("[data-satzabbruch]"))) a.addEventListener("click", function(){ tipp(); satzKontext.bearbeiten = null; karteNeu(i); pauseZeigen(); });
     k.querySelector("[data-satzset]").addEventListener("click", function satzLos(ok){
-      if(ok !== true && satzDoppelt("satz")) return;   // Test 26, F2: ein Doppeltipp trägt nur einen Satz ein (die Karte wird sofort neu gebaut, der neue Knopf nähme sonst den zweiten Tipp an)
-      if(satzFelderLeer(koerper ? null : kgIn, wIn)) return;
-      if(ok !== true && !koerper && satzKgStopp(id, kgIn, function(){ satzLos(true); })) return;
+      var sk = "satz:"+id;   // Test 27, G15: Sperre je Karte – ein Tipp auf der nächsten Karte zählt
+      if(ok !== true && satzDoppelt(sk)) return;   // Test 26, F2: ein Doppeltipp trägt nur einen Satz ein (die Karte wird sofort neu gebaut, der neue Knopf nähme sonst den zweiten Tipp an)
+      if(satzFelderLeer(koerper ? null : kgIn, wIn)){ delete satzSperren[sk]; return; }   // Test 27, G15: abgelehnt – die Korrektur gleich danach zählt wieder
+      if(ok !== true && !koerper && satzKgStopp(id, kgIn, function(){ satzLos(true); })){ delete satzSperren[sk]; return; }
       var bq = satzKontext.bearbeiten;
       if(bq && bq.id === id){   // gespeicherten Satz überschreiben: keine neue Pause, kein weiterer Satz
         var okA = satzAendern(id, bq.q, koerper ? 0 : kgWert(), Math.max(1, Math.min(wMax, parseInt(wIn.value) || 1)));
         satzKontext.bearbeiten = null; vibrate([20, 30, 40]);
         if(okA) showToast(t("satzGeaendert", { n:bq.q + 1 }));
         karteNeu(i); pauseZeigen(); punkteFertig();
-        satzSperren.satz = Date.now() + 500;
+        satzSperren[sk] = Date.now() + 500;
         return;
       }
       var kg = koerper ? 0 : kgWert(), w = Math.max(1, Math.min(wMax, parseInt(wIn.value) || 1)), e = studioEintrag(id) || {};
@@ -545,6 +547,7 @@ function renderSatzTraining(planId, start){
       vibrate([40, 30, 70]);
       var h = (studioEintrag(id).log || []).slice(-1)[0], nSatz = h ? h.s.length : 1;
       satzFeedback(nSatz, satzText(zeitE ? [kg, w, "n", 0, 1] : [kg, w]), false);
+      if(!saveOk && !document.querySelector(".toast-knopf")) speicherVollMelden();   // Test 28, M2: Speicher voll – schon beim ersten Satz sagen, nicht erst am Ende
       var pause = e.pause || (koerper ? 60 : 90), bl = satzBlockVon(id), naechsteI = -1;
       if(bl){   // Supersatz/Zirkel: weiter zur nächsten Übung des Blocks ohne Pause; nach der letzten die Pause, dann zurück an den Anfang
         var kb = bl.ids.indexOf(id), letzteB = kb === bl.ids.length - 1;
@@ -558,7 +561,7 @@ function renderSatzTraining(planId, start){
       var punkte = wisch.children[i].querySelectorAll(".satz-saetze .an"); if(punkte.length) punkte[punkte.length - 1].classList.add("pop");
       if(state.db.settings.sound) phaseBeep("tick");
       fertigKnopf(true);   // nach dem letzten Satz wird „Fertig“ hell (vorher ausgegraut); das Antippen zeigt die Zusammenfassung
-      satzSperren.satz = Date.now() + 500;   // Test 26, F2: die Sperre zählt ab dem fertig gebauten neuen Knopf (auf langsamen Geräten dauert das Eintragen selbst über 500 ms)
+      satzSperren[sk] = Date.now() + 500;   // Test 26, F2: die Sperre zählt ab dem fertig gebauten neuen Knopf (auf langsamen Geräten dauert das Eintragen selbst über 500 ms)
     });
     if((a = k.querySelector("[data-satzskip]"))) a.addEventListener("click", function(){ studioPauseStop(); k.querySelector(".satz-pause").hidden = true; });
     if((a = k.querySelector("[data-ringskip]"))) a.addEventListener("click", function(){ tipp(); studioPauseStop(); k.querySelector(".satz-pause").hidden = true; k.querySelector(".satz-ring").hidden = true; });
