@@ -1348,7 +1348,7 @@ function paAnlegen(a0, ersetzeGid){
     t0.teile.forEach(function(tl){
       if(tl.lib){ items.push(tl.lib); return; }
       if(tl.run){ items.push(tl.rad ? "rad" : "run"); return; }
-      var b = tl.bloc, nm = paBlocNameFrei(b.name, b.nameRez || null, sp, a.tage), bl = { id:uid(), name:nm[0], nameRez:nm[1], ids:b.ids.slice(), blockRest:b.cardio ? 60 : 0, updatedAt:Date.now(), gen:gid };
+      var b = tl.bloc, nm = paBlocNameFrei(b.name, b.nameRez || null, sp, a.tage), bl = { id:uid(), name:nm[0], nameRez:nm[1], ids:b.ids.slice(), blockRest:60, updatedAt:Date.now(), gen:gid };
       bl.standard = b.std; if(Object.keys(b.modus).length) bl.modus = b.modus;
       stPlaene().push(bl);
       paZieleSetzen(b, sp, studio, sw);

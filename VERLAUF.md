@@ -3,6 +3,14 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-18 · Kevins Liste: Hellmodus, Körperdaten, beste Woche (Fassung 2026-12-18-6)
+- BLOCs: Papierkorb immer sichtbar. Pause zwischen den Übungen: Vorgabe 60 s.
+- Startgewicht: reduziert wird nur bei 1–5 Wiederholungen; ab 6 bleibt das eingetragene Gewicht.
+- Satz-Training: Der Pausen-Kreis verschwindet nach Ablauf und die bewegte Figur ist wieder da.
+- Hell: Ende-Karte, Auswertung, aktiver Reiter und Info-Tafel (ragte aus dem Bild) lesbar.
+- Körperdaten in Gruppen. Meine Woche: letzte und beste Woche.
+- Quellen, Impressum, Datenschutz, Lizenzen folgen Hell/Dunkel; „Zur App“ führt zurück.
+
 ## 2026-12-18 · Garmin: Verbindung zum Handy wieder da (Fassung 2026-12-18-5)
 - Der Datenstand war für eine Garmin-Nachricht zu groß: der Katalog geht jetzt in Stücken (Uhr und Handy zusammen aktualisieren).
 - Handy: „weckbar“ abgeschaltet, damit Nachrichten wieder ankommen. BLOC muss auf dem Handy laufen.

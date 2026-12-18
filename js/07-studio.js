@@ -889,7 +889,7 @@ function planListeHTML(p){
    Die Voreinstellung je Übung kommt aus der Art, mit der der Plan angelegt wurde (p.standard); einzelne Zeilen lassen sich umstellen (p.modus). */
 /* Oben auf der Plan-Seite nur noch: Pause zwischen den Übungen (es gibt ein einziges „Los geht’s“, das alle Übungen im Training-Bereich laufen lässt) */
 function planKopfKarteHTML(p, ids){
-  var rests = [0, 15, 30, 45, 60, 90, 120], br = p.blockRest != null ? p.blockRest : 45;
+  var rests = [0, 15, 30, 45, 60, 90, 120], br = p.blockRest != null ? p.blockRest : 60;
   if(rests.indexOf(br) < 0) rests.push(br);
   return '<div class="card pz-kopfkarte"><label for="pk-br">'+esc(t("myRest"))+'</label>'+
     '<select id="pk-br">'+rests.sort(function(a, b){ return a - b; }).map(function(v){
@@ -1097,7 +1097,7 @@ function planMitItems(p){
 function planMw(p){
   var items = planMitItems(p);
   var mw = (state.db.myWorkouts || []).filter(function(x){ return x.fromPlan === p.id; })[0];
-  var br = p.blockRest != null ? p.blockRest : 45;   // Pause zwischen den Übungen
+  var br = p.blockRest != null ? p.blockRest : 60;   // Pause zwischen den Übungen
   if(mw){ mw.name = p.name; mw.items = items; mw.blockRest = br; mw.updatedAt = Date.now(); save(); }
   else { mw = createMyFromDraft({ name:p.name, mode:"individual", reps:6, work:30, rest:10, blockRest:br, items:items }); mw.fromPlan = p.id; save(); }
   return mw;

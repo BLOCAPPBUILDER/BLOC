@@ -209,6 +209,7 @@ function satzRingHTML(){
     '<circle class="sr-fort" cx="60" cy="60" r="54" pathLength="100"/></svg><div class="sr-in"><span class="sr-k">'+esc(t("stPause"))+'</span><b class="sr-zahl" aria-live="off"></b>'+
     '<span class="sr-k sr-dann"></span></div></div><button type="button" class="sr-skip" data-ringskip>'+esc(t("stSkip"))+'</button></div>';
 }
+var SATZ_RING_NACH = 3000;
 function satzRingSetzen(karte, rest, vorbei){
   var r = karte && karte.querySelector(".satz-ring"); if(!r) return;
   var h = satzHeute(karte.getAttribute("data-id")), n = (h ? h.s.length : 0) + 1, d = studioPause && studioPause.dauer ? studioPause.dauer : 90000;
@@ -219,6 +220,11 @@ function satzRingSetzen(karte, rest, vorbei){
   var dann = n > satzZielSaetze(id) ? t(letzte ? "satzRingDannFertig" : "satzRingDannUebung") : t("satzRingDann", { n:n });
   r.querySelector(".sr-dann").textContent = vorbei ? t("stPauseEnd") : dann;
   r.querySelector(".sr-fort").style.strokeDashoffset = vorbei ? 100 : (100 - Math.max(0, Math.min(1, rest/d))*100).toFixed(2);
+  /* Kevin 18.12.: nach dem Ende kurz „0:00“, dann macht der Kreis der bewegten Übung wieder Platz (vorher blieb er bis zum nächsten Satz stehen) */
+  if(vorbei) setTimeout(function(){
+    if(!r.classList.contains("vorbei")) return;
+    r.hidden = true; var p = karte.querySelector(".satz-pause"); if(p) p.hidden = true;
+  }, SATZ_RING_NACH);
 }
 /* Test 25b, N1/N3: im Satz-Training sichtbar, dass „Rücksicht auf“ getauscht hat (statt ~~Original~~ mit i) oder dass eine gesperrte Übung schon begonnen ist */
 function satzSchonHTML(id, i){

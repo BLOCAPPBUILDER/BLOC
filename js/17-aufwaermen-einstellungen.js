@@ -250,22 +250,27 @@ var KOERPER_PAL = [[1.4, "koerperPal1"], [1.55, "koerperPal2"], [1.75, "koerperP
 function koerperFormHTML(s, opt){
   var k = s.koerper || {};
   opt = opt || {};
-  function feld(id, label, wert, min, max){
-    return '<label class="koerper-feld"><span>'+esc(label)+'</span><input type="number" inputmode="decimal" id="'+id+'" min="'+min+'" max="'+max+'" value="'+(wert ? esc(String(wert)) : "")+'"></label><div class="koerper-fehler" id="'+id+'-f" role="alert" hidden></div>';
+  function feld(id, label, wert, min, max, klasse, i){
+    return '<div class="kf-zelle'+(klasse ? ' '+klasse : '')+'"><label class="koerper-feld"><span>'+esc(label)+(i || '')+'</span><input type="number" inputmode="decimal" id="'+id+'" min="'+min+'" max="'+max+'" value="'+(wert ? esc(String(wert)) : "")+'"></label><div class="koerper-fehler" id="'+id+'-f" role="alert" hidden></div></div>';
   }
-  return '<div class="koerper-form">'+koerperInfoKnopfHTML()+(opt.ohneName ? '' : '<label class="koerper-feld"><span>'+esc(t("koerperName"))+'</span>'+
-    '<input type="text" id="k-name" maxlength="30" autocomplete="given-name" value="'+esc(s.name || "")+'"></label>')+
-    feld("k-kg", t("koerperKg"), k.kg, 30, 250)+feld("k-cm", t("koerperCm"), k.cm, 120, 230)+feld("k-alter", t("koerperAlter"), k.alter, 10, 99)+feld("k-geh", t("koerperGeh"), k.gehPace, 5, 20)+feld("k-hfmax", t("hfFeld"), k.hfmax, HF_MIN, HF_MAX)+infoKopf(t("hfFeldInfo"), t("hfFeldText"))+
-    '<div class="label" style="margin:10px 0 6px">'+esc(t("koerperSex"))+'</div><div class="seg-row" role="group">'+
-    [["w", t("koerperW")], ["m", t("koerperM")], ["", t("koerperKeine")]].map(function(x){
-      return '<button type="button" data-ksex="'+x[0]+'" class="'+((k.sex || "") === x[0] ? "active" : "")+'">'+esc(x[1])+'</button>'; }).join("")+'</div>'+
-    '<div class="label" style="margin:10px 0 6px">'+esc(t("koerperAktiv"))+'</div><div class="seg-row seg-pal" role="group">'+
-    KOERPER_PAL.map(function(x){
-      return '<button type="button" data-kpal="'+x[0]+'" class="'+(+k.pal === x[0] ? "active" : "")+'">'+esc(t(x[1]))+'</button>'; }).join("")+'</div>'+
-    '<div class="label" style="margin:10px 0 6px">'+esc(t("niveauTitel"))+'</div>'+niveauWahlHTML()+
-    '<div class="label" style="margin:10px 0 6px">'+esc(t("zielTitel"))+'</div>'+zielWahlHTML()+
-    (opt.ohneName ? '' : '<div class="label rs-label" style="margin:10px 0 6px">'+esc(t("ruecksichtTitel"))+infoIHTML("rs-profil", t("ruecksichtInfo"), { einmal:true })+'</div>'+ruecksichtWahlHTML())+   // B-10
-    '<div style="font-size:12px;color:var(--text-dim);margin-top:10px">'+esc(t("koerperHint"))+'</div></div>';
+  function gruppe(titel, inhalt){ return '<section class="kf-gruppe">'+(titel ? '<h4>'+titel+'</h4>' : '')+inhalt+'</section>'; }
+  function label(key){ return '<div class="label">'+esc(t(key))+'</div>'; }
+  /* Kevin 18.12.: aufgeräumt in Gruppen - Über dich, Alltag und Training, Laufen und Puls, Rücksicht */
+  return '<div class="koerper-form">'+koerperInfoKnopfHTML()+
+    gruppe(esc(t("kfDu")), (opt.ohneName ? '' : '<label class="koerper-feld"><span>'+esc(t("koerperName"))+'</span>'+
+      '<input type="text" id="k-name" maxlength="30" autocomplete="given-name" value="'+esc(s.name || "")+'"></label>')+
+      '<div class="kf-raster">'+feld("k-kg", t("koerperKg"), k.kg, 30, 250)+feld("k-cm", t("koerperCm"), k.cm, 120, 230)+feld("k-alter", t("koerperAlter"), k.alter, 10, 99)+'</div>'+
+      label("koerperSex")+'<div class="seg-row" role="group">'+
+      [["w", t("koerperW")], ["m", t("koerperM")], ["", t("koerperKeine")]].map(function(x){
+        return '<button type="button" data-ksex="'+x[0]+'" class="'+((k.sex || "") === x[0] ? "active" : "")+'">'+esc(x[1])+'</button>'; }).join("")+'</div>')+
+    gruppe(esc(t("kfAlltag")), label("koerperAktiv")+'<div class="seg-row seg-pal" role="group">'+
+      KOERPER_PAL.map(function(x){
+        return '<button type="button" data-kpal="'+x[0]+'" class="'+(+k.pal === x[0] ? "active" : "")+'">'+esc(t(x[1]))+'</button>'; }).join("")+'</div>'+
+      label("niveauTitel")+niveauWahlHTML()+label("zielTitel")+zielWahlHTML())+
+    gruppe(esc(t("kfPuls")), feld("k-hfmax", t("hfFeld"), k.hfmax, HF_MIN, HF_MAX, "kf-breit", infoIHTML("hf-feld", t("hfFeldText")))+
+      feld("k-geh", t("koerperGeh"), k.gehPace, 5, 20, "kf-breit"))+
+    (opt.ohneName ? '' : gruppe(esc(t("ruecksichtTitel"))+infoIHTML("rs-profil", t("ruecksichtInfo"), { einmal:true }), ruecksichtWahlHTML()))+   // B-10
+    '<div class="kf-hinweis">'+esc(t("koerperHint"))+'</div></div>';
 }
 /* Körperdaten binden (in der Statistik-Ansicht, siehe openKoerperSheet): Zahlen prüfen, nur sinnvolle Werte speichern (sonst leer = keine Schätzung) */
 /* Eine Körperzahl aus ihrem Feld übernehmen (Fenster „Körperdaten“ und Einführung): leer = Wert löschen, gültig = speichern,

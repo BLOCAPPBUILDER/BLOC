@@ -73,7 +73,7 @@ function uhrWorkoutBauen(ref, figuren){
       if(planStartArt(p) === "timer"){   // wie planMw, aber ohne zu speichern (die Uhr darf nichts verändern)
         var vorh = (state.db.myWorkouts || []).filter(function(x){ return x.fromPlan === p.id; })[0];
         run = myRun(vorh || { id:"uhr-"+p.id, name:p.name, mode:"individual", reps:6, work:30, rest:10,
-                              blockRest:p.blockRest != null ? p.blockRest : 45, items:planMitItems(p) });
+                              blockRest:p.blockRest != null ? p.blockRest : 60, items:planMitItems(p) });
       }
       else {
         w.art = "saetze";

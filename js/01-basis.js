@@ -604,7 +604,13 @@ document.addEventListener("click", function(e){
   var auf = !ii.classList.contains("offen");
   ii.classList.toggle("offen", auf); ii.classList.remove("akut");
   var la = ii.querySelector(".ii-lasche");   // die Lasche bleibt ganz im Bild
-  if(la){ la.style.marginLeft = ""; if(auf){ var links = ii.getBoundingClientRect().left + la.offsetLeft, rechts = links + la.offsetWidth, rand = 12, dx = 0, bw = document.documentElement.clientWidth || window.innerWidth; if(rechts > bw - rand) dx = bw - rand - rechts; if(links + dx < rand) dx = rand - links; if(dx) la.style.marginLeft = dx + "px"; } }   // ohne Skalierung gemessen (die Lasche zieht gerade auf)
+  if(la){ la.style.translate = ""; if(auf){ var links = ii.getBoundingClientRect().left + la.offsetLeft, rechts = links + la.offsetWidth, rand = 12, dx = 0, bw = document.documentElement.clientWidth || window.innerWidth; if(rechts > bw - rand) dx = bw - rand - rechts; if(links + dx < rand) dx = rand - links; if(dx) la.style.translate = dx + "px 0"; } }   // ohne Skalierung gemessen (die Lasche zieht gerade auf)
   e.target.closest(".ii-knopf").setAttribute("aria-expanded", auf ? "true" : "false");
   if(auf && ii.hasAttribute("data-infoeinmal")){ var s = state.db.settings; (s.infoGelesen || (s.infoGelesen = {}))[id] = 1; save(); }
+}, true);
+
+/* Vor dem Sprung zu Quellen, Impressum & Co. merken, wo man war: „Zur App“ führt dorthin zurück (js/rechtsseiten.js) */
+document.addEventListener("click", function(e){
+  var a = e.target.closest ? e.target.closest("a[href]") : null;
+  if(a && /^(quellen|impressum|privacy|lizenzen)\.html/.test(a.getAttribute("href"))){ try{ localStorage.setItem("bloc-zurueck", JSON.stringify({ h:location.hash, at:Date.now() })); }catch(x){} }
 }, true);
