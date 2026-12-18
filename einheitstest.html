@@ -4191,6 +4191,17 @@
     } finally { dbZurueck(db); }
   });
 
+  test("Test 28, M3b: ohne Stempel (z. B. nach „Alle Daten löschen“) speichert das eigene Fenster ohne Rückfrage", function () {
+    var db = dbSichern();
+    try {
+      W.localStorage.removeItem(W.DB_KEY + "-stand"); W.document.getElementById("overlayRoot").innerHTML = "";
+      W.state.db.settings.m3b = 1; gleich(W.save(), true, "save() klappt");
+      wahr(!/anderen Fenster/.test(W.document.getElementById("overlayRoot").textContent), "keine Fenster-Frage");
+      gleich(JSON.parse(W.localStorage.getItem(W.DB_KEY)).settings.m3b, 1, "wirklich gespeichert");
+      wahr(W.standLesen() && W.standLesen() === W.dbStand, "neuer Stempel gesetzt");
+    } finally { dbZurueck(db); }
+  });
+
   test("Test 25b, N1: Knie mitten im Training einschalten - alle Sätze bleiben im gespeicherten Training", async function () {
     var db = dbSichern();
     try {

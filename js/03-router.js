@@ -349,7 +349,8 @@ function fensterRuhig(){
   return !fensterOffen() && !document.getElementById("playerRoot").innerHTML && /^#?(home|training|kalender|stats|settings)?$/.test(h || "") && !(typeof run !== "undefined" && run);
 }
 function fremdenStandUebernehmen(stumm){
-  if(!FENSTER_SYNC || fensterFrageOffen || standLesen() === dbStand) return false;
+  var st0 = standLesen();
+  if(!FENSTER_SYNC || fensterFrageOffen || !st0 || st0 === dbStand) return false;
   if(!fensterRuhig()){ dbFremdWartet = true; return false; }
   state.db = loadDB(); dbStand = standLesen(); dbFremdWartet = false;
   if(!stumm){ render(); showToast(t("fensterUebernommen")); }

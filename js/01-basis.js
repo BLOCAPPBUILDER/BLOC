@@ -383,7 +383,8 @@ var state = { db: loadDB() };
    (höchstens alle 30 s, der Lauf schreibt alle paar Sekunden). Gibt true zurück, wenn es geklappt hat. */
 var speichernWarnung = 0, saveOk = true;   // saveOk: hat das letzte save() geklappt? (Test 23, E: keine Erfolgsmeldung, wenn nicht)
 function save(){
-  if(FENSTER_SYNC && typeof fensterKonflikt === "function" && standLesen() !== dbStand){ fensterKonflikt(); return true; }   // Test 28, M3: ein anderes Fenster hat gespeichert – erst fragen
+  var st0 = FENSTER_SYNC ? standLesen() : "";   // Test 28, M3: ein anderes Fenster hat gespeichert – erst fragen (kein Stempel, z. B. nach „Alle Daten löschen“: nichts Fremdes)
+  if(st0 && st0 !== dbStand && typeof fensterKonflikt === "function"){ fensterKonflikt(); return true; }
   try{ localStorage.setItem(DB_KEY, JSON.stringify(state.db)); saveOk = true; standNeu(); return true; }
   catch(e){
     saveOk = false;
