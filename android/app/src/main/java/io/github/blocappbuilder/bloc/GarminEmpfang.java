@@ -88,11 +88,9 @@ final class GarminEmpfang {
     }
 
     private static void anmelden() {
-        try {
-            ciq.registerAppToUseBinderService(APP_ID);   // Garmin Connect weckt BLOC für Nachrichten der Uhr
-            ciq.registerForAppEvents(EMPFANG);
-            binder = true;
-        } catch (Throwable t) { binder = false; }        // ältere Garmin-Connect-Fassung: nur bei offener App
+        // „Weckbar“ (registerAppToUseBinderService) ist aus: damit kam auf dem Pixel 10a (Garmin Connect 5.31.1) keine Nachricht der Uhr
+        // und keine Sendebestätigung an (2026-12-18). Folge: Empfang nur, solange BLOC läuft – keine Ansagen/Töne/Start-Hinweise bei geschlossener App.
+        binder = false;
         try {
             List<IQDevice> l = ciq.getKnownDevices();
             if (l == null) return;

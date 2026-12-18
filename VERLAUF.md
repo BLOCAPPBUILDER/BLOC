@@ -3,6 +3,11 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-18 · Garmin: Verbindung zum Handy wieder da (Fassung 2026-12-18-5)
+- Der Datenstand war für eine Garmin-Nachricht zu groß: der Katalog geht jetzt in Stücken (Uhr und Handy zusammen aktualisieren).
+- Handy: „weckbar“ abgeschaltet, damit Nachrichten wieder ankommen. BLOC muss auf dem Handy laufen.
+- Uhr: Absturz „Too Many Timers“ beim Lauf-Start während des Ladens behoben.
+
 ## 2026-12-18 · Helle Darstellung auf der Garmin-Uhr (Fassung 2026-12-18-3)
 - Menü › Einstellungen › **Design**: Wie Handy (Vorgabe) / Hell / Dunkel, wie auf der Wear-Uhr. Pause in Türkis.
 - Umfärbung zentral in `garmin/source/Raster.mc` (`R.h()`). Das Handy schickt `hell` auch an Garmin.
