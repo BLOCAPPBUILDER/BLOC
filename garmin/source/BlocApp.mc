@@ -48,12 +48,19 @@ class BlocApp extends Application.AppBase {
         if (!(d instanceof Dictionary)) { return; }
         var art = d["art"];
         if ("index".equals(art) && d["d"] instanceof Dictionary) {
-            gIdx = d["d"];
+            var neu = d["d"];   // der Katalog kommt getrennt (art "kat"), bis dahin gilt der alte
+            var namen = ["wk", "mk"];
+            for (var i = 0; i < 2; i++) {
+                if (neu[namen[i]] == null) { neu[namen[i]] = gIdx != null && gIdx[namen[i]] != null ? gIdx[namen[i]] : []; }
+            }
+            gIdx = neu;
             speichern(gIdx);
             gStand++;
             Tr.schicken();   // das Handy ist da: Wartendes übergeben
             LaufPost.schicken();
             WatchUi.requestUpdate();
+        } else if ("kat".equals(art) && d["r"] instanceof Array) {
+            katalogTeil(d);
         } else if ("lauf".equals(art) && d["d"] instanceof Dictionary) {   // Live-Stand eines Laufs, den das Handy misst
             if (gLauf != null) { gLauf.live(d["d"]); }
             else if (d["d"]["lauf"] == 1 && d["d"]["vor"] == null && gMenueVorn && System.getTimer() > gLaufRuhe) { Lauf.vomHandy(d["d"]); }
@@ -67,6 +74,28 @@ class BlocApp extends Application.AppBase {
         } else if ("text".equals(art) && d["text"] != null) {
             Hinweis.zeige(d["text"].toString());
         }
+    }
+
+    // Katalog in Stücken: { k:"wk"|"mk", i, n, r:[[Rubrik, Einträge]] }; erst vollständig übernehmen
+    hidden var teile = {};
+    hidden function katalogTeil(d) {
+        var k = d["k"], i = d["i"], n = d["n"], r = d["r"];
+        if (i == 0) { teile[k] = [0, []]; }
+        var t = teile[k];
+        if (t == null || t[0] != i) { teile[k] = null; return; }   // ein Stück fehlt: beim nächsten Stand neu
+        var l = t[1];
+        for (var j = 0; j < r.size(); j++) {
+            var letzte = l.size() > 0 ? l[l.size() - 1] : null;
+            if (letzte != null && letzte[0].equals(r[j][0])) { letzte[1].addAll(r[j][1]); }
+            else { l.add(r[j]); }
+        }
+        t[0] = i + 1;
+        if (t[0] < n || gIdx == null) { return; }
+        teile[k] = null;
+        gIdx[k] = l;
+        speichern(gIdx);
+        gStand++;
+        WatchUi.requestUpdate();
     }
 
     // Katalog getrennt ablegen: jeder Wert im Speicher darf höchstens 32 KB groß sein
