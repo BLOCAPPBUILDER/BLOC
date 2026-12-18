@@ -258,7 +258,7 @@ function draftFromLib(lw){
 /* eigene Workouts aus früheren Fassungen (nur Übungs-IDs + "rest") auf das neue Format bringen */
 function normMy(mw){
   if(mw.mode) return mw;
-  mw.blockRest = mw.rest != null ? mw.rest : 45;
+  mw.blockRest = mw.rest != null ? mw.rest : 60;
   mw.mode = "individual"; mw.reps = 6; mw.work = 30; mw.rest = 10;
   mw.items = (mw.items||[]).filter(function(x){ return typeof x==="string" ? findExercise(x) : x && findExercise(x.ex); })
     .map(function(x){ return typeof x==="string" ? itemFromEx(x) : x; });

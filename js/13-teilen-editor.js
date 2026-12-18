@@ -211,7 +211,7 @@ function planPayload(p){
     if(p.modus && (p.modus[id] === "timer" || p.modus[id] === "saetze")) m[id] = p.modus[id];
   });
   stPlanAktiv = aktivAlt;
-  var o = { n:p.name, i:ids, b:p.blockRest != null ? p.blockRest : 45, s:planStartArt(p), m:m, z:z };
+  var o = { n:p.name, i:ids, b:p.blockRest != null ? p.blockRest : 60, s:planStartArt(p), m:m, z:z };
   if(custom.length) o.c = custom;
   return o;
 }
@@ -397,7 +397,7 @@ var bauEntwurf = null;
 function renderMyBuild(id){
   if(!bauEntwurf || bauEntwurf.key !== id){
     if(id === "new"){
-      bauEntwurf = { key:id, neu:true, d:{ id:uid(), name:t("myDefaultName"), mode:"uniform", reps:6, work:30, rest:10, blockRest:45, items:[] } };
+      bauEntwurf = { key:id, neu:true, d:{ id:uid(), name:t("myDefaultName"), mode:"uniform", reps:6, work:30, rest:10, blockRest:60, items:[] } };
       if(bauNeuWs){ bauEntwurf.d.ws = bauNeuWs; if(bauNeuWs === "dehn") bauEntwurf.d.work = 30; }
       bauNeuWs = "";
     }

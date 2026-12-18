@@ -96,6 +96,7 @@ function studioVorschlag(id){
        Ein leichter Probesatz hat viele Wdh.: die Schätzung zählt hier bis 20 (sonst fiele der Vorschlag zu leicht aus); höchstens +50 %, nur ab 3 Wdh. */
     if(h.s.length === 1 && e.probe && !studioLetzte(id, false) && ls[0] > 0 && ls[1] >= 3 && satzTyp(ls) !== "d" && sgMoeglich(id)){
       var ps = z.schritt || 2.5, pk = Math.min(sgStartKg(id, ls[0]*(1 + Math.min(ls[1], 20)/30)), Math.floor(ls[0]*1.5/ps + 1e-9)*ps);
+      if(ls[1] >= SG_HALTEN_WDH) pk = Math.max(pk, ls[0]);
       return { kg:Math.round(pk*100)/100, wdh:z.wdh, probe:true };
     }
     return { kg:ls[0], wdh:ls[1] };
@@ -474,6 +475,7 @@ function studioKalibrieren(id, leicht){
    „Weiß ich nicht“ (e.probe): der erste Satz ist ein Probesatz, danach schlägt studioVorschlag das Gewicht für die restlichen Sätze vor.
    Nicht bei Übungen ohne Gewicht, nach Zeit oder mit Unterstützung (dort ergibt ein Maximum keinen Sinn). */
 var SG_MAX_WDH = 12;
+var SG_HALTEN_WDH = 6;   // Kevin 18.12.: reduziert wird nur bei 1–5 Wiederholungen (nah am Maximum); ab 6 bleibt das Gewicht stehen
 /* Test 27, G7 (Sportwissenschaftler): Schwung-, Technik- und Ganzkörperübungen - dort setzt die Technik das Limit, nicht die Kraft; ein Maximum nach Epley passt nicht.
    Push Press bleibt erlaubt (Startgewicht rechnet ohnehin mit 2 Wdh. Reserve). */
 var SG_NEIN = ["kb-swing", "kb-one-arm-swing", "kb-snatch", "single-arm-db-snatch", "kb-clean", "db-clean", "power-clean", "hang-clean", "clean-and-press", "kb-sumo-high-pull",
@@ -481,9 +483,10 @@ var SG_NEIN = ["kb-swing", "kb-one-arm-swing", "kb-snatch", "single-arm-db-snatc
   "rotational-uppercut", "rotational-overhead-press", "db-thruster", "barbell-thruster"];
 function sgMoeglich(id){ var ex = findExercise(id); return !!ex && SG_NEIN.indexOf(id) < 0 && !studioNurBlock(ex) && !studioNachZeit(id) && !studioAssistiert(id); }
 function sgRm(kg, w){ return satzSchaetzung1RM([kg, w]); }
-function sgStartKg(id, rm){
+function sgStartKg(id, rm, kg, w){   // kg, w: die Leistung selbst - ab SG_HALTEN_WDH Wiederholungen wird das Gewicht nicht reduziert
   var z = studioZiel(id), s = z.schritt || 2.5, x = rm/(1 + (z.wdh + 2)/30);
-  return Math.max(s, Math.round(Math.floor(x/s + 1e-9)*s*100)/100);
+  var st = Math.max(s, Math.round(Math.floor(x/s + 1e-9)*s*100)/100);
+  return w >= SG_HALTEN_WDH && kg > st ? kg : st;
 }
 function sgMaximum(id){   // für die Anzeige: das bessere aus Eingabe und echten Sätzen (die echten Sätze gewinnen, sobald sie besser sind)
   var e = studioEintragAlle(id) || {}, m = e.rm1 && e.rm1.kg > 0 ? e.rm1.kg : 0;
@@ -538,7 +541,7 @@ function sgBinden(wurzel, id, nachher){
     wIn.closest(".sg-zaehler").classList.toggle("feld-fehlt", beide && kgGut && !wGut);
     ok.disabled = !gut;
     if(!gut){ erg.innerHTML = '<span'+(fehler ? ' class="sg-fehler"' : '')+'>'+esc(fehler || t("sgLeer"))+'</span>'; return null; }
-    var rm = sgRm(kg, w), st = sgStartKg(id, rm);
+    var rm = sgRm(kg, w), st = sgStartKg(id, rm, kg, w);
     erg.innerHTML = '<span>'+esc(t("sgStart"))+'</span><b>'+studioKg(st)+' kg × '+studioZiel(id).wdh+'</b>';
     return { kg:kg, w:w, rm:rm, st:st };
   }

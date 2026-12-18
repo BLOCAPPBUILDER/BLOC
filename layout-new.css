@@ -1371,7 +1371,7 @@ body:has(.kal-nav) #app{ touch-action:pan-y; }   /* waagerechte Wischer gehören
 .seg-pal button{ flex:1 1 45%; }
 .prot-seite .koerper-form input{ width:100%; }
 .prot-seite summary{ list-style:none; }
-.prot-seite .koerper-form > div[style*="font-size:12px"]{ display:none; }
+.prot-seite .koerper-form > .kf-hinweis{ display:none; }
 /* Protein-Seite, Feinschliff nach UX-Prüfung (2026-10-24): Foto zeigt Schale und Dotter, größere Touch-Ziele, größere Zahl oben */
 .prot-heute{ position:relative; border-color:color-mix(in srgb, var(--accent) 45%, var(--border)); }
 .prot-heute .prot-gross b{ font-size:44px; }

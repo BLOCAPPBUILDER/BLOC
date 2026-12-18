@@ -1414,6 +1414,7 @@
       gleich(W.sgStartKg("chest-press-machine", 100), 70, "Maximum 100, Ziel 10 → 71,4 → abgerundet 70 kg");
       s.studio["chest-press-machine"].ziel = { saetze:3, wdh:5 };
       gleich(W.sgStartKg("chest-press-machine", 100), 80, "Ziel 5 (Kraft) → 81 % → 80 kg");
+      gleich([W.sgStartKg("chest-press-machine", W.sgRm(100, 8), 100, 8), W.sgStartKg("chest-press-machine", W.sgRm(100, 3), 100, 3) < 100], [100, true], "ab 6 Wdh. nie darunter, 1–5 Wdh. mit Abschlag");
       s.studio["chest-press-machine"].ziel = { saetze:3, wdh:10 };
       wahr(W.studioVorschlag("chest-press-machine").erstes, "noch nie trainiert, kein Gewicht: erstes Mal");
       wahr(W.sgMoeglich("chest-press-machine"), "Gerät mit Gewicht: Kästchen möglich");

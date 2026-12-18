@@ -267,6 +267,18 @@ function wochePlusHTML(start){
   wert("kg", "schwGestemmt"); wert("lauf", "schwLaufen"); wert("rad", "schwRad"); wert("geh", "schwGehen"); wert("iv", "schwIntervalle");
   return out;
 }
+/* Beste Woche (Kevin 18.12., statt der vorletzten): die abgeschlossene Woche mit der meisten Trainingszeit. Der Kurz-Verlauf reicht nur 31 Tage,
+   darum merkt sich settings.besteWoche den Stand; solange die Woche noch im Verlauf liegt, wird sie neu gerechnet (Gelöschtes zählt dann nicht mehr). */
+function wocheBeste(start){
+  var s = state.db.settings, grenze = Date.now() - histKeepDays()*86400000, alt = s.besteWoche;
+  var b = alt && alt.sek > 0 && alt.start < grenze && Array.isArray(alt.min) ? alt : null;
+  for(var k = 1; k <= 4; k++){
+    var x = wocheDaten(new Date(start - (7*k - 3)*86400000));
+    if(x.start >= grenze && x.n && (!b || x.sek > b.sek)) b = { start:x.start, min:x.min.map(function(m){ return Math.round(m); }), sek:Math.round(x.sek) };
+  }
+  if(JSON.stringify(b) !== JSON.stringify(alt || null)){ if(b) s.besteWoche = b; else delete s.besteWoche; save(); }
+  return b;
+}
 /* Test-Design „Neu“: Meine Woche als Schwingen - Minuten je Tag als weiche Fläche, darunter die zwei Wochen davor; heute Geplantes gestrichelt.
    Gleiche Daten wie die Tagespunkte (ein Besuch = ein Training), ein Tipp führt wie bisher in den Kalender. */
 /* Test 27, G5: geplante Minuten eines Trainingsplan-Termins – die beim Anlegen gewählte Dauer, sonst die Summe der Teile */
@@ -279,8 +291,8 @@ function progTerminMin(e){
   return Math.round(sek/60);
 }
 function schwingenHTML(w, keys, titel, summe, geplant, plan){
-  var namen = t("weekDays").split(" "), d2 = new Date(w.start - 4*86400000), d3 = new Date(w.start - 11*86400000);
-  var vor1 = wocheDaten(d2).min, vor2 = wocheDaten(d3).min, jetzt = w.min.slice();
+  var namen = t("weekDays").split(" "), d2 = new Date(w.start - 4*86400000);
+  var wv = wocheDaten(d2), best = wocheBeste(w.start), vor1 = wv.min, vor2 = best ? best.min : [0,0,0,0,0,0,0], jetzt = w.min.slice();
   var heuteMin = 0;
   if(w.heute > -1 && typeof kalAn === "function") kalAn(keys[w.heute]).filter(function(e){ return !kalErledigt(e); }).forEach(function(e){
     var sek = 0; try { sek = kalDauerOrt(e).sek; } catch(err){}
@@ -305,7 +317,7 @@ function schwingenHTML(w, keys, titel, summe, geplant, plan){
   var svg = '<svg class="schw-svg" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><defs>'+
     '<linearGradient id="schwA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".5"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient>'+
     '<linearGradient id="schwB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--schw-alt)" stop-opacity=".38"/><stop offset="1" stop-color="var(--schw-alt)" stop-opacity="0"/></linearGradient></defs>'+
-    flaeche(vor2, "url(#schwB)", "var(--schw-alt2)", 1) +
+    (best ? '<path d="'+kurve(pkt(vor2))+'" fill="none" stroke="var(--schw-beste)" stroke-width="1.6" stroke-linecap="round"/>' : "") +
     // Idee 2: zu Wochenbeginn bleibt die Vorwoche als feine, gestrichelte Ziel-Linie stehen
     (w.n ? flaeche(vor1, "url(#schwB)", "var(--schw-alt)", 1.3) : flaeche(vor1, "url(#schwB)", "var(--schw-alt)", 1.5).replace(/stroke-linecap="round"/, 'stroke-linecap="round" stroke-dasharray="4 4"')) +
     flaeche(ist, "url(#schwA)", "var(--accent)", 2.6);
@@ -329,7 +341,7 @@ function schwingenHTML(w, keys, titel, summe, geplant, plan){
       : '<div class="schw-kopf schw-neuwoche"><div><div class="schw-k">'+esc(titel)+'</div><div class="schw-neu">'+esc(t("schwNeueWoche"))+'</div>'+
         '<div class="schw-neu-sub">'+esc(geplant ? t(geplant === 1 ? "schwNeuGeplant1" : "schwNeuGeplant", { n:geplant }) : t("schwNeuZiel", { n:clamp(Math.round(+state.db.settings.wochenZiel) || 3, 1, 7) }))+'</div></div></div>')+
     svg+'<div class="schw-tage">'+tage+'</div>'+
-    '<div class="schw-leg"><span><i class="a"></i>'+esc(t("schwDiese"))+'</span><span><i class="b"></i>'+esc(t("schwLetzte"))+'</span><span><i class="c"></i>'+esc(t("schwVorletzte"))+'</span>'+(geplant ? '<span><i class="p"></i>'+esc(t("schwGeplant").toLowerCase())+'</span>' : '')+'</div></div>';
+    '<div class="schw-leg"><span><i class="a"></i>'+esc(t("schwDiese"))+'</span><span><i class="b"></i>'+esc(t("schwLetzte"))+'</span>'+(best ? '<span><i class="c"></i>'+esc(t(best.start === wv.start ? "schwBesteLetzte" : "schwBeste"))+'</span>' : "")+''+(geplant ? '<span><i class="p"></i>'+esc(t("schwGeplant").toLowerCase())+'</span>' : '')+'</div></div>';
 }
 /* ============ Statistik ============
    Alles aus den lokal gespeicherten Daten, nichts verlässt das Gerät. Zeigt nur Bereiche, die im Fokus (Einstellungen) eingeschaltet sind;

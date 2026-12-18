@@ -2240,7 +2240,7 @@ body.mit-tabs .fab-menu{ bottom:calc(166px + env(safe-area-inset-bottom)); }
 .faq-begriffe dd{ margin:0 0 0 0; color:var(--text-dim); }
 .rz.koerper-rz button{ font-size:13.5px; padding-left:4px; padding-right:4px; white-space:nowrap; }
 .tp-name{ margin:4px 0 10px; } .tp-name input{ width:100%; }
-.plan-item .trash-btn, .my-item .trash-btn{ display:none; }
+/* Kevin 18.12.: der Papierkorb steht bei BLOCs immer sichtbar (langes Drücken bleibt zusätzlich) */
 .plan-kopf-re{ display:flex; align-items:center; gap:6px; }
 /* Arena: Trainingsplan-Karten (zugeklappt, Antippen klappt auf) */
 .pg-liste-karten{ display:flex; flex-direction:column; gap:10px; }
@@ -2639,3 +2639,17 @@ details > summary{ min-height:44px; box-sizing:border-box; }
 .sg-pct{ display:flex; align-items:center; justify-content:center; gap:4px; min-height:0; margin:6px 0 0; font-size:12px; opacity:.74; font-variant-numeric:tabular-nums; }
 .sg-pct:empty{ display:none; }
 @media (prefers-reduced-motion: reduce){ .sg-wrap, .sg-zeilenknopf .tpl-chev{ transition:none; } }
+
+/* Körperdaten in Gruppen (Kevin 18.12.) */
+.kf-gruppe{ margin:0 0 10px; padding:12px 14px 14px; border:1px solid var(--border); border-radius:20px; background:color-mix(in srgb, var(--text) 3%, transparent); }
+.kf-gruppe h4{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 6px; font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--text-dim); }
+.kf-gruppe .label{ margin:12px 0 6px; }
+.kf-gruppe .seg-row, .kf-gruppe .rz{ margin-bottom:0; }
+.kf-raster{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-top:4px; }
+.kf-raster .koerper-feld{ flex-direction:column; align-items:stretch; gap:4px; padding:0; font-size:13px; }
+.kf-raster .koerper-feld input, .prot-seite .koerper-form .kf-raster input{ width:100%; box-sizing:border-box; text-align:center; font-size:17px; }
+.kf-raster .koerper-feld > span{ text-align:center; color:var(--text-dim); }
+.prot-seite .koerper-form .kf-breit input{ width:90px; }
+.kf-breit .koerper-feld > span{ flex:1; font-size:14px; }
+.kf-breit input{ width:90px; flex:none; }
+.kf-hinweis{ font-size:12px; color:var(--text-dim); margin-top:4px; }

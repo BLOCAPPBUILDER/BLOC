@@ -9,14 +9,14 @@
   --bg:#f5f0e7; --surface:rgba(255,253,249,.7); --surface-2:rgba(236,229,217,.62); --border:rgba(150,130,100,.24);
   --text:#2b2a28; --text-dim:#6a6255; --accent:#f4602f; --accent-text:#fff;
   --sel-bg:rgba(244,96,47,.12); --sel-border:rgba(244,96,47,.45);
-  --schw-alt:#a89c88; --schw-alt2:rgba(168,156,136,.55); --schw-plan:#2b2a28; --schw-punkt:#fff;
+  --schw-alt:#a89c88; --schw-alt2:rgba(168,156,136,.55); --schw-plan:#2b2a28; --schw-punkt:#fff; --schw-beste:#b8891f;
   --iv-glas:linear-gradient(145deg, rgba(255,253,249,.72), rgba(238,231,219,.52));
   --iv-rand:rgba(255,255,255,.8); --iv-schatten:0 1px 0 rgba(255,255,255,.9) inset, 0 10px 28px rgba(90,72,48,.13);
   --iv-aktiv-bg:#2b2a28; --iv-aktiv-text:#f6f1e8;
 }
 :root[data-stil="ivory"][data-glas]{
   --text:#f3efe8; --text-dim:rgba(243,239,232,.74);
-  --schw-alt:#cfc4b2; --schw-alt2:rgba(207,196,178,.45); --schw-plan:#fff; --schw-punkt:#fff;
+  --schw-alt:#cfc4b2; --schw-alt2:rgba(207,196,178,.45); --schw-plan:#fff; --schw-punkt:#fff; --schw-beste:#e3b94e;
   --iv-glas:linear-gradient(145deg, rgba(40,42,46,.55), rgba(20,22,26,.45));
   --iv-rand:rgba(255,255,255,.13); --iv-schatten:0 1px 0 rgba(255,255,255,.07) inset, 0 12px 30px rgba(0,0,0,.28);
   --iv-aktiv-bg:#f3efe8; --iv-aktiv-text:#16171a;
@@ -92,7 +92,7 @@
 .schw-tage span.h.p::before{ background:color-mix(in srgb, var(--accent) 14%, transparent); opacity:1; }
 .schw-leg{ display:flex; gap:14px; justify-content:center; font-size:10.5px; color:var(--text-dim); margin-top:8px; }
 .schw-leg i{ display:inline-block; width:14px; height:3px; border-radius:3px; vertical-align:middle; margin-right:5px; }
-.schw-leg i.a{ background:var(--accent); } .schw-leg i.b{ background:var(--schw-alt); } .schw-leg i.c{ background:var(--schw-alt2); }
+.schw-leg i.a{ background:var(--accent); } .schw-leg i.b{ background:var(--schw-alt); } .schw-leg i.c{ background:var(--schw-beste); }
 .schw-leg i.p{ width:9px; height:9px; border-radius:50%; border:1.5px solid var(--accent); background:none; }
 .schw-leg{ flex-wrap:wrap; row-gap:4px; }
 
@@ -293,7 +293,7 @@
 :root[data-stil="ivory"] .satz-root .satz-tab .satz-zaehler button{ height:50px; font-weight:300; }
 :root[data-stil="ivory"] .satz-root .satz-tab .satz-zaehler input{ font-size:28px; font-weight:200; letter-spacing:-.02em; }
 :root[data-stil="ivory"] .satz-root .satz-tab .satz-feld label{ font-size:10px; letter-spacing:.16em; font-weight:700; text-transform:uppercase; }
-:root[data-stil="ivory"]:not([data-glas]) .satz-fertigkarte .satz-los{ background:var(--accent); }   /* Ende-Karte im Hellen: weiße Schrift braucht den orangen Grund */
+:root[data-stil="ivory"]:not([data-glas]) .satz-fertigkarte .satz-los, :root[data-stil="ivory"]:not([data-glas]) .satz-aw .satz-los{ background:var(--accent); }   /* Ende-Karte im Hellen: weiße Schrift braucht den orangen Grund */
 :root[data-stil="ivory"] .satz-aktion .satz-los:not(.zusatz){ background:var(--accent); color:#fff; font-weight:600; border-radius:999px; }
 :root[data-stil="ivory"] .satz-aktion .satz-weiter{ background:#f3efe8; color:#1d1b18; font-weight:600; border-radius:999px; }
 :root[data-stil="ivory"] .satz-aktion .satz-los.zusatz{ border-radius:999px; font-weight:500; }
@@ -582,3 +582,17 @@
 :root[data-stil="ivory"] .kk .z.viel rect{ fill:var(--accent); }
 /* Idee 7: Übungsname im Timer kräftiger */
 :root[data-stil="ivory"]:not([data-glas]) .player .block-label, :root[data-stil="ivory"][data-glas] .player .block-label{ font-weight:500 !important; }
+
+/* Kevin 18.12.: Ende-Karte und Auswertung im Hellen – heller Schleier und deckende Ivory-Karte statt dunklem Rauchglas (war nicht lesbar) */
+:root[data-stil="ivory"]:not([data-glas]) .satz-ende{ background:rgba(236,230,219,.66); }
+:root[data-stil="ivory"]:not([data-glas]) .satz-ende-glas{ background:#fbf8f2; border-color:var(--tr-rand); box-shadow:0 20px 50px rgba(90,72,48,.22); }
+:root[data-stil="ivory"]:not([data-glas]) .satz-ende-glas .satz-weiter, :root[data-stil="ivory"]:not([data-glas]) .satz-ende-x{ border-color:var(--tr-rand) !important; }
+:root[data-stil="ivory"]:not([data-glas]) .satz-aw-punkte i{ background:rgba(43,42,40,.2); }
+:root[data-stil="ivory"]:not([data-glas]) .satz-aw-punkte i.an{ background:var(--accent); }
+:root[data-stil="ivory"]:not([data-glas]) .satz-aw .satz-stat-balken{ border-bottom-color:var(--tr-rand); }
+:root[data-stil="ivory"]:not([data-glas]) .satz-aw .satz-stat-balken i{ background:rgba(43,42,40,.2); }
+:root[data-stil="ivory"]:not([data-glas]) .satz-aw .satz-stat-balken i.jetzt{ background:var(--accent); }
+:root[data-stil="ivory"]:not([data-glas]) .satz-ende-glas .satz-vgl{ border-top-color:var(--tr-rand); }
+:root[data-stil="ivory"]:not([data-glas]) .satz-ende-glas .satz-vgl-b{ background:rgba(43,42,40,.08); }
+/* aktiver Reiter oben im Satz-Training: helle Zahl auf dunklem Kästchen (vorher dunkel auf dunkel) */
+:root[data-stil="ivory"]:not([data-glas]) :is(.satz-root, .pl-leiste-wrap) .satz-punkt.satz-tab.an, :root[data-stil="ivory"]:not([data-glas]) :is(.satz-root, .pl-leiste-wrap) .satz-punkt.satz-tab.an *{ color:#fff !important; }

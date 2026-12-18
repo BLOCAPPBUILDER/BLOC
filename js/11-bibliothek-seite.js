@@ -89,7 +89,7 @@ function exZuProgramm(id, ws){   // ws: „warm“ / „dehn“ aus Mobility & S
     var acts = (state.db.myWorkouts || []).filter(function(mw){ return (mw.ws || "") === (ws || ""); })
       .map(function(mw){ return { ico:HOME_ICON.lib, label:mw.name, fn:function(){ inWorkout(mw); } }; });
     acts.push({ ico:P_PLUS, label:t(ws ? "wsNew" : "myNew"), fn:function(){
-      var mw = createMyFromDraft({ name:t("myDefaultName"), mode:"individual", reps:6, work:30, rest:10, blockRest:45, items:[itemFromEx(id)], ws:ws });
+      var mw = createMyFromDraft({ name:t("myDefaultName"), mode:"individual", reps:6, work:30, rest:10, blockRest:60, items:[itemFromEx(id)], ws:ws });
       fertig(mw.name);
     } });
     openActionSheet(t("zpPickWo"), acts);
