@@ -313,7 +313,8 @@ function satzKarteHTML(id, i, n){
   return '<section class="satz-karte" data-satzk="'+i+'" data-id="'+esc(id)+'" aria-label="'+esc((i+1)+"/"+n+" "+tplText(ex.name))+'">'+
     '<div class="satz-glas">'+
       '<div class="satz-kopf"><div class="satz-kopf-t"><h2 class="satz-name">'+esc(tplText(ex.name))+'</h2>'+satzSchonHTML(id, i)+
-        '<div class="satz-unter">'+(kachelMuskel(ex) ? '<div class="satz-mus">'+kachelMuskel(ex)+'</div>' : '')+'<div class="satz-ziel">'+esc(t("stGoal"))+' <b>'+satzName(z.saetze)+' × '+(zeitE ? studioTimer(id).work+' s'+(ex.perSide ? ' '+t("perSide") : '') : b.min+'–'+b.max)+'</b>'+(e.kg != null && !koerper ? ' · <b>'+studioKg(e.kg)+' kg</b>' : '')+'</div>'+'</div></div>'+
+        '<div class="satz-unter">'+(kachelMuskel(ex) ? '<div class="satz-mus">'+kachelMuskel(ex)+'</div>' : '')+'<div class="satz-ziel">'+esc(t("stGoal"))+' <b>'+satzName(z.saetze)+' × '+(zeitE ? studioTimer(id).work+' s'+(ex.perSide ? ' '+t("perSide") : '') : b.min+'–'+b.max)+'</b>'+(e.kg != null && !koerper ? ' · <b>'+studioKg(e.kg)+' kg</b>' : '')+'</div>'+'</div>'+
+        (fertig ? '<div class="satz-done">✓ '+esc(t("satzAbgeschlossen"))+'</div>' : '')+'</div>'+
         (info ? '<button type="button" class="info-btn" data-satzinfo="'+esc(id)+'" aria-label="'+esc(t("info"))+'">i</button>' : '')+'</div>'+
       (info ? '' : griffHTML(id))+
       (satzTabelleAn() ? satzRingHTML() : '')+   // mit Info-Fenster stehen Griff, Ausführung und Haltung dort

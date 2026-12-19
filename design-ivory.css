@@ -598,3 +598,11 @@
 :root[data-stil="ivory"]:not([data-glas]) :is(.satz-root, .pl-leiste-wrap) .satz-punkt.satz-tab.an, :root[data-stil="ivory"]:not([data-glas]) :is(.satz-root, .pl-leiste-wrap) .satz-punkt.satz-tab.an *{ color:#fff !important; }
 /* Hellmodus: Erklär- und Frage-Blätter deckend, sonst scheint die Seite durch (Kevin 19.12.) */
 :root[data-stil="ivory"]:not([data-glas]) .confirm-overlay:not(.satz-tipp-sheet) > .confirm-sheet{ background:#fbf8f2 !important; }
+/* Fertige Übung in der Leiste: grün mit Häkchen, vorher nur ein etwas dunkleres Grau (Kevin 19.12.) */
+:root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-punkte.satz-leiste .satz-punkt.satz-tab.fertig{ position:relative; background:#2f8f5b !important; color:#fff !important; }
+:root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-punkte.satz-leiste .satz-punkt.satz-tab.fertig::after{ content:"✓"; position:absolute; inset:0; display:grid; place-items:center; color:#fff; font-size:18px; font-weight:700; line-height:1; }
+:root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-punkte.satz-leiste .satz-punkt.satz-tab.fertig > *{ visibility:hidden; }
+:root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-punkte.satz-leiste .satz-punkt.satz-tab.fertig{ font-size:0; }
+:root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-punkte.satz-leiste .satz-punkt.satz-tab.fertig.an{ box-shadow:0 0 0 2px var(--bg, #f5f0e7), 0 0 0 4px #2f8f5b; }
+.satz-root .satz-done{ display:inline-block; margin-top:8px; padding:4px 12px; border-radius:999px; background:#2f8f5b; color:#fff !important; font-size:12px; font-weight:700; letter-spacing:.04em; }
+:root[data-stil="ivory"] .satz-root .satz-punkte.satz-leiste{ padding-top:5px; }
