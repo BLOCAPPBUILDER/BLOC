@@ -833,6 +833,7 @@ function planBalanceChipHTML(p, ids){
 }
 /* Tipps der Plan-Ansicht: dieselbe Regel und dieselbe Grenze (höchstens zwei) wie im Satz-Training, in der Leichtwoche keine */
 function planTipps(p){ return studioTipps(stPlanIds(p), planLeichtHeute(p.id), false); }
+var pzOffen = {};   // welche Übungen im gespeicherten BLOC aufgeklappt sind („BLOC|Übung“), nur bis zum Neustart
 function planZeileHTML(id, nr, bl, p){   // bl: { art, k, n, bid } - die Übung steht in einem Supersatz oder Zirkel
   var ex = findExercise(id);
   if(!ex) return "";
@@ -843,7 +844,10 @@ function planZeileHTML(id, nr, bl, p){   // bl: { art, k, n, bid } - die Übung 
     (zeit ? planFeldHTML("work", t("planArbeit"), tm.work, 5, 600, 5) : planFeldHTML("wdh", t("stReps"), z.wdh, 1, 100, 1))+
     (block ? '' : planFeldHTML("kg", t("planKg"), studioArbeitsKg(id), 0, 500, z.schritt))+
     (block ? planFeldHTML("pause", t("planPause"), tm.rest, 0, 600, 5) : planFeldHTML("pause", t("planPause"), e.pause != null ? e.pause : 60, 0, 600, 15));
-  return '<div class="pz-zeile'+(bl ? ' pz-imblock' : '')+'" data-pz="'+id+'"'+(bl ? ' data-pzblk="'+esc(bl.bid)+'"' : '')+' style="--cat:'+studioFarbe(ex)+'">'+
+  /* Gespeicherter BLOC (Kevin 19.12.): die Werte liegen hinter einer Klappe, die eine Zeile darunter fasst sie zusammen */
+  var klappbar = !!p && !p.entwurf, zu = klappbar && !pzOffen[p.id+"|"+id], pauseS = block ? tm.rest : (e.pause != null ? e.pause : 60);
+  var kurz = z.saetze+" × "+(zeit ? tm.work+" s" : z.wdh)+(block ? "" : " · "+studioKg(studioArbeitsKg(id))+" kg")+" · "+t("stPause")+" "+pauseS+" s";
+  return '<div class="pz-zeile'+(zu ? ' pz-zu' : '')+(bl ? ' pz-imblock' : '')+'" data-pz="'+id+'"'+(bl ? ' data-pzblk="'+esc(bl.bid)+'"' : '')+' style="--cat:'+studioFarbe(ex)+'">'+
     '<div class="pz-kopf" role="button" tabindex="0" data-studio="'+id+'" aria-label="'+esc(tplText(ex.name))+'">'+
       '<span class="pz-bild">'+(ILLU[id] ? illuStillHTML(id, "pz-illu") : '<span class="st-ohne">'+(findExercise(id) && findExercise(id).custom ? exSymbol(findExercise(id)) : svgIcon(EQUIP_ICON.gym || EQUIP_ICON.db))+'</span>')+'</span>'+
       '<span class="pz-text"><span class="pz-name"><i>'+nr+'</i> '+esc(tplText(ex.name))+'</span>'+(function(){ var it = p ? stPlanSchonItem(p, id) : null; return it ? schonZeileHTML(it, "pz"+nr, "pz-rs") : ""; })()+kachelMuskel(ex)+
@@ -855,7 +859,8 @@ function planZeileHTML(id, nr, bl, p){   // bl: { art, k, n, bid } - die Übung 
     '<div class="seg-row pz-einheit" role="group" aria-label="'+esc(t("planEinheit"))+'">'+
       '<button type="button" data-pzeinheit="wdh" class="'+(zeit ? '' : 'active')+'" aria-pressed="'+!zeit+'">'+esc(t("planEinheitWdh"))+'</button>'+
       '<button type="button" data-pzeinheit="zeit" class="'+(zeit ? 'active' : '')+'" aria-pressed="'+zeit+'">'+esc(t("planEinheitZeit"))+'</button></div>'+
-    '<div class="st-eingabe pz-felder'+(block ? ' drei' : '')+'">'+felder+'</div></div>';
+    '<div class="st-eingabe pz-felder'+(block ? ' drei' : '')+'">'+felder+'</div>'+
+    (klappbar ? '<button type="button" class="pz-klappe" data-pzklappe aria-expanded="'+!zu+'"><span>'+esc(zu ? kurz : t("planZuklappen"))+'</span>'+ICON_CHEV+'</button>' : '')+'</div>';
 }
 /* Die Zeilen des Plans: Einzelübungen und Blöcke (Supersatz, Zirkel) mit einem Knopf zwischen je zwei Übungen zum Verbinden bzw. Trennen */
 function planListeHTML(p){
@@ -1054,6 +1059,55 @@ function planZiehenBinden(root, p, neu){
     });
   });
 }
+/* „Dein Ablauf“ im Plan-Bau (Kevin 19.12.): Kachel lange drücken und seitlich ziehen */
+function planStreifenZiehen(streifen, p, neu){
+  Array.prototype.forEach.call(streifen.querySelectorAll(".wb-mini"), function(el){
+    var tm = 0, zieht = false, x0 = 0, y0 = 0, s0 = 0, x = 0, raf = 0, ziel = -1, andere = [];
+    function stop(){ if(tm){ clearTimeout(tm); tm = 0; } }
+    function zielen(){ ziel = 0; andere.forEach(function(a){ var q = a.getBoundingClientRect(); if(x > q.left + q.width/2) ziel++; }); }
+    function marken(){ andere.forEach(function(a, k){ a.classList.toggle("wb-davor", k === ziel); a.classList.toggle("wb-danach", ziel === andere.length && k === andere.length - 1); }); }
+    function lauf(){
+      if(!zieht) return;
+      var r = streifen.getBoundingClientRect();
+      if(x < r.left + 40) streifen.scrollLeft -= 7; else if(x > r.right - 40) streifen.scrollLeft += 7;
+      el.style.transform = "translateX("+(x - x0 + streifen.scrollLeft - s0)+"px) scale(1.06)";
+      zielen();
+      marken();
+      raf = requestAnimationFrame(lauf);
+    }
+    function bewegen(e){
+      x = e.clientX;
+      if(tm && Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) > 10) stop();   // wischt der Finger vorher, rollt der Streifen wie gewohnt
+    }
+    function ende(e){
+      stop();
+      document.removeEventListener("pointermove", bewegen); document.removeEventListener("pointerup", ende); document.removeEventListener("pointercancel", ende);
+      if(!zieht) return;
+      zieht = false; cancelAnimationFrame(raf); langDruckSperre = Date.now() + 500;
+      var alle = Array.prototype.slice.call(streifen.querySelectorAll(".wb-mini")), von = alle.indexOf(el);
+      x = e.clientX; zielen(); var nach = ziel;   // Ziel aus der Loslass-Stelle, auch wenn noch kein Bild gezeichnet war
+      el.classList.remove("wb-zieht"); el.style.transform = ""; ziel = -1; marken();
+      if(e.type === "pointercancel" || nach < 0 || nach === von) return;
+      var reihe = andere.slice(); reihe.splice(nach, 0, el);
+      var ids = stPlanIds(p), links = streifen.scrollLeft;
+      planReiheSetzen(p, reihe.map(function(k){ return ids[+k.getAttribute("data-plansel")]; }));
+      stPlanSel = -1; neu();
+      var s2 = app.querySelector("#plan-sticky .wb-streifen"); if(s2) s2.scrollLeft = links;
+    }
+    el.addEventListener("pointerdown", function(e){
+      if((e.pointerType === "mouse" && e.button !== 0) || streifen.querySelectorAll(".wb-mini").length < 2) return;
+      x0 = x = e.clientX; y0 = e.clientY; stop();
+      document.addEventListener("pointermove", bewegen); document.addEventListener("pointerup", ende); document.addEventListener("pointercancel", ende);
+      tm = setTimeout(function(){
+        tm = 0; zieht = true; s0 = streifen.scrollLeft; langDruckSperre = Date.now() + 700;
+        andere = Array.prototype.filter.call(streifen.querySelectorAll(".wb-mini"), function(k){ return k !== el; });
+        el.classList.add("wb-zieht"); vibrate(15); raf = requestAnimationFrame(lauf);
+      }, 450);
+    });
+    el.addEventListener("touchmove", function(e){ if(zieht) e.preventDefault(); }, { passive:false });
+    el.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  });
+}
 function planSaetzeSumme(ids){
   return ids.reduce(function(a, id){ return findExercise(id) ? a + studioZiel(id).saetze : a; }, 0);
 }
@@ -1074,6 +1128,11 @@ function planZeilenBinden(root, fn, neuZeichnen, p){
       if(tp.naechste) planVarianteTauschen(p, id, tp.naechste, tp.art === "variante", tp.art === "stufeZurueck");   // nächste Stufe: Übung im BLOC tauschen
       studioTippUebernehmen(id, tp); if(neuZeichnen) neuZeichnen();
     }
+    var klappe = zeile.querySelector("[data-pzklappe]");
+    if(klappe) klappe.addEventListener("click", function(){
+      var k = p.id+"|"+id; if(pzOffen[k]) delete pzOffen[k]; else pzOffen[k] = true;
+      if(neuZeichnen) neuZeichnen();
+    });
     var nein = zeile.querySelector("[data-pznein]");
     if(nein) nein.addEventListener("click", function(ev){ ev.stopPropagation(); tippNein(); });
     var up = zeile.querySelector("[data-pzup]");
@@ -1316,6 +1375,8 @@ function renderStudioPlan(){
     stPlanSel = -1;
     p.ids = l; p.updatedAt = Date.now(); save(); ankerNeuZeichnen("data-planex", id, neu);   // die Kachel bleibt, wo sie ist (oben kommen Körperkarte und Plan dazu)
   });
+  var streifen = stPlanBauen && app.querySelector("#plan-sticky .wb-streifen");
+  if(streifen) planStreifenZiehen(streifen, p, neu);
   // Plan oben: Übung antippen = auswählen, ◀ ▶ verschieben, Papierkorb nimmt sie heraus
   app.querySelectorAll("[data-plansel]").forEach(function(b){
     b.addEventListener("click", function(){ var i = +b.getAttribute("data-plansel"); stPlanSel = stPlanSel === i ? -1 : i; neu(); });

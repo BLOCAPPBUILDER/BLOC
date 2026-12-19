@@ -3,6 +3,10 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-19 · BLOC aufgeräumter, Verschieben in „Dein Ablauf“ (Fassung 2026-12-19-3)
+- Gespeicherter BLOC: die Werte je Übung liegen hinter einer Klappe mit Kurzzeile.
+- Plan-Bau: Kacheln in „Dein Ablauf“ lange drücken und ziehen.
+
 ## 2026-12-19 · Fertige Übung sichtbar (Fassung 2026-12-19-2)
 - Satz-Training: fertige Übungen sind oben grün mit Häkchen, die Karte zeigt „Abgeschlossen“.
 
