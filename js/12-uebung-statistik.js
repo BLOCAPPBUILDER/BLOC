@@ -19,7 +19,7 @@ function renderExEdit(id){
   var c = isNew ? null : findCustom(id);
   if(!isNew && !c){ goBack("#library"); return; }
   // Entwurf nur im Speicher, bis „Speichern“ getippt wird
-  var d = c ? JSON.parse(JSON.stringify(c)) : Object.assign({ name:"", cats:[], muskeln:[], art:"wdh", wdh:10, equip:["none"], perSide:false, reps:3, work:30, rest:90, hint:"" }, exEditVorgabe || {});
+  var d = c ? JSON.parse(JSON.stringify(c)) : Object.assign({ name:"", cats:[], muskeln:[], art:"wdh", wdh:10, equip:["none"], perSide:false, reps:3, work:30, rest:60, hint:"" }, exEditVorgabe || {});
   exEditVorgabe = null;
   if(!Array.isArray(d.muskeln)) d.muskeln = [];
   exEditOffen = { d:d, vorher:JSON.stringify(d), lesen:function(){}, speichern:function(){} };
@@ -86,7 +86,7 @@ function renderExEdit(id){
       lesen(); var g = b.getAttribute("data-xmg"), i = d.muskeln.indexOf(g); if(i > -1) d.muskeln.splice(i, 1); else d.muskeln.push(g); var y = window.scrollY; draw(); window.scrollTo(0, y);
     }); });
     app.querySelectorAll("[data-xart]").forEach(function(b){ b.addEventListener("click", function(){
-      lesen(); d.art = b.getAttribute("data-xart"); if(d.art === "wdh" && d.rest < 60) d.rest = 90; var y = window.scrollY; draw(); window.scrollTo(0, y);
+      lesen(); d.art = b.getAttribute("data-xart"); if(d.art === "wdh" && d.rest < 60) d.rest = 60; var y = window.scrollY; draw(); window.scrollTo(0, y);
     }); });
     app.querySelectorAll("[data-xequip]").forEach(function(b){ b.addEventListener("click", function(){
       lesen(); d.equip = selToggle(d.equip, b.getAttribute("data-xequip")); var y = window.scrollY; draw(); window.scrollTo(0, y);

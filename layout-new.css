@@ -2229,3 +2229,20 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
   :root[data-layout="new"] .player .player-mid .pl-illu{ width:min(31vw,120px); height:min(31vw,120px); }
   :root[data-layout="new"] .player[data-phase="work"] .ring-wrap{ width:min(54vw,214px); height:min(54vw,214px); }
 }
+
+/* Zeit-Übung im Satz-Training: Kreis mit Figur wie im Timer (Kevin 19.12.) */
+.satz-root .satz-iv{ flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; margin:6px 0 10px; }
+.satz-root .satz-iv-ring{ width:min(62vw,250px,32vh); height:min(62vw,250px,32vh); will-change:auto; }
+.satz-root .satz-iv-sym{ position:absolute; left:0; right:0; top:22%; display:flex; justify-content:center; }
+.satz-iv-zeile{ font-size:14px; opacity:.8; }
+.satz-iv-punkte{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+.satz-iv-punkte > *{ width:30px; height:30px; box-sizing:border-box; display:grid; place-items:center; padding:0; border-radius:50%; border:1.5px solid rgba(128,128,128,.4); background:none; color:inherit; font:inherit; font-size:12px; font-style:normal; }
+.satz-iv-punkte button.an{ background:var(--accent); border-color:var(--accent); color:#fff; }
+.satz-karte:has(.satz-ring:not([hidden])) .satz-iv-ring{ display:none; }
+
+/* BLOC-Ansicht: Übungen per langem Drücken umsortieren */
+.pz-kopf{ -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.pz-zieht{ position:relative; z-index:20; opacity:.93; box-shadow:0 16px 36px rgba(0,0,0,.28); }
+.pz-davor{ box-shadow:0 -6px 0 -2px var(--accent) !important; }
+.pz-danach{ box-shadow:0 6px 0 -2px var(--accent) !important; }
+.satz-root .satz-iv ~ .satz-eingabe .satz-feld > label, .satz-root .satz-iv ~ .satz-eingabe .satz-feldkopf label{ display:block !important; text-align:center; margin:0 0 4px; font-size:11px; letter-spacing:.14em; font-weight:700; text-transform:uppercase; opacity:.7; }

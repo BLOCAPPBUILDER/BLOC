@@ -242,9 +242,9 @@ function studioTimer(id){
   var e = studioEintrag(id) || {}, tm = e.timer || {}, ex = findExercise(id);
   if(studioNurBlock(ex))   // Vorgabe wie in Air; Runden = Sätze des Ziels, Pause = die Pause der Übung (Plan oder Karte), sonst die aus Air
     return { reps:(e.ziel && e.ziel.saetze) || tm.reps || ex.setReps || ex.reps, work:tm.work || (studioEinheit(id) === "wdh" ? studioWdhDauer(id) : ex.workSec),
-             rest:tm.rest != null ? tm.rest : (e.pause != null ? e.pause : ex.restSec) };
+             rest:tm.rest != null ? tm.rest : (e.pause != null ? e.pause : 60) };
   // Runden = die Sätze des Ziels (im Plan oder auf der Karte eingestellt); eine ältere Timer-Einstellung gilt, solange kein Ziel gesetzt ist
-  return { reps:(e.ziel && e.ziel.saetze) || tm.reps || studioZiel(id).saetze, work:tm.work || (studioEinheit(id) === "wdh" ? studioWdhDauer(id) : 40), rest:tm.rest != null ? tm.rest : (e.pause || 90) };
+  return { reps:(e.ziel && e.ziel.saetze) || tm.reps || studioZiel(id).saetze, work:tm.work || (studioEinheit(id) === "wdh" ? studioWdhDauer(id) : 40), rest:tm.rest != null ? tm.rest : (e.pause != null ? e.pause : 60) };
 }
 function studioRun(ex){
   var tm = studioTimer(ex.id), b = exBlock(ex);
@@ -842,7 +842,7 @@ function planZeileHTML(id, nr, bl, p){   // bl: { art, k, n, bid } - die Übung 
   var felder = planFeldHTML("saetze", t(bl ? "blkRunden" : "planSaetze"), z.saetze, 1, 20, 1)+
     (zeit ? planFeldHTML("work", t("planArbeit"), tm.work, 5, 600, 5) : planFeldHTML("wdh", t("stReps"), z.wdh, 1, 100, 1))+
     (block ? '' : planFeldHTML("kg", t("planKg"), studioArbeitsKg(id), 0, 500, z.schritt))+
-    (block ? planFeldHTML("pause", t("planPause"), tm.rest, 0, 600, 5) : planFeldHTML("pause", t("planPause"), e.pause || 90, 0, 600, 15));
+    (block ? planFeldHTML("pause", t("planPause"), tm.rest, 0, 600, 5) : planFeldHTML("pause", t("planPause"), e.pause != null ? e.pause : 60, 0, 600, 15));
   return '<div class="pz-zeile'+(bl ? ' pz-imblock' : '')+'" data-pz="'+id+'"'+(bl ? ' data-pzblk="'+esc(bl.bid)+'"' : '')+' style="--cat:'+studioFarbe(ex)+'">'+
     '<div class="pz-kopf" role="button" tabindex="0" data-studio="'+id+'" aria-label="'+esc(tplText(ex.name))+'">'+
       '<span class="pz-bild">'+(ILLU[id] ? illuStillHTML(id, "pz-illu") : '<span class="st-ohne">'+(findExercise(id) && findExercise(id).custom ? exSymbol(findExercise(id)) : svgIcon(EQUIP_ICON.gym || EQUIP_ICON.db))+'</span>')+'</span>'+
@@ -995,6 +995,65 @@ function planLoeschenFrage(pl, fertig){
     showToast(t("deletedToast", { n:pl.name }));
   });
 }
+/* Neue Reihenfolge der angezeigten Übungen speichern. p.ids hält die Originale („Rücksicht auf“ zeigt ggf. einen Ersatz); weggefallene bleiben am Ende */
+function planReiheSetzen(p, neu){
+  var orig = {}, ids = [];
+  stPlanSchonItems(p).forEach(function(it){ if(!it.schonWeg) orig[it.ex] = it.schonStatt || it.ex; });
+  neu.forEach(function(id){ var o = orig[id] || id; if(ids.indexOf(o) < 0) ids.push(o); });
+  stPlanIdsRoh(p).forEach(function(id){ if(ids.indexOf(id) < 0) ids.push(id); });
+  p.ids = ids; p.updatedAt = Date.now(); save();
+}
+/* Reihenfolge ändern (Kevin 19.12.): Kopf einer Übung lange drücken und ziehen; ein Supersatz oder Zirkel wandert als Ganzes */
+function planZiehenBinden(root, p, neu){
+  function einheiten(){ return Array.prototype.slice.call(root.querySelectorAll(".pz-block, .pz-zeile:not(.pz-imblock):not(.pz-weg)")); }
+  einheiten().forEach(function(el){
+    el.querySelectorAll(".pz-kopf").forEach(function(kopf){
+      var tm = 0, zieht = false, x0 = 0, y0 = 0, s0 = 0, y = 0, raf = 0, ziel = -1, andere = [], sc = document.scrollingElement;
+      function stop(){ if(tm){ clearTimeout(tm); tm = 0; } }
+      function marken(){ andere.forEach(function(a, k){ a.classList.toggle("pz-davor", k === ziel); a.classList.toggle("pz-danach", ziel === andere.length && k === andere.length - 1); }); }
+      function lauf(){
+        if(!zieht) return;
+        if(y < 110) sc.scrollTop -= 9; else if(y > window.innerHeight - 130) sc.scrollTop += 9;
+        el.style.transform = "translateY("+(y - y0 + sc.scrollTop - s0)+"px)";
+        ziel = 0; andere.forEach(function(a){ var r = a.getBoundingClientRect(); if(y > r.top + r.height/2) ziel++; });
+        marken();
+        raf = requestAnimationFrame(lauf);
+      }
+      function bewegen(e){
+        y = e.clientY;
+        if(tm && Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) > 10) stop();   // wischt der Finger vorher, scrollt die Seite wie gewohnt
+      }
+      function ende(e){
+        stop();
+        document.removeEventListener("pointermove", bewegen); document.removeEventListener("pointerup", ende); document.removeEventListener("pointercancel", ende);
+        if(!zieht) return;
+        zieht = false; cancelAnimationFrame(raf); langDruckSperre = Date.now() + 500;
+        var alle = einheiten(), von = alle.indexOf(el);
+        el.classList.remove("pz-zieht"); el.style.transform = ""; var nach = ziel; ziel = -1; marken();
+        if(e.type === "pointercancel" || nach < 0 || nach === von) return;
+        var reihe = andere.slice(); reihe.splice(nach, 0, el);
+        var ids = [];
+        reihe.forEach(function(u){
+          if(u.hasAttribute("data-pz")) ids.push(u.getAttribute("data-pz"));
+          else u.querySelectorAll(".pz-zeile").forEach(function(z){ ids.push(z.getAttribute("data-pz")); });
+        });
+        planReiheSetzen(p, ids); neu();
+      }
+      kopf.addEventListener("pointerdown", function(e){
+        if((e.pointerType === "mouse" && e.button !== 0) || e.target.closest("button") || einheiten().length < 2) return;
+        x0 = e.clientX; y0 = y = e.clientY; stop();
+        document.addEventListener("pointermove", bewegen); document.addEventListener("pointerup", ende); document.addEventListener("pointercancel", ende);
+        tm = setTimeout(function(){
+          tm = 0; zieht = true; s0 = sc.scrollTop; langDruckSperre = Date.now() + 700;
+          andere = einheiten().filter(function(u){ return u !== el; });
+          el.classList.add("pz-zieht"); vibrate(15); raf = requestAnimationFrame(lauf);
+        }, 450);
+      });
+      kopf.addEventListener("touchmove", function(e){ if(zieht) e.preventDefault(); }, { passive:false });
+      kopf.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+    });
+  });
+}
 function planSaetzeSumme(ids){
   return ids.reduce(function(a, id){ return findExercise(id) ? a + studioZiel(id).saetze : a; }, 0);
 }
@@ -1003,6 +1062,7 @@ function planSummeText(ids){
 }
 /* fn() läuft nach jeder Änderung (Summe oben nachführen); gespeichert wird sofort. neuZeichnen: Seite neu aufbauen (nach dem Umschalten Satz ↔ Timer) */
 function planZeilenBinden(root, fn, neuZeichnen, p){
+  if(p && neuZeichnen) planZiehenBinden(root, p, neuZeichnen);
   if(p) root.querySelectorAll("[data-pzlink]").forEach(function(b){   // zwei Übungen zu Supersatz oder Zirkel verbinden bzw. wieder trennen
     b.addEventListener("click", function(){ planVerbinden(p, +b.getAttribute("data-pzlink")); if(neuZeichnen) neuZeichnen(); });
   });

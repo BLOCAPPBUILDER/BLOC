@@ -3,6 +3,12 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-19 · Intervall im Satz-Training, Reihenfolge ändern (Fassung 2026-12-19-1)
+- Zeit-Übungen im BLOC: Kreis mit bewegter Figur und „Los“; der Timer läuft die Durchgänge und trägt sie als Sätze ein.
+- Das Display bleibt im Satz-Training an. Pause ohne eigene Einstellung: 60 s.
+- BLOC-Ansicht: Übung lange drücken und ziehen ändert die Reihenfolge (Supersatz/Zirkel als Ganzes).
+- Hell: Erklär- und Frage-Blätter sind deckend.
+
 ## 2026-12-18 · Trainer: weniger Gewicht nur bei 1–5 Wiederholungen (Fassung 2026-12-18-7)
 - Rücknahme-Vorschlag erst, wenn zweimal nur 1–5 Wdh. geschafft wurden. Nach längerer Pause rät der Trainer weiter leichter einzusteigen.
 

@@ -161,19 +161,21 @@ function playerRootKlick(e){
 }
 
 function exitPlayer(){
+  var satz = playerState && playerState.satz;
   var abbruch = !!playerState && playerState.steps[playerState.idx].phase !== "done", weg = navStack.filter(function(x){ return !/^#play/.test(x); });
   var ziel = (typeof programmKontextFuer === "function" && playerState && programmKontextFuer(programmRefAusQuelle(playerState.source))) ? "#koerper" : "#home";   // aus einem Trainingsplan zurück in die Arena
   try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
   schedCancel();
   stopBgTicker();
   if(playerState && playerState.steps[playerState.idx].phase!=="done") logHistory(true);
-  timerLaufVergessen();   // B-03: beendet - nichts mehr fortzusetzen
+  if(!satz) timerLaufVergessen();   // B-03: beendet - nichts mehr fortzusetzen
   if(playerState && playerState.rafId) cancelAnimationFrame(playerState.rafId);
   playerState = null;
   timerAnzeigeMelden();   // Anzeige in der Benachrichtigungsleiste weg
   releaseWakeLock();
   document.getElementById("playerRoot").innerHTML = "";
   leistenFarbeAbgleichen();   // Statusleiste wieder passend zum gewählten Design
+  if(satz){ satzIvZurueck(satz); return; }
   if(abbruch && ziel === "#home" && /^#cover\//.test(weg[weg.length-1])){ navStack = weg; navZeichnenZurueck(); }   // Test 20, M4: abgebrochen geht es zurück zum Deckblatt
   else go(ziel);
   setTimeout(function(){ try{ kalTimerFragen(); }catch(e){} }, 900);   // abgebrochen: zählt der Termin? (Test 19, B)

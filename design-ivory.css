@@ -596,3 +596,5 @@
 :root[data-stil="ivory"]:not([data-glas]) .satz-ende-glas .satz-vgl-b{ background:rgba(43,42,40,.08); }
 /* aktiver Reiter oben im Satz-Training: helle Zahl auf dunklem Kästchen (vorher dunkel auf dunkel) */
 :root[data-stil="ivory"]:not([data-glas]) :is(.satz-root, .pl-leiste-wrap) .satz-punkt.satz-tab.an, :root[data-stil="ivory"]:not([data-glas]) :is(.satz-root, .pl-leiste-wrap) .satz-punkt.satz-tab.an *{ color:#fff !important; }
+/* Hellmodus: Erklär- und Frage-Blätter deckend, sonst scheint die Seite durch (Kevin 19.12.) */
+:root[data-stil="ivory"]:not([data-glas]) .confirm-overlay:not(.satz-tipp-sheet) > .confirm-sheet{ background:#fbf8f2 !important; }

@@ -232,17 +232,83 @@ function satzSchonHTML(id, i){
   if(!it) return "";
   return '<div>'+schonZeileHTML(it, "s"+i, "satz-rs")+'</div>';
 }
+/* Display bleibt an, solange das Satz-Training offen ist (Kevin 19.12.) */
+var satzWachSperre = null, satzWachUhr = 0;
+function satzWachHolen(){
+  if(nativWach("satz", true) || !("wakeLock" in navigator)) return;
+  navigator.wakeLock.request("screen").then(function(wl){
+    if(document.getElementById("satzRoot")) satzWachSperre = wl; else wl.release().catch(function(){});
+  }).catch(function(){});
+}
+function satzWach(){
+  satzWachHolen();
+  if(satzWachUhr) return;
+  satzWachUhr = setInterval(function(){
+    if(document.getElementById("satzRoot")) return;
+    clearInterval(satzWachUhr); satzWachUhr = 0;
+    if(!nativWach("satz", false) && satzWachSperre){ satzWachSperre.release().catch(function(){}); satzWachSperre = null; }
+  }, 1000);
+}
+document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible" && document.getElementById("satzRoot")) satzWachHolen(); });
+
+/* Die Wahl „Zeit / Wiederholungen“ im BLOC gilt; ohne Wahl entscheidet wie bei der Steigerung der letzte Eintrag */
+function satzZeitArt(id){ var e = studioEintrag(id); return e && (e.einheit === "zeit" || e.einheit === "wdh") ? e.einheit === "zeit" : studioNachZeit(id); }
+function satzIvPause(id){ var e = studioEintrag(id) || {}; return e.pause != null ? e.pause : studioTimer(id).rest; }
+/* Zeit-Übung: derselbe Kreis mit bewegter Figur wie im Timer, darunter die Durchgänge (erledigte antippen = ändern) */
+function satzIvHTML(id, h, z, koerper, hatFigur, ex){
+  var da = h ? h.s.length : 0, n = Math.min(Math.max(z.saetze, da), 12), w = studioTimer(id).work, punkte = "";
+  for(var q = 0; q < n; q++) punkte += q < da ? '<button type="button" class="an" data-satzedit="'+q+'" aria-label="'+esc(t("satzAendern", { n:q + 1, w:satzText(h.s[q]).replace("×", " × ") }))+'">✓</button>' : '<i>'+(q + 1)+'</i>';
+  return '<div class="satz-iv"><div class="ring-wrap mit-figur satz-iv-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="54"/></svg>'+
+    (hatFigur ? (ILLU[id] ? illuHTML(id, "pl-vorschau", false, "wechsel") : '<span class="ex-symbol big satz-iv-sym">'+exSymbol(ex)+'</span>') : '')+
+    '<div class="time">'+esc(fmtTime(w))+'</div></div>'+
+    '<div class="satz-iv-zeile">'+esc(t("satzIvZeile", { n:satzName(z.saetze), w:w, p:satzIvPause(id) }))+'</div>'+
+    '<div class="satz-iv-punkte">'+punkte+'</div></div>';
+}
+/* „Los“: der normale Timer läuft, jeder geschaffte Durchgang wird als Satz eingetragen, danach geht es zurück ins Training */
+function satzIntervallStart(s){
+  var ex = findExercise(s.id), b = exBlock(ex);
+  b.id = "st-"+s.id; b.reps = ex.perSide ? s.n*2 : s.n; b.workSec = s.w; b.restSec = satzIvPause(s.id);
+  studioPauseStop();
+  launchPlayer(libQuickWorkout([b], 0, tplText(ex.name), "studio-"+s.id), null);
+  playerState.satz = s;
+  playerState.logged = true;   // kein eigener Timer-Eintrag im Verlauf: es zählen die Sätze
+}
+/* Aus dem Timer: ein Arbeits-Schritt ist vorbei. Wer vor der Hälfte weiterspringt, bekommt keinen Satz; je Seite zählt erst die zweite */
+function satzIvSchritt(step, restMs){
+  var s = playerState.satz;
+  if(!s || restMs > step.duration*500) return;
+  if(findExercise(s.id).perSide && step.rep % 2) return;
+  studioSatzLog(s.id, s.kg, s.w, true, 0);
+  if(s.leicht){ var l = studioOffen(studioEintrag(s.id)); if(l) l.leicht = true; save(); }
+  s.fertig++;
+  if(!saveOk && !document.querySelector(".toast-knopf")) speicherVollMelden();
+}
+/* Zurück aus dem Timer: Pause und Wechsel wie beim Eintragen von Hand */
+function satzIvZurueck(s){
+  var p = stPlanFind(s.plan); if(!p){ go("#katalog"); return; }
+  satzKontext.plan = p;
+  var ids = satzListe(p), bl = satzBlockVon(s.id), ziel = s.i, pauseId = null;
+  if(bl && s.fertig){
+    var kb = bl.ids.indexOf(s.id), erste = bl.ids[0];
+    if(kb < bl.ids.length - 1) ziel = ids.indexOf(bl.ids[kb + 1]);
+    else { var h = satzHeute(erste), offen = !h || h.s.length < studioZiel(erste).saetze; if(offen) ziel = ids.indexOf(erste); pauseId = offen ? erste : s.id; }
+  }
+  if(pauseId) studioPauseStart(pauseId, studioEintrag(s.id).pause || 60);
+  renderSatzTraining(p.id, ziel);
+  if(s.fertig) showToast(t("satzIvEingetragen", { n:satzName(s.fertig) }));
+}
 function satzKarteHTML(id, i, n){
   var ex = findExercise(id);
   if(!ex) return "";
   var koerper = studioNurBlock(ex), z0 = studioZiel(id), z = { saetze:satzZielSaetze(id), wdh:z0.wdh, schritt:z0.schritt }, e = studioEintrag(id) || {}, b = studioBereich(id);
-  var h = satzHeute(id), zeitE = studioNachZeit(id);   // dieselbe Regel wie die Steigerung (Test 3, P4)
+  var h = satzHeute(id), zeitE = satzZeitArt(id);
   var v = studioVorschlag(id), letzte = studioLetzte(id, false), fertig = h && h.s.length >= z.saetze, lang = currentLang() === "en" ? 1 : 0;
   if(e.kg != null && !h) v.kg = e.kg;
   var zeitStart = h && h.s.length && h.s[h.s.length-1][4] === 1 ? v.wdh : studioTimer(id).work;   // Zeit: Sekunden des letzten Satzes heute, sonst die Arbeitszeit der Übung
   var info = EX_INFO[id], post = EX_POSTURE[id];
   var bearb = satzKontext.bearbeiten && satzKontext.bearbeiten.id === id ? satzKontext.bearbeiten.q : -1, bs = bearb > -1 && h ? h.s[bearb] : null;   // gerade geänderter Satz
   if(!bs) bearb = -1;
+  var iv = zeitE && !bs;   // Zeit-Übung: Intervall mit „Los“ statt Satz für Satz eintragen (Kevin 19.12.)
   var tp = h ? null : satzKontext.tipps[id], hatFigur = !!ILLU[id] || !!ex.custom, tippKg = !!tp && !koerper && satzTippAmKg(tp);
   return '<section class="satz-karte" data-satzk="'+i+'" data-id="'+esc(id)+'" aria-label="'+esc((i+1)+"/"+n+" "+tplText(ex.name))+'">'+
     '<div class="satz-glas">'+
@@ -251,7 +317,8 @@ function satzKarteHTML(id, i, n){
         (info ? '<button type="button" class="info-btn" data-satzinfo="'+esc(id)+'" aria-label="'+esc(t("info"))+'">i</button>' : '')+'</div>'+
       (info ? '' : griffHTML(id))+
       (satzTabelleAn() ? satzRingHTML() : '')+   // mit Info-Fenster stehen Griff, Ausführung und Haltung dort
-      (hatFigur ? '<div class="satz-figur'+(tp ? ' mit-i' : '')+'"><div class="satz-figbox">'+(ILLU[id] ? illuHTML(id, "satz-illu", false, "wechsel") : '<span class="ex-symbol big">'+exSymbol(ex)+'</span>')+(tp ? satzTippIHTML() : '')+'</div></div>' : '')+
+      (iv ? satzIvHTML(id, h, z, koerper, hatFigur, ex) : '')+
+      (!iv && hatFigur ? '<div class="satz-figur'+(tp ? ' mit-i' : '')+'"><div class="satz-figbox">'+(ILLU[id] ? illuHTML(id, "satz-illu", false, "wechsel") : '<span class="ex-symbol big">'+exSymbol(ex)+'</span>')+(tp ? satzTippIHTML() : '')+'</div></div>' : '')+
       (!h && satzKontext.wartend.indexOf(id) > -1 ? '<div class="satz-hinweis">'+esc(t("tippWartet"))+'</div>' : '')+
       (satzKontext.leicht ? '<div class="satz-hinweis">'+esc(t("leichtHinweis", { n:z.saetze }))+' <button type="button" class="satz-leicht-aus" data-leichtaus>'+esc(t("leichtAus"))+'</button></div>' : '')+
       (satzKontext.danach && satzKontext.danach[id] ? '<div class="satz-hinweis satz-danach">'+esc(t("leichtDanach", { n:tplText(findExercise(satzKontext.danach[id]).name) }))+'</div>' : '')+
@@ -265,7 +332,12 @@ function satzKarteHTML(id, i, n){
 
       (function(){ var bl = satzBlockVon(id); if(!bl) return ''; var k2 = bl.ids.indexOf(id), letzte = k2 === bl.ids.length - 1, nx = findExercise(bl.ids[(k2 + 1) % bl.ids.length]);
         return '<div class="satz-hinweis satz-block"><b>'+esc(t(blockArt(bl.ids.length) === "zirkel" ? "blkZirkel" : "blkSuper"))+'</b> · '+(k2 + 1)+'/'+bl.ids.length+' · '+esc(t(letzte ? "blkDannPause" : "blkDanach", { n:nx ? tplText(nx.name) : "" }))+'</div>'; })()+
-      (satzTabelleAn() ? satzTabelleHTML(id, h, z, v, bearb, koerper, zeitE, '<div class="satz-eingabe'+(koerper ? ' eins' : '')+(tp ? ' mit-tipp' : '')+'">'+
+      (iv ? '<div class="satz-eingabe'+(koerper ? ' eins' : '')+'">'+
+        (koerper ? '' : '<div class="satz-feld">'+satzFeldKopf(t("stKg"), tp, tippKg, hatFigur)+'<div class="satz-zaehler"><button type="button" data-kgminus aria-label="&minus;">&minus;</button>'+
+          '<input type="text" inputmode="decimal" class="satz-kg" value="'+studioKg(v.kg)+'" aria-label="'+esc(t("stKg"))+'"><button type="button" data-kgplus aria-label="&plus;">&plus;</button></div></div>')+
+        '<div class="satz-feld">'+satzFeldKopf(t("planArbeit"), tp, !tippKg, hatFigur)+'<div class="satz-zaehler"><button type="button" data-wminus aria-label="&minus;">&minus;</button>'+
+          '<input type="number" inputmode="numeric" class="satz-w" value="'+zeitStart+'" aria-label="'+esc(t("planArbeit"))+'"><button type="button" data-wplus aria-label="&plus;">&plus;</button></div></div></div>' :
+      satzTabelleAn() ? satzTabelleHTML(id, h, z, v, bearb, koerper, zeitE, '<div class="satz-eingabe'+(koerper ? ' eins' : '')+(tp ? ' mit-tipp' : '')+'">'+
         (koerper ? '' : '<div class="satz-feld">'+satzFeldKopf(t("stKg"), tp, tippKg, hatFigur)+'<div class="satz-zaehler"><button type="button" data-kgminus aria-label="&minus;">&minus;</button>'+
           '<input type="text" inputmode="decimal" class="satz-kg" value="'+studioKg(bs ? bs[0] : v.kg)+'" aria-label="'+esc(t("stKg"))+'"><button type="button" data-kgplus aria-label="&plus;">&plus;</button></div></div>')+
         '<div class="satz-feld">'+satzFeldKopf(t(zeitE ? "planArbeit" : "stReps"), tp, !tippKg, hatFigur)+'<div class="satz-zaehler"><button type="button" data-wminus aria-label="&minus;">&minus;</button>'+
@@ -283,13 +355,14 @@ function satzKarteHTML(id, i, n){
         '<div class="satz-feld">'+satzFeldKopf(t(zeitE ? "planArbeit" : "stReps"), tp, !tippKg, hatFigur)+'<div class="satz-zaehler"><button type="button" data-wminus aria-label="&minus;">&minus;</button>'+
           '<input type="number" inputmode="numeric" class="satz-w" value="'+(bs ? bs[1] : zeitE ? zeitStart : v.wdh)+'" aria-label="'+esc(t(zeitE ? "planArbeit" : "stReps"))+'"><button type="button" data-wplus aria-label="&plus;">&plus;</button></div></div>'+
       '</div>')+
-      (anstrengungModus() && !bs ? '<div class="satz-rpe" role="group" aria-label="'+esc(t("rpeTitel"))+'"><span>'+(anstrengungModus() === "rir" ? "RIR" : "RPE")+'</span>'+[6, 7, 8, 9, 10].map(function(r){
+      (anstrengungModus() && !bs && !iv ? '<div class="satz-rpe" role="group" aria-label="'+esc(t("rpeTitel"))+'"><span>'+(anstrengungModus() === "rir" ? "RIR" : "RPE")+'</span>'+[6, 7, 8, 9, 10].map(function(r){
         var an = satzKontext.rpe[id] === r; return '<button type="button" class="'+(an ? 'an' : '')+'" data-satzrpe="'+r+'" aria-pressed="'+an+'">'+(anstrengungModus() === "rir" ? 10 - r : r)+'</button>'; }).join("")+'</div>' : '')+
       (!koerper && !zeitE && !bs ? '<div class="sg-pct" data-sgpct="'+esc(id)+'"></div>' : '')+   // „≈ x % deines Maximums“
     '</div><div class="satz-aktion">'+
       '<div class="satz-pause" hidden><span>'+esc(t("stPause"))+'</span><b></b><button type="button" data-satzskip>'+esc(t("stSkip"))+'</button></div>'+
       (fertig && i < n-1 && !bs ? '<button type="button" class="satz-weiter" data-satzweiter>'+esc(t("satzNaechste"))+' ›</button>' : '')+   // bei der letzten Übung übernimmt der Fertig-Knopf unten
       (bs ? '<button type="button" class="satz-los" data-satzset>'+esc(t("satzSpeichernN", { n:bearb + 1 }))+'</button><button type="button" class="satz-los zusatz" data-satzabbruch>'+esc(t("cancel"))+'</button>'
+          : iv ? '<button type="button" class="satz-los'+(fertig ? ' zusatz' : '')+'" data-satziv>'+(fertig ? '+ '+esc(t("satzNr", { n:h.s.length+1 })) : '▶ '+esc(t("satzIvLos")))+'</button>'
           : '<button type="button" class="satz-los'+(fertig ? ' zusatz' : '')+'" data-satzset>'+(fertig ? '+ ' : '')+esc(t("satzEintragenN", { n:(h ? h.s.length : 0)+1 }))+'</button>')+
     '</div></section>';
 }
@@ -343,6 +416,7 @@ function renderSatzTraining(planId, start){
   var ohneBasis = ids.filter(function(id){ var b = (state.db.settings.satzBasis || {})[id]; return !(b && b.tag === studioTag(Date.now())); });
   if(ohneBasis.length && einheitHeute(p)) satzBasisSetzen(ohneBasis);
   var pt = stPlanAktiv && stPlanFind(stPlanAktiv) ? stPlanAktiv : (stPlanAktiv = p.id);
+  satzWach();
   app.innerHTML =
     '<div class="satz-root" id="satzRoot"><div class="satz-bg" aria-hidden="true"></div>'+
       '<div class="satz-top"><button type="button" class="exit" data-satzexit aria-label="'+esc(t("endBtn"))+'">&times;</button>'+
@@ -521,7 +595,7 @@ function renderSatzTraining(planId, start){
     var a;
     if((a = k.querySelector("[data-kgminus]"))) a.addEventListener("click", function(){ tipp(); kgIn.value = studioKg(Math.max(0, kgWert() - z.schritt)); });
     if((a = k.querySelector("[data-kgplus]"))) a.addEventListener("click", function(){ tipp(); kgIn.value = studioKg(kgWert() + z.schritt); });
-    var zeitE = studioNachZeit(id), wSchritt = zeitE ? 5 : 1, wMax = zeitE ? 600 : 100;   // Zeit: Sekunden in Fünferschritten
+    var zeitE = satzZeitArt(id), wSchritt = zeitE ? 5 : 1, wMax = zeitE ? 600 : 100;   // Zeit: Sekunden in Fünferschritten
     k.querySelector("[data-wminus]").addEventListener("click", function(){ tipp(); wIn.value = Math.max(1, (parseInt(wIn.value) || 0) - wSchritt); });
     k.querySelector("[data-wplus]").addEventListener("click", function(){ tipp(); wIn.value = Math.min(wMax, (parseInt(wIn.value) || 0) + wSchritt); });
     [kgIn, wIn].forEach(function(f){ if(f) f.addEventListener("focus", function(){ f.select(); }); });
@@ -532,7 +606,15 @@ function renderSatzTraining(planId, start){
       karteNeu(i); pauseZeigen();
     }); });
     if((a = k.querySelector("[data-satzabbruch]"))) a.addEventListener("click", function(){ tipp(); satzKontext.bearbeiten = null; karteNeu(i); pauseZeigen(); });
-    k.querySelector("[data-satzset]").addEventListener("click", function satzLos(ok){
+    if((a = k.querySelector("[data-satziv]"))) a.addEventListener("click", function iv(ok){
+      if(satzFelderLeer(koerper ? null : kgIn, wIn)) return;
+      if(ok !== true && !koerper && satzKgStopp(id, kgIn, function(){ iv(true); })) return;
+      tipp();
+      var h = satzHeute(id), da = h ? h.s.length : 0;
+      var n = satzBlockVon(id) ? 1 : Math.max(1, satzZielSaetze(id) - da);   // Supersatz/Zirkel: je „Los“ eine Runde, dann die nächste Übung
+      satzIntervallStart({ plan:p.id, i:i, id:id, kg:koerper ? 0 : kgWert(), w:Math.max(5, Math.min(wMax, parseInt(wIn.value) || 30)), n:n, leicht:satzKontext.leicht, fertig:0 });
+    });
+    if((a = k.querySelector("[data-satzset]"))) a.addEventListener("click", function satzLos(ok){
       var sk = "satz:"+id;   // Test 27, G15: Sperre je Karte – ein Tipp auf der nächsten Karte zählt
       if(ok !== true && satzDoppelt(sk)) return;   // Test 26, F2: ein Doppeltipp trägt nur einen Satz ein (die Karte wird sofort neu gebaut, der neue Knopf nähme sonst den zweiten Tipp an)
       if(satzFelderLeer(koerper ? null : kgIn, wIn)){ delete satzSperren[sk]; return; }   // Test 27, G15: abgelehnt – die Korrektur gleich danach zählt wieder
@@ -554,7 +636,7 @@ function renderSatzTraining(planId, start){
       var h = (studioEintrag(id).log || []).slice(-1)[0], nSatz = h ? h.s.length : 1;
       satzFeedback(nSatz, satzText(zeitE ? [kg, w, "n", 0, 1] : [kg, w]), false);
       if(!saveOk && !document.querySelector(".toast-knopf")) speicherVollMelden();   // Test 28, M2: Speicher voll – schon beim ersten Satz sagen, nicht erst am Ende
-      var pause = e.pause || (koerper ? 60 : 90), bl = satzBlockVon(id), naechsteI = -1;
+      var pause = e.pause || 60, bl = satzBlockVon(id), naechsteI = -1;
       if(bl){   // Supersatz/Zirkel: weiter zur nächsten Übung des Blocks ohne Pause; nach der letzten die Pause, dann zurück an den Anfang
         var kb = bl.ids.indexOf(id), letzteB = kb === bl.ids.length - 1;
         if(!letzteB){ studioPauseStop(); naechsteI = ids.indexOf(bl.ids[kb + 1]); }
