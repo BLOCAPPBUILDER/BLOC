@@ -387,7 +387,10 @@ function enterStep(idx, opt){
   if(idx >= steps.length) idx = steps.length-1;
   /* Erledigte Sätze für die Übungsleiste: was durchlaufen oder per „Weiter“ beendet wurde; beim Springen über die Leiste (opt.sprung) zählt nichts */
   var erl = playerState.erledigt || (playerState.erledigt = {});
-  if(!opt.sprung && playerState.idx != null) for(var q0 = playerState.idx; q0 < idx; q0++) if(steps[q0] && steps[q0].phase === "work") erl[q0] = true;
+  if(!opt.sprung && playerState.idx != null) for(var q0 = playerState.idx; q0 < idx; q0++) if(steps[q0] && steps[q0].phase === "work"){
+    if(playerState.satz && !erl[q0]) satzIvSchritt(steps[q0], q0 === playerState.idx ? (playerState.paused ? playerState.remainingMs : playerState.endAt - Date.now()) : 0);
+    erl[q0] = true;
+  }
   playerState.idx = idx;
   var step = steps[idx];
   var el = document.getElementById("playerEl");
@@ -436,7 +439,7 @@ function enterStep(idx, opt){
     tickLoop();
     timerAnzeigeMelden();
   } else {
-    timerLaufVergessen();
+    if(!playerState.satz) timerLaufVergessen();
     releaseWakeLock();
     stopBgTicker();
     timerAnzeigeMelden();
@@ -445,6 +448,15 @@ function enterStep(idx, opt){
     announceStep(idx);
     vibrate([60,80,60,80,120]);
     var doneBody = document.getElementById("pl-body");
+    if(playerState.satz){   // aus dem Satz-Training: kurz „Geschafft“, dann von selbst zurück
+      var lauf = playerState;
+      doneBody.querySelector(".done-screen p").textContent = lauf.workout.name;
+      doneBody.querySelector(".btn-row").innerHTML = '<button class="btn btn-primary" data-finish>'+esc(t("satzZurueckTraining"))+'</button>';
+      doneBody.querySelector("[data-finish]").addEventListener("click", exitPlayer);
+      setTimeout(function(){ if(playerState === lauf) exitPlayer(); }, 2500);
+      updateProgress();
+      return;
+    }
     if(playerState.progWeiter === undefined) playerState.progWeiter = programmWeiter(programmRefAusQuelle(playerState.source));
     var pw = playerState.progWeiter, pwBtn = null;
     if(pw){

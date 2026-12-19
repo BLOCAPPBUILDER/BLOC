@@ -1525,7 +1525,15 @@
       var k0 = $$(".satz-karte")[0];
       pruefe(/Arbeit \(s\)/.test(k0.textContent) && !/Wdh/.test(k0.querySelector(".satz-feld:last-child label").textContent), "Satz für Satz: die Zeit-Übung zeigt „Arbeit (s)“ statt Wiederholungen");
       var vorher = ((W.studioEintrag("air-squats") || {}).log || []).length;
-      klick(k0.querySelector("[data-satzset]"));
+      // Zeit-Übung: „Los“ startet den Timer; ein geschaffter Durchgang wird als Satz eingetragen
+      pruefe(!k0.querySelector("[data-satzset]") && k0.querySelector(".satz-iv-ring"), "Zeit-Übung: Kreis und „Los“ statt „Satz eintragen“");
+      klick(k0.querySelector("[data-satziv]"));
+      await bis(function () { return W.playerState && $("#playerEl [data-skip]"); }, 3000, "Intervall läuft");
+      klick("#playerEl [data-skip]");
+      W.playerState.endAt = Date.now();
+      klick("#playerEl [data-skip]");
+      W.exitPlayer();
+      await bis(function () { return !W.playerState && $$(".satz-karte").length === 2; }, 3000, "zurück im Training");
       await bis(function () { var e = W.studioEintrag("air-squats"); return e && e.log && e.log.length && e.log[e.log.length - 1].s.length >= 1; }, 3000, "Zeit-Satz gespeichert");
       var en = W.studioEintrag("air-squats"), sz = en.log[en.log.length - 1].s[en.log[en.log.length - 1].s.length - 1];
       pruefe(sz.length === 5 && sz[2] === "n" && sz[3] === 0 && sz[4] === 1 && sz[1] > 0, "Zeit-Satz soll als [kg, sek, \"n\", 0, 1] stehen: " + JSON.stringify(sz));
@@ -1572,7 +1580,7 @@
       var e1 = daten().settings.studio["leg-press"];
       pruefe(e1.ziel && e1.ziel.saetze === s0 + 1, "Sätze nicht gespeichert: " + JSON.stringify(e1.ziel));
       pruefe(e1.kg === 60 + schritt, "Gewicht nicht gespeichert: " + e1.kg);
-      pruefe(e1.pause === 105, "Pause nicht gespeichert: " + e1.pause);
+      pruefe(e1.pause === 75, "Pause nicht gespeichert: " + e1.pause);
       var summe = s0 + 1 + W.studioZiel("butterfly").saetze;
       pruefe(new RegExp(summe + " Sätze").test($("#plan-summe").textContent), "Summe oben: " + $("#plan-summe").textContent + " (erwartet " + summe + ")");
       // Es gibt nur noch ein Los geht’s: keine Satz-/Timer-Umschalter und kein Timer-Start je Übung auf der Plan-Seite
