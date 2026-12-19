@@ -3,6 +3,9 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-19 · Fertige Übung sichtbar (Fassung 2026-12-19-2)
+- Satz-Training: fertige Übungen sind oben grün mit Häkchen, die Karte zeigt „Abgeschlossen“.
+
 ## 2026-12-19 · Intervall im Satz-Training, Reihenfolge ändern (Fassung 2026-12-19-1)
 - Zeit-Übungen im BLOC: Kreis mit bewegter Figur und „Los“; der Timer läuft die Durchgänge und trägt sie als Sätze ein.
 - Das Display bleibt im Satz-Training an. Pause ohne eigene Einstellung: 60 s.

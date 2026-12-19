@@ -450,6 +450,7 @@ function enterStep(idx, opt){
     var doneBody = document.getElementById("pl-body");
     if(playerState.satz){   // aus dem Satz-Training: kurz „Geschafft“, dann von selbst zurück
       var lauf = playerState;
+      doneBody.querySelector(".done-screen h2").textContent = t("satzIvGeschafft");
       doneBody.querySelector(".done-screen p").textContent = lauf.workout.name;
       doneBody.querySelector(".btn-row").innerHTML = '<button class="btn btn-primary" data-finish>'+esc(t("satzZurueckTraining"))+'</button>';
       doneBody.querySelector("[data-finish]").addEventListener("click", exitPlayer);
