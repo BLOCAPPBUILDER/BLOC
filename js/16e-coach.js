@@ -32,9 +32,9 @@ function coachTick(r, jetzt){
   var z = r.ziel;
   if(z && (z.km > 0 || z.min > 0)){
     var km = z.km > 0, soll = km ? z.km*1000 : z.min*60000, ist = km ? r.dist : runZeit(r), rest = soll - ist;
-    if(rest <= 0){ if(!c.fertig){ c.fertig = c.halb = c.schluss = 1; coachMelden(r, t("coachZiel"), t("coachZielSag"), "ziel"); } }
-    else if(!c.schluss && (km ? soll >= 4000 && rest <= 1000 : soll >= 1200000 && rest <= 300000)){ c.schluss = c.halb = 1; coachMelden(r, t(km ? "coachRestKm" : "coachRestMin"), t(km ? "coachRestKmSag" : "coachRestMinSag"), "ziel"); }
-    else if(!c.halb && ist >= soll/2){ c.halb = 1; if(km ? soll >= 3000 : soll >= 600000) coachMelden(r, t("coachHalb"), t("coachHalbSag"), "ziel"); }
+    if(rest <= 0){ if(!c.fertig){ c.fertig = c.halb = c.schluss = 1; coachMelden(r, t("coachZiel"), tA("coachZielSag"), "ziel"); } }
+    else if(!c.schluss && (km ? soll >= 4000 && rest <= 1000 : soll >= 1200000 && rest <= 300000)){ c.schluss = c.halb = 1; coachMelden(r, t(km ? "coachRestKm" : "coachRestMin"), tA(km ? "coachRestKmSag" : "coachRestMinSag"), "ziel"); }
+    else if(!c.halb && ist >= soll/2){ c.halb = 1; if(km ? soll >= 3000 : soll >= 600000) coachMelden(r, t("coachHalb"), tA("coachHalbSag"), "ziel"); }
   }
   var g = coachGrenze(r);
   if(!g) return;
@@ -45,7 +45,7 @@ function coachTick(r, jetzt){
     if(!c.ueber) c.ueber = jetzt;
     if(jetzt - c.ueber >= COACH_UEBER_MS && jetzt >= c.ruheBis){
       c.ruheBis = jetzt + COACH_RUHE[Math.min(c.n, COACH_RUHE.length - 1)]; c.n++; c.ueber = 0; c.hoch = 1;
-      coachMelden(r, t("coachRuhig", { p:coachPuls.bpm, g:g }), t(runIstRad(r) ? "coachRuhigRadSag" : "coachRuhigSag", { p:coachPuls.bpm, g:g }), "puls");
+      coachMelden(r, t("coachRuhig", { p:coachPuls.bpm, g:g }), tA(runIstRad(r) ? "coachRuhigRadSag" : "coachRuhigSag", { p:coachPuls.bpm, g:g }), "puls");
     }
   } else {
     c.ueber = 0;

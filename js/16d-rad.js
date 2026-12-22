@@ -67,7 +67,7 @@ function radAbNeu(typ, geplant){   // ein Kalendertermin gibt seine Fahrt selbst
   var v = geplant && !geplant.eigen ? radRiv(geplant.riv) : radIstIv(typ) ? radVorgabe(typ) : null;
   return v ? { plan:radPlan(v), n:v.n*v.bl, i:0, d0:0, t0:0, st:abGuete(), log:[], sperre:0, gef:v.gef || radGefuehl(typ) } : null;
 }
-function radAbAnsage(r, c){ return !c ? t("ivSagFertig") : c.a === "iv" ? t("ivSagIv", { n:c.n, m:r.ab.n }) : t(c.a === "pause" ? "radSagPause" : c.a === "ein" ? "radSagEin" : "radSagAus"); }
+function radAbAnsage(r, c){ return !c ? tA("ivSagFertig") : c.a === "iv" ? tA("ivSagIv", { n:c.n, m:r.ab.n }) : tA(c.a === "pause" ? "radSagPause" : c.a === "ein" ? "radSagEin" : "radSagAus"); }
 /* Live: groß steht die Restzeit, darunter das Gefühl statt der Pace */
 function radAbAnzeige(r, c, setze){
   var b = r.ab, nx = b.plan[b.i+1];
@@ -149,10 +149,10 @@ function r6Sheet(){
 /* ---------- Dock und Fenster ---------- */
 function radDockHTML(geplant){
   var typ = runTypStart(geplant, "rad"), e = runAnsageEinst(), hf = runHrQuelle();
-  function k(attr, a, b, an){ return '<button type="button" class="run-kachel reihe'+(an ? ' an' : '')+'" '+attr+'><span><small>'+esc(a)+'</small><b>'+esc(b)+'</b></span><i aria-hidden="true">&#8250;</i></button>'; }
+  function k(attr, a, b, an, ico){ return '<button type="button" class="run-kachel reihe'+(an ? ' an' : '')+'" '+attr+'>'+(ico ? '<em class="rk-i" aria-hidden="true">'+svgIcon(ico)+'</em>' : '')+'<span><small>'+esc(a)+'</small><b>'+esc(b)+'</b></span><i aria-hidden="true">&#8250;</i></button>'; }
   var vt = geplant && !geplant.eigen ? (geplant.riv ? radIvText(geplant.riv) : runZielZeile(geplant)) : radVorgabeText(typ);
-  return '<div class="run-kacheln reihen">'+k("data-runtyp", t("radTitel"), t("rad_"+typ))+(vt ? k("data-runvorgabe", t("rtVorgabe"), vt) : "")+
-    k('data-runkachel="ans" aria-expanded="'+!!runKlapp.ans+'"', t("rtPulsAns"), (hf ? t(runHrEigen() ? "rtZonenEigen" : "rtZonenGesch")+" · " : "")+(e.every ? t("runAlleKm", { n:e.every }) : t("runAus")), runKlapp.ans)+'</div>';
+  return '<div class="run-kacheln reihen">'+k("data-runtyp", t("radTitel"), t("rad_"+typ), false, DOCK_ICO.rad)+(vt ? k("data-runvorgabe", t("rtVorgabe"), vt, false, RK_ICO.eigen) : "")+
+    k('data-runkachel="ans" aria-expanded="'+!!runKlapp.ans+'"', t("rtPulsAns"), (hf ? t(runHrEigen() ? "rtZonenEigen" : "rtZonenGesch")+" · " : "")+(e.every ? t("runAlleKm", { n:e.every }) : t("runAus")), runKlapp.ans, RK_ICO.ans)+'</div>';
 }
 function radTypSheet(){
   var akt = radTyp();

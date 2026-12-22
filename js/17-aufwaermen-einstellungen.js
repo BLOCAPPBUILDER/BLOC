@@ -379,7 +379,10 @@ function renderSettings(){
       '</div>'+
       toggleRow("f-space",t("space"), "", s.space), HOME_ICON.intervall)+
     einstMehr("sprache", t("language"), currentLang() === "en" ? "English" : "Deutsch",
-      '<div class="theme-pick lang-pick">'+langBtn("de","Deutsch")+langBtn("en","English")+'</div>',
+      '<div class="theme-pick lang-pick">'+langBtn("de","Deutsch")+langBtn("en","English")+'</div>'+
+      '<div class="label" style="margin:14px 0 6px;">'+esc(t("ansLangTitel"))+'</div>'+
+      '<div class="theme-pick lang-pick">'+ansBtn("en", t("ansLangEn"))+ansBtn("app", t("ansLangApp"))+'</div>'+
+      '<div class="tm-hint">'+esc(t("ansLangHint"))+'</div>',
       '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z"/>')+
     einstMehr("app", t("mehrApp"), t("mehrAppSub"),
       zeile('data-intro role="button" tabindex="0"', t("introRow"), t("introRowSub"))+
@@ -405,6 +408,9 @@ function renderSettings(){
     var classes = (cls||"") + (s.theme===val ? " active" : "");
     return '<button data-theme="'+val+'" class="'+classes.trim()+'">'+label+'</button>';
   }
+  function ansBtn(val, label){
+    return '<button data-anslang="'+val+'" class="'+((val === "app") === (s.ansLang === "app") ? "active" : "")+'">'+label+'</button>';
+  }
   function langBtn(val, label){
     return '<button data-lang="'+val+'" class="'+(currentLang()===val ? "active" : "")+'">'+label+'</button>';
   }
@@ -413,6 +419,9 @@ function renderSettings(){
       s.theme = btn.getAttribute("data-theme");
       save(); applyTheme(); renderSettings();
     });
+  });
+  app.querySelectorAll("[data-anslang]").forEach(function(btn){
+    btn.addEventListener("click", function(){ s.ansLang = btn.getAttribute("data-anslang"); save(); renderSettings(); });
   });
   app.querySelectorAll("[data-lang]").forEach(function(btn){
     btn.addEventListener("click", function(){

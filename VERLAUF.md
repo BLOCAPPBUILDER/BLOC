@@ -3029,3 +3029,5 @@ Online-Recherche mit Studien, **keine** Prüfung durch eine Fachperson (Details 
 - **Lautstärke der Ansagen** einstellbar (Run und Bike, Karte „Ansagen“ unter „Puls & Ansagen“): 60–250 %, Voreinstellung 160 % (vorher war es zu leise). Android verstärkt die fertige Ansage-Datei mit weichem Begrenzer (`Sprecher.verstaerken`), es übersteuert also nichts. Die Uhr-Ansagen nutzen den zuletzt gesetzten Wert.
 - **Start**: statt „Los!“ jetzt „Los! Los!“ (englisch „Go! Go!“), zusätzlich um die Hälfte lauter.
 - Die Auswahl, was angesagt wird (Strecke, Pace, Ø Pace, Zeit, kcal, Höhenmeter, Puls zum Abhaken), steht auch bei „Ansagen aus“ da (blass) und mit Hinweis, wie man sie einschaltet. FASSUNG 2026-12-22-2.
+- **Sprache der Ansagen** (Einstellungen › Sprache): „Englisch“ (Voreinstellung, auch bei deutscher App) oder „Wie die App“. Gilt für Kilometer-, Intervall-, Start-, Schluss- und Coach-Ansagen (`ansLang()`, `tA()`, `settings.ansLang`).
+- **Kacheln unter Run und Bike** mit Symbol links: Läufer bzw. Rad (Laufart), Routen-Symbol (Vorgabe), Lautsprecher (Puls & Ansagen). FASSUNG 2026-12-22-3.

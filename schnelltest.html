@@ -1064,6 +1064,7 @@
     ["Lauf-Tracker: Start, GPS-Punkte, Kilometer, Speichern, Verlauf, Löschen", async function () {
       function daten() { return JSON.parse(W.localStorage.getItem(KEY)); }
       await heim();
+      W.state.db.settings.ansLang = "app";   // Ansagen in der App-Sprache (Voreinstellung wäre Englisch)
       var cbs = [], said = [], cb = function (p) { cbs.forEach(function (f) { f(p); }); };   // Positionen und Sprachausgabe werden vorgetäuscht - kein echter Standort, kein Ton
       Object.defineProperty(W, "SpeechSynthesisUtterance", { configurable: true, value: function (t) { this.text = t; } });
       Object.defineProperty(W, "speechSynthesis", { configurable: true, value: { speak: function (u) { if (u.text.trim()) said.push(u.text); }, cancel: function () {}, getVoices: function () { return []; } } });
@@ -1089,7 +1090,7 @@
       pruefe(W.document.getElementById("run-dunkel"), "Abdunkeln: ein kurzer Tipp darf nicht aufwecken");
       dk.dispatchEvent(new W.PointerEvent("pointerdown", { bubbles: true }));
       await bis(function () { return !W.document.getElementById("run-dunkel"); }, 3500, "Abdunkeln: 2 s halten weckt auf");
-      var kmSag = said.filter(function (x) { return x !== "Los!"; });
+      var kmSag = said.filter(function (x) { return x !== "Los! Los!"; });
       pruefe(said[0] === "Los! Los!" && kmSag.length === 1 && /1 Kilometer/.test(kmSag[0]) && /Pace/.test(kmSag[0]) && /pro Kilometer/.test(kmSag[0]), "Ansage bei 1 km fehlt oder falsch: " + said.join("|"));
       klick("[data-runend]");
       await bis(function () { return /^#rundetail/.test(W.location.hash) && $(".run-fertig"); }, 3000, "Lauf-Detail mit Abschlusskarte");
