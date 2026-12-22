@@ -1548,7 +1548,9 @@ body.prot-sheet-offen{ overflow:hidden; }
 /* Zahlen auf einen Blick (2026-11-09): feste Reihe oben auf Fortschritt, drei Flächen je Zeile; Antippen zeigt den Verlauf */
 :root[data-layout="new"] .fk-blick{ margin:2px 0 14px; }
 :root[data-layout="new"] .fk-blick-titel{ margin:0 2px 8px; font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--text-dim); }
-:root[data-layout="new"] .fk-blick-raster{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+:root[data-layout="new"] .fk-blick-raster{ display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:8px; }   /* drei je Zeile; vier stehen 2 + 2, bei fünf teilen sich die letzten zwei die Zeile – keine Lücke */
+:root[data-layout="new"] .fk-blick-raster > *{ grid-column:span 2; }
+:root[data-layout="new"] .fk-blick-raster > :first-child:nth-last-child(4), :root[data-layout="new"] .fk-blick-raster > :first-child:nth-last-child(4) ~ *, :root[data-layout="new"] .fk-blick-raster > :first-child:nth-last-child(5) ~ :nth-last-child(-n+2){ grid-column:span 3; }
 :root[data-layout="new"] .fz-mini{ display:flex; flex-direction:column; align-items:flex-start; gap:6px; margin:0; padding:11px 10px 10px; min-height:104px; text-align:left; color:inherit; font:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
 :root[data-layout="new"] .fz-mini:active{ transform:scale(.97); }
 :root[data-layout="new"] .fz-mini .fz-ico{ width:28px; height:28px; border-radius:9px; }
@@ -1564,7 +1566,9 @@ body.prot-sheet-offen{ overflow:hidden; }
 :root[data-layout="new"] .fk-leerseite{ display:flex; flex-direction:column; align-items:center; gap:10px; padding:28px 20px; text-align:center; color:var(--text-dim); }
 :root[data-layout="new"] .fk-leerseite .ico{ width:34px; height:34px; }
 :root[data-layout="new"] .fk-leerseite p{ margin:0; line-height:1.45; }
-:root[data-layout="new"] .fk-hinzu{ width:100%; margin:6px 0 4px; display:flex; align-items:center; justify-content:center; gap:8px; }
+:root[data-layout="new"] .fk :is(details.stat-kal) > summary{ align-items:center; }   /* Titel, Angabe und Pfeil auf einer Höhe, der Stern dazu */
+:root[data-layout="new"] .fk:has(> details.card) > .fk-stern{ top:16px; }
+:root[data-layout="new"] .fk-hinzu{ font-family:inherit; width:100%; margin:10px 0 4px; display:flex; align-items:center; justify-content:center; gap:8px; }
 .kachel-korb{ position:fixed; z-index:9998; left:50%; bottom:calc(104px + env(safe-area-inset-bottom)); transform:translateX(-50%); padding:14px 22px; border-radius:999px;
   background:rgba(190,45,35,.88); color:#fff; font-weight:700; font-size:14px; border:1px solid rgba(255,255,255,.3); box-shadow:0 8px 24px rgba(0,0,0,.35); transition:transform .12s, background .12s; }
 .kachel-korb.aktiv{ transform:translateX(-50%) scale(1.1); background:rgba(215,40,30,.98); }

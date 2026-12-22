@@ -2042,10 +2042,11 @@
       delete W.state.db.settings.fortschrittKacheln; W.save();
       W.go("#stats");
       await bis(function () { return $(".fk-raster"); }, 3000, "Fortschritt");
-      pruefe($$(".fk-blick .fz-mini").length === 4, "vier Zahlen auf einen Blick (ohne Läufe kein km/hm): " + $$(".fk-blick .fz-mini").length);
-      var serie = $('.fz-mini[data-zahl="serie"] .fz-wert b'), kg = $('.fz-mini[data-zahl="kg"] .fz-wert b');
+      pruefe($$(".fk-blick .fz-mini").length === 3, "drei Zahlen auf einen Blick (ohne Läufe kein km/hm, die Plan-Wochen stehen in der Kopfkarte): " + $$(".fk-blick .fz-mini").length);
+      var serie = $('.fk-kurve [data-zahl="serie"]'), kg = $('.fz-mini[data-zahl="kg"] .fz-wert b');
       var zs = W.statModule().zahlen.filter(function (z) { return z.id === "serie"; })[0];   // Idee 1: Plan-Wochen am Stück (Wochen mit geschafftem Wochenziel), ohne Woche ein Satz statt einer Null
-      pruefe(zs && (zs.leer ? $('.fz-mini.fz-leer[data-zahl="serie"]') : serie && serie.textContent === zs.wert), "Plan-Wochen am Stück: " + (zs && (zs.leer || zs.wert)));
+      pruefe(zs && serie && (zs.pw ? serie.querySelector(".schw-gross").textContent === zs.wert : !/\b0\b/.test(serie.textContent)), "Plan-Wochen am Stück in der Kopfkarte: " + (serie && serie.textContent));
+      pruefe($('.fz-mini[data-zahl="kg"] .fz-weg'), "Weg zur nächsten Marke");
       pruefe(kg && /4\.000|4,000|4000/.test(kg.textContent), "Gehobenes Gewicht insgesamt: " + (kg && kg.textContent));
       pruefe($('.fk[data-fk="logbuch"] .stat-fort'), "Gewichte & Verläufe je Übung als Kachel");
       // Antippen: kein Diagramm auf der Seite -> Fenster mit Balken; Monat/Jahr umschaltbar
@@ -2056,7 +2057,7 @@
       await bis(function () { return $('#overlayRoot [data-fkg="monat"].active'); }, 2000, "Monatsansicht im Fenster");
       klick($("#overlayRoot [data-ok]"));
       await bis(function () { return !$("#overlayRoot .fk-graphsheet"); }, 2000, "Fenster geschlossen");
-      klick($('.fz-mini[data-zahl="serie"]'));
+      klick($('.fk-kurve [data-zahl="serie"]'));
       await bis(function () { return $("#overlayRoot .fk-graphsheet .bchart"); }, 2000, "Verlauf der Trainingstage");
       klick($("#overlayRoot [data-ok]"));
       // Gibt es den Verlauf schon als Kachel, springt die Seite dorthin statt ein zweites Diagramm zu öffnen

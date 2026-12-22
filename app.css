@@ -2523,15 +2523,64 @@ details > summary{ min-height:44px; box-sizing:border-box; }
   background:none; color:var(--text); font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; }
 .kk-lueckeknopf:active{ transform:scale(.96); }
 .kk-zeile.luecke{ display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
-/* Idee 5: Wochenkurve im Fortschritt und Mini-Linie je Übung */
-.fk-kurve{ margin:4px 0 14px; padding:14px 14px 10px; }
+/* Idee 5: Kopfkarte im Fortschritt (Plan-Wochen am Stück + Wochenkurve, überarbeitet 2026-12-22) und Mini-Linie je Übung */
+.fk-kurve{ position:relative; overflow:hidden; margin:4px 0 14px; padding:16px 16px 12px; }
+.fk-kurve::before{ content:""; position:absolute; inset:0; background:url("img/hoehenlinien-hell.svg") 70% 12%/190% no-repeat; opacity:.55; pointer-events:none;
+  -webkit-mask-image:linear-gradient(200deg, #000 10%, transparent 70%); mask-image:linear-gradient(200deg, #000 10%, transparent 70%); }
+:root[data-glas] .fk-kurve::before{ background-image:url("img/hoehenlinien-dunkel.svg"); opacity:.9; }
+.fk-kurve > *{ position:relative; }
 .fk-kurve-kopf{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
-.fk-kurve-kopf b{ display:block; font-size:15px; font-weight:600; }
-.fk-kurve-kopf small{ display:block; margin-top:2px; font-size:12.5px; color:var(--text-dim); }
 .fk-kurve-kopf .stat-seg{ flex:none; }
-.fk-kurve-svg{ display:block; width:100%; height:auto; margin-top:8px; overflow:visible; }
-.fk-kurve-leg{ display:flex; gap:12px; margin-top:4px; font-size:11.5px; color:var(--text-dim); }
+.fk-held{ display:block; min-width:0; padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.fk-held > span{ display:block; }
+.fk-held > .fk-gross{ display:flex; align-items:center; gap:10px; margin-top:6px; }
+.fk-gross .schw-gross{ font-size:64px; line-height:.92; }
+.fk-gross > span{ display:flex; flex-direction:column; gap:2px; padding-top:4px; }
+.fk-gross i, .fk-gross em{ font-style:normal; font-size:14px; font-weight:600; line-height:1.25; color:var(--text-dim); white-space:nowrap; }
+.fk-gross em{ font-size:12.5px; } .fk-gross .fk-rekord{ font-weight:700; color:var(--schw-beste, #b8891f); }
+.fk-schritt{ margin:10px 0 0; font-size:15px; font-weight:600; line-height:1.35; }
+.fk-kurve > small{ display:block; margin-top:3px; font-size:12.5px; color:var(--text-dim); }
+.fk-kurve-svg{ display:block; width:100%; height:auto; margin-top:6px; overflow:visible; }
+.fk-kurve-svg path{ fill:none; stroke-linecap:round; }
+.fk-kurve-svg .fk-flaeche{ fill:url(#fkKv); } .fk-kurve-svg .fk-blass{ fill-opacity:.38; }
+.fk-grund{ stroke:var(--border); stroke-width:1; }
+.fk-linie{ stroke:var(--accent); stroke-width:2.8; }
+.fk-soll{ stroke:var(--accent); stroke-width:2; stroke-dasharray:2 5; opacity:.8; }
+.fk-spur{ stroke:color-mix(in srgb, var(--accent) 20%, transparent); stroke-width:7; }
+.fk-stand{ stroke:var(--accent); stroke-width:7; }
+.fk-leer{ fill:var(--border); }
+.fk-zielpunkt{ fill:none; stroke:var(--accent); stroke-width:1.8; stroke-dasharray:2.9 1.81; }   /* 8 gleiche Striche auf dem Umfang (r 6) */
+.fk-pkt{ fill:var(--schw-punkt, var(--surface)); stroke:var(--accent); stroke-width:1.8; } .fk-pkt.voll{ fill:var(--accent); }
+.fk-gold{ fill:none; stroke:var(--schw-beste, #b8891f); stroke-width:1.8; }
+.fk-kurve-leg{ display:flex; flex-wrap:wrap; gap:2px 14px; margin-top:6px; font-size:11.5px; color:var(--text-dim); }
 .fk-kurve-leg i{ display:inline-block; width:9px; height:9px; margin-right:5px; border-radius:50%; background:var(--accent); vertical-align:-1px; }
+.fk-kurve-leg i.gold{ background:none; box-shadow:inset 0 0 0 1.8px var(--schw-beste, #b8891f); }
+/* Zahlen: feiner Weg zur nächsten runden Marke; frisch erreicht (7 Tage) in Gold */
+.fz-weg{ display:flex; align-items:center; gap:6px; width:100%; margin-top:auto; padding-top:3px; }
+.fz-weg i{ flex:1 1 auto; min-width:0; height:3px; border-radius:3px; background:color-mix(in srgb, var(--text) 13%, transparent); overflow:hidden; }
+.fz-weg u{ display:block; height:100%; border-radius:3px; background:var(--accent); }
+.fz-weg em{ flex:none; font-style:normal; font-size:10.5px; font-weight:600; color:var(--text-dim); font-variant-numeric:tabular-nums; white-space:nowrap; }
+:root .fk-blick .fz-gold .fz-ico{ color:var(--schw-beste, #b8891f) !important; background:color-mix(in srgb, var(--schw-beste, #b8891f) 18%, transparent) !important; }
+.fz-gold .fz-weg u{ background:var(--schw-beste, #b8891f); } .fz-gold .fz-weg em{ color:var(--schw-beste, #b8891f); font-weight:700; }
+/* Logbuch zugeklappt: die drei größten Steigerungen */
+.stat-fort > summary{ flex-wrap:wrap; } .stat-fort > summary > b{ display:flex; align-items:center; min-height:44px; }
+.sf-vorschau{ flex:1 0 100%; display:block; }
+.fk:has(> .fk-stern) .sf-vorschau{ flex-basis:calc(100% + 44px); margin-right:-44px; }   /* der Stern braucht nur in der Titelzeile Platz */
+.stat-fort[open] .sf-vorschau{ display:none; }
+.sf-vorschau > span{ display:grid; grid-template-columns:minmax(0, 1fr) 72px 58px; align-items:center; gap:12px; padding:9px 0; border-top:1px solid var(--border); }
+.sf-vorschau > span > b{ font-size:14px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sf-vorschau em{ font-style:normal; font-size:17px; font-weight:300; letter-spacing:-.02em; text-align:right; font-variant-numeric:tabular-nums; }
+.sf-vorschau .sf-mini{ margin:0; }
+@media (max-width:350px){ .sf-vorschau > span{ grid-template-columns:minmax(0, 1fr) 48px 50px; gap:8px; } .sf-vorschau .sf-mini{ width:48px; } }
+/* Einblenden beim Öffnen der Seite: Linie zeichnet sich, Wege wachsen */
+@keyframes fkZug{ from{ stroke-dashoffset:1; } to{ stroke-dashoffset:0; } }
+@keyframes fkDa{ from{ opacity:0; } }
+@keyframes fkWeg{ from{ width:0; } }
+.fk-auftritt :is(.fk-linie, .fk-stand){ stroke-dasharray:1; animation:fkZug .9s cubic-bezier(.4,0,.2,1) both; }
+.fk-auftritt .fk-stand{ animation-delay:.75s; animation-duration:.5s; }
+.fk-auftritt :is(.fk-flaeche, .fk-pkt, .fk-gold, .fk-soll, .fk-zielpunkt){ animation:fkDa .5s .6s ease both; }
+.fk-auftritt .fz-weg u{ animation:fkWeg .8s .25s cubic-bezier(.4,0,.2,1) both; }
+@media (prefers-reduced-motion:reduce){ .fk-auftritt :is(.fk-linie, .fk-stand, .fk-flaeche, .fk-pkt, .fk-gold, .fk-soll, .fk-zielpunkt, .fz-weg u){ animation:none; stroke-dasharray:none; } .fk-auftritt .fk-soll{ stroke-dasharray:2 5; } .fk-auftritt .fk-zielpunkt{ stroke-dasharray:2.9 1.81; } }
 .sf-mini{ display:block; width:72px; height:20px; margin:2px auto 0; color:var(--text-dim); }
 /* Idee 9: Strecke auf Höhenlinien (alle 5 Hm, aus den eigenen Höhenpunkten), Farbe = Tempo */
 .run-strecke .rs-hl{ fill:none; stroke:currentColor; stroke-width:.8; stroke-linecap:round; opacity:.26; }
