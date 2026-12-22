@@ -3,6 +3,13 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-22 · Fortschritt: Kopfkarte, Marken, Logbuch-Vorschau (Fassung 2026-12-22-5)
+- **Kopfkarte „Dein Verlauf“** steht oben: Plan-Wochen am Stück groß, Rekord in Gold, der nächste Schritt in einem Satz (`fkHeldSatz`). Bleiben weniger Tage als offene Trainings, steht dort „Jedes Training zählt.“
+- **Die laufende Woche ist kein Absturz mehr:** Die Linie endet bei der letzten fertigen Woche, die laufende wächst als Balken bis zum gestrichelten Ziel (eigene Minuten je Training × Wochenziel). Beste Woche mit goldenem Ring. Ohne eigene Wahl ab 6 Trainingswochen 12 statt 4 Wochen.
+- **Zahlen:** feiner Strich zur nächsten runden Marke; in den letzten 7 Tagen erreicht = Gold, höchstens eine (`fkMarke`). Bei vier oder fünf Zahlen keine Lücke im Raster.
+- **Logbuch zugeklappt:** „x von y gesteigert“ und die drei größten Steigerungen (geschätztes Maximum bzw. Wdh., ab drei Runden).
+- Beim Öffnen zeichnet sich die Linie einmal (nicht bei reduzierter Bewegung).
+
 ## 2026-12-19 · BLOC aufgeräumter, Verschieben in „Dein Ablauf“ (Fassung 2026-12-19-3)
 - Gespeicherter BLOC: die Werte je Übung liegen hinter einer Klappe mit Kurzzeile.
 - Plan-Bau: Kacheln in „Dein Ablauf“ lange drücken und ziehen.

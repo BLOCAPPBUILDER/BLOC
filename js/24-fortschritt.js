@@ -77,11 +77,14 @@ function fkSternHTML(id){
 function fkSpeichern(ids){ state.db.settings.fortschrittKacheln = ids; save(); }
 /* Zahlen auf einen Blick: feste Reihe oben (nicht verschiebbar); jede Zahl ist eine Fläche, Antippen zeigt ihren Verlauf */
 function fkZahlenHTML(Z){
+  Z = Z.filter(function(z){ return z.id !== "serie"; });   // die Plan-Wochen am Stück stehen groß in der Kopfkarte (fkKurveHTML)
   if(!Z.length) return "";
   return '<section class="fk-blick" aria-label="'+esc(t("fkBlick"))+'"><h2 class="fk-blick-titel">'+esc(t("fkBlick"))+'</h2><div class="fk-blick-raster">'+Z.map(function(z){
     // Idee 1: ohne Daten keine große Null, sondern ein Satz, wie sich die Kachel füllt
     if(z.leer) return '<button type="button" class="card fz-mini fz-leer" data-zahl="'+esc(z.id)+'" aria-label="'+esc(z.titel+": "+z.leer)+'"><span class="fz-ico">'+svgIcon(z.ico)+'</span><span class="fz-leertext">'+esc(z.leer)+'</span><small>'+esc(z.titel)+'</small></button>';
-    return '<button type="button" class="card fz-mini" data-zahl="'+esc(z.id)+'" aria-label="'+esc(z.titel+": "+z.wert+" "+z.einheit)+'"><span class="fz-ico">'+svgIcon(z.ico)+'</span><span class="fz-wert"><b>'+esc(z.wert)+'</b><span>'+esc(z.einheit)+'</span></span><small>'+esc(z.titel)+'</small></button>';
+    var m = z.marke, mText = m ? ", "+t(m.da ? "fkMarkeDa" : "fkMarkeNoch", { m:m.text }) : "";
+    return '<button type="button" class="card fz-mini'+(m && m.da ? ' fz-gold' : '')+'" data-zahl="'+esc(z.id)+'" aria-label="'+esc(z.titel+": "+z.wert+" "+z.einheit+mText)+'"><span class="fz-ico">'+svgIcon(z.ico)+'</span><span class="fz-wert"><b>'+esc(z.wert)+'</b><span>'+esc(z.einheit)+'</span></span><small>'+esc(z.titel)+'</small>'+
+      (m ? '<span class="fz-weg"><i><u style="width:'+m.p+'%"></u></i><em>'+(m.da ? '★ ' : '')+esc(m.text)+'</em></span>' : '')+'</button>';
   }).join("")+'</div></section>';
 }
 /* Verlauf zu einer Zahl: gibt es ihn schon als Kachel auf der Seite (Tage und Zeit im Verlauf, Kilometer im Run-Bereich), springt die Seite dorthin; sonst öffnet sich ein Fenster mit dem Diagramm */
@@ -121,16 +124,16 @@ function fkKachelHTML(id, M){
   if(!inhalt) inhalt = '<div class="card stat-karte fk-leerkarte"><div class="sk-kopf"><b>'+esc(fkName(id))+'</b></div><div class="sk-unter">'+esc(t("fkNoData"))+'</div></div>';
   return '<div class="fk '+(d && d.gross ? 'fk-gross' : 'fk-klein')+'" data-fk="'+esc(id)+'">'+inhalt+(fkRubriken().length > 1 ? fkSternHTML(id) : '')+'</div>';
 }
-function renderFortschritt(){
+function renderFortschritt(ruhig){   // ruhig: nur neu gezeichnet (Umschalten, Stern), ohne Einblenden
   var st = statModule(), dd = ddModule(), M = {}, rub = fkRubrik(), eigen = rub.id === "generell", wahl;
   Object.keys(st.M).forEach(function(k){ M[k] = st.M[k]; });
   Object.keys(dd.M).forEach(function(k){ M[k] = dd.M[k]; });
   wahl = eigen ? fkWahl() : fkRubrikWahl(rub, M);   // in einer Rubrik stehen von selbst nur Kacheln mit Daten
-  function neu(){ var y = window.scrollY; renderFortschritt(); window.scrollTo(0, y); }
+  function neu(){ var y = window.scrollY; renderFortschritt(true); window.scrollTo(0, y); }
   app.innerHTML =
     topbar(t("tabFortschritt"), { back:"#home", right:kopfSymboleNeu() }).replace('class="topbar', 'class="topbar fk-topbar') +   // Kopfzeile ohne Streifen: scrollt mit, damit Inhalte nicht darunter durchlaufen
     fkRubrikenHTML()+
-    (eigen ? fkZahlenHTML(st.zahlen)+fkKurveHTML(st.wochen, st.ziel) : "")+
+    (eigen ? '<div class="fk-kopf'+(ruhig === true ? '' : ' fk-auftritt')+'">'+fkKurveHTML(st.wochen, st.ziel, st.zahlen.filter(function(z){ return z.id === "serie"; })[0])+fkZahlenHTML(st.zahlen)+'</div>' : "")+
     (wahl.length ? '<div class="fk-raster">'+wahl.map(function(id){ return fkKachelHTML(id, M); }).join("")+'</div>'
                  : '<div class="card fk-leerseite">'+svgIcon('<path d="M4 4v16h16"/><path d="M8 15l3.5-4.5 3 2.5L20 7"/>')+'<p>'+esc(t(eigen ? "fkLeer" : "fkNoData"))+'</p></div>')+
     '<button type="button" class="btn btn-secondary fk-hinzu" data-fkhinzu>'+ICON_PLUS+' '+esc(t("fkHinzu"))+'</button>'+

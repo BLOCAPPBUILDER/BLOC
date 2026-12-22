@@ -4027,6 +4027,43 @@
     } finally { dbZurueck(db); }
   });
 
+  test("Fortschritt-Kopfkarte (2026-12-22): laufende Woche ist kein Absturz, nächster Schritt in der Einzahl, Rekord", async function () {
+    var db = dbSichern();
+    try {
+      var s = W.state.db.settings, mo = new Date(); mo.setHours(0, 0, 0, 0); mo.setDate(mo.getDate() - (mo.getDay() + 6) % 7);
+      function woche(k, n) { var d = new Date(mo); d.setDate(d.getDate() - 7 * k); return { ab: d.getTime(), n: n, s: n * 3600, a: {} }; }
+      function z(pw, best, n, ziel) { return { id: "serie", pw: pw, pwBest: best, nWoche: n, ziel: ziel, wert: String(pw), einheit: "", leer: "" }; }
+      function karte(w, ziel, q) { var d = document.createElement("div"); d.innerHTML = W.fkKurveHTML(w, ziel, q); return d; }
+      s.fkKurveN = 4;
+      var d = karte([woche(3, 2), woche(2, 2), woche(1, 2), woche(0, 0)], 2, z(3, 3, 0, 2));
+      gleich([d.querySelectorAll(".fk-pkt").length, d.querySelectorAll(".fk-pkt.voll").length, d.querySelectorAll(".fk-zielpunkt").length, d.querySelectorAll(".fk-stand").length], [3, 3, 1, 0], "Linie endet bei der letzten fertigen Woche, das Ziel steht gestrichelt");
+      wahr(d.querySelector(".fk-rekord") && d.querySelector(".fk-held .schw-gross").textContent === "3", "3 Wochen, Rekord");
+      d = karte([woche(3, 2), woche(2, 2), woche(1, 2), woche(0, 2)], 2, z(4, 6, 2, 2));
+      gleich([d.querySelectorAll(".fk-pkt.voll").length, d.querySelectorAll(".fk-zielpunkt").length, d.querySelectorAll(".fk-stand").length], [4, 0, 1], "geschafft: voller Balken und voller Punkt");
+      wahr(!d.querySelector(".fk-rekord") && d.querySelector(".fk-gross em"), "unter dem Rekord steht der Rekord ohne Stern");
+      gleich(W.fkHeldSatz(z(4, 6, 2, 2)), W.t("fkHeldDa"), "Woche geschafft");
+      wahr(!/\b1 (Trainings|workouts)\b/.test(W.fkHeldSatz(z(4, 6, 1, 2)) + W.fkHeldSatz(z(0, 0, 1, 2))), "Einzahl");
+      gleich(W.fkHeldSatz(z(4, 6, 0, 9)), W.t("fkHeldJedes"), "mehr offen als Tage übrig: kein Druck");
+      delete s.fkKurveN; gleich([W.fkKurveWahl([1, 1, 1].map(function () { return { n: 1 }; })), W.fkKurveWahl([1, 1, 1, 1, 1, 1].map(function () { return { n: 1 }; }))], [4, 12], "ohne Wahl: ab 6 Trainingswochen die lange Sicht");
+      s.fkKurveN = 4; gleich(W.fkKurveWahl([1, 1, 1, 1, 1, 1].map(function () { return { n: 1 }; })), 4, "eigene Wahl gilt");
+    } finally { dbZurueck(db); }
+  });
+
+  test("Fortschritt-Marken und Logbuch-Vorschau (2026-12-22)", function () {
+    var tx = function (m) { return String(m); };
+    gleich([W.fkMarke(52, 48, tx).text, W.fkMarke(52, 48, tx).da, W.fkMarke(52, 51, tx).text, W.fkMarke(52, 51, tx).da], ["50", true, "75", false], "50 frisch erreicht, sonst Weg zu 75");
+    gleich([W.fkMarke(0, 0, tx), W.fkMarke(1, 0, tx).text, W.fkMarke(3, 2, tx).text, W.fkMarke(206700, 206000, tx).text, W.fkMarke(1000, 990, tx).text], [null, "1", "5", "250000", "1000"], "Stufen");
+    wahr(W.fkMarke(49.99, 49.9, tx).p < 100, "noch nicht erreicht: der Strich ist nie ganz voll");
+    var db = dbSichern();
+    try {
+      var j = Date.now(), T = 86400000;
+      function log(l) { return { log: l.map(function (kg, i) { return { at: j - (l.length - i) * 7 * T, s: [[kg, 8], [kg, 8]], zu: true }; }) }; }
+      W.state.db.settings.studio = { "bench-press": log([60, 65, 72]), "leg-press": log([100, 140]) };
+      var d = document.createElement("div"); d.innerHTML = W.statFortschrittHTML();
+      gleich([d.querySelectorAll(".sf-vorschau > span").length, d.querySelector(".sf-vorschau em").textContent], [1, "+20 %"], "nur Übungen ab drei Runden, größte Steigerung zuerst");
+    } finally { dbZurueck(db); }
+  });
+
   test("Test 27, G14: Legende „Wochenziel geschafft“ nur, wenn ein Punkt voll ist", async function () {
     var db = dbSichern();
     try {
