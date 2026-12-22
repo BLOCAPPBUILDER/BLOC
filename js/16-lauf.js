@@ -225,7 +225,7 @@ function runSagWeb(text, sprache, anhaengen){
     if(!window.speechSynthesis) return;
     if(!anhaengen) speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(text), de = ansLang() !== "en";
-    u.lang = de ? "de-DE" : "en-GB"; u.rate = 1; u.volume = 1;
+    u.lang = de ? "de-DE" : "en-GB"; u.rate = 1; u.volume = Math.min(1, runLautProzent()/100);
     var voices = speechSynthesis.getVoices() || [], k = de ? "de" : "en";
     function hat(x, vorn){ return x.lang && x.lang.toLowerCase().replace("_", "-").indexOf(vorn) === 0; }
     var v = voices.filter(function(x){ return !de && hat(x, "en-gb") && x.localService; })[0] ||

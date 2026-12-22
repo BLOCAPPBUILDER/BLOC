@@ -45,6 +45,7 @@ final class Sprecher {
     private static final class Auftrag { final String text; final File datei; boolean da = false, direkt = false; float pegel = 1.6f; Auftrag(String t, File d) { text = t; datei = d; } }
     /** Lautstärke der Ansagen (Faktor, 0,6–2,5), zuletzt vom Handy gesetzt; Uhr-Ansagen nutzen den zuletzt gesetzten Wert */
     private static volatile float pegelStand = 1.6f;
+    private static android.media.audiofx.LoudnessEnhancer verstaerker;
 
     private Sprecher() { }
 
@@ -228,10 +229,23 @@ final class Sprecher {
         String id = e.getKey();
         Auftrag a = e.getValue();
         if (!a.da) return;
-        if (!a.direkt && a.pegel > 1.02f) verstaerken(a.datei, a.pegel);
         MediaPlayer m = new MediaPlayer();
         spieler = m;
         try {
+            // Lautstärke: leiser = Player-Lautstärke; lauter = Loudness-Enhancer (die Bausteine sind schon fast ausgesteuert, ein reiner Faktor brächte nichts hörbares)
+            if (!a.direkt) {
+                if (a.pegel < 0.98f) m.setVolume(a.pegel, a.pegel);
+                else if (a.pegel > 1.02f) {
+                    boolean ok = false;
+                    try {
+                        verstaerker = new android.media.audiofx.LoudnessEnhancer(m.getAudioSessionId());
+                        verstaerker.setTargetGain(Math.round(2000f * (float) Math.log10(a.pegel)));
+                        verstaerker.setEnabled(true);
+                        ok = true;
+                    } catch (Throwable t) { if (verstaerker != null) { try { verstaerker.release(); } catch (Throwable ignored) { } verstaerker = null; } }
+                    if (!ok) verstaerken(a.datei, a.pegel);
+                }
+            }
             m.setAudioAttributes(attribute());
             m.setWakeMode(app, PowerManager.PARTIAL_WAKE_LOCK);   // bei dunklem Display nicht stocken
             m.setDataSource(a.datei.getAbsolutePath());
@@ -268,6 +282,7 @@ final class Sprecher {
     private static void spielerWeg() {
         MediaPlayer m = spieler;
         spieler = null;
+        if (verstaerker != null) { try { verstaerker.release(); } catch (Throwable ignored) { } verstaerker = null; }
         if (m == null) return;
         try { m.stop(); } catch (Exception ignored) { }
         m.release();
