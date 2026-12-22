@@ -496,7 +496,7 @@
 :root[data-stil="ivory"]:not([data-glas]) .player .phase-label{ font-weight:700; letter-spacing:.24em; font-size:11.5px; }
 :root[data-stil="ivory"]:not([data-glas]) .player .block-label{ font-weight:300 !important; letter-spacing:-.01em; }
 :root[data-stil="ivory"]:not([data-glas]) .player .rep-dots{ gap:7px !important; margin-top:26px; }
-:root[data-stil="ivory"]:not([data-glas]) .player .rep-dots span{ width:40px !important; height:7px !important; border-radius:99px !important; background:var(--tr-text); opacity:.13; animation:none; }
+:root[data-stil="ivory"]:not([data-glas]) .player .rep-dots span{ width:40px !important; height:7px !important; border-radius:99px !important; background:var(--tr-text); opacity:.3; animation:none; }
 :root[data-stil="ivory"]:not([data-glas]) .player .rep-dots span.done{ background:var(--accent); opacity:1; }
 :root[data-stil="ivory"]:not([data-glas]) .player .rep-dots span.now{ background:var(--accent); opacity:1; animation:satzPuls 1.3s ease-in-out infinite; }
 :root[data-stil="ivory"]:not([data-glas]) .player .ex-dots span{ background:var(--tr-text); }
@@ -522,7 +522,7 @@
 :root[data-stil="ivory"][data-glas] .player .ring-wrap.mit-figur .time{ font-weight:300 !important; font-size:min(11vw,44px); }
 :root[data-stil="ivory"][data-glas] .player .block-label{ font-weight:300 !important; }
 :root[data-stil="ivory"][data-glas] .player .rep-dots{ gap:7px !important; margin-top:26px; }
-:root[data-stil="ivory"][data-glas] .player .rep-dots span{ width:40px !important; height:7px !important; border-radius:99px !important; background:#fff; opacity:.18; animation:none; }
+:root[data-stil="ivory"][data-glas] .player .rep-dots span{ width:40px !important; height:7px !important; border-radius:99px !important; background:#fff; opacity:.34; animation:none; }
 :root[data-stil="ivory"][data-glas] .player .rep-dots span.done{ background:var(--accent); opacity:1; }
 :root[data-stil="ivory"][data-glas] .player .rep-dots span.now{ background:var(--accent); opacity:1; animation:satzPuls 1.3s ease-in-out infinite; }
 /* Laufender Satz im Timer: kräftiges Orange, das ruhig pulsiert (Kevin 17.12.: „nicht gedämpft, sondern kräftig, aber pulsierend“) - hebt sich so von den erledigten ab */
@@ -606,3 +606,19 @@
 :root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-punkte.satz-leiste .satz-punkt.satz-tab.fertig.an{ box-shadow:0 0 0 2px var(--bg, #f5f0e7), 0 0 0 4px #2f8f5b; }
 .satz-root .satz-done{ display:inline-block; margin-top:8px; padding:4px 12px; border-radius:999px; background:#2f8f5b; color:#fff !important; font-size:12px; font-weight:700; letter-spacing:.04em; }
 :root[data-stil="ivory"] .satz-root .satz-punkte.satz-leiste{ padding-top:5px; }
+
+/* Meine Woche: Wochenauswertung zum Aufklappen (Kevin 2026-12-22) */
+.schw-mehr{ display:grid; grid-template-rows:0fr; transition:grid-template-rows .3s ease; }
+.schw-mehr > div{ overflow:hidden; min-height:0; }
+.woche.auf .schw-mehr{ grid-template-rows:1fr; }
+.schw-mehr-raster{ display:grid; grid-template-columns:1.3fr 1fr 1fr 1fr; gap:8px 6px; margin-top:12px; padding-top:12px; border-top:1px solid var(--border); text-align:right; font-size:14px; font-variant-numeric:tabular-nums; }
+.schw-mehr-raster > span:nth-child(-n+4){ font-size:9.5px; letter-spacing:.1em; font-weight:700; text-transform:uppercase; color:var(--text-dim); }
+.schw-mehr-raster .sm-l{ text-align:left; font-size:10.5px; letter-spacing:.1em; font-weight:700; text-transform:uppercase; color:var(--text-dim); align-self:center; }
+.schw-griff{ display:flex; justify-content:center; margin-top:4px; color:var(--text-dim); }
+.schw-griff svg{ width:22px; height:11px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; transition:transform .3s; }
+.woche.auf .schw-griff svg{ transform:rotate(180deg); }
+.schw-mehr-raster .sm-k{ display:flex; flex-direction:column; align-items:flex-end; gap:3px; }
+.schw-mehr-raster .sm-k::before{ content:""; width:14px; height:3px; border-radius:3px; }
+.schw-mehr-raster .sm-k.a::before{ background:var(--accent); } .schw-mehr-raster .sm-k.b::before{ background:var(--schw-alt); } .schw-mehr-raster .sm-k.c::before{ background:var(--schw-beste); }
+.schw-mehr-raster .sm-a{ font-weight:700; }
+@media (prefers-reduced-motion:reduce){ .schw-mehr, .schw-griff svg{ transition:none; } }

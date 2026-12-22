@@ -435,6 +435,12 @@ function renderSatzTraining(planId, start){
   function nr(i){
     if(i === aktuell) return; if(aktuell >= 0) vibrate(10); aktuell = i;   // kleines Klicken beim Einrasten
     if(satzKontext.bearbeiten && ids[i] !== satzKontext.bearbeiten.id){ var altK = ids.indexOf(satzKontext.bearbeiten.id); satzKontext.bearbeiten = null; if(altK > -1){ karteNeu(altK); pauseZeigen(); } }   // Übung gewechselt: Ändern abbrechen
+    /* Kevin 2026-12-22: Wer zur nächsten Übung wechselt, hat die Pause der vorigen hinter sich - sie läuft nicht weiter (kein Timer „zwischen Satz 3 und 4“ in der neuen Übung) */
+    if(studioPause && studioPause.id !== ids[i]){
+      var pk = root.querySelector('.satz-karte[data-id="'+studioPause.id+'"]');
+      studioPauseStop();
+      if(pk){ var pe = pk.querySelector(".satz-pause"), pr = pk.querySelector(".satz-ring"); if(pe) pe.hidden = true; if(pr) pr.hidden = true; }
+    }
     root.querySelectorAll(".satz-punkt").forEach(function(d, k){ d.classList.toggle("an", k === i); d.setAttribute("aria-selected", k === i); });
     var pill = root.querySelectorAll(".satz-punkt")[i], leiste = root.querySelector(".satz-leiste");
     if(pill && leiste) leiste.scrollTo({ left:Math.max(0, pill.offsetLeft - (leiste.clientWidth - pill.offsetWidth)/2), behavior:"smooth" });   // aktive Übung mittig in der Leiste
