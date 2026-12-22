@@ -119,12 +119,14 @@ function runTypStart(geplant, art){
 }
 
 /* ---------- Dock und Fenster ---------- */
+/* Symbole der Kacheln unten: Läufer, Rad, Vorgabe, Lautsprecher (Kevin 2026-12-22) */
+var DOCK_ICO = { lauf:'<circle cx="14.5" cy="4.5" r="2"/><path d="M8 21l3-6 3 2.5V22M6 12.5l3-3.5 4 1 3 3.5 3 .5M13 10l-2 5"/>', rad:'<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l3.5-7h5.5l3 7M9.5 9l5.5 7M8.5 6h3"/>' };
 function runDockHTML(geplant){
   var typ = runTypStart(geplant, "lauf"), e = runAnsageEinst(), hf = runHrQuelle();
-  function k(attr, a, b, an){ return '<button type="button" class="run-kachel reihe'+(an ? ' an' : '')+'" '+attr+'><span><small>'+esc(a)+'</small><b>'+esc(b)+'</b></span><i aria-hidden="true">&#8250;</i></button>'; }
+  function k(attr, a, b, an, ico){ return '<button type="button" class="run-kachel reihe'+(an ? ' an' : '')+'" '+attr+'>'+(ico ? '<em class="rk-i" aria-hidden="true">'+svgIcon(ico)+'</em>' : '')+'<span><small>'+esc(a)+'</small><b>'+esc(b)+'</b></span><i aria-hidden="true">&#8250;</i></button>'; }
   var vt = geplant && !geplant.eigen ? runZielZeile(geplant) : typ === "frei" ? "" : runVorgabeText(typ);
-  return '<div class="run-kacheln reihen">'+k("data-runtyp", t("rtTitel"), t("rt_"+typ))+(vt ? k("data-runvorgabe", t("rtVorgabe"), vt) : "")+
-    k('data-runkachel="ans" aria-expanded="'+!!runKlapp.ans+'"', t("rtPulsAns"), (hf ? t(runHrEigen() ? "rtZonenEigen" : "rtZonenGesch")+" · " : "")+(e.every ? t("runAlleKm", { n:e.every }) : t("runAus")), runKlapp.ans)+'</div>';
+  return '<div class="run-kacheln reihen">'+k("data-runtyp", t("rtTitel"), t("rt_"+typ), false, DOCK_ICO.lauf)+(vt ? k("data-runvorgabe", t("rtVorgabe"), vt, false, RK_ICO.eigen) : "")+
+    k('data-runkachel="ans" aria-expanded="'+!!runKlapp.ans+'"', t("rtPulsAns"), (hf ? t(runHrEigen() ? "rtZonenEigen" : "rtZonenGesch")+" · " : "")+(e.every ? t("runAlleKm", { n:e.every }) : t("runAus")), runKlapp.ans, RK_ICO.ans)+'</div>';
 }
 function laufSheet(titel, html, bind){
   var root = document.getElementById("overlayRoot");
@@ -263,7 +265,7 @@ function abMelden(r){
   try{ phaseBeep(c && c.a === "iv" ? "work" : "rest"); }catch(e){}
   if(runAnsageEinst().every) runSag(abAnsage(r, c));
 }
-function abAnsage(r, c){ if(runIstRad(r)) return radAbAnsage(r, c); return !c ? t("ivSagFertig") : c.a === "iv" ? t("ivSagIv", { n:c.n, m:r.ab.n }) : c.a === "pause" ? t(c.g === "geh" ? "ivSagGeh" : "ivSagTrab") : t(c.a === "ein" ? "ivSagEin" : "ivSagAus"); }
+function abAnsage(r, c){ if(runIstRad(r)) return radAbAnsage(r, c); return !c ? tA("ivSagFertig") : c.a === "iv" ? tA("ivSagIv", { n:c.n, m:r.ab.n }) : c.a === "pause" ? tA(c.g === "geh" ? "ivSagGeh" : "ivSagTrab") : tA(c.a === "ein" ? "ivSagEin" : "ivSagAus"); }
 function abWeiter(r){   // „Nächster Abschnitt“; ein Doppeltipp überspringt nur einen
   if(!abAkt(r) || Date.now() < r.ab.sperre) return false;
   r.ab.sperre = Date.now() + 1500;

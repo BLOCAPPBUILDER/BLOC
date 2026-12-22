@@ -425,8 +425,12 @@ function currentLang(){
   if(q) return q[1];
   return /^de/i.test(navigator.language || "") ? "de" : "en";
 }
-function t(key, vars){
-  var s = I18N[currentLang()][key];
+/* Sprache der Ansagen (Lauf, Rad, Coach): Voreinstellung Englisch, auch bei deutscher App (Kevin 2026-12-22); settings.ansLang = "en" | "app" */
+function ansLang(){ return state.db.settings.ansLang === "app" ? currentLang() : "en"; }
+function tA(key, vars){ return tIn(ansLang(), key, vars); }
+function t(key, vars){ return tIn(currentLang(), key, vars); }
+function tIn(lang, key, vars){
+  var s = I18N[lang][key];
   if(s == null) s = I18N.de[key];
   if(vars && typeof s === "string") s = s.replace(/\{(\w+)\}/g, function(m, k){ return vars[k] != null ? vars[k] : m; });
   return s;

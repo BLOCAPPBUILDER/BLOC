@@ -181,7 +181,7 @@ function runIvTick(){
     if(!erst){
       try{ phaseBeep(lauf ? "work" : "rest"); }catch(e){}
       vibrate(lauf ? [150, 80, 150] : 250);
-      if(runAnsageEinst().every && !r.stumm) runSag(t(lauf ? "runSagLauf" : "runSagGeh"));
+      if(runAnsageEinst().every && !r.stumm) runSag(tA(lauf ? "runSagLauf" : "runSagGeh"));
     }
   } else if(rest <= 3 && r.ivTick !== rest){ r.ivTick = rest; try{ phaseBeep("tick"); }catch(e){} }
   var el = document.getElementById("run-iv");
@@ -210,7 +210,7 @@ function runLautProzent(){ var v = +state.db.settings.runLaut; return v >= 60 &&
 function runSag(text, sprache, anhaengen, energisch){
   var sp = IST_NATIV ? nativPlugin("BlocSprache") : null;
   if(sp && typeof sp.sprechen === "function"){
-    sp.sprechen({ text:text, de:STIMME_DE, anhaengen:!!anhaengen, pegel:runLautProzent()/100, energisch:!!energisch }).catch(function(e){ if(/Sprache fehlt/.test(String(e && e.message || e))) stimmeFehltHinweis(); runSagWeb(text, sprache, anhaengen); });
+    sp.sprechen({ text:text, de:ansLang() !== "en", anhaengen:!!anhaengen, pegel:runLautProzent()/100, energisch:!!energisch }).catch(function(e){ if(/Sprache fehlt/.test(String(e && e.message || e))) stimmeFehltHinweis(); runSagWeb(text, sprache, anhaengen); });
     return;
   }
   runSagWeb(text, sprache, anhaengen);
@@ -224,7 +224,7 @@ function runSagWeb(text, sprache, anhaengen){
   try{
     if(!window.speechSynthesis) return;
     if(!anhaengen) speechSynthesis.cancel();
-    var u = new SpeechSynthesisUtterance(text), de = STIMME_DE;
+    var u = new SpeechSynthesisUtterance(text), de = ansLang() !== "en";
     u.lang = de ? "de-DE" : "en-GB"; u.rate = 1; u.volume = 1;
     var voices = speechSynthesis.getVoices() || [], k = de ? "de" : "en";
     function hat(x, vorn){ return x.lang && x.lang.toLowerCase().replace("_", "-").indexOf(vorn) === 0; }
@@ -284,7 +284,7 @@ function runSchlussText(x, de){
 /* Pace-Vorgabe (optional, aus „Eigener Lauf“): nach jedem Kilometer sagt die App, wie weit man vom Ziel liegt */
 function runPaceHinweis(r, k){
   if(!r.ziel || !r.ziel.pace || r.art === "rad" || !r.splits[k-1]) return "";
-  var de = currentLang() !== "en", seg = (r.splits[k-1] - (k > 1 ? r.splits[k-2] : 0))/1000, diff = Math.round(seg - r.ziel.pace), n = Math.abs(diff);
+  var de = ansLang() !== "en", seg = (r.splits[k-1] - (k > 1 ? r.splits[k-2] : 0))/1000, diff = Math.round(seg - r.ziel.pace), n = Math.abs(diff);
   if(n < 3) return de ? "Im Plan." : "On target.";
   if(diff > 0) return de ? n+" Sekunden zu langsam." : n+" seconds too slow.";
   return de ? n+" Sekunden schneller als geplant." : n+" seconds faster than planned.";
@@ -308,7 +308,7 @@ function runTeilHinweis(r, vor, nun){
   if(!r || r.stumm) return;
   var extra = runPaceHinweis(r, k), regulaer = e.every && k % e.every === 0;
   if(!regulaer && !extra) return;
-  var txt = regulaer ? runAnsageText(k, r.splits, e, currentLang() !== "en", r.art === "rad", { hm:r.hasAlt ? r.hm : null, puls:runPulsJetzt() }) : "";
+  var txt = regulaer ? runAnsageText(k, r.splits, e, ansLang() !== "en", r.art === "rad", { hm:r.hasAlt ? r.hm : null, puls:runPulsJetzt() }) : "";
   if(regulaer && !e.inhalt.length){ try{ playNotes([bowlHit(294, 0, .85, 2600)]); }catch(err){} }   // nichts abgehakt: nur ein Dong
   if(extra) txt += (txt ? " " : "") + extra;
   (r.gesagt || (r.gesagt = [])).push(txt);
@@ -390,7 +390,7 @@ function runVorLos(){
   var watch = runVor.watch;
   runVorStop(true);
   try{ phaseBeep("work"); if(navigator.vibrate) navigator.vibrate(200); }catch(e){}
-  if(runAnsageEinst().every) runSag(t("runLos")+" "+t("runLos"), null, false, true);   // „Los! Los!“, lauter und mit Nachdruck (Kevin 2026-12-22)
+  if(runAnsageEinst().every) runSag(tA("runLos")+" "+tA("runLos"), null, false, true);   // „Los! Los!“, lauter und mit Nachdruck (Kevin 2026-12-22)
   runLosgehts(watch);
 }
 function runLosgehts(watch){
@@ -573,7 +573,7 @@ function runBeenden(speichern){
   runMedien(true);   // Medien-Anzeige weg
   delete state.db.settings.runLive;
   var ok = speichern ? runSpeichern({ id:r.id, start:r.start, dur:dauer, dist:r.dist, pts:r.pts, splits:r.splits, hm:r.hasAlt ? r.hm : null, pause:pausen, iv:iv, name:r.ziel && r.ziel.name, art:r.art, ende:bis, pausenL:r.pausenL || [], typ:r.typ, ab:abLog }) : (save(), false);
-  if(ok && !r.stumm && runAnsageEinst().every){ var xs = runById(r.id); if(xs) setTimeout(function(){ runSag(runSchlussText(xs, currentLang() !== "en")); }, 400); }   // Gesamtwerte zum Schluss
+  if(ok && !r.stumm && runAnsageEinst().every){ var xs = runById(r.id); if(xs) setTimeout(function(){ runSag(runSchlussText(xs, ansLang() !== "en")); }, 400); }   // Gesamtwerte zum Schluss
   if(ok){ runNeu = r.id; go("#rundetail/"+r.id); } else runSeiteNeu();   // runNeu: Abschlusskarte oben im Detail
   return ok;
 }
@@ -1231,7 +1231,7 @@ function renderRun(){
   if(rt) rt.addEventListener("click", function(){   // Hörprobe: so klänge die Ansage bei 6:12 min/km
     var e = runAnsageEinst(), sp = [], k = Math.max(e.every, 1);
     for(var i = 1; i <= k; i++) sp.push(i*372000);
-    var probe = runAnsageText(k, sp, e, currentLang() !== "en", runArt() === "rad", { hm:24, puls:148 });
+    var probe = runAnsageText(k, sp, e, ansLang() !== "en", runArt() === "rad", { hm:24, puls:148 });
     if(probe) runSag(probe); else try{ playNotes([bowlHit(294, 0, .85, 2600)]); }catch(err){}
   });
   var lv = app.querySelector("[data-runlivesave]");
