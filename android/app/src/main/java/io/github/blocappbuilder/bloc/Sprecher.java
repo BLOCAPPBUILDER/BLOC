@@ -14,6 +14,7 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,7 +42,9 @@ final class Sprecher {
     private static MediaPlayer spieler;
     private static AudioFocusRequest fokus;
 
-    private static final class Auftrag { final String text; final File datei; boolean da = false, direkt = false; Auftrag(String t, File d) { text = t; datei = d; } }
+    private static final class Auftrag { final String text; final File datei; boolean da = false, direkt = false; float pegel = 1.6f; Auftrag(String t, File d) { text = t; datei = d; } }
+    /** Lautstärke der Ansagen (Faktor, 0,6–2,5), zuletzt vom Handy gesetzt; Uhr-Ansagen nutzen den zuletzt gesetzten Wert */
+    private static volatile float pegelStand = 1.6f;
 
     private Sprecher() { }
 
@@ -58,10 +61,14 @@ final class Sprecher {
     static void bereit(Context c) { haupt.post(() -> wecken(c)); }
 
     /** anhaengen = nach der laufenden Ansage, sonst wird sie abgebrochen */
-    static void sag(Context c, String text, boolean de, boolean anhaengen, Antwort a) {
+    static void sag(Context c, String text, boolean de, boolean anhaengen, Antwort a) { sag(c, text, de, anhaengen, pegelStand, false, a); }
+
+    static void sag(Context c, String text, boolean de, boolean anhaengen, float pegel, boolean energisch, Antwort a) {
+        float p = Math.max(0.6f, Math.min(2.5f, pegel)) * (energisch ? 1.5f : 1f);
+        pegelStand = Math.max(0.6f, Math.min(2.5f, pegel));
         haupt.post(() -> {
             wecken(c);
-            Runnable los = () -> reden(text, de, anhaengen, a);
+            Runnable los = () -> reden(text, de, anhaengen, p, a);
             if (fertig) los.run(); else wartend.add(los);
         });
     }
@@ -136,7 +143,7 @@ final class Sprecher {
 
     private static final java.util.concurrent.ExecutorService BAUER = java.util.concurrent.Executors.newSingleThreadExecutor();
 
-    private static void reden(String text, boolean de, boolean anhaengen, Antwort antwort) {
+    private static void reden(String text, boolean de, boolean anhaengen, float pegel, Antwort antwort) {
         if (text == null || text.trim().isEmpty()) { if (antwort != null) antwort.ok(); return; }
         Klangspieler.Plan plan = null;
         try { plan = Klangspieler.planen(app, text, de); } catch (Throwable ignored) { }
@@ -150,6 +157,7 @@ final class Sprecher {
             Stille.fuer(12000);   // Bluetooth-Kopfhörer wecken, während die Stimme entsteht
             String id = "bloc" + (++nr);
             Auftrag a = new Auftrag(text, new File(app.getCacheDir(), "ansage-" + nr + ".wav"));
+            a.pegel = pegel;
             offen.put(id, a);
             if (plan != null) {
                 // Fertige Bausteine (Stimmen Thorsten und Alba): auf einem Hintergrund-Thread zusammensetzen, danach wie jede Ansage abspielen.
@@ -220,6 +228,7 @@ final class Sprecher {
         String id = e.getKey();
         Auftrag a = e.getValue();
         if (!a.da) return;
+        if (!a.direkt && a.pegel > 1.02f) verstaerken(a.datei, a.pegel);
         MediaPlayer m = new MediaPlayer();
         spieler = m;
         try {
@@ -231,6 +240,29 @@ final class Sprecher {
             m.setOnPreparedListener(x -> haupt.postDelayed(() -> { if (spieler == x) try { x.start(); } catch (Exception ex) { spielerWeg(); weg(id, a); weiter(); } }, 250));   // der Kopfhörer ist durch Stille schon wach
             m.prepareAsync();
         } catch (Exception ex) { spielerWeg(); a.da = false; misslungen(id); }
+    }
+
+    /** Die Ansage-Datei (16-Bit-WAV) lauter machen: Faktor mit weichem Begrenzer, damit nichts übersteuert. Fehler = Datei bleibt, wie sie ist */
+    private static void verstaerken(File f, float g) {
+        try {
+            byte[] b = new byte[(int) f.length()];
+            try (java.io.FileInputStream in = new java.io.FileInputStream(f)) { int o = 0, n; while (o < b.length && (n = in.read(b, o, b.length - o)) > 0) o += n; }
+            int p = 12, daten = -1, len = 0;
+            while (p + 8 <= b.length) {
+                int n = (b[p + 4] & 255) | (b[p + 5] & 255) << 8 | (b[p + 6] & 255) << 16 | (b[p + 7] & 255) << 24;
+                if (b[p] == 'd' && b[p + 1] == 'a' && b[p + 2] == 't' && b[p + 3] == 'a') { daten = p + 8; len = n < 0 || daten + n > b.length ? b.length - daten : n; break; }
+                p += 8 + n + (n & 1);
+            }
+            if (daten < 0) return;
+            for (int i = daten; i + 1 < daten + len; i += 2) {
+                float x = (short) ((b[i] & 255) | (b[i + 1] << 8)) / 32768f * g;
+                float a = Math.abs(x);
+                if (a > 0.6f) a = 0.6f + 0.4f * (float) Math.tanh((a - 0.6f) / 0.4f);
+                short y = (short) Math.round(Math.signum(x) * Math.min(a, 1f) * 32767f);
+                b[i] = (byte) (y & 255); b[i + 1] = (byte) ((y >> 8) & 255);
+            }
+            try (FileOutputStream out = new FileOutputStream(f)) { out.write(b); }
+        } catch (Throwable ignored) { }
     }
 
     private static void spielerWeg() {

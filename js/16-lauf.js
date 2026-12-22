@@ -205,10 +205,12 @@ function runAnsageSetzen(o){ var e = runAnsageEinst(); state.db.settings.runAnsa
    Kevin 15.12.: immer die englische Stimme, auch wenn der Text deutsch ist (die deutschen Stimmen klangen schlecht und müssen so nicht installiert sein).
    Der Text bleibt in der Sprache der App; „sprache“ betrifft nur noch den Text, nicht die Stimme. */
 var STIMME_DE = false;
-function runSag(text, sprache, anhaengen){
+/* Lautstärke der Ansagen (Kevin 2026-12-22: war zu leise): settings.runLaut in Prozent, 60–250, Voreinstellung 160. Android verstärkt die Ansage-Datei selbst (mit weichem Begrenzer). */
+function runLautProzent(){ var v = +state.db.settings.runLaut; return v >= 60 && v <= 250 ? Math.round(v) : 160; }
+function runSag(text, sprache, anhaengen, energisch){
   var sp = IST_NATIV ? nativPlugin("BlocSprache") : null;
   if(sp && typeof sp.sprechen === "function"){
-    sp.sprechen({ text:text, de:STIMME_DE, anhaengen:!!anhaengen }).catch(function(e){ if(/Sprache fehlt/.test(String(e && e.message || e))) stimmeFehltHinweis(); runSagWeb(text, sprache, anhaengen); });
+    sp.sprechen({ text:text, de:STIMME_DE, anhaengen:!!anhaengen, pegel:runLautProzent()/100, energisch:!!energisch }).catch(function(e){ if(/Sprache fehlt/.test(String(e && e.message || e))) stimmeFehltHinweis(); runSagWeb(text, sprache, anhaengen); });
     return;
   }
   runSagWeb(text, sprache, anhaengen);
@@ -388,7 +390,7 @@ function runVorLos(){
   var watch = runVor.watch;
   runVorStop(true);
   try{ phaseBeep("work"); if(navigator.vibrate) navigator.vibrate(200); }catch(e){}
-  if(runAnsageEinst().every) runSag(t("runLos"));
+  if(runAnsageEinst().every) runSag(t("runLos")+" "+t("runLos"), null, false, true);   // „Los! Los!“, lauter und mit Nachdruck (Kevin 2026-12-22)
   runLosgehts(watch);
 }
 function runLosgehts(watch){
@@ -701,10 +703,12 @@ function runAnsageHTML(){
   return '<details class="card run-ansage run-klapp'+(e.every ? ' rk-an' : '')+'" data-k="ans'+(runKlapp.ans ? '" open' : '"')+'><summary class="kp-titel run-ziel-kopf"><i class="rk-ico" aria-hidden="true">'+svgIcon(RK_ICO.ans)+'</i><span class="rk-text">'+esc(t("runAnsagen"))+'</span><b id="run-every-wert">'+esc(e.every ? t("runAlleKm", { n:e.every }) : t("runAus"))+'</b><span class="tpl-chev" aria-hidden="true">&#9662;</span></summary>'+
       '<input type="range" id="run-every" min="0" max="10" step="1" value="'+e.every+'" aria-label="'+esc(t("runAnsagen"))+'">'+
       '<div class="run-ziel-marken" aria-hidden="true"><span>'+esc(t("runAus"))+'</span><span>2</span><span>5</span><span>10 km</span></div>'+
-    (e.every ? '<label style="margin-top:12px">'+esc(t("runInhalt"))+'</label><div class="ans-chips" role="group" aria-label="'+esc(t("runInhalt"))+'">'+
+    '<label style="margin-top:12px" for="run-laut">'+esc(t("runLaut"))+' <b id="run-laut-wert">'+runLautProzent()+' %</b></label>'+
+      '<input type="range" id="run-laut" min="60" max="250" step="10" value="'+runLautProzent()+'" aria-label="'+esc(t("runLaut"))+'">'+
+    '<label style="margin-top:12px">'+esc(t("runInhalt"))+'</label><div class="ans-chips'+(e.every ? '' : ' aus')+'" role="group" aria-label="'+esc(t("runInhalt"))+'">'+
       RUN_ANSAGE_TEILE.map(function(k){ var an = e.inhalt.indexOf(k) > -1, rad = runArt() === "rad"; return '<button type="button" class="ans-chip" data-runans="'+k+'" aria-pressed="'+an+'"><i aria-hidden="true"></i>'+esc(t("ans_"+k+(rad && (k === "pace" || k === "schnitt") ? "_rad" : "")))+'</button>'; }).join("")+'</div>'+
-      (e.inhalt.length ? '' : '<div class="tm-hint">'+esc(t("ansNurDong"))+'</div>')+
-      '<button type="button" class="btn btn-secondary" data-runtest>'+esc(t("runTest"))+'</button>' : '')+
+      (e.every ? (e.inhalt.length ? '' : '<div class="tm-hint">'+esc(t("ansNurDong"))+'</div>') : '<div class="tm-hint">'+esc(t("ansErstKm"))+'</div>')+
+      '<button type="button" class="btn btn-secondary" data-runtest>'+esc(t("runTest"))+'</button>'+
     '<div class="tm-hint">'+esc(t("runAnsageHint"))+'</div>'+coachHTML()+'</details>';
 }
 /* Pace je Kilometer als Balken: je schneller, desto länger; der schnellste ist kräftig. Ein angefangener Rest-Kilometer (ab 100 m) steht zuletzt */
@@ -1214,6 +1218,11 @@ function renderRun(){
   if(ev){
     ev.addEventListener("input", function(){ var n = +ev.value, w = n ? t("runAlleKm", { n:n }) : t("runAus"); app.querySelector("#run-every-wert").textContent = w; runKachelWert("ans", w); });
     ev.addEventListener("change", function(){ runAnsageSetzen({ every:+ev.value }); var y = window.scrollY; renderRun(); window.scrollTo(0, y); });
+  }
+  var lg = app.querySelector("#run-laut");
+  if(lg){
+    lg.addEventListener("input", function(){ var w = app.querySelector("#run-laut-wert"); if(w) w.textContent = lg.value+" %"; });
+    lg.addEventListener("change", function(){ state.db.settings.runLaut = +lg.value; save(); });
   }
   app.querySelectorAll("[data-runans]").forEach(function(b){
     b.addEventListener("click", function(){ var l = runAnsageEinst().inhalt, k = b.getAttribute("data-runans"), i = l.indexOf(k); if(i > -1) l.splice(i, 1); else l.push(k); runAnsageSetzen({ inhalt:RUN_ANSAGE_TEILE.filter(function(w){ return l.indexOf(w) > -1; }) }); var y = window.scrollY; renderRun(); window.scrollTo(0, y); });
