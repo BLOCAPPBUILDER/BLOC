@@ -3031,3 +3031,6 @@ Online-Recherche mit Studien, **keine** Prüfung durch eine Fachperson (Details 
 - Die Auswahl, was angesagt wird (Strecke, Pace, Ø Pace, Zeit, kcal, Höhenmeter, Puls zum Abhaken), steht auch bei „Ansagen aus“ da (blass) und mit Hinweis, wie man sie einschaltet. FASSUNG 2026-12-22-2.
 - **Sprache der Ansagen** (Einstellungen › Sprache): „Englisch“ (Voreinstellung, auch bei deutscher App) oder „Wie die App“. Gilt für Kilometer-, Intervall-, Start-, Schluss- und Coach-Ansagen (`ansLang()`, `tA()`, `settings.ansLang`).
 - **Kacheln unter Run und Bike** mit Symbol links: Läufer bzw. Rad (Laufart), Routen-Symbol (Vorgabe), Lautsprecher (Puls & Ansagen). FASSUNG 2026-12-22-3.
+
+## 2026-12-22-4
+- Lautstärke der Ansagen wirkt jetzt hörbar: leiser über Player-Lautstärke, lauter über den Android-Loudness-Enhancer (vorher nur ein Faktor, den die schon ausgesteuerten Bausteine nicht hergaben; unter 100 % tat sich gar nichts). Web-Vorschau nutzt den Regler bis 100 %.
