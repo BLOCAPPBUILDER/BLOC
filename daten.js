@@ -24,7 +24,7 @@ var LIB_CATS = [
   { id:"bw",     de:"Bodyweight", en:"Bodyweight" },
   { id:"back",   de:"Rücken",     en:"Back" },
   { id:"legs",   de:"Beine",      en:"Legs" },
-  { id:"core",   de:"Bauch / Core", en:"Abs / Core" },
+  { id:"core",   de:"Rumpf / Bauch", en:"Core / Abs" },
   { id:"arms",   de:"Arme",       en:"Arms" },
   { id:"calis",  de:"Calisthenics", en:"Calisthenics" },
   { id:"stretch", de:"Dehnen",    en:"Stretching" }
@@ -437,7 +437,7 @@ var MAIN_CATS = [
     ico:'<path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/>' },
   { id:"ausdauer", de:"Ausdauer",    en:"Cardio",       color:"#f5b82e",
     ico:'<circle cx="14.5" cy="4.5" r="2"/><path d="M8 21l3-6 3 2.5V22M6 12.5l3-3.5 4 1 3 3.5 3 .5M13 10l-2 5"/>' },
-  { id:"rumpf",    de:"Rumpf",       en:"Core",         color:"#a879ff",
+  { id:"rumpf",    de:"Rumpf / Bauch", en:"Core / Abs",       color:"#a879ff",
     ico:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r=".6"/>' },
   { id:"stange",   de:"Stangenpark", en:"Bar park",     color:"#4f9dff",
     ico:'<path d="M3 4.5h18M7 4.5V21M17 4.5V21"/>' },
@@ -1121,7 +1121,7 @@ var STUDIO_GRUPPEN = [
   { id:"ruecken", de:"Rücken",  en:"Back",   ids:"lat-pulldown close-grip-pulldown assisted-pullup row-machine high-row-machine cable-row t-bar-row face-pull straight-arm-pulldown reverse-butterfly back-extension back-extension-machine barbell-row" },
   { id:"schulter",de:"Schultern", en:"Shoulders", ids:"shoulder-press-machine lateral-raise-machine lateral-raise cable-lateral-raise shrugs barbell-overhead-press" },
   { id:"arme",    de:"Arme",    en:"Arms",   ids:"biceps-machine cable-curl hammer-curl barbell-curl triceps-pushdown overhead-cable-triceps triceps-machine triceps-extension-machine skull-crusher" },
-  { id:"bauch",   de:"Bauch",   en:"Abs",    ids:"ab-crunch-machine cable-crunch rotary-torso captains-chair cable-woodchop pallof-press" }
+  { id:"bauch",   de:"Rumpf / Bauch",   en:"Core / Abs",    ids:"ab-crunch-machine cable-crunch rotary-torso captains-chair cable-woodchop pallof-press" }
 ];
 STUDIO_GRUPPEN.forEach(function(g){ g.ids.split(" ").forEach(function(id){
   (ILLU_POSES[id] || []).forEach(function(q){ if(q && q.x) q.x = q.x.replace(/class="(ip|ipf)( gp)?"/g, 'class="$1$2 gm"'); });
@@ -2462,7 +2462,7 @@ EQUIPS.splice(3, 0, { id:"band", de:"Widerstandsband", en:"Resistance band" });
     ["gym-db-upper","Oberkörper mit Kurzhanteln (Fitnessstudio)","Upper Body with Dumbbells (Gym)","weight","db-bench-press one-arm-row shoulder-press lateral-raise hammer-curl triceps-curls",60],
     ["gym-db-fullbody","Ganzkörper mit Kurzhanteln (Fitnessstudio)","Full Body with Dumbbells (Gym)","mix","goblet-squat db-bench-press one-arm-row romanian-deadlift shoulder-press plank",60],
     ["gym-glutes","Po & Beine (Fitnessstudio)","Glutes & Legs (Gym)","legs","hip-thrust leg-press cable-pull-through abductor-machine glute-kickback-cable adductor-machine",60],
-    ["gym-core","Bauch & Rumpf (Fitnessstudio)","Abs & Core (Gym)","core","captains-chair cable-crunch ab-crunch-machine rotary-torso cable-woodchop back-extension-machine",60],
+    ["gym-core","Rumpf / Bauch (Fitnessstudio)","Core / Abs (Gym)","core","captains-chair cable-crunch ab-crunch-machine rotary-torso cable-woodchop back-extension-machine",60],
     ["gym-posture","Haltung & Rücken (Fitnessstudio)","Posture & Back (Gym)","back","row-machine reverse-butterfly face-pull close-grip-pulldown back-extension-machine plank",60],
     ["gym-deepcore","Tiefenmuskulatur (Fitnessstudio)","Deep Core (Gym)","core","dead-bug bird-dog plank side-plank rotary-torso back-extension cable-woodchop",60,"4/40/30"]
   );

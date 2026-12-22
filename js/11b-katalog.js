@@ -36,9 +36,9 @@ function katTabSetzen(tab){
    Ausdauerübungen bilden den Bereich Cardio. So steht jede Übung genau einmal da, und die Gruppen-Chips des Filters gelten für alle. */
 var KAT_GRUPPEN = [
   { id:"brust", key:"mgBrust" }, { id:"ruecken", key:"mgRuecken" }, { id:"schulter", key:"mgSchulter" }, { id:"arme", key:"mgArme" },
-  { id:"bauch", key:"mgBauch" }, { id:"core", key:"mgRumpf" }, { id:"beine", key:"mgBeine" }, { id:"po", key:"mgPo" }, { id:"cardio", key:"katCardio" }
+  { id:"bauch", key:"mgBauch" }, { id:"beine", key:"mgBeine" }, { id:"po", key:"mgPo" }, { id:"cardio", key:"katCardio" }
 ];
-var KAT_VON_MUSKEL = { brust:"brust", ruecken:"ruecken", schulter:"schulter", arme:"arme", bauch:"bauch", rumpf:"core", beine:"beine", po:"po" };
+var KAT_VON_MUSKEL = { brust:"brust", ruecken:"ruecken", schulter:"schulter", arme:"arme", bauch:"bauch", rumpf:"bauch", beine:"beine", po:"po" };
 var katKurat = null;
 function katKuratiert(){
   if(!katKurat){ katKurat = {}; STUDIO_GRUPPEN.forEach(function(g){ g.ids.split(" ").forEach(function(id){ katKurat[id] = g.id; }); }); }
@@ -64,7 +64,6 @@ function katGruppeVon(ex){
         // „Unterarme (Griff)“ allein macht eine Übung nicht zur Armübung, solange etwas Besseres folgt
         if(MUSKEL_GRP[j].id === "arme" && /unterarm|griff/.test(teile[i]) && !/bizeps|trizeps/.test(teile[i])){ griff = "arme"; break; }
         // Bauch plus ein anderer Hauptmuskel (z. B. „Tiefe Bauchmuskeln, Schultern“) = Mischübung: steht unter Core
-        if(MUSKEL_GRP[j].id === "bauch" && teile.some(function(x, n){ return n !== i && MUSKEL_GRP.some(function(g){ return g.id !== "bauch" && g.re.test(x); }); })) return "core";
         return KAT_VON_MUSKEL[MUSKEL_GRP[j].id];
       }
     }
@@ -511,7 +510,7 @@ function katPlanGenNeu(){ openSurprise(null, "gewicht"); }
    - Gruppe und Körperkarte: mindestens ein Drittel der Übungen passt
    - Ausrüstung: jede Übung geht mit der gewählten Ausrüstung (Körpergewicht braucht nichts) - „was hast du dabei?“ */
 var KAT_WO_FOKUS_BEREICH = { cardio:"cardio", legs:"beine", back:"ruecken", arms:"arme", core:"bauch" };
-var KAT_WO_BEREICHE = ["ganz", "brust", "ruecken", "schulter", "arme", "bauch", "core", "beine", "po", "cardio"];
+var KAT_WO_BEREICHE = ["ganz", "brust", "ruecken", "schulter", "arme", "bauch", "beine", "po", "cardio"];
 function katWoBereich(lw, exs){
   var f = KAT_WO_FOKUS_BEREICH[lw.focus];
   if(f) return f;

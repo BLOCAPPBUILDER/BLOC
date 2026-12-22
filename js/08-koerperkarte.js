@@ -7,15 +7,14 @@ var MUSKEL_GRP = [
   { id:"ruecken",  key:"mgRuecken", re:/rücken|latissimus|rauten|trapez|nacken/ },
   { id:"schulter", key:"mgSchulter", re:/schulter/ },
   { id:"arme",     key:"mgArme",    re:/bizeps|trizeps|unterarm|griff/ },
-  { id:"bauch",    key:"mgBauch",   re:/bauch|schräg/ },
-  { id:"rumpf",    key:"mgRumpf",   re:/rumpf|core/ },   // „Core“: die Mischübungen für die Körpermitte (Bauch, Rücken unten, Hüfte)
+  { id:"bauch",    key:"mgBauch",   re:/bauch|schräg|rumpf|core/ },   // „Rumpf / Bauch“ (Kevin 2026-12-22): Bauch und Rumpf sind eine Gruppe
   { id:"beine",    key:"mgBeine",   re:/oberschenkel|waden|adduktor|abduktor|hüft|schienbein|fuß|zehen|bein/ },
   { id:"po",       key:"mgPo",      re:/gesäß/ }
 ];
 var MUSKEL_KAT = { chest:"brust", back:"ruecken", arms:"arme", core:"bauch", legs:"beine" };
 function mgVerteilung(ex){
   var res = {}, m = EX_MUSCLES[ex.id];
-  if(ex.muskeln && ex.muskeln.length){ ex.muskeln.forEach(function(g){ res[g] = 1/ex.muskeln.length; }); return res; }   // eigene Übung mit gewählten Muskeln (Test 10, V7)
+  if(ex.muskeln && ex.muskeln.length){ ex.muskeln.forEach(function(g){ if(g === "rumpf") g = "bauch"; res[g] = (res[g] || 0) + 1/ex.muskeln.length; }); return res; }   // eigene Übung mit gewählten Muskeln (Test 10, V7)
   function add(text, w){
     var tr = MUSKEL_GRP.filter(function(g){ return g.re.test(text.toLowerCase()); });
     tr.forEach(function(g){ res[g.id] = (res[g.id] || 0) + w/tr.length; });
@@ -189,7 +188,7 @@ function kkZonenVon(text, gew, unb, schulter){
   });
   return res;
 }
-var KK_GRUPPE_ZONEN = { brust:["brust_o", "brust"], ruecken:["trapez_o", "rauten", "lat", "ruecken_u"], schulter:["schulter_v", "schulter_s"], arme:["bizeps", "trizeps", "unterarm"], bauch:["bauch"], rumpf:["bauch", "schraeg", "huefte", "ruecken_u"], beine:["quad", "hamstring", "waden"], po:["gesaess"] };
+var KK_GRUPPE_ZONEN = { brust:["brust_o", "brust"], ruecken:["trapez_o", "rauten", "lat", "ruecken_u"], schulter:["schulter_v", "schulter_s"], arme:["bizeps", "trizeps", "unterarm"], bauch:["bauch", "schraeg", "huefte", "ruecken_u"], rumpf:["bauch", "schraeg", "huefte", "ruecken_u"], beine:["quad", "hamstring", "waden"], po:["gesaess"] };
 /* Muskel-Filter: Bauch = nur die Bauchmitte (leuchtet, sobald sie an der Figur getippt ist); Core = Körpermitte (Bauch, Hüfte, unterer Rücken, also auch die Mischübungen); Beine und Po getrennt (der Übergang ist fließend) */
 /* Haupt- und Hilfszonen (fein) einer Übung; ohne Muskeltext entscheidet die grobe Gruppe (Kategorie) */
 function kkFein(ex){

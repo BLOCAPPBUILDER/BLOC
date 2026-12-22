@@ -552,7 +552,7 @@
       d.innerHTML = W.wocheHTML();   // Startseite: Woche als Schwingen, geplante Tage mit Kreis um den Buchstaben
       wahr(d.querySelector(".schw-svg") && /2\s*(Trainings\s*)?geplant/.test(d.textContent), "Schwingen mit Summe des Geplanten");
       gleich(d.querySelectorAll(".schw-tage .p").length, 2, "zwei geplante Tage als Kreis");
-      wahr(d.querySelector(".woche-link[data-wocheauf]") && !d.querySelector("[aria-expanded]"), "Startseiten-Karte führt in den Kalender und klappt nicht auf");
+      wahr(d.querySelector(".woche-link[data-wocheauf]") && d.querySelector(".schw-mehr"), "Startseiten-Karte klappt die Wochenauswertung auf (kein Sprung in den Kalender)");
       e2.erledigt = true;
       d.innerHTML = W.wocheHTML({ kal: true, basis: mo });
       gleich(d.querySelectorAll(".wo-tag.plan").length, 1, "Erledigtes zählt nicht mehr als geplant");

@@ -207,7 +207,7 @@ function renderSearch(){
   zeigen();
   if(!gesamtQuery && !suchFilterAuf && !gewaehltIst()) feld.focus();   // Tastatur nur beim ersten Öffnen, nicht nach dem Antippen eines Filters
 }
-/* Startseite: Kopf, Hinweise, Meine Woche (führt in den Kalender), Kopfblock (heutiges Training › Favoriten › Baukasten), Favoriten, darunter die Bereiche */
+/* Startseite: Kopf, Hinweise, Meine Woche (klappt die Wochenauswertung auf), Kopfblock (heutiges Training › Favoriten › Baukasten), Favoriten, darunter die Bereiche */
 /* Test 26, B1: jede Karte auf Heute einzeln absichern - ein Fehler in einer Karte lässt sie weg, statt die ganze Seite (samt Lupe und Zahnrad) zu leeren */
 function heuteSicher(fn, leer){ try{ return fn(); }catch(e){ try{ console.error(e); }catch(e2){} return leer === undefined ? "" : leer; } }
 function renderHome(){
@@ -248,10 +248,13 @@ function renderHome(){
   heuteSicher(function(){ if(typeof paPlanEndeBinden === "function") paPlanEndeBinden(renderHome); });
   heuteSicher(function(){ bindBackupTip(); bindSpeicherFast(); });
   var wl = app.querySelector(".woche-link");
-  if(wl){   // Meine Woche klappt nicht mehr auf, sondern führt direkt in den Kalender
-    var zumKalender = function(){ kalBasis = null; kalAnsicht = "woche"; go("#kalender"); };
-    wl.addEventListener("click", zumKalender);
-    wl.addEventListener("keydown", function(e){ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); zumKalender(); } });
+  if(wl){   // Meine Woche klappt die Wochenauswertung auf und wieder zu (Kevin 2026-12-22); die alte Karte ohne Auswertung führt weiter in den Kalender
+    var umschalten = function(){
+      if(!wl.classList.contains("schwingen")){ kalBasis = null; kalAnsicht = "woche"; return go("#kalender"); }
+      wocheMehrAuf = !wocheMehrAuf; wl.classList.toggle("auf", wocheMehrAuf); wl.setAttribute("aria-expanded", String(wocheMehrAuf));
+    };
+    wl.addEventListener("click", umschalten);
+    wl.addEventListener("keydown", function(e){ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); umschalten(); } });
   }
   var wib = app.querySelector("[data-wasistwas]");
   if(wib) wib.addEventListener("click", openWasIstWas);

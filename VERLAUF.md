@@ -3015,3 +3015,11 @@ Online-Recherche mit Studien, **keine** Prüfung durch eine Fachperson (Details 
 - **Suche** klappt alle Air-Gruppen mit Treffern auf und blendet die ohne Treffer aus; ohne Suchwort stehen sie wieder zugeklappt da. **Gruppen-Chips** (Kurzhantel & Kettlebell, Stange & Barren, Körpergewicht) zeigen die Gruppe offen als eigenen Abschnitt. Dasselbe gilt im Plan-Bau.
 - „Plan nach Gewichtung“ zieht weiterhin nur echte Studio-Übungen (`gr.air` wird übersprungen). ★-markierte Air-Übungen folgen jetzt wie alle anderen der Gruppenwahl. Die alte Einstellung `settings.stAir` wird nicht mehr gelesen (bleibt in alten Ständen unbenutzt liegen). Gruppe „Air · Körpergewicht“ heißt jetzt „Körpergewicht“ (steht ja unter „Aus Air“).
 - Schnelltest angepasst: kein Schalter, drei zugeklappte Zeilen, Auf-/Zuklappen, Suche, Chip „Stange & Barren“, Zurücksetzen. FASSUNG 2026-10-02-63.
+
+## 2026-12-22 · Meine Woche klappt auf, Rumpf / Bauch eine Gruppe, Pause nach Übungswechsel
+
+- **Meine Woche** führt nicht mehr in den Kalender: Ein Tipp klappt die **Wochenauswertung** auf (gestemmtes Gewicht, Intervalle, Laufen in km, Ziehen : Drücken - diese, letzte und beste Woche), noch einmal tippen klappt sie zu. In der zugeklappten Karte stehen Gewicht und Intervalle nicht mehr im Kopf. Die beste Woche merkt sich ihre Werte (`settings.besteWoche.d`); ältere Stände zeigen dort „–“.
+- **Rumpf / Bauch** ist eine Gruppe (vorher Bauch und Rumpf/Core getrennt): Katalog, Baukasten-Filter, Muskelgruppen der Auswertung (7 statt 8), Körperkarte (Chip wählt Bauch, Schräge, Hüfte, unterer Rücken), Hauptkategorie und Workout-Kategorie heißen „Rumpf / Bauch“. Eigene Übungen mit „rumpf“ zählen zu Bauch.
+- **Satz-Training**: Wer zur nächsten Übung wechselt, hat die Pause der vorigen hinter sich; sie läuft nicht mehr in der neuen Übung weiter.
+- **Timer**: noch nicht geschaffte Sätze (Striche) sind dunkler.
+- Schnelltest angepasst (7 Muskel-Chips, Meine Woche klappt auf/zu); 62/62 grün. FASSUNG 2026-12-22-1.

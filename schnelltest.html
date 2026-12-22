@@ -359,7 +359,7 @@
       klick("[data-surprise]");
       await bis(function () { return $("[data-spgo]"); }, 3000, "Einstellungen");
       pruefe(!$('[data-spmain="stretch"]'), "Stretch-Kachel ist noch da");
-      pruefe($$("[data-spgrp]").length === 8 && $('[data-spgrp="rumpf"]') && !$("[data-spmain]") && $('[data-spcat="cardio"]'), "erwartet 8 Muskel-Chips (Bauch und Core getrennt, Beine und Po getrennt) und Cardio statt Kategorie-Kacheln, gefunden " + $$("[data-spgrp]").length);
+      pruefe($$("[data-spgrp]").length === 7 && $('[data-spgrp="bauch"]') && !$("[data-spmain]") && $('[data-spcat="cardio"]'), "erwartet 7 Muskel-Chips (Rumpf / Bauch eine Gruppe, Beine und Po getrennt) und Cardio statt Kategorie-Kacheln, gefunden " + $$("[data-spgrp]").length);
       // kein Ort mehr: Schritt 1 Trainingsart (drei Karten, Standard Körpergewicht), Schritt 2 Ausrüstung (sieben Chips), Schritt 3 Muskel
       pruefe(!$("#overlayRoot [data-bauort]") && !$("#overlayRoot [data-katort]") && !$("#overlayRoot [data-spequip]") && !$("#overlayRoot [data-sport]"), "Überrasch mich: Ort oder alte Ausrüstungs-Chips stehen noch im Fenster");
       pruefe($$("#overlayRoot .ort-foto[data-sptrain]").length === 3 && (W.state.db.settings.surprise || $$("#overlayRoot [data-sptrain].on").length === 0), "Überrasch mich: drei Karten der Trainingsart, beim ersten Mal nichts vorausgewählt");
@@ -503,13 +503,13 @@
       // derselbe Filter wie bei den Übungen: Gruppe, Ausrüstung („Fitnessstudio“ statt „Gerät“), Körperkarte
       pruefe(!$('[data-lfcat]') && !$('[data-lfequip]'), "Training-Chips stehen noch im Katalog");
       // auch im Workoutkatalog: 1 Trainingsart (drei Karten mit „n Workouts“), 2 Ausrüstung, 3 Muskel; einen Ort-Schalter gibt es nicht mehr
-      pruefe($$("[data-stgrp]").length === 8 && $('[data-stgrp="rumpf"]') && $$("[data-stausr]").length === 8 && $$("[data-stzone]").length >= 12, "Katalog: Filter hat 8 Muskel-Chips, 8 Ausrüstungs-Chips und die Körperkarte erwartet");
+      pruefe($$("[data-stgrp]").length === 7 && $('[data-stgrp="bauch"]') && $$("[data-stausr]").length === 8 && $$("[data-stzone]").length >= 12, "Katalog: Filter hat 7 Muskel-Chips, 8 Ausrüstungs-Chips und die Körperkarte erwartet");
       pruefe($$("[data-sttrain]").length === 3 && !$("[data-start]") && !$("[data-stger]") && !$("[data-katort]") && /Fitnessstudio/.test($(".ort-fotos").textContent) && /BLOCs/.test($(".ort-fotos").textContent), "BLOC-Katalog: Trainingsart als drei Karten mit „n BLOCs“ im Filter erwartet, kein Ort-Schalter");
       pruefe($$(".bau-schritt.af-schritt").length === 4, "Workoutkatalog: Filter hat vier Schritte (Trainingsart, Ausrüstung, Muskel, Schwierigkeit), gefunden " + $$(".bau-schritt.af-schritt").length);
       klick('[data-stgrp="beine"]');
       await bis(function () { return $('[data-stgrp="beine"].on') && $(".af-body"); }, 2000, "Beine gewählt, Karte bleibt offen");
-      klick('[data-stgrp="rumpf"]');
-      await bis(function () { return $('[data-stgrp="beine"].on') && $('[data-stgrp="rumpf"].on') && $(".af-body"); }, 2000, "zwei Gruppen gewählt, Karte bleibt offen");
+      klick('[data-stgrp="bauch"]');
+      await bis(function () { return $('[data-stgrp="beine"].on') && $('[data-stgrp="bauch"].on') && $(".af-body"); }, 2000, "zwei Gruppen gewählt, Karte bleibt offen");
       var knopf = $(".af-fuss .btn-primary").textContent;
       pruefe(/^\d+ BLOCs anzeigen$/.test(knopf), "Knopf unten: " + knopf);
       var karten = $$(".lib-card").filter(function (c) { return !c.classList.contains("is-hidden"); }).length;
@@ -548,11 +548,11 @@
       pruefe(!$('[data-stgr="lh"]') && !$('[data-stgr="frei"]') && !$('[data-stgr="stange"]') && !$('[data-stgr="air"]') && !$('[data-stgr="band"]'), "Übungen: Ausrüstung steht noch bei den Gruppen");
       pruefe(["smith", "kabel", "lh", "kh", "maschine", "kb", "band", "rope"].every(function (g) { return $('[data-stausr="' + g + '"]'); }) && $$("[data-stausr]").length === 8, "Übungen: acht Ausrüstungs-Chips (Smith, Kabelzug, Langhantel, Kurzhantel, Maschine, Kettlebell, Widerstandsband) erwartet, gefunden " + $$("[data-stausr]").length);
       pruefe($$("[data-sttrain]").length === 3 && $('[data-sttrain="studio"]') && $('[data-sttrain="cali"]') && $('[data-sttrain="body"]') && !$('[data-start]') && !$('[data-stger]'), "Übungen: drei Karten der Trainingsart (Fitnessstudio, Calisthenic-Park, Körpergewicht); die alten Chips data-start und data-stger gibt es nicht mehr");
-      pruefe($('[data-stgrp="brust"]') && $('[data-stgrp="rumpf"]') && $('[data-stgr="cardio"]') && $$("[data-stgrp]").length === 8, "Übungen: acht Muskel-Chips (Brust, Rücken, Schulter, Arme, Bauch, Core, Beine, Po) erwartet, gefunden " + $$("[data-stgrp]").length);
+      pruefe($('[data-stgrp="brust"]') && $('[data-stgrp="bauch"]') && $('[data-stgr="cardio"]') && $$("[data-stgrp]").length === 7, "Übungen: sieben Muskel-Chips (Brust, Rücken, Schulter, Arme, Rumpf / Bauch, Beine, Po) erwartet, gefunden " + $$("[data-stgrp]").length);
       // Core = Bauch & Rumpf plus Beine & Po: der Chip schaltet die Zonen beider Gruppen
-      klick('[data-stgrp="rumpf"]');
-      await bis(function () { return $('[data-stgrp="rumpf"].on') && $(".af-body") && $$("[data-stzone].on").length >= 2; }, 2000, "Übungen: Chip Core wählt die Zonen");
-      pruefe(/Rumpf/.test($('[data-stgrp="rumpf"]').textContent) && $('[data-stgrp="bauch"]') && $('[data-stgrp="beine"]') && $('[data-stgrp="po"]'), "Chips: Core (Körpermitte), Bauch, Beine und Po sind getrennte Muskelgruppen");
+      klick('[data-stgrp="bauch"]');
+      await bis(function () { return $('[data-stgrp="bauch"].on') && $(".af-body") && $$("[data-stzone].on").length >= 2; }, 2000, "Übungen: Chip Core wählt die Zonen");
+      pruefe(/Rumpf \/ Bauch/.test($('[data-stgrp="bauch"]').textContent) && !$('[data-stgrp="rumpf"]') && $('[data-stgrp="beine"]') && $('[data-stgrp="po"]'), "Chips: Rumpf / Bauch ist eine Gruppe, Beine und Po getrennt");
       pruefe($('[data-studio="plank"]:not([data-ortfremd])') && $('[data-studio="ab-crunch-machine"]:not([data-ortfremd])') && !$('[data-studio="air-squats"]:not([data-ortfremd])') && !$('[data-studio="push-ups"]:not([data-ortfremd])'), "Core (Bauch, Hüfte, unterer Rücken) zeigt nicht Planke und Bauchmaschine ohne Kniebeuge und Liegestütze");
       klick('[data-streset]');
       await bis(function () { return !$('[data-stgrp].on') && !$('[data-stzone].on'); }, 2000, "Übungen: Zurücksetzen (Core)");
@@ -560,14 +560,14 @@
       klick('[data-stgrp="bauch"]');
       await bis(function () { return $('[data-stgrp="bauch"].on') && $$("[data-stzone].on").length >= 1; }, 2000, "Übungen: Chip Bauch wählt die Zone");
       var gz = W.KK_GRUPPE_ZONEN;
-      pruefe(gz.bauch.join() === "bauch" && gz.rumpf.indexOf("schraeg") > -1 && gz.rumpf.indexOf("bauch") > -1, "Gruppen: Bauch = nur die Zone bauch, Core (rumpf) = Bauch, Schräge, Hüfte, unterer Rücken: " + gz.bauch.join() + " / " + gz.rumpf.join());
+      pruefe(gz.bauch.indexOf("schraeg") > -1 && gz.bauch.indexOf("bauch") > -1 && gz.bauch.join() === gz.rumpf.join(), "Gruppen: Rumpf / Bauch = Bauch, Schräge, Hüfte, unterer Rücken: " + gz.bauch.join() + " / " + gz.rumpf.join());
       klick('[data-streset]');
       await bis(function () { return !$('[data-stgrp].on') && !$('[data-stzone].on'); }, 2000, "Übungen: Zurücksetzen (Bauch grob)");
       W.state.db.settings.kkFein = true; W.save(); W.renderKatalog();   // feine Karte: der Chip Bauch wählt genau die Zone bauch
       await bis(function () { return $('[data-stgrp="bauch"]') && !$('[data-stgrp="bauch"].on'); }, 2000, "Übungen: feine Karte");
       klick('[data-stgrp="bauch"]');
       await bis(function () { return $('[data-stgrp="bauch"].on') && $('[data-stzone="bauch"].on'); }, 2000, "Übungen: Chip Bauch wählt die Zone bauch");
-      pruefe($$("[data-stzone].on").length === 1 && !$('[data-stzone="schraeg"].on') && !$('[data-stgrp="rumpf"].on'), "Chip Bauch soll nur die Zone bauch wählen: " + $$("[data-stzone].on").map(function (e) { return e.getAttribute("data-stzone"); }).join());
+      pruefe($$("[data-stzone].on").length >= 2 && $('[data-stzone="schraeg"].on'), "Chip Rumpf / Bauch wählt die Zonen der Körpermitte: " + $$("[data-stzone].on").map(function (e) { return e.getAttribute("data-stzone"); }).join());
       klick('[data-streset]');
       await bis(function () { return !$('[data-stgrp].on') && !$('[data-stzone].on'); }, 2000, "Übungen: Zurücksetzen (Bauch)");
       delete W.state.db.settings.kkFein; W.save(); W.renderKatalog();
@@ -941,18 +941,18 @@
       // Filter im Plan-Bau: 1 Trainingsart (drei Karten), 2 Ausrüstung (sieben Chips), 3 Muskel (sieben Chips mit Core und Körperkarte)
       await filterAuf();
       pruefe($$("[data-sttrain]").length === 3 && $$(".ort-foto[data-sttrain]").length === 3, "Plan-Bau: drei Karten der Trainingsart erwartet, gefunden " + $$("[data-sttrain]").length);
-      pruefe($$("[data-stausr]").length === 8 && $$("[data-stgrp]").length === 8 && $('[data-stgrp="rumpf"]') && $$("[data-stzone]").length >= 12, "Plan-Bau: acht Ausrüstungs-Chips, acht Muskel-Chips mit Core und die Körperkarte erwartet");
+      pruefe($$("[data-stausr]").length === 8 && $$("[data-stgrp]").length === 7 && $('[data-stgrp="bauch"]') && $$("[data-stzone]").length >= 12, "Plan-Bau: acht Ausrüstungs-Chips, acht Muskel-Chips mit Core und die Körperkarte erwartet");
       pruefe(!$("[data-start]") && !$("[data-stger]") && !$("[data-katort]"), "Plan-Bau: alte Chips oder Ort-Schalter stehen noch da");
       var alleKacheln = $$("[data-planex]").length;
       // Core (Bauch & Rumpf + Beine & Po) zusammen mit Körpergewicht: nie ein Gerät (z. B. keine Bauchmaschine)
       await trainNur(["body"]);
-      klick('[data-stgrp="rumpf"]');
-      await bis(function () { return $('[data-stgrp="rumpf"].on') && $('[data-sttrain="body"].on') && $$("[data-planex]").length > 0 && $$("[data-planex]").length < alleKacheln; }, 2000, "Körpergewicht + Core filtert");
+      klick('[data-stgrp="bauch"]');
+      await bis(function () { return $('[data-stgrp="bauch"].on') && $('[data-sttrain="body"].on') && $$("[data-planex]").length > 0 && $$("[data-planex]").length < alleKacheln; }, 2000, "Körpergewicht + Core filtert");
       var core = $$("[data-planex]").map(function (e) { return e.getAttribute("data-planex"); });
       pruefe(core.length > 5 && !core.some(function (id) { return W.exTrainArt(W.findExercise(id)) !== "body"; }), "Körpergewicht + Core zeigt Übungen mit Ausrüstung: " + core.filter(function (id) { return W.exTrainArt(W.findExercise(id)) !== "body"; }).join(", "));
       pruefe(!core.some(function (id) { return /machine|leg-press/.test(id); }) && core.indexOf("ab-crunch-machine") < 0 && core.indexOf("plank") > -1 && core.indexOf("air-squats") < 0, "Körpergewicht + Core zeigt eine Maschine, lässt die Planke aus oder zeigt Kniebeugen");
-      klick('[data-stgrp="rumpf"]');   // Core wieder abwählen
-      await bis(function () { return !$('[data-stgrp="rumpf"].on'); }, 2000, "Core abgewählt");
+      klick('[data-stgrp="bauch"]');   // Core wieder abwählen
+      await bis(function () { return !$('[data-stgrp="bauch"].on'); }, 2000, "Core abgewählt");
       await trainNur(["body"]);   // Körpergewicht bleibt gewählt: die Freiluft-Übung
       pruefe($$("details.kat-gr").length >= 6, "Plan-Bau mit Körpergewicht: zu wenige Bereiche");
       klick($('details[data-katgr="pl-beine"] > summary'));
@@ -1825,7 +1825,11 @@
       // Kopfblock, Stufe A: das heute eingeplante Training steht im Kopfblock (statt „Bereit für dein Training?“)
       var gn = $(".geplant-neu .gn-main");
       pruefe(gn && /Zufalls-BLOC/.test(gn.textContent) && gn.getAttribute("data-herostart") === "plan", "Heute: Karte mit dem geplanten Training: " + (gn ? gn.textContent : "fehlt"));
-      pruefe($(".woche-link") && !$(".woche-link").hasAttribute("aria-expanded"), "Meine Woche soll nicht aufklappbar sein");
+      pruefe($(".woche-link") && $(".woche-link").getAttribute("aria-expanded") === "false" && $(".schw-mehr"), "Meine Woche ist aufklappbar (Wochenauswertung, zunächst zu)");
+      klick($(".woche-link"));
+      pruefe($(".woche-link").getAttribute("aria-expanded") === "true" && W.location.hash !== "#kalender", "Meine Woche: Tippen klappt die Wochenauswertung auf, kein Sprung in den Kalender");
+      klick($(".woche-link"));
+      pruefe($(".woche-link").getAttribute("aria-expanded") === "false", "Meine Woche: nochmal Tippen klappt wieder zu");
       // mehrere heute eingeplant: ein Tipp auf den Kopfblock öffnet die Auswahl
       W.kalHinzu(heuteKey, { art: "zufall" }).erledigt = false;
       W.save();
@@ -1836,7 +1840,7 @@
       var zweiter = W.kalAn(heuteKey).pop(); W.kalEntferne(zweiter.id);
       await heim();
       // Alle Einträge löschen: nur nach zwei Sekunden gedrückt halten, ein Tipp löscht nichts
-      klick($(".woche-link"));
+      W.kalBasis = null; W.kalAnsicht = "woche"; W.go("#kalender");
       await bis(function () { return W.location.hash === "#kalender" && $("[data-kalloeschen]"); }, 3000, "Kalender mit Knopf „Alle Einträge löschen“");
       // Woche kopieren: die Einträge der gezeigten Woche auf die nächsten Wochen (hier 2), nichts doppelt
       var nVor = daten().settings.kalender.e.length;
@@ -2003,7 +2007,7 @@
       W.state.db.settings.fortschrittKacheln = ["dd_freq", "dd_woche", "dd_balance", "dd_anteil", "dd_idee"]; W.save();
       W.go("#stats");
       await bis(function () { return $$(".fk .dd-karte").length >= 4; }, 3000, "Muskel-Kacheln mit Häufigkeit, Kalender, Balance und Anteil");
-      pruefe(W.MUSKEL_GRP.length === 8 && $$(".dd-verteilung .ausw-row").length === W.MUSKEL_GRP.length, "Verteilung auf acht Muskelgruppen (Brust, Rücken, Schulter, Arme, Bauch, Core, Beine, Po): " + $$(".dd-verteilung .ausw-row").length);
+      pruefe(W.MUSKEL_GRP.length === 7 && $$(".dd-verteilung .ausw-row").length === W.MUSKEL_GRP.length, "Verteilung auf sieben Muskelgruppen (Brust, Rücken, Schulter, Arme, Rumpf / Bauch, Beine, Po): " + $$(".dd-verteilung .ausw-row").length);
       pruefe($$(".dd-karte .kk-kopf").length >= 1, "Körperfigur der Woche");
       pruefe($(".dd-vorschlag [data-ddgo]") && $(".dd-vorschlag [data-ddkal]") && $(".dd-vorschlag .fav-btn"), "Idee für die nächste Einheit: Ansehen, In Kalender einfügen und Stern");
       // Stern: merken und wieder entfernen
