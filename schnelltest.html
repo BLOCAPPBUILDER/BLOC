@@ -1090,7 +1090,7 @@
       dk.dispatchEvent(new W.PointerEvent("pointerdown", { bubbles: true }));
       await bis(function () { return !W.document.getElementById("run-dunkel"); }, 3500, "Abdunkeln: 2 s halten weckt auf");
       var kmSag = said.filter(function (x) { return x !== "Los!"; });
-      pruefe(said[0] === "Los!" && kmSag.length === 1 && /1 Kilometer/.test(kmSag[0]) && /Pace/.test(kmSag[0]) && /pro Kilometer/.test(kmSag[0]), "Ansage bei 1 km fehlt oder falsch: " + said.join("|"));
+      pruefe(said[0] === "Los! Los!" && kmSag.length === 1 && /1 Kilometer/.test(kmSag[0]) && /Pace/.test(kmSag[0]) && /pro Kilometer/.test(kmSag[0]), "Ansage bei 1 km fehlt oder falsch: " + said.join("|"));
       klick("[data-runend]");
       await bis(function () { return /^#rundetail/.test(W.location.hash) && $(".run-fertig"); }, 3000, "Lauf-Detail mit Abschlusskarte");
       pruefe(/erster Lauf/.test($(".run-fertig").textContent), "Abschlusskarte ohne Highlight");

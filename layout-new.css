@@ -2177,6 +2177,7 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 .run-knoepfe .run-rund.hold.halten::after{ --halt-p:100%; width:auto; transition:--halt-p var(--halt, 2000ms) linear; }
 @media (max-width:340px){ .run-weiss:has(#run-linse){ --linse:196px; } .run-knoepfe.rund{ gap:18px; } }
 /* Ansagen: Haken zum Abhaken */
+.ans-chips.aus{ opacity:.55; }
 .ans-chips{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0 10px; }
 .ans-chip{ min-height:46px; display:flex; align-items:center; gap:10px; padding:0 12px; border-radius:999px; border:1px solid color-mix(in srgb, currentColor 40%, transparent); background:transparent; color:inherit; font:inherit; font-size:14px; text-align:left; cursor:pointer; }
 .ans-chip i{ width:20px; height:20px; flex:none; border-radius:7px; border:2px solid color-mix(in srgb, currentColor 70%, transparent); display:grid; place-items:center; font-style:normal; font-size:14px; font-weight:900; color:#fff; }

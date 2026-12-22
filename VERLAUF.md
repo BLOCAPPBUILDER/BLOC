@@ -3023,3 +3023,9 @@ Online-Recherche mit Studien, **keine** Prüfung durch eine Fachperson (Details 
 - **Satz-Training**: Wer zur nächsten Übung wechselt, hat die Pause der vorigen hinter sich; sie läuft nicht mehr in der neuen Übung weiter.
 - **Timer**: noch nicht geschaffte Sätze (Striche) sind dunkler.
 - Schnelltest angepasst (7 Muskel-Chips, Meine Woche klappt auf/zu); 62/62 grün. FASSUNG 2026-12-22-1.
+
+## 2026-12-22 · Ansagen lauter, „Los! Los!“ mit Nachdruck
+
+- **Lautstärke der Ansagen** einstellbar (Run und Bike, Karte „Ansagen“ unter „Puls & Ansagen“): 60–250 %, Voreinstellung 160 % (vorher war es zu leise). Android verstärkt die fertige Ansage-Datei mit weichem Begrenzer (`Sprecher.verstaerken`), es übersteuert also nichts. Die Uhr-Ansagen nutzen den zuletzt gesetzten Wert.
+- **Start**: statt „Los!“ jetzt „Los! Los!“ (englisch „Go! Go!“), zusätzlich um die Hälfte lauter.
+- Die Auswahl, was angesagt wird (Strecke, Pace, Ø Pace, Zeit, kcal, Höhenmeter, Puls zum Abhaken), steht auch bei „Ansagen aus“ da (blass) und mit Hinweis, wie man sie einschaltet. FASSUNG 2026-12-22-2.
