@@ -174,7 +174,7 @@ module Tr {
     function unten(dc, label, wert, orange) {
         var y = gTasten ? 132 : 128;
         if (label != null) { R.text(dc, 96, y, R.fk, label, orange ? R.ORANGE : R.BLASS, Graphics.TEXT_JUSTIFY_CENTER); }
-        if (wert != null) { var f = R.schrift(7.2, false); R.text(dc, 96, y + 12, f, R.kuerzen(dc, wert, f, 124), R.WEISS, Graphics.TEXT_JUSTIFY_CENTER); }
+        if (wert != null) { var f = R.schrift(7.2, false); R.text(dc, 96, y + (gTasten ? 12 : 10), f, R.kuerzen(dc, wert, f, 124), R.WEISS, Graphics.TEXT_JUSTIFY_CENTER); }
     }
 
     // ---------- Knöpfe auf dem Display (Touch-Uhren, Gruppe A) wie Zeichner.knopfKlein/knopfGross ----------
