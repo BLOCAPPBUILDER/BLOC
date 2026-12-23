@@ -23,12 +23,36 @@ function studioBlocPlan(id){   // der geöffnete BLOC (oder der erste folgende),
 function studioBlocFuer(id){   // nur nötig, wenn die Übung in mehreren BLOCs steckt oder der BLOC schon eigene Werte hat
   var p = studioBlocPlan(id); if(!p) return null;
   if(p.werte && p.werte[id]) return p;
+  if(studioErsatzFuer(p, id)) return p;
   return stPlaene().filter(function(q){ return stPlanIds(q).indexOf(id) > -1; }).length > 1 ? p : null;
 }
+/* Kevin 2026-12-23 (Test 31): Ein Ersatz wegen „Rücksicht auf“ übernimmt vom Original Sätze und Pause, bei zwei Übungen nach Zeit auch die Sekunden.
+   Die Wiederholungen bringt er selbst mit, das Gewicht des Originals nie. Das gilt, bis er in diesem BLOC eigene Werte hat (p.werte[id]: selbst eingestellt oder trainiert). */
+function studioErsatzFuer(p, id){   // das Original, wenn die Übung in diesem BLOC gerade als Ersatz steht, sonst null
+  if(!p || typeof schonSig !== "function" || !schonSig()) return null;
+  var it = stPlanSchonItems(p).filter(function(x){ return x.ex === id && x.schonStatt; })[0];
+  return it ? it.schonStatt : null;
+}
+var studioErsatzRechnet = 0;   // 1: der Ersatz mit seinen eigenen Angaben, 2: der BLOC wie gespeichert (mit dem Original)
+function studioErsatzWerte(p, id, q){
+  var orig = !studioErsatzRechnet && !(p.werte && p.werte[id]) && studioErsatzFuer(p, id);
+  if(!orig) return null;
+  var alt = stPlanAktiv; stPlanAktiv = p.id;
+  try{
+    studioErsatzRechnet = 1; var zeit = studioNachZeit(id);
+    studioErsatzRechnet = 2; var saetze = studioZiel(orig).saetze, pause = satzPauseSek(orig), tm = zeit && studioNachZeit(orig) ? studioTimer(orig) : null;
+    return { ziel:Object.assign({}, q.ziel, { saetze:saetze }), pause:pause, timer:tm || Object.assign({}, q.timer, { reps:saetze, rest:pause }) };
+  } finally { stPlanAktiv = alt; studioErsatzRechnet = 0; }
+}
 function studioEintrag(id){
-  var e = studioEintragAlle(id); if(!e) return null;
-  var p = studioBlocFuer(id); if(!p) return e;
-  var q = (p.werte && p.werte[id]) || e, v = {};
+  var e = studioEintragAlle(id), p = studioBlocFuer(id);
+  if(!p) return e;
+  return studioSicht(p, id, e);
+}
+function studioSicht(p, id, e){   // die Übung, wie dieser BLOC sie sieht
+  var ers = studioErsatzWerte(p, id, (p.werte && p.werte[id]) || e || {});
+  if(!e){ if(!ers) return null; e = { log:[] }; }
+  var q = Object.assign({}, (p.werte && p.werte[id]) || e, ers), v = {};
   Object.keys(e).forEach(function(k){ if(k !== "log" && STUDIO_JE_BLOC.indexOf(k) < 0) v[k] = e[k]; });
   STUDIO_JE_BLOC.forEach(function(k){ if(q[k] !== undefined) v[k] = studioWertKopie(q[k]); });
   v.log = (e.log || []).filter(function(l){ return l.b == null || l.b === p.id; });
@@ -41,8 +65,8 @@ function studioSchreib(id){
   if(!p) return e;
   if(!p.werte) p.werte = {};
   if(!p.werte[id]){
-    stPlaene().forEach(function(q){ if(q !== p && stPlanIds(q).indexOf(id) > -1 && !(q.werte && q.werte[id])){ if(!q.werte) q.werte = {}; q.werte[id] = studioWerteKopie(e); } });
-    p.werte[id] = studioWerteKopie(e);
+    stPlaene().forEach(function(q){ if(q !== p && stPlanIds(q).indexOf(id) > -1 && !(q.werte && q.werte[id])){ if(!q.werte) q.werte = {}; q.werte[id] = studioWerteKopie(studioSicht(q, id, e)); } });
+    p.werte[id] = studioWerteKopie(studioSicht(p, id, e));
   }
   var w = p.werte[id];
   STUDIO_GETEILT.forEach(function(k){
@@ -291,9 +315,9 @@ function zeitBlock(ex, saetze, tm){
   b.je = tm.n; b.jePause = tm.np; b.wechsel = SEITEN_WECHSEL;
   return b;
 }
-/* „2 × 5 × 10 s“, bei einer Wiederholung „3 × 30 s“; dazu „je Seite“ */
-function zeitFormel(saetze, tm, seite){ return saetze+" × "+(tm.n > 1 ? tm.n+" × " : "")+tm.work+" s"+(seite ? " "+t("perSide") : ""); }
-function zeitPausen(tm){ return tm.n > 1 ? t("stPause")+" "+tm.np+" s · "+t("zkSatzpause")+" "+tm.rest+" s" : t("stPause")+" "+tm.rest+" s"; }
+/* „2 × 5 × 10 s“, bei einer Wiederholung „3 × 30 s“; dazu „je Seite“. Vor dem „s“ ein geschütztes Leerzeichen, damit die Zeile dort nicht umbricht (Test 31, 6) */
+function zeitFormel(saetze, tm, seite){ return saetze+" × "+(tm.n > 1 ? tm.n+" × " : "")+tm.work+"\u00a0s"+(seite ? " "+t("perSide") : ""); }
+function zeitPausen(tm){ return tm.n > 1 ? t("stPause")+" "+tm.np+"\u00a0s · "+t("zkSatzpause")+" "+tm.rest+"\u00a0s" : t("stPause")+" "+tm.rest+"\u00a0s"; }
 function studioRun(ex){
   var b = zeitBlock(ex, studioTimer(ex.id).reps, studioTimer(ex.id));
   var r = libQuickWorkout([b], 0, tplText(ex.name), "studio-"+ex.id);
@@ -446,7 +470,7 @@ function studioKachel(id){
   var ex = findExercise(id);
   if(!ex) return "";
   var e = studioEintragAlle(id), last = e && e.log && e.log.length ? e.log[e.log.length-1] : null;
-  var la = last ? arbeitsSaetze(last) : [], sub = la.length ? (la[0][0] > 0 ? studioKg(la[0][0])+" kg · " : "")+la.length+" × "+(la[0][4] === 1 ? satzZeitZahl(la[0]).replace("×", " × ")+" s" : la[0][1]) : t("stNoData");
+  var la = last ? arbeitsSaetze(last) : [], sub = la.length ? (la[0][0] > 0 ? studioKg(la[0][0])+" kg · " : "")+la.length+" × "+(la[0][4] === 1 ? satzZeitZahl(la[0]).replace("×", " × ")+"\u00a0s" : la[0][1]) : t("stNoData");
   if(studioNurBlock(ex) && !la.length && zielGesetzt(id)){ sub = satzKurz(id).replace("×", " × "); last = null; }   // ohne Eintrag das selbst gesetzte Ziel: „3 × 12“ bzw. „3 × 40 s“
   return '<div class="fig-karte st-kachel'+(/^(weighted-)?russian-twists?$/.test(id) ? ' ua-kachel' : '')+'" role="button" tabindex="0" data-studio="'+id+'" data-q="'+esc(exSearchText(ex))+'" style="--cat:'+studioFarbe(ex)+'">'+
     '<span class="fig-bild">'+(ILLU[id] ? illuHTML(id, "fig-illu") : '<span class="st-ohne">'+(ex.custom ? exSymbol(ex) : svgIcon(EQUIP_ICON.gym || EQUIP_ICON.db))+'</span>')+exFavBtn(id)+'</span>'+
@@ -685,7 +709,7 @@ var stPlanSchonCache = {};
    „begonnen“ drin - neben ihrem Ersatz -, damit beim Speichern, Zählen und in der Auswertung keine Sätze verloren gehen. */
 function stPlanSchonItems(p){
   var roh = stPlanIdsRoh(p);
-  if(typeof schonItems !== "function" || (stPlanBauen && stPlanAktiv === p.id)) return roh.map(function(id){ return { ex:id }; });
+  if(typeof schonItems !== "function" || studioErsatzRechnet === 2 || (stPlanBauen && stPlanAktiv === p.id)) return roh.map(function(id){ return { ex:id }; });
   var sig = schonSig();
   if(!sig) return roh.map(function(id){ return { ex:id }; });
   var k = sig+"|"+roh.join(",");
@@ -766,13 +790,13 @@ function studioWdhDauer(id){ return clamp(studioZiel(id).wdh*3, 15, 120); }
 function satzName(n){ return n === 1 ? t("satzEins") : t("satzMehr", { n:n }); }
 function satzZiel(id){
   var ex = findExercise(id);
-  if(studioEinheit(id) === "zeit"){ var tb = studioTimer(id); return satzName(tb.reps)+" × "+(tb.n > 1 ? tb.n+" × " : "")+tb.work+" s"; }
+  if(studioEinheit(id) === "zeit"){ var tb = studioTimer(id); return satzName(tb.reps)+" × "+(tb.n > 1 ? tb.n+" × " : "")+tb.work+"\u00a0s"; }
   var z = studioZiel(id);
   return satzName(z.saetze)+" × "+z.wdh;
 }
 function satzKurz(id){   // „3×12“ bzw. „3×40 s“ für die kleinen Plan-Kacheln
   var ex = findExercise(id);
-  if(studioEinheit(id) === "zeit"){ var tb = studioTimer(id); return tb.reps+"×"+(tb.n > 1 ? tb.n+"×" : "")+tb.work+" s"; }
+  if(studioEinheit(id) === "zeit"){ var tb = studioTimer(id); return tb.reps+"×"+(tb.n > 1 ? tb.n+"×" : "")+tb.work+"\u00a0s"; }
   var z = studioZiel(id);
   return z.saetze+"×"+z.wdh;
 }
@@ -780,7 +804,7 @@ function satzLetzter(id){
   var e = studioEintragAlle(id), last = e && e.log && e.log.length ? e.log[e.log.length-1] : null;
   var la = last ? arbeitsSaetze(last) : [];
   if(!la.length) return "";
-  return (la[0][0] > 0 ? studioKg(la[0][0])+" kg · " : "")+satzName(la.length)+" × "+(la[0][4] === 1 ? satzZeitZahl(la[0]).replace("×", " × ")+" s" : la[0][1]);
+  return (la[0][0] > 0 ? studioKg(la[0][0])+" kg · " : "")+satzName(la.length)+" × "+(la[0][4] === 1 ? satzZeitZahl(la[0]).replace("×", " × ")+"\u00a0s" : la[0][1]);
 }
 /* Ein Ziel steht nur auf Kacheln, wenn man es selbst eingestellt hat (Sätze oder Wiederholungen im Plan oder auf der Übungskarte) - die
    Voreinstellung „3 × 12“ erscheint dort nicht, die trägt man ja selbst ein; der Timer rechnet intern weiter mit ihr. */
@@ -924,7 +948,7 @@ function planZeileHTML(id, nr, bl, p){   // bl: { art, k, n, bid } - die Übung 
     (block ? planFeldHTML("pause", t("planPause"), tm.rest, 0, 600, 5) : planFeldHTML("pause", t("planPause"), e.pause != null ? e.pause : 60, 0, 600, 15));
   /* Gespeicherter BLOC (Kevin 19.12.): die Werte liegen hinter einer Klappe, die eine Zeile darunter fasst sie zusammen. Beim neuen BLOC mit „Für alle gleich“ auch die Zeit-Übungen */
   var klappbar = !!p && (!p.entwurf || (zeit && planStartArt(p) === "timer" && planZeitModus(p) === "alle")), zu = klappbar && !pzOffen[p.id+"|"+id];
-  var kurz = (zeit ? zeitFormel(z.saetze, tm, ex.perSide) : z.saetze+" × "+z.wdh)+(block ? "" : " · "+studioKg(studioArbeitsKg(id))+" kg")+" · "+(zeit ? zeitPausen(tm) : t("stPause")+" "+(block ? tm.rest : (e.pause != null ? e.pause : 60))+" s");
+  var kurz = (zeit ? zeitFormel(z.saetze, tm, ex.perSide) : z.saetze+" × "+z.wdh)+(block ? "" : " · "+studioKg(studioArbeitsKg(id))+" kg")+" · "+(zeit ? zeitPausen(tm) : t("stPause")+" "+(block ? tm.rest : (e.pause != null ? e.pause : 60))+"\u00a0s");
   return '<div class="pz-zeile'+(zu ? ' pz-zu' : '')+(bl ? ' pz-imblock' : '')+'" data-pz="'+id+'"'+(bl ? ' data-pzblk="'+esc(bl.bid)+'"' : '')+' style="--cat:'+studioFarbe(ex)+'">'+
     '<div class="pz-kopf" role="button" tabindex="0" data-studio="'+id+'" aria-label="'+esc(tplText(ex.name))+'">'+
       '<span class="pz-bild">'+(ILLU[id] ? illuStillHTML(id, "pz-illu") : '<span class="st-ohne">'+(findExercise(id) && findExercise(id).custom ? exSymbol(findExercise(id)) : svgIcon(EQUIP_ICON.gym || EQUIP_ICON.db))+'</span>')+'</span>'+

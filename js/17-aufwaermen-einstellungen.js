@@ -227,8 +227,7 @@ var EINST_ICON = {
   daten:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
   quellen:'<path d="M5 4.5h10a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3z"/><path d="M5 16.5a3 3 0 0 1 3-3h10"/>',
   schutz:'<path d="M12 3l7 3v5.5c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5V6z"/><path d="M9 12l2 2 4-4"/>',
-  impressum:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><path d="M12 7.5v.01"/>',
-  ruecksicht:'<path d="M12 20s-7-4.3-7-9.8A4 4 0 0 1 12 8a4 4 0 0 1 7 2.2C19 15.7 12 20 12 20z"/><path d="M9.5 12.5h5M12 10v5"/>'
+  impressum:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><path d="M12 7.5v.01"/>'
 };
 var ICON_UPLOAD = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 19h16"/></svg>';
 function einstKopf(ico, titel){
@@ -269,7 +268,7 @@ function koerperFormHTML(s, opt){
       label("niveauTitel")+niveauWahlHTML()+label("zielTitel")+zielWahlHTML())+
     gruppe(esc(t("kfPuls")), feld("k-hfmax", t("hfFeld"), k.hfmax, HF_MIN, HF_MAX, "kf-breit", infoIHTML("hf-feld", t("hfFeldText")))+
       feld("k-geh", t("koerperGeh"), k.gehPace, 5, 20, "kf-breit"))+
-    (opt.ohneName ? '' : gruppe(esc(t("ruecksichtTitel"))+infoIHTML("rs-profil", t("ruecksichtInfo"), { einmal:true }), ruecksichtWahlHTML()))+   // B-10
+    (opt.ohneName ? '' : gruppe(esc(t("ruecksichtTitel"))+infoIHTML("rs-profil", t("ruecksichtSub")), ruecksichtWahlHTML()))+   // B-10; das i bleibt dauerhaft: es enthält den Hinweis zu Verantwortung und ärztlicher Abklärung
     '<div class="kf-hinweis">'+esc(t("koerperHint"))+'</div></div>';
 }
 /* Körperdaten binden (in der Statistik-Ansicht, siehe openKoerperSheet): Zahlen prüfen, nur sinnvolle Werte speichern (sonst leer = keine Schätzung) */
@@ -344,14 +343,14 @@ function renderSettings(){
   app.innerHTML =
     topbar(t("settings"), { back:"#home" }) +
     '<div class="section-title">'+t("optWichtig")+'</div>'+
-    '<div class="card">'+toggleRow("f-tipps", t("tippsSetting"), t("tippsSettingDesc"), tippsAn())+(tippsAn() ? '<div class="label" style="margin:12px 0 6px">'+t("niveauTitel")+'</div>'+niveauWahlHTML()+'<div class="label" style="margin:12px 0 6px">'+t("zielTitel")+'</div>'+zielWahlHTML()+koerperInfoKnopfHTML() : "")+'</div>'+
+    '<div class="card">'+toggleRow("f-tipps", t("tippsSetting"), t("tippsSettingDesc"), tippsAn())+'</div>'+
+    /* Kevin 2026-12-23: Niveau, Ziel und „Rücksicht auf“ stehen nur noch im Fenster „Körperdaten“ */
+    zeile('data-koerperzeile role="button" tabindex="0"', t("koerperTitel"), t("koerperRowSub"))+
     '<div class="card">'+einstKopf(EINST_ICON.darstellung, t("appearance"))+
     '<div class="theme-pick vier">'+
       themeBtn("system",t("thSystem"))+themeBtn("light",t("thLight"))+themeBtn("dark",t("thDark"))+
     '</div>'+
     '</div>'+
-    '<div class="card rs-karte">'+einstKopf(EINST_ICON.ruecksicht, t("ruecksichtTitel")).replace(/<\/div>$/, infoIHTML("rs-einst", t("ruecksichtSub"), { einmal:true, links:true })+'</div>')+ruecksichtWahlHTML()+'</div>'+   // B-10: sichtbar an- und abwählbar
-    zeile('data-koerperzeile role="button" tabindex="0"', t("koerperTitel"), t("koerperRowSub"))+
     '<div class="card">'+einstKopf(EINST_ICON.training, t("optTraining"))+
       '<div class="range-row"><div class="label">'+t("volume")+' <span id="f-volume-label">'+Math.round(s.volume*100)+'%</span></div>'+
       '<input type="range" id="f-volume" min="0" max="100" step="5" value="'+Math.round(s.volume*100)+'">'+
@@ -387,10 +386,7 @@ function renderSettings(){
     einstMehr("app", t("mehrApp"), t("mehrAppSub"),
       zeile('data-intro role="button" tabindex="0"', t("introRow"), t("introRowSub"))+
       zeile('data-nav="#hilfe" role="button" tabindex="0"', t("hilfeRow"), t("hilfeRowSub"))+
-      zeile('data-nav="#install" role="button" tabindex="0"', t("installRow"), t("installRowSub"))+
-      '<div class="opt-label" style="margin-top:6px">'+t("shareTitle")+'</div>'+
-      '<div class="share-card"><div class="share-url" id="share-url">'+esc(appUrl())+'</div>'+
-      '<button type="button" class="btn btn-secondary" data-sharecopy>'+t("shareCopy")+'</button></div>',
+      zeile('data-nav="#install" role="button" tabindex="0"', t("installRow"), t("installRowSub")),
       '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>')+
     einstLink("quellen.html", t("sourcesRow"), t("sourcesRowSub"), EINST_ICON.quellen)+
     einstLink("privacy.html", t("privacyRow"), t("privacyRowSub"), EINST_ICON.schutz)+
@@ -430,8 +426,6 @@ function renderSettings(){
     });
   });
 
-  /* App teilen: Link kopieren, per WhatsApp oder über das Teilen-Menü des Handys */
-  app.querySelector("[data-sharecopy]").addEventListener("click", function(){ copyText(appUrl(), t("shareCopied")); });
   app.querySelector("[data-intro]").addEventListener("click", openIntro);
   /* Test 26: Listenzeilen mit role="button" (So geht's, App auf den Home-Bildschirm, Einführung) mit Enter und Leertaste bedienbar */
   app.querySelectorAll('.list-item[role="button"]').forEach(function(el){ el.addEventListener("keydown", function(e){ if(e.target === el && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); el.click(); } }); });
@@ -445,7 +439,6 @@ function renderSettings(){
   bindToggle("f-voice", function(v){ s.voice=v; save(); });
   function settingsNeu(){ var y = window.scrollY; renderSettings(); window.scrollTo(0, y); }
   bindToggle("f-tipps", function(v){ s.tippsAus = !v; save(); settingsNeu(); });
-  niveauBinden(app); zielBinden(app); koerperInfoBinden(app); ruecksichtBinden(app.querySelector(".rs-karte"));
   bindToggle("f-rpe", function(v){ s.anstrengung = v ? (anstrengungModus() || "rpe") : ""; save(); settingsNeu(); });
   app.querySelectorAll("[data-rpemodus]").forEach(function(b){ b.addEventListener("click", function(){ s.anstrengung = b.getAttribute("data-rpemodus"); save(); settingsNeu(); }); });
 

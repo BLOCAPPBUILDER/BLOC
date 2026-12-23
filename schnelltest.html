@@ -1090,8 +1090,7 @@
       pruefe(W.document.getElementById("run-dunkel"), "Abdunkeln: ein kurzer Tipp darf nicht aufwecken");
       dk.dispatchEvent(new W.PointerEvent("pointerdown", { bubbles: true }));
       await bis(function () { return !W.document.getElementById("run-dunkel"); }, 3500, "Abdunkeln: 2 s halten weckt auf");
-      var kmSag = said.filter(function (x) { return x !== "Los! Los!"; });
-      pruefe(said[0] === "Los! Los!" && kmSag.length === 1 && /1 Kilometer/.test(kmSag[0]) && /Pace/.test(kmSag[0]) && /pro Kilometer/.test(kmSag[0]), "Ansage bei 1 km fehlt oder falsch: " + said.join("|"));
+      pruefe(said.length === 1 && /1 Kilometer/.test(said[0]) && /Pace/.test(said[0]) && /pro Kilometer/.test(said[0]), "Ansage bei 1 km fehlt oder falsch: " + said.join("|"));
       klick("[data-runend]");
       await bis(function () { return /^#rundetail/.test(W.location.hash) && $(".run-fertig"); }, 3000, "Lauf-Detail mit Abschlusskarte");
       pruefe(/erster Lauf/.test($(".run-fertig").textContent), "Abschlusskarte ohne Highlight");
@@ -1512,8 +1511,8 @@
       // Umschalten: Beinpresse auf Zeit behält das Gewicht
       klick(einheit("leg-press", "zeit"));
       await bis(function () { return feld("leg-press", "work"); }, 2000, "Beinpresse: Zeit");
-      pruefe(feld("leg-press", "kg") && !feld("leg-press", "wdh") && einheit("leg-press", "zeit").classList.contains("active") && W.studioEinheit("leg-press") === "zeit" && /^\d+×\d+ s$/.test(W.satzKurz("leg-press")), "Beinpresse in Zeit: Arbeit (s) und Gewicht, satzKurz mit „s“: " + W.satzKurz("leg-press"));
-      pruefe(/ s$/.test(W.satzZiel("leg-press")), "satzZiel in Zeit: " + W.satzZiel("leg-press"));
+      pruefe(feld("leg-press", "kg") && !feld("leg-press", "wdh") && einheit("leg-press", "zeit").classList.contains("active") && W.studioEinheit("leg-press") === "zeit" && /^\d+×\d+\ss$/.test(W.satzKurz("leg-press")), "Beinpresse in Zeit: Arbeit (s) und Gewicht, satzKurz mit „s“: " + W.satzKurz("leg-press"));
+      pruefe(/\ss$/.test(W.satzZiel("leg-press")), "satzZiel in Zeit: " + W.satzZiel("leg-press"));
       klick(einheit("air-squats", "wdh"));
       await bis(function () { return feld("air-squats", "wdh"); }, 2000, "Air Squats: Wiederholungen");
       pruefe(!feld("air-squats", "work") && !feld("air-squats", "kg") && W.studioEinheit("air-squats") === "wdh" && /^\d+×\d+$/.test(W.satzKurz("air-squats")), "Air Squats in Wiederholungen: Feld Wdh., kein Gewicht");
@@ -2274,7 +2273,11 @@
       try {
         s.ruecksicht = []; s.rsZu = true; W.save();
         W.go("#settings");
-        var knie = await bis(function () { return $('.rs-karte [data-rs="knie"]'); }, 2000, "Karte „Rücksicht auf“ in den Einstellungen");
+        var kz = await bis(function () { return $("[data-koerperzeile]"); }, 2000, "Zeile „Körperdaten“ in den Einstellungen");
+        pruefe(!$("#app [data-rs], #app [data-niveau]"), "Niveau, Ziel und Rücksicht stehen nur in „Körperdaten“");
+        klick(kz);
+        var knie = await bis(function () { return $('#overlayRoot [data-rs="knie"]'); }, 2000, "„Rücksicht auf“ im Fenster „Körperdaten“");
+        pruefe($("#overlayRoot [data-niveau]"), "Niveau im Fenster „Körperdaten“");
         klick(knie);
         pruefe(JSON.stringify(W.state.db.settings.ruecksicht) === '["knie"]' && knie.classList.contains("an"), "Knie lässt sich anwählen");
         await heim();

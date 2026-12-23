@@ -207,10 +207,10 @@ function runAnsageSetzen(o){ var e = runAnsageEinst(); state.db.settings.runAnsa
 var STIMME_DE = false;
 /* Lautstärke der Ansagen (Kevin 2026-12-22: war zu leise): settings.runLaut in Prozent, 60–250, Voreinstellung 160. Android verstärkt die Ansage-Datei selbst (mit weichem Begrenzer). */
 function runLautProzent(){ var v = +state.db.settings.runLaut; return v >= 60 && v <= 250 ? Math.round(v) : 160; }
-function runSag(text, sprache, anhaengen, energisch){
+function runSag(text, sprache, anhaengen){
   var sp = IST_NATIV ? nativPlugin("BlocSprache") : null;
   if(sp && typeof sp.sprechen === "function"){
-    sp.sprechen({ text:text, de:ansLang() !== "en", anhaengen:!!anhaengen, pegel:runLautProzent()/100, energisch:!!energisch }).catch(function(e){ if(/Sprache fehlt/.test(String(e && e.message || e))) stimmeFehltHinweis(); runSagWeb(text, sprache, anhaengen); });
+    sp.sprechen({ text:text, de:ansLang() !== "en", anhaengen:!!anhaengen, pegel:runLautProzent()/100 }).catch(function(e){ if(/Sprache fehlt/.test(String(e && e.message || e))) stimmeFehltHinweis(); runSagWeb(text, sprache, anhaengen); });
     return;
   }
   runSagWeb(text, sprache, anhaengen);
@@ -386,11 +386,11 @@ function runVorTick(){
   runHeuteNeu();
   if(rest <= 3 && v.piep !== rest){ v.piep = rest; try{ phaseBeep("tick"); }catch(e){} }
 }
+/* Los geht es nur mit dem Signalton und einer Vibration, ohne Ansage (Kevin 2026-12-23) */
 function runVorLos(){
   var watch = runVor.watch;
   runVorStop(true);
   try{ phaseBeep("work"); if(navigator.vibrate) navigator.vibrate(200); }catch(e){}
-  if(runAnsageEinst().every) runSag(tA("runLos")+" "+tA("runLos"), null, false, true);   // „Los! Los!“, lauter und mit Nachdruck (Kevin 2026-12-22)
   runLosgehts(watch);
 }
 function runLosgehts(watch){

@@ -211,7 +211,10 @@ function importInhalt(d){
   /* Test 28, M1: im Dialog zählen auch eigene Workouts als BLOCs und Timer-Trainings (Verlauf, auch der kompakte ältere) und Läufe als Trainings.
      Satz-Trainings und Läufe stehen zusätzlich im Verlauf – dort nur die übrigen zählen, damit nichts doppelt kommt. Die Summe bleibt wie bisher. */
   var hist = Array.isArray(d.history) ? d.history.filter(function(e){ return !!e && typeof e === "object" && !Array.isArray(e) && !e.studio && bereichVonEintrag(e) !== "run"; }).length : 0;
-  o.blocs += n(d.myWorkouts);
+  /* Test 31, 2: die Kopie, die „Mit Timer“ von einem BLOC anlegt (fromPlan), ist kein eigener BLOC, solange der BLOC in der Datei steht */
+  var plaene = {};
+  (st.stPlaene || []).forEach(function(p){ if(p && p.id != null) plaene["_"+p.id] = true; });
+  o.blocs += n((d.myWorkouts || []).filter(function(w){ return !(w && w.fromPlan && plaene["_"+w.fromPlan]); }));
   o.trainings += hist + (Array.isArray(st.histAlt) ? st.histAlt.length : 0) + n(st.runs);
   return o;
 }

@@ -13,11 +13,35 @@ function uhrExName(id){ var ex = findExercise(id); return ex ? tplText(ex.name) 
 /* Timer-Schritte wie im Player (buildSteps), schlank für die Uhr */
 function uhrSchritte(run){ return uhrSchritteAus(buildSteps(run)); }
 function uhrSchritteAus(st){
-  var out = [];
-  st.forEach(function(s){
+  var out = [], z = uhrSatzStand(st);
+  st.forEach(function(s, i){
     var ph = s.phase === "blockrest" ? "rest" : s.phase;
-    out.push({ ph:ph, d:Math.round(s.duration || 0), name:s.ex ? uhrExName(s.ex) : "", fig:s.ex || "", block:s.blockName || "",
-               r:s.rep || 1, n:s.totalReps || 1 });
+    var o = { ph:ph, d:Math.round(s.duration || 0), name:s.ex ? uhrExName(s.ex) : "", fig:s.ex || "", block:s.blockName || "",
+               r:s.rep || 1, n:s.totalReps || 1 };
+    if(z[i]) o.z = z[i];
+    out.push(o);
+  });
+  return out;
+}
+/* Test 31, 4: Zeit-Übungen eines BLOCs zeigen auf der Uhr Satz und Wiederholung statt „Runde“. Je Schritt z = [Satz, von, Wiederholung, von, Seite (1 links, 2 rechts)];
+   die letzten drei nur, wenn es etwas zu zeigen gibt. Pausen zählen wie im Satz-Training schon zum nächsten Satz. Im Supersatz ist jede Runde ein Satz.
+   Eigene Timer haben kein z und behalten „Runde“; ältere Uhr-Fassungen überlesen es. */
+function uhrSatzStand(st){
+  var bloc = 0, nr = {}, von = {}, satz = [], out = [], kVor = null, exVor = null;
+  st.forEach(function(s, i){
+    if(s.phase === "blockrest" && s.titel) bloc++;   // ab hier der folgende BLOC
+    if(s.phase !== "work" || !s.je) return;
+    var k = bloc+"|"+s.ex;
+    if(kVor !== k || exVor !== s.exNr){ nr[k] = von[k] || 0; von[k] = nr[k] + s.saetze; kVor = k; exVor = s.exNr; }
+    satz[i] = { k:k, nr:nr[k] + s.satzNr, s:s };
+  });
+  st.forEach(function(s, i){
+    var j = i; while(j < st.length && !satz[j] && st[j].phase !== "work") j++;
+    if(s.phase === "done") for(j = i - 1; j >= 0 && st[j].phase !== "work"; j--);
+    var x = satz[j]; if(!x) return;
+    var z = [x.nr, von[x.k]], a = x.s, seite = a.side === "left" ? 1 : a.side === "right" ? 2 : 0;
+    if((a.je > 1 || seite) && !s.satzPause && s.phase !== "blockrest" && s.phase !== "done") z.push(a.je > 1 ? a.rep : 1, a.je, seite);
+    out[i] = z;
   });
   return out;
 }
@@ -421,13 +445,13 @@ function garminLinien(d){
   }
   return l;
 }
-/* Ein Workout für die Garmin, wenn sie es startet ({ art:"w", id }): wie für Wear, Timer-Schritte als Listen [ph, d, Name, Figur, Block, Runde, Runden], Figuren als Punktlisten */
+/* Ein Workout für die Garmin, wenn sie es startet ({ art:"w", id }): wie für Wear, Timer-Schritte als Listen [ph, d, Name, Figur, Block, Runde, Runden, z (uhrSatzStand)], Figuren als Punktlisten */
 function garminWorkoutGanz(ref){
   var fig = {}, w = null, alt = uhrBautGerade;
   uhrBautGerade = true;
   try{ w = uhrWorkout(String(ref), fig); }catch(e){ w = null; } finally { uhrBautGerade = alt; }
   if(!w) return { art:"workout", id:String(ref), fehlt:1 };
-  if(w.schritte){ w.s = w.schritte.map(function(s){ return [s.ph, s.d, s.name, s.fig, s.block, s.r, s.n]; }); delete w.schritte; }
+  if(w.schritte){ w.s = w.schritte.map(function(s){ return [s.ph, s.d, s.name, s.fig, s.block, s.r, s.n].concat(s.z ? [s.z] : []); }); delete w.schritte; }
   var f = {};
   Object.keys(fig).forEach(function(id){ if(ILLU_POSES[id] && ILLU[id]) f[id] = [garminPose(ILLU[id][0]), garminPose(ILLU[id][1])]; });
   return { art:"workout", id:String(ref), w:w, fig:f };
@@ -447,7 +471,7 @@ function garminWorkoutTeile(ref){
     lang += n;
   }
   delete w.s;
-  (o.w.s || []).forEach(function(x){ dazu("s", [x[0], x[1], nr(x[2]), nr(x[3]), nr(x[4]), x[5], x[6]]); });
+  (o.w.s || []).forEach(function(x){ dazu("s", [x[0], x[1], nr(x[2]), nr(x[3]), nr(x[4]), x[5], x[6]].concat(x.slice(7))); });
   Object.keys(o.fig).forEach(function(id){ dazu("fig", o.fig[id], id); });
   l.unshift({ art:"wt", id:o.id, w:w, nm:nm });
   l.forEach(function(x, i){ x.i = i; x.n = l.length; });
@@ -1232,6 +1256,7 @@ function uhrModus(){
   return { key:"saetze:"+p.id, sig:JSON.stringify(n)+"|"+uhrSatzUe(p)+"|"+(studioPause ? studioPause.ende : 0) };
 }
 function uhrSatzZahlen(p){ var n = {}; satzListe(p).forEach(function(id){ var h = satzHeute(id); n[id] = h ? h.s.length : 0; }); return n; }
+function uhrSatzVerfehlt(p){ var n = {}; satzListe(p).forEach(function(id){ var h = satzHeute(id), x = h ? h.s.filter(satzVerfehlt).length : 0; if(x) n[id] = x; }); return n; }   // Test 31, 5: davon nicht bestanden
 function uhrSatzUe(p){ var l = document.querySelectorAll("#satzRoot .satz-punkt"), ids = satzListe(p), i = -1; Array.prototype.forEach.call(l, function(d, k){ if(d.classList.contains("an")) i = k; }); return ids[i] || ""; }
 function uhrModusDaten(voll){
   var ps = playerState, p;
@@ -1244,7 +1269,7 @@ function uhrModusDaten(voll){
     var alt = uhrBautGerade, w; uhrBautGerade = true;
     try{ w = uhrWorkout("plan:"+p.id, {}); } finally { uhrBautGerade = alt; }
     if(!w || w.art !== "saetze") return null;
-    return { m:"saetze", key:uhrModusKey, w:w, n:uhrSatzZahlen(p), ue:uhrSatzUe(p), rest:studioPause ? Math.max(0, Math.round((studioPause.ende - Date.now())/1000)) : 0 };
+    return { m:"saetze", key:uhrModusKey, w:w, n:uhrSatzZahlen(p), x:uhrSatzVerfehlt(p), ue:uhrSatzUe(p), rest:studioPause ? Math.max(0, Math.round((studioPause.ende - Date.now())/1000)) : 0 };
   }
   return null;
 }
