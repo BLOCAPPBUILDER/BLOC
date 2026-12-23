@@ -226,45 +226,71 @@ module Tr {
     function xAnteil() { var d = System.getTimer() - xSeit; return xSeit > 0 && d < 2000 ? 1 - d / 2000.0 : 0; }
 
     // ---------- Workout vom Handy holen und starten ----------
-    var wartetAuf = null, wartUhr = null;
+    // Test 30, 16: ist das Handy da, bis zu 3 s auf den frischen Stand warten, sonst den gespeicherten nehmen (wartAb)
+    var wartetAuf = null, wartAb = null, wartUhr = null;
     function starte(e) {
-        var id = e[0], ab = Application.Storage.getValue("w_" + id);
-        if (ab instanceof Dictionary && ab["w"] instanceof Dictionary) {
-            loslegen(ab);
-            Handy.senden({"art" => "w", "id" => id});   // im Hintergrund auffrischen
+        var id = e[0], ab = Application.Storage.getValue("w_" + id), da = ab instanceof Dictionary && ab["w"] instanceof Dictionary;
+        if (!da && gIdx != null && gIdx["beispiel"] != null) { loslegen(beispiel(e)); return; }
+        if (!System.getDeviceSettings().phoneConnected || (gIdx != null && gIdx["beispiel"] != null)) {
+            if (da) { loslegen(ab); } else { Hinweis.zeige(T("Handy nicht verbunden", "Phone not connected")); }
             return;
         }
-        if (gIdx != null && gIdx["beispiel"] != null) { loslegen(beispiel(e)); return; }
-        if (!System.getDeviceSettings().phoneConnected) { Hinweis.zeige(T("Handy nicht verbunden", "Phone not connected")); return; }
-        wartetAuf = id;
+        wartetAuf = id; wartAb = da ? ab : null;
         Handy.senden({"art" => "w", "id" => id});
         Hinweis.zeige(T("Lade vom Handy …", "Loading from phone …"));
         if (wartUhr == null) { wartUhr = new Timer.Timer(); }
         wartUhr.stop();
-        wartUhr.start(new Lang.Method(Tr, :zuLange), 9000, false);
+        wartUhr.start(new Lang.Method(Tr, :zuLange), da ? 3000 : 9000, false);
     }
     // nicht mehr auf das Workout warten (ein Lauf öffnet sich): der Timer zählt sonst zum Limit der Uhr („Too Many Timers“)
     function warteEnde() {
-        wartetAuf = null;
+        wartetAuf = null; wartAb = null;
         if (wartUhr != null) { wartUhr.stop(); }
     }
     function zuLange() {
         if (wartetAuf == null) { return; }
         wartetAuf = null;
+        if (wartAb != null) { var ab = wartAb; wartAb = null; loslegen(ab); return; }
         Hinweis.zeigeLang(T("BLOC auf dem Handy öffnen", "Open BLOC on your phone"), 3500);
     }
 
-    // Antwort des Handys: { art:"workout", id, w, fig } oder { fehlt:1 }
+    // Antwort des Handys: { art:"workout", id, w, fig } oder { fehlt:1 }; mit text: es gibt das Workout, aber es kam nicht durch (dann gilt der gespeicherte Stand)
     function workoutDa(d) {
-        var id = d["id"];
+        var id = d["id"], dran = id != null && id.equals(wartetAuf);
         if (d["fehlt"] != null) {
-            if (id != null && id.equals(wartetAuf)) { wartetAuf = null; Hinweis.zeige(T("Workout nicht gefunden", "Workout not found")); }
+            if (d["text"] == null && id != null) { try { Application.Storage.deleteValue("w_" + id); } catch (e) { } }
+            if (dran) {
+                var alt = d["text"] != null ? wartAb : null;
+                warteEnde();
+                if (alt != null) { loslegen(alt); }
+                else { Hinweis.zeigeLang(d["text"] != null ? d["text"].toString() : T("Workout nicht gefunden", "Workout not found"), 3000); }
+            }
             return;
         }
         if (!(d["w"] instanceof Dictionary)) { return; }
         var ab = {"w" => d["w"], "fig" => d["fig"] instanceof Dictionary ? d["fig"] : {}};
+        if (d["nm"] instanceof Array) { ab["nm"] = d["nm"]; }
         merken(id, ab);
-        if (id != null && id.equals(wartetAuf)) { wartetAuf = null; if (wartUhr != null) { wartUhr.stop(); } loslegen(ab); }
+        if (dran) { warteEnde(); loslegen(ab); }
+    }
+
+    // Test 30, 17: großes Workout in Stücken { art:"wt", id, i, n }: Teil 0 mit w und nm (Texte), danach Schritte s (Nummern statt Texte) und Figuren fig
+    var teile = null;
+    function workoutTeil(d) {
+        var i = d["i"], id = d["id"];
+        if (i == null || id == null) { return; }
+        if (i == 0 && d["w"] instanceof Dictionary) { teile = {"id" => id, "i" => 0, "w" => d["w"], "nm" => d["nm"], "s" => [], "fig" => {}}; }
+        else if (teile == null || !id.equals(teile["id"]) || teile["i"] != i - 1) { teile = null; return; }   // ein Stück fehlt: die Uhr fragt beim nächsten Start neu
+        else {
+            teile["i"] = i;
+            if (d["s"] instanceof Array) { teile["s"].addAll(d["s"]); }
+            if (d["fig"] instanceof Dictionary) { var k = d["fig"].keys(); for (var j = 0; j < k.size(); j++) { teile["fig"][k[j]] = d["fig"][k[j]]; } }
+        }
+        if (id.equals(wartetAuf) && wartUhr != null) { wartUhr.stop(); wartUhr.start(new Lang.Method(Tr, :zuLange), wartAb != null ? 4000 : 9000, false); }   // es kommt noch etwas
+        if (i < d["n"] - 1) { return; }
+        var t = teile; teile = null;
+        if (t["s"].size() > 0) { t["w"]["s"] = t["s"]; }
+        workoutDa({"id" => id, "w" => t["w"], "fig" => t["fig"], "nm" => t["nm"]});
     }
     // Zuletzt geladene Workouts bleiben auf der Uhr (je Wert höchstens 32 KB), damit sie auch ohne Handy starten
     function merken(id, ab) {
@@ -281,6 +307,10 @@ module Tr {
 
     function loslegen(ab) {
         var w = ab["w"], fig = ab["fig"];
+        if (ab["nm"] instanceof Array && w["s"] instanceof Array) {   // Nummern wieder zu Texten (gespeichert bleiben die Nummern, das spart Platz)
+            var nm = ab["nm"], l = w["s"];
+            for (var i = 0; i < l.size(); i++) { for (var k = 2; k <= 4; k++) { if (l[i][k] instanceof Number) { l[i][k] = nm[l[i][k]]; } } }
+        }
         Fig.daten = fig;
         if ("saetze".equals(w["art"])) {
             var v = new SatzView(w);

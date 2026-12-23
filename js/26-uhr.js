@@ -62,6 +62,11 @@ function uhrLeichtTage(planId){
   for(var i = 0; i < 14; i++){ var k = kalTagKey(kalPlus(d, i)); if(planLeichtAm(planId, k)) l.push(k); }
   return l;
 }
+/* BLOC „Mit Timer“: wie planMw, aber ohne zu speichern (die Uhr darf nichts verändern) und immer mit dem heutigen Stand, nicht mit der Kopie vom letzten Start (Test 30, 15) */
+function uhrPlanRun(p){
+  var vorh = (state.db.myWorkouts || []).filter(function(x){ return x.fromPlan === p.id; })[0];
+  return myRun({ id:vorh ? vorh.id : "uhr-"+p.id, name:p.name, mode:"individual", reps:6, work:30, rest:10, blockRest:p.blockRest != null ? p.blockRest : 60, items:planMitItems(p), fromPlan:p.id });
+}
 function uhrWorkoutBauen(ref, figuren){
   try{
     var o = kalAufloesen(progEintrag(ref));
@@ -70,11 +75,7 @@ function uhrWorkoutBauen(ref, figuren){
     if(ref.indexOf("plan:") === 0){
       var p = stPlanFind(ref.slice(5));
       if(!p) return null;
-      if(planStartArt(p) === "timer"){   // wie planMw, aber ohne zu speichern (die Uhr darf nichts verändern)
-        var vorh = (state.db.myWorkouts || []).filter(function(x){ return x.fromPlan === p.id; })[0];
-        run = myRun(vorh || { id:"uhr-"+p.id, name:p.name, mode:"individual", reps:6, work:30, rest:10,
-                              blockRest:p.blockRest != null ? p.blockRest : 60, items:planMitItems(p) });
-      }
+      if(planStartArt(p) === "timer") run = uhrPlanRun(p);
       else {
         w.art = "saetze";
         var leicht = uhrLeichtTage(p.id), wartendAlt = studioTippsWartend, tipps = studioTipps(stPlanIds(p), planLeichtHeute(p.id), false);
@@ -86,7 +87,11 @@ function uhrWorkoutBauen(ref, figuren){
           /* schritt/pause/mitKg/zeit: was die Uhr zum Ändern braucht (Test 17, D); tipp: auf dem Handy wartet ein Vorschlag */
           var u = { id:id, name:uhrExName(id), fig:id, saetze:z.saetze, wdh:zeit ? studioTimer(id).work : z.wdh, kg:koerper ? 0 : studioArbeitsKg(id), zuletzt:l ? studioLetzteText(l) : "",
                     schritt:z.schritt, pause:satzPauseSek(id), mitKg:koerper ? 0 : 1 };
-          if(zeit) u.zeit = 1; else u.ziel = b.min+"–"+b.max;
+          /* Test 30, 14/15: n × wdh Sekunden je Satz mit np Sekunden dazwischen, seite = links und rechts, bl = Übungen mit derselben Kennung sind ein Supersatz oder Zirkel.
+             Ältere Uhr-Fassungen überlesen diese Felder. */
+          if(zeit){ var tz = studioTimer(id); u.zeit = 1; if(tz.n > 1){ u.n = tz.n; u.np = tz.np; } } else u.ziel = b.min+"–"+b.max;
+          if(ex && ex.perSide) u.seite = 1;
+          var blk = planBlockVon(p, id); if(blk) u.bl = String(blk.b);
           if(leicht.length) u.saetzeLeicht = leichtSaetze(z.saetze);
           if(tipps[id]) u.tipp = 1;
           var tw = uhrTippWerte(id, tipps[id]);
@@ -295,6 +300,19 @@ function uhrSync(sofort){
    Eintrag e = [id, Name, Info, "s" (Sätze) | "t" (Timer)]; Katalog als [[Rubrik, [e …]] …]. Ein Workout holt sich die Uhr erst beim Start (Befehl „w:id“).
    Weg: BlocGarminPlugin → Garmin Connect → Uhr, ohne Konto und Server. docs/GARMIN-PLAN.md, Abschnitt 11. */
 var garminLetztesJson = "";
+/* Test 30, 16: welche Workouts die Garmin geholt hat (höchstens 10, wie viele sie aufhebt) und mit welchem Stand; ändert sich eines (Training, Gewicht, Übung), geht es von selbst hin */
+var GARMIN_W = "bloc-garmin-w", garminWAm = 0, garminWId = "";
+function garminStand(){ try{ var l = JSON.parse(localStorage.getItem(GARMIN_W) || "[]"); return Array.isArray(l) ? l : []; }catch(e){ return []; } }
+function garminPruefzahl(s){ var h = 5381; for(var i = 0; i < s.length; i++) h = (h*33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36)+"."+s.length; }
+function garminMerken(ref, h){
+  var l = garminStand().filter(function(x){ return x[0] !== ref; }); if(h) l.unshift([ref, h]);
+  try{ localStorage.setItem(GARMIN_W, JSON.stringify(l.slice(0, 10))); }catch(e){}
+}
+function garminWorkoutsNeu(){
+  return garminStand().filter(function(x){ return /^(plan|my|tw):/.test(x[0]); }).map(function(x){
+    var l = garminWorkoutTeile(x[0]); return l[0].fehlt || garminPruefzahl(JSON.stringify(l)) === x[1] ? null : { ref:x[0], l:l };
+  }).filter(Boolean);
+}
 function garminEintrag(w){ return w ? [String(w.id), String(w.name || ""), String(w.info || ""), w.art === "saetze" ? "s" : "t"] : null; }
 function garminRubriken(l){
   var pos = {}, r = [];
@@ -334,6 +352,14 @@ function garminNachrichten(d){
   });
   return l;
 }
+/* geänderte Workouts nacheinander nachschicken, nie während Verzeichnis und Katalog unterwegs sind */
+var garminWUhr = 0, garminIdxBis = 0;
+function garminWorkoutsSchicken(){
+  if(Date.now() < garminIdxBis){ garminWUhr = setTimeout(garminWorkoutsSchicken, 1500); return; }
+  var alt = uhrBautGerade, x = null; uhrBautGerade = true;
+  try{ x = garminWorkoutsNeu()[0]; }catch(e){} finally { uhrBautGerade = alt; }
+  if(x) garminWorkoutSenden(x.ref, x.l).then(function(ok){ if(ok) garminWUhr = setTimeout(garminWorkoutsSchicken, 1200); });
+}
 /* An die Garmin schicken, wenn sich etwas geändert hat (oder die Uhr fragt: sofort = true) */
 function garminSync(d, sofort){
   var gp = IST_NATIV && nativPlugin("BlocGarmin");
@@ -341,11 +367,13 @@ function garminSync(d, sofort){
   try{
     if(!d){ uhrBautGerade = true; try{ d = uhrDaten(); } finally { uhrBautGerade = false; } }
     var liste = garminNachrichten(d), json = JSON.stringify(liste);
+    clearTimeout(garminWUhr); garminWUhr = setTimeout(garminWorkoutsSchicken, 1500);
     if(!sofort && json === garminLetztesJson) return;
     garminLetztesJson = json;
     var folge = ++garminFolge;   // ein neuerer Stand bricht den älteren ab
     (function weiter(i){
       if(folge !== garminFolge || i >= liste.length) return;
+      garminIdxBis = Date.now() + 2500;
       gp.daten({ json:JSON.stringify(liste[i]) }).then(function(){ setTimeout(function(){ weiter(i+1); }, 1200); }).catch(function(){ garminLetztesJson = ""; });
     })(0);
   }catch(e){}
@@ -394,7 +422,7 @@ function garminLinien(d){
   return l;
 }
 /* Ein Workout für die Garmin, wenn sie es startet ({ art:"w", id }): wie für Wear, Timer-Schritte als Listen [ph, d, Name, Figur, Block, Runde, Runden], Figuren als Punktlisten */
-function garminWorkout(ref){
+function garminWorkoutGanz(ref){
   var fig = {}, w = null, alt = uhrBautGerade;
   uhrBautGerade = true;
   try{ w = uhrWorkout(String(ref), fig); }catch(e){ w = null; } finally { uhrBautGerade = alt; }
@@ -403,6 +431,52 @@ function garminWorkout(ref){
   var f = {};
   Object.keys(fig).forEach(function(id){ if(ILLU_POSES[id] && ILLU[id]) f[id] = [garminPose(ILLU[id][0]), garminPose(ILLU[id][1])]; });
   return { art:"workout", id:String(ref), w:w, fig:f };
+}
+/* Test 30, 17: große Workouts gehen in Stücken: Teil 0 = { art:"wt", id, i:0, n, w (ohne Schritte), nm:[Texte] }, danach Schritte mit Nummern statt Texten ({ s:[[ph, d, Name, Figur, Block, r, n]] })
+   und Figuren ({ fig }). Kleine bleiben eine Nachricht wie bisher, damit ältere Uhr-Fassungen sie weiter verstehen. */
+var GARMIN_GANZ = 10000;
+function garminWorkoutTeile(ref){
+  var o = garminWorkoutGanz(ref);
+  if(!o.w || JSON.stringify(o).length <= GARMIN_GANZ) return [o];
+  var w = Object.assign({}, o.w), nm = [], pos = {}, l = [], teil = null, lang = 0;
+  function nr(x){ x = String(x == null ? "" : x); if(!(("_"+x) in pos)){ pos["_"+x] = nm.length; nm.push(x); } return pos["_"+x]; }
+  function dazu(k, v, name){
+    var n = JSON.stringify(v).length + (name ? name.length + 4 : 1);
+    if(!teil || !teil[k] || lang + n > GARMIN_TEIL){ teil = { art:"wt", id:o.id }; teil[k] = name ? {} : []; l.push(teil); lang = 0; }
+    if(name) teil[k][name] = v; else teil[k].push(v);
+    lang += n;
+  }
+  delete w.s;
+  (o.w.s || []).forEach(function(x){ dazu("s", [x[0], x[1], nr(x[2]), nr(x[3]), nr(x[4]), x[5], x[6]]); });
+  Object.keys(o.fig).forEach(function(id){ dazu("fig", o.fig[id], id); });
+  l.unshift({ art:"wt", id:o.id, w:w, nm:nm });
+  l.forEach(function(x, i){ x.i = i; x.n = l.length; });
+  return l;
+}
+function garminWorkout(ref){ return garminWorkoutTeile(ref)[0]; }
+/* Workout schicken, Stück für Stück. Liefert true, wenn alles übergeben ist; dann merkt sich BLOC den Stand (garminMerken) */
+var garminWFolge = 0;
+function garminWorkoutSenden(ref, l){
+  var gp = IST_NATIV && nativPlugin("BlocGarmin"), folge = ++garminWFolge; ref = String(ref);
+  if(!gp || typeof gp.daten !== "function") return Promise.resolve(false);
+  l = l || garminWorkoutTeile(ref); garminWId = ref;
+  return new Promise(function(fertig){
+    (function weiter(i){
+      if(folge !== garminWFolge) return fertig(false);
+      if(i >= l.length){ garminMerken(ref, l[0].fehlt ? "" : garminPruefzahl(JSON.stringify(l))); return fertig(true); }
+      garminWAm = Date.now();
+      gp.daten({ json:JSON.stringify(l[i]) }).then(function(){ setTimeout(function(){ weiter(i + 1); }, l.length > 1 ? 700 : 0); }, function(){ fertig(false); });
+    })(0);
+  });
+}
+/* Garmin Connect meldet einen Fehler zu einem eben geschickten Workout: der Uhr sagen, was los ist, statt sie warten zu lassen. Ältere Fassungen zeigen dann „Workout nicht gefunden“ */
+function garminFehler(status){
+  if(!garminWId || Date.now() - garminWAm > 20000) return false;
+  var id = garminWId; garminWId = ""; garminWFolge++; clearTimeout(garminWUhr);
+  if(/NOT_CONNECTED|INVALID_DEVICE/.test(String(status))){ if(garminStand().some(function(x){ return x[0] === id; })) garminMerken(id, "?"); return false; }   // Uhr weg: beim nächsten Abgleich noch einmal
+  garminMerken(id, "");
+  garminSenden({ art:"workout", id:id, fehlt:1, text:t(/TOO_LARGE/.test(String(status)) ? "garminZuGross" : "garminNochmal") });
+  return true;
 }
 function garminSenden(o){
   var gp = IST_NATIV && nativPlugin("BlocGarmin");
@@ -450,7 +524,7 @@ function garminVonUhr(o){
   if(o.art === "stand"){ garminSync(null, true); uhrLaufSenden(); }
   else if(o.art === "b" && typeof o.b === "string") uhrBefehl(o.b === "start" && o.o && typeof o.o === "object" ? "start:"+JSON.stringify(o.o) : o.b);
   else if(o.art === "lt") garminLaufTeil(o);
-  else if(o.art === "w" && o.id) garminSenden(garminWorkout(o.id));
+  else if(o.art === "w" && o.id) garminWorkoutSenden(o.id).then(function(){ clearTimeout(garminWUhr); garminWUhr = setTimeout(garminWorkoutsSchicken, 3000); });
   else if(o.art === "ein") garminEintraege(o.l);
   else if(o.art === "hallo") showToast(t("garminHallo"));
 }
@@ -476,6 +550,7 @@ function uhrSatzSauber(o){
   if(!(at > 0 && at <= jetzt + 300000)) at = jetzt;
   return { workout:String(o.workout || ""), uebung:String(o.uebung || ""), satz:Math.round(+o.satz) || 0, zeit:!!o.zeit,
            kg:Math.max(0, Math.min(500, Math.round((+o.kg || 0)*100)/100)), wdh:Math.max(1, Math.min(o.zeit ? 3600 : 100, Math.round(+o.wdh) || 1)),
+           x:!!(o.zeit && +o.x), n:o.zeit ? Math.max(1, Math.min(30, Math.round(+o.n) || 1)) : 1, soll:Math.max(0, Math.min(3600, Math.round(+o.soll) || 0)),
            at:at, k:orig > 0 ? orig : 0, sid:String(o.sid || (String(o.workout || "")+"|"+kalTagKey(orig > 0 ? Math.min(orig, jetzt + 86400000) : at))) };
 }
 /* alle Runden eines Uhr-Trainings: [{ id, l }] in der Reihenfolge des Trainings */
@@ -519,7 +594,7 @@ function uhrSatzEintragen(s){
     var i = log.length; while(i > 0 && log[i-1].at > s.at) i--;   // das Protokoll bleibt zeitlich sortiert
     log.splice(i, 0, l);
   }
-  l.s.push(s.zeit ? [s.kg, s.wdh, "n", 0, 1] : [s.kg, s.wdh]);
+  l.s.push(s.zeit ? zeitSatzListe(s.kg, s.wdh, 0, { typ:s.x ? "x" : "n", n:s.n, soll:s.soll || s.wdh }) : [s.kg, s.wdh]);
   l.letzte = Math.max(l.letzte || 0, s.at); l.uhrBis = Math.max(l.uhrBis || 0, s.at);
   uhrKgSetzen(s.uebung, l, p);
 }
@@ -529,7 +604,7 @@ function uhrSatzKorrigieren(alt, s){
   if(l) l.s.forEach(function(q){ if(q[0] === alt[1] && q[1] === alt[2]) treffer = q; });
   alt[1] = s.kg; alt[2] = s.wdh;
   if(!treffer) return false;
-  treffer[0] = s.kg; treffer[1] = s.wdh;
+  satzSetzen(treffer, s.kg, s.wdh, s.uebung);   // ein nicht bestandener Satz ist mit der vollen Zeit bestanden
   uhrKgSetzen(s.uebung, l, uhrPlan(s.workout));
   return true;
 }
@@ -664,6 +739,32 @@ function uhrVerwerfen(sid){
 }
 /* Timer oder Intervall nur auf der Uhr: ein Eintrag im Verlauf wie logHistory (Wochenzeile, Statistik, Körperkarte). Jeder nur einmal (settings.uhrTimer).
    Abgebrochen zählt erst ab 60 Sekunden Übungszeit. Übungen, die es hier nicht gibt, fallen weg. */
+/* Test 30, 1: ein BLOC „Mit Timer“ trägt seine Sätze auch von der Uhr ein. o.h = gehaltene Zehntelsekunden je beendetem Arbeits-Schritt, o.hn = Arbeits-Schritte insgesamt.
+   Liefert die Sätze im Format der Uhr (leer = schon übernommen) oder null: ältere Uhr-Fassung, BLOC inzwischen geändert oder kein ganzer Satz – dann bleibt es beim Eintrag im Verlauf. */
+function uhrTimerSaetze(o){
+  var p = uhrPlan(o.workout), s = state.db.settings, l = Array.isArray(s.uhrTimer) ? s.uhrTimer : (s.uhrTimer = []), id = String(o.id || "");
+  if(!p || !id || !Array.isArray(o.h) || progTeilNeben("plan:"+p.id)) return null;
+  if(l.indexOf(id) > -1) return [];
+  return uhrMitBloc(p, function(){
+    var st = buildSteps(uhrPlanRun(p)), work = st.filter(function(x){ return x.phase === "work"; }).length, k = 0, cum = 0, r = [], nr = {}, held = {};
+    if(work !== Math.round(+o.hn) || o.h.length > work) return null;
+    var ende = Math.round(+o.at) > 0 ? Math.min(Math.round(+o.at), Date.now()) : Date.now(), gesamt = clamp(Math.round(+o.dauer) || 0, 0, 6*3600);
+    st.forEach(function(x, i){
+      cum += x.duration || 0; if(x.phase !== "work" || k >= o.h.length) return;
+      held[i] = Math.max(0, Math.min((x.duration || 0)*1000, (+o.h[k++] || 0)*100));
+      if(!x.je || !x.satzEnde || exIsStretch(x.ex)) return;
+      var ist = 0, soll = 0; for(var q = x.satzAb; q <= i; q++) if(st[q].phase === "work"){ ist += held[q] || 0; soll += st[q].duration*1000; }
+      var w = zeitSatzWert(ist, soll, x.seiten, x.je); if(!w) return;
+      nr[x.ex] = (nr[x.ex] || 0) + 1;
+      var e = { workout:o.workout, uebung:x.ex, satz:nr[x.ex], wdh:w.sek, kg:studioNurBlock(findExercise(x.ex)) ? 0 : studioArbeitsKg(x.ex) || 0, at:ende - Math.max(0, gesamt - cum)*1000, sid:id, zeit:1, n:w.n, soll:w.soll };
+      if(w.typ === "x") e.x = 1;
+      r.push(e);
+    });
+    if(!r.length) return null;
+    l.push(id); if(l.length > 80) l.splice(0, l.length - 80);
+    return r;
+  });
+}
 function uhrTimerEintragen(o){
   var s = state.db.settings, l = Array.isArray(s.uhrTimer) ? s.uhrTimer : (s.uhrTimer = []), id = String(o.id || ""), at = Math.round(+o.at), jetzt = Date.now();
   if(!id || l.indexOf(id) > -1) return false;
@@ -695,14 +796,19 @@ function uhrTimerEintragen(o){
 function uhrImPlan(ref){ return progSortiert().some(function(p){ return (p.items || []).indexOf(ref) > -1; }); }
 /* Nachrichten der Uhr (JSON-Texte) übernehmen: { n:Sätze, korrigiert, trainings:[neu gespeicherte], rest:Sätze ohne passende Übung } */
 function uhrUebernehmen(texte){
-  var s = state.db.settings, ein = Array.isArray(s.uhrEin) ? s.uhrEin : (s.uhrEin = []), saetze = [], fertig = {}, beruehrt = {}, rest = [], erg = { n:0, korrigiert:0, trainings:[], rest:0, verworfen:0, timer:0 }, weg = {};
+  var s = state.db.settings, ein = Array.isArray(s.uhrEin) ? s.uhrEin : (s.uhrEin = []), saetze = [], fertig = {}, beruehrt = {}, rest = [], erg = { n:0, korrigiert:0, trainings:[], rest:0, verworfen:0, timer:0 }, weg = {}, zuEnde = {};
   (Array.isArray(s.uhrWeg) ? s.uhrWeg : []).forEach(function(sid){ weg[sid] = 1; });
   var altRest = Array.isArray(s.uhrRest) ? s.uhrRest : [], verworfen = [];
   altRest.concat(texte || []).forEach(function(txt){
     var o; try{ o = typeof txt === "string" ? JSON.parse(txt) : txt; }catch(e){ return; }
     if(!o || typeof o !== "object") return;
     if(o.art === "laufstopp"){ if(uhrLaufStopp(o)) erg.lauf = 1; return; }
-    if(o.art === "timer"){ if(uhrTimerEintragen(o)) erg.timer++; return; }
+    if(o.art === "timer"){
+      var ts = uhrTimerSaetze(o);
+      if(ts){ ts.forEach(function(q){ saetze.push({ o:q, x:uhrSatzSauber(q) }); }); if(ts.length){ zuEnde[ts[0].sid] = 1; if(o.fertig) fertig[ts[0].sid] = Math.round(+o.at) || Date.now(); } }
+      else if(uhrTimerEintragen(o)) erg.timer++;
+      return;
+    }
     if(o.art === "tipp"){ if(uhrTippAntwort(o)) erg.tipp = 1; return; }
     if(o.art === "verwerfen"){ if(o.sid){ verworfen.push(String(o.sid)); weg[o.sid] = 1; } return; }
     if(o.art === "fertig"){ var f = uhrSatzSauber(o); fertig[f.sid] = f.at; return; }
@@ -744,7 +850,7 @@ function uhrUebernehmen(texte){
     var handy = r.some(function(q){ return (q.l.letzte || 0) > (q.l.uhrBis || 0); });   // auf dem Handy weitertrainiert: dann speichert das Handy
     var da = uhrEinheit(sid);
     if(da){ if(beruehrt[sid] || (fertig[sid] && !da.handy)) uhrSpeichern(sid, !fertig[sid]); return; }   // Test 19, D: am Handy gespeichert – „fertig“ legt nichts Zweites an, nur Nachzügler kommen dazu
-    if(fertig[sid] || (!handy && (uhrAllesDrin(p, r) || Date.now() - bis > UHR_FERTIG_MS))){ var x = uhrSpeichern(sid, !fertig[sid]); if(x) erg.trainings.push(x); }
+    if(fertig[sid] || zuEnde[sid] || (!handy && (uhrAllesDrin(p, r) || Date.now() - bis > UHR_FERTIG_MS))){ var x = uhrSpeichern(sid, !fertig[sid]); if(x) erg.trainings.push(x); }
     else if(beruehrt[sid]) uhrVerlauf(sid, von, bis, r.map(function(q){ return q.id; }));
   });
   return erg;
@@ -1186,14 +1292,14 @@ function uhrTimerBefehl(b){
 function uhrSatzSeite(texte){
   var p = uhrSatzOffen(), o = null;
   if(!p || document.querySelector("#satzRoot .satz-ende")) return;
-  texte.forEach(function(x){ try{ var q = JSON.parse(x); if(q.uebung && q.art !== "tipp" && q.workout === "plan:"+p.id && (!o || q.at > o.at)) o = q; }catch(e){} });
+  texte.forEach(function(x){ try{ var q = typeof x === "string" ? JSON.parse(x) : x; if(q.uebung && q.art !== "tipp" && q.workout === "plan:"+p.id && (!o || q.at > o.at)) o = q; }catch(e){} });
   var ids = satzListe(p), i = o ? ids.indexOf(o.uebung) : -1;
   if(i < 0 && texte.some(function(x){ return String(x).indexOf('"verwerfen"') > -1; })){ studioPauseStop(); renderSatzTraining(p.id, Math.max(0, ids.indexOf(uhrSatzUe(p)))); return; }
   if(i < 0 && texte.some(function(x){ return String(x).indexOf('"tipp"') > -1; })){ renderSatzTraining(p.id, Math.max(0, ids.indexOf(uhrSatzUe(p)))); return; }   // Vorschlag auf der Uhr beantwortet
   if(i < 0) return;
-  var rest = satzPauseSek(o.uebung) - Math.max(0, Math.round((Date.now() - o.at)/1000));
-  if(rest > 3) studioPauseStart(o.uebung, rest);
-  renderSatzTraining(p.id, i);
+  var nach = satzNach(o.uebung, ids), rest = satzPauseSek(o.uebung) - Math.max(0, Math.round((Date.now() - o.at)/1000));
+  if(nach.pause && rest > 3) studioPauseStart(nach.pause, rest); else if(!nach.pause) studioPauseStop();
+  renderSatzTraining(p.id, nach.i);
 }
 if(IST_NATIV){
   setInterval(function(){ try{ uhrModusTick(); }catch(e){} }, 1000);
@@ -1207,6 +1313,7 @@ if(IST_NATIV){
     var gp = nativPlugin("BlocGarmin");   // Garmin-Uhren, Machbarkeitstest: was von der Uhr kommt, steht kurz unten
     if(gp && typeof gp.addListener === "function") gp.addListener("garminNachricht", function(d){
       if(d && d.art === "nachricht") garminVonUhr(d.daten);
+      else if(d && d.art === "fehler") garminFehler(d.status);
       else if(d && d.art === "status" && d.status === "CONNECTED") garminSync(null, true);   // Uhr wieder in Reichweite: Stand schicken
     });
   })();

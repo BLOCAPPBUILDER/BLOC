@@ -26,6 +26,8 @@ class TimerBildschirm extends Bildschirm {
     private int dauer = 0;
     private final long start = System.currentTimeMillis();
     private boolean gemeldet = false;
+    /** Zehntelsekunden je beendetem Arbeits-Schritt */
+    private final List<Integer> gehalten = new ArrayList<>();
     /** Kennung des Timers auf dem Handy, null = läuft nur auf der Uhr */
     final String handyKey;
 
@@ -66,6 +68,7 @@ class TimerBildschirm extends Bildschirm {
     private Daten.Schritt st() { return w.schritte.get(Math.min(idx, w.schritte.size() - 1)); }
 
     private void weiter() {
+        if (st().ph.equals("work")) gehalten.add(Math.round((st().d - Math.max(0, rest)) * 10));
         if (idx < w.schritte.size() - 1) idx++;
         rest = st().d;
         wechselZeit = SystemClock.uptimeMillis();
@@ -89,7 +92,9 @@ class TimerBildschirm extends Bildschirm {
             if (!ex.contains(s.fig)) ex.add(s.fig);
         }
         if (!st().ph.equals("done")) d += Math.max(0, Math.round(st().d - rest));
-        uhr.activity.timerGemacht(w, start, fertig, d, arbeit, ex);
+        int hn = 0;
+        for (Daten.Schritt s : w.schritte) if (s.ph.equals("work")) hn++;
+        uhr.activity.timerGemacht(w, start, fertig, d, arbeit, ex, gehalten, hn);
     }
 
     private static String tonArt(String ph) { return ph.equals("work") || ph.equals("done") || ph.equals("prep") ? ph : "rest"; }

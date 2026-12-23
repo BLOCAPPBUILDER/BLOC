@@ -69,6 +69,8 @@ class BlocApp extends Application.AppBase {
             WatchUi.requestUpdate();
         } else if ("workout".equals(art)) {
             Tr.workoutDa(d);
+        } else if ("wt".equals(art)) {
+            Tr.workoutTeil(d);
         } else if ("ok".equals(art)) {
             Tr.bestaetigt(d["k"]);   // das Handy hat Sätze/Timer gespeichert: von der Uhr löschen
         } else if ("text".equals(art) && d["text"] != null) {

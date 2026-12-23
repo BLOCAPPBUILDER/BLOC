@@ -1392,6 +1392,7 @@
     }],
     ["Ruhige Farbwelt: Symbole schwarz/weiß, Startseite ohne farbige Kontur, Suche unterscheidet den Ort", async function () {
       await heim();
+      W.state.db.settings.theme = "dark"; W.save(); await heim();   // die Farben unten gelten fürs Dunkle, unabhängig davon, welche Prüfung vorher lief
       var body = W.getComputedStyle(W.document.body).color;
       W.go("#training");
       await bis(function () { return $(".tools-raster .tk"); }, 3000, "Seite Training");

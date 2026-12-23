@@ -338,16 +338,19 @@ function blocTimerSpeichern(partial){
   } finally { stPlanAktiv = alt; }
   return true;
 }
+/* Wohin nach einem Satz: im Supersatz oder Zirkel ohne Pause zur nächsten Übung, nach der letzten die Pause und zurück an den Anfang. pause = Übung, bei der die Pause steht (null = keine) */
+function satzNach(id, ids){
+  var bl = satzBlockVon(id), hier = ids.indexOf(id); if(!bl) return { i:hier, pause:id };
+  var kb = bl.ids.indexOf(id), erste = bl.ids[0]; if(kb < bl.ids.length - 1) return { i:ids.indexOf(bl.ids[kb + 1]), pause:null };
+  var h = satzHeute(erste), offen = !h || h.s.length < satzZielSaetze(erste);
+  return offen ? { i:ids.indexOf(erste), pause:erste } : { i:hier, pause:id };
+}
 /* Zurück aus dem Timer: Pause und Wechsel wie beim Eintragen von Hand */
 function satzIvZurueck(s){
   var p = stPlanFind(s.plan); if(!p){ go("#katalog"); return; }
   satzKontext.plan = p;
-  var ids = satzListe(p), bl = satzBlockVon(s.id), ziel = s.i, pauseId = null;
-  if(bl && s.fertig){
-    var kb = bl.ids.indexOf(s.id), erste = bl.ids[0];
-    if(kb < bl.ids.length - 1) ziel = ids.indexOf(bl.ids[kb + 1]);
-    else { var h = satzHeute(erste), offen = !h || h.s.length < studioZiel(erste).saetze; if(offen) ziel = ids.indexOf(erste); pauseId = offen ? erste : s.id; }
-  }
+  var ids = satzListe(p), ziel = s.i, pauseId = null;
+  if(satzBlockVon(s.id) && s.fertig){ var nach = satzNach(s.id, ids); ziel = nach.i; pauseId = nach.pause; }
   if(pauseId) studioPauseStart(pauseId, satzPauseSek(s.id));
   renderSatzTraining(p.id, ziel);
   if(s.fertig) showToast(t("satzIvEingetragen", { n:satzName(s.fertig) }));

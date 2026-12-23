@@ -3366,11 +3366,11 @@
       gleich(W.runVorFrage(), false, "ohne Countdown keine Frage");
     } finally { root.innerHTML = ""; W.run = alt[0]; W.runVor = alt[1]; W.go("#home"); }
   });
-  test("Test 20 J: System-Zurück im Plan-Assistenten geht eine Frage zurück und behält die Antworten", function () {
+  test("Test 20 J: System-Zurück im Plan-Assistenten geht eine Frage zurück und behält die Antworten", async function () {
     var root = W.document.getElementById("overlayRoot"), titel = function () { return root.querySelector(".pa-titel") ? root.querySelector(".pa-titel").textContent : ""; };
     function zurueck() { W.dispatchEvent(new W.PopStateEvent("popstate")); }
     try {
-      W.go("#koerper"); W.paOeffnen(null, null); var t0 = titel(); root.querySelector("[data-pa-opt]").click(); W.paWeiter(); var t1 = titel(); wahr(t1 !== t0, "zweite Frage"); W.paWeiter(); wahr(titel() !== t1, "dritte Frage");
+      W.go("#koerper"); await navRuhe(); W.paOeffnen(null, null); var t0 = titel(); root.querySelector("[data-pa-opt]").click(); W.paWeiter(); var t1 = titel(); wahr(t1 !== t0, "zweite Frage"); W.paWeiter(); wahr(titel() !== t1, "dritte Frage");
       var a = JSON.stringify(W.paA); zurueck(); gleich([titel(), JSON.stringify(W.paA)], [t1, a], "eine zurück"); zurueck(); gleich([titel(), W.paA.ziele.length], [t0, 1], "erste Frage, Antwort bleibt");
       zurueck(); wahr(root.querySelector("[data-ok]") && !root.querySelector(".pa-overlay"), "fragt vor dem Abbrechen"); zurueck(); gleich([titel(), W.paA.ziele.length], [t0, 1], "doch nicht: Antworten da");
       zurueck(); root.querySelector("[data-ok]").click(); gleich(root.innerHTML, "", "abgebrochen");
@@ -3418,12 +3418,13 @@
     } finally { if (W.playerState) W.exitPlayer(); W.kalTimerFragen = kf; W.state.db = dbAlt; W.save(); W.go("#home"); }
   });
   test("Test 20 M5: Zurück vom Trainingsplan führt dorthin, woher man kam", async function () {
-    var alt = W.progKontext;
+    var alt = W.progKontext, or = W.document.getElementById("overlayRoot"), introAlt = W.state.db.settings.introGesehen;
     try {
-      W.go("#home"); W.go("#training"); W.go("#koerper"); W.go("#run"); W.goBack(); W.goBack(); gleich(W.navTop(), "#training", "Pfeil: Tools"); W.go("#katalog"); W.go("#koerper"); await navRuhe(); zurueckGeste(); gleich(W.navTop(), "#katalog", "Geste: Workout");
+      W.state.db.settings.introGesehen = true; W.go("#home"); for (var iw = 0; iw < 20 && !or.innerHTML; iw++) await warte(50); or.innerHTML = "";   /* als erste Prüfung: das Willkommen-Fenster kommt verzögert und finge die Geste ab */
+      W.go("#training"); W.go("#koerper"); W.go("#run"); W.goBack(); W.goBack(); gleich(W.navTop(), "#training", "Pfeil: Tools"); W.go("#katalog"); W.go("#koerper"); await navRuhe(); zurueckGeste(); gleich(W.navTop(), "#katalog", "Geste: Workout");
       W.progKontext = { pid: "x", i: 0 }; W.go("#koerper"); wahr(W.progKontext, "Kontext bleibt im Trainingsplan"); W.go("#run"); W.go("#koerper"); gleich(W.navStack, ["#home", "#training", "#katalog", "#koerper"], "nicht doppelt im Weg"); W.go("#stats"); gleich(W.progKontext, null, "Hauptseite beendet ihn");
       W.navStack = ["#home", "#satz/x/0"]; W.progKontext = { pid: "x", i: 0 }; W.go("#koerper"); gleich(W.navStack, ["#home", "#koerper"], "fertiges Training liegt nicht dahinter"); wahr(W.NEU_TABS.koerper === "#training", "Reiter Tools");
-    } finally { W.progKontext = alt; W.go("#home"); }
+    } finally { W.state.db.settings.introGesehen = introAlt; W.progKontext = alt; W.go("#home"); }
   });
   test("Lauf- und Fahrtarten: Stern, Favorit, Trainingsplan, Uhr", function () {
     var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings, toastAlt = W.showToast, root = W.document.getElementById("overlayRoot"), runAlt = [W.run, W.runVor, W.progKontext], blocAlt = W.dateiTeilenBloc;
@@ -3755,7 +3756,7 @@
 
   test("Test 26, F3: unterbrochener Timer übersteht zweimaliges Neuladen (Katalog und eigener Timer), Heute zeigt „Fortsetzen“", async function () {
     var dbAlt = dbSichern(), D = W.document, fr = null; syncAus();
-    async function geladen(f) { for (var i = 0; i < 80; i++) { await warte(100); try { if (!f.contentWindow.vorNeuladen && f.contentWindow.state && f.contentWindow.document.getElementById("app").innerHTML) return; } catch (e) {} } }   // vorNeuladen: noch die alte Seite
+    async function geladen(f) { for (var i = 0; i < 300; i++) { await warte(100); try { if (!f.contentWindow.vorNeuladen && f.contentWindow.state && f.contentWindow.state.db && f.contentWindow.document.getElementById("app").innerHTML) return; } catch (e) {} } }   // vorNeuladen: noch die alte Seite
     async function pruefen(start, was) {
       fr = D.createElement("iframe"); fr.style.cssText = "width:375px;height:700px;position:fixed;left:-2000px;top:0"; fr.src = "index.html#home"; D.body.appendChild(fr);
       await geladen(fr); var F = fr.contentWindow;
@@ -4753,6 +4754,73 @@
         ids.forEach(function (id) { Object.keys(W.kkTeile(W.findExercise(id)).haupt).forEach(function (z) { if (W.kkReihe().indexOf(z) > -1) wahr(r.indexOf(W.kkName(z)) < 0, ids.join("+") + ": " + W.kkName(z) + " in „" + r.join(", ") + "“"); }); });
       });
     } finally { s.kkFein = fein; }
+  });
+  /* ---------- Test 30, Block 4: Uhr ---------- */
+  function uhr30(fn) {   // BLOC „Rumpf 30“: Plank 2 × 5 × 10 s, Side Plank 2 × 20 s je Seite, danach ein Supersatz aus zwei Übungen mit Hantel
+    return uhrWelt(async function (c) {
+      var P = "plank", S = "side-plank", pl = { id: "r30", name: "Rumpf 30", ids: [P, S, c.A, c.B], startArt: "timer", updatedAt: 1, werte: {}, blk: {} }; c.s.studio[P] = { log: [] }; c.s.studio[S] = { log: [] }; pl.blk[c.A] = pl.blk[c.B] = "k1";
+      pl.werte[P] = { pause: 60, timer: { reps: 2, work: 10, n: 5, np: 5, rest: 60 }, ziel: { saetze: 2, wdh: 6 } }; pl.werte[S] = { pause: 45, timer: { reps: 2, work: 20, rest: 45 }, ziel: { saetze: 2, wdh: 6 } };
+      pl.werte[c.A] = { kg: 60, pause: 90, ziel: { saetze: 3, wdh: 8 } }; pl.werte[c.B] = { kg: 40, pause: 90, ziel: { saetze: 3, wdh: 8 } };
+      c.s.stPlaene.push(pl); return fn(c, pl, P, S);
+    });
+  }
+  test("Test 30/14, /15: die Uhr bekommt Wiederholungen je Satz, je Seite, Supersatz und den heutigen Stand", function () {
+    return uhr30(function (c, pl, P, S) {
+      pl.startArt = "saetze"; var u = W.uhrWorkout("plan:r30", {}).uebungen, e = {}; u.forEach(function (x) { e[x.id] = x; });
+      gleich([e[P].zeit, e[P].wdh, e[P].n, e[P].np, e[P].saetze], [1, 10, 5, 5, 2], "Plank 2 × 5 × 10 s"); wahr(!e[P].seite, "Plank ohne Seiten"); gleich(e[S].seite, 1, "Side Plank je Seite"); wahr(!e[S].n, "eine Wiederholung: kein Feld");
+      wahr(e[c.A].bl && e[c.A].bl === e[c.B].bl && !e[P].bl && !e[S].bl, "Supersatz: gleiche Kennung nur im Paar");
+      pl.startArt = "timer"; W.planMw(pl); pl.werte[P].timer.n = 3; var st = W.uhrWorkout("plan:r30", {}).schritte.filter(function (x) { return x.ph === "work" && x.fig === P; });
+      gleich(st.length, 6, "Timer-BLOC: heutiger Stand (2 × 3), nicht die Kopie vom letzten Start");
+    });
+  });
+  test("Test 30/14: Satz nach Zeit von der Uhr: ganz, nicht bestanden, Korrektur; ältere Uhr-Fassung wie bisher", function () {
+    return uhr30(async function (c, pl, P) {
+      pl.startArt = "saetze"; var t = c.jetzt - 900000; if (W.kalTagKey(t) !== W.kalTagKey(c.jetzt)) return;
+      function satz(n, sek, mehr) { return c.satz(P, n, 0, sek, t + n * 60000, Object.assign({ workout: "plan:r30", sid: "z1", zeit: 1 }, mehr || {})); }
+      function log() { return c.s.studio[P].log.slice(-1)[0].s; }
+      c.setze([satz(1, 50, { n: 5, soll: 50 }), satz(2, 32, { n: 5, soll: 50, x: 1 }), satz(3, 40)]);
+      var r = await W.uhrSaetzeAbholen(); gleich(r.n, 3, "drei Sätze");
+      gleich(log()[0].slice(0, 6), [0, 50, "n", 0, 1, 5], "ganz gehalten"); gleich(log()[1], [0, 32, "x", 0, 1, 5, 50], "nicht bestanden: echte Zeit und Soll"); gleich(log()[2].slice(0, 5), [0, 40, "n", 0, 1], "ältere Uhr: nur Sekunden");
+      gleich(W.gemachteSaetze(c.s.studio[P].log.slice(-1)[0]).length, 3, "alle drei gemacht");
+      c.setze([satz(2, 50, { n: 5, soll: 50 })]); r = await W.uhrSaetzeAbholen(); gleich(r.korrigiert, 1, "korrigiert"); gleich([log()[1][1], log()[1][2]], [50, "n"], "mit voller Zeit bestanden");
+    });
+  });
+  test("Test 30/1: BLOC „Mit Timer“ auf der Uhr trägt seine Sätze ein – einmal, mit der gehaltenen Zeit", function () {
+    return uhr30(async function (c, pl, P, S) {
+      var at = c.jetzt - 5000; if (W.kalTagKey(at - 1800000) !== W.kalTagKey(c.jetzt)) return;
+      var work = W.uhrWorkout("plan:r30", {}).schritte.filter(function (x) { return x.ph === "work"; }), h = work.map(function (x) { return x.d * 10; }), hn = h.length;
+      // zweiter Satz Plank: vierte und fünfte Wiederholung nur 2 s gehalten; danach Side Plank nur links im ersten Satz, dann Schluss
+      h[8] = 20; h[9] = 20; h = h.slice(0, 11);
+      function msg(mehr) { return JSON.stringify(Object.assign({ art: "timer", workout: "plan:r30", id: "t30", at: at, fertig: 0, dauer: 300, arbeit: 120, ex: [P, S], h: h, hn: hn }, mehr || {})); }
+      c.setze([msg()]); var r = await W.uhrSaetzeAbholen(); gleich(r.n, 2, "zwei Sätze Plank, Side Plank unter einem ganzen Satz");
+      var x = c.s.einheiten.slice(-1)[0]; gleich([x.plan, x.ex.length], ["r30", 1], "als Training gespeichert"); gleich(x.ex[0].s[0].slice(0, 6), [0, 50, "n", 0, 1, 5], "Satz 1"); gleich(x.ex[0].s[1], [0, 34, "x", 0, 1, 5, 50], "Satz 2 nicht bestanden");
+      gleich(W.state.db.history.filter(function (q) { return q.uhr === "t30" || q.studio; }).length, 1, "ein Verlaufseintrag");
+      r = await W.uhrSaetzeAbholen(); gleich([r.n, c.s.einheiten.length], [0, 1], "doppelt geliefert zählt nicht doppelt");
+      c.setze([msg({ id: "t31", hn: hn + 1 })]); r = await W.uhrSaetzeAbholen(); gleich([r.n, r.timer], [0, 1], "BLOC inzwischen geändert: nur Verlauf");
+      c.setze([msg({ id: "t32", h: undefined, hn: undefined })]); r = await W.uhrSaetzeAbholen(); gleich([r.n, r.timer], [0, 1], "ältere Uhr: nur Verlauf");
+    });
+  });
+  test("Test 30/17: große Workouts gehen in Stücken zur Garmin und lassen sich wieder zusammensetzen", function () {
+    var gross = 0;
+    W.LIB_WORKOUTS.forEach(function (w) {
+      var ganz = W.garminWorkoutGanz("lib:" + w.id), l = W.garminWorkoutTeile("lib:" + w.id); if (l.length === 1) { gleich(l[0].art, "workout", w.id); wahr(JSON.stringify(l[0]).length <= 10000, w.id + ": passt"); return; }
+      gross++; var o = JSON.parse(JSON.stringify(l)), nm = o[0].nm, s = [], fig = {};
+      o.forEach(function (x, i) { wahr(JSON.stringify(x).length < 16000, w.id + " Stück " + i); gleich([x.art, x.id, x.i, x.n], ["wt", "lib:" + w.id, i, l.length], "Kopf"); (x.s || []).forEach(function (y) { s.push([y[0], y[1], nm[y[2]], nm[y[3]], nm[y[4]], y[5], y[6]]); }); Object.assign(fig, x.fig || {}); });
+      gleich(s, JSON.parse(JSON.stringify(ganz.w.s)).map(function (y) { return [y[0], y[1], String(y[2] == null ? "" : y[2]), String(y[3] == null ? "" : y[3]), String(y[4] == null ? "" : y[4]), y[5], y[6]]; }), w.id + ": gleiche Schritte"); gleich(Object.keys(fig).sort(), Object.keys(ganz.fig).sort(), "alle Figuren");
+    });
+    wahr(gross > 0, "mindestens ein großes Workout im Katalog");
+  });
+  test("Test 30/16: geänderte BLOCs gehen von selbst zur Garmin; ein Übertragungsfehler kommt auf der Uhr an", function () {
+    return uhr30(async function (c, pl, P) {
+      var alt = W.nativPlugins.BlocGarmin, st = localStorage.getItem("bloc-garmin-w"), raus = [];
+      try {
+        localStorage.removeItem("bloc-garmin-w"); W.nativPlugins.BlocGarmin = { daten: function (o) { raus.push(JSON.parse(o.json)); return Promise.resolve(); } };
+        await W.garminWorkoutSenden("plan:r30"); gleich(raus.length >= 1 && raus[0].id, "plan:r30", "geschickt"); gleich(W.garminWorkoutsNeu().length, 0, "nichts Neues");
+        pl.werte[P].timer.work = 15; gleich(W.garminWorkoutsNeu().map(function (x) { return x.ref; }), ["plan:r30"], "geändert: geht noch einmal hin");
+        await W.garminWorkoutSenden("plan:r30"); gleich(W.garminWorkoutsNeu().length, 0, "wieder aktuell"); raus = [];
+        wahr(W.garminFehler("FAILURE_MESSAGE_TOO_LARGE"), "Fehler gehört zum Workout"); gleich([raus[0].art, raus[0].id, raus[0].fehlt, raus[0].text], ["workout", "plan:r30", 1, W.t("garminZuGross")], "Uhr bekommt den Grund"); wahr(!W.garminFehler("X"), "nur einmal");
+      } finally { if (alt) W.nativPlugins.BlocGarmin = alt; else delete W.nativPlugins.BlocGarmin; if (st == null) localStorage.removeItem("bloc-garmin-w"); else localStorage.setItem("bloc-garmin-w", st); }
+    });
   });
   test("Test 30/13: Sätze und Wiederholungen nur ganzzahlig, das Gewicht mit Komma", function () {
     t30(["bench-press"], { "bench-press": { log: [], kg: 40, ziel: { saetze: 2.5, wdh: 7.5 } } }, function (s, p) {

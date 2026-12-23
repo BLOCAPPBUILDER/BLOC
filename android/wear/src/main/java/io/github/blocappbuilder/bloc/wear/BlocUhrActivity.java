@@ -351,13 +351,21 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
      * Eingetragenen Satz ans Handy schicken; ist das Handy gerade nicht da, liefert der Data Layer später nach.
      * Nochmal mit demselben Zeitpunkt = korrigierter Satz (gleicher Pfad, ersetzt den alten). Beispieldaten gehen nie ans Handy.
      */
-    void satzEingetragen(Daten.Workout w, Daten.Uebung u, int satz, int wdh, float kg, long at, String sid) {
+    void satzEingetragen(Daten.Workout w, Daten.Uebung u, int satz, int wdh, float kg, long at, String sid) { satzEingetragen(w, u, satz, wdh, kg, at, sid, 0, false); }
+
+    /** soll: Sekunden des ganzen Satzes je Seite (nur nach Zeit); verfehlt: mindestens die Hälfte, aber nicht ganz gehalten (Test 30) */
+    void satzEingetragen(Daten.Workout w, Daten.Uebung u, int satz, int wdh, float kg, long at, String sid, int soll, boolean verfehlt) {
         if (w.id.isEmpty()) return;
         try {
             JSONObject o = new JSONObject();
             o.put("workout", w.id); o.put("uebung", u.id); o.put("name", u.name);
             o.put("satz", satz); o.put("wdh", wdh); o.put("kg", Math.round(kg * 100) / 100.0); o.put("at", at); o.put("sid", sid);
-            if (u.zeit) o.put("zeit", 1);
+            if (u.zeit) {
+                o.put("zeit", 1);
+                if (u.n > 1) o.put("n", u.n);
+                if (soll > 0) o.put("soll", soll);
+                if (verfehlt) o.put("x", 1);
+            }
             senden(String.valueOf(at), o);
         } catch (Exception ignored) { }
     }
@@ -404,12 +412,14 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
     }
 
     /** Timer oder Intervall, das nur auf der Uhr lief: das Handy trägt es in die Auswertung ein */
-    void timerGemacht(Daten.Workout w, long start, boolean fertig, int dauer, int arbeit, java.util.List<String> uebungen) {
+    /** gehalten: Zehntelsekunden je beendetem Arbeits-Schritt, hn: Arbeits-Schritte insgesamt – daraus trägt das Handy die Sätze eines BLOCs ein (Test 30, 1) */
+    void timerGemacht(Daten.Workout w, long start, boolean fertig, int dauer, int arbeit, java.util.List<String> uebungen, java.util.List<Integer> gehalten, int hn) {
         if (w.id.isEmpty()) return;
         try {
             JSONObject o = new JSONObject();
             o.put("art", "timer"); o.put("workout", w.id); o.put("id", "t" + start); o.put("at", System.currentTimeMillis());
             o.put("fertig", fertig ? 1 : 0); o.put("dauer", dauer); o.put("arbeit", arbeit); o.put("ex", new org.json.JSONArray(uebungen));
+            if (w.id.startsWith("plan:")) { o.put("h", new org.json.JSONArray(gehalten)); o.put("hn", hn); }
             senden("timer-" + start, o);
         } catch (Exception ignored) { }
     }

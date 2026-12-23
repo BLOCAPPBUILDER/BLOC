@@ -9,6 +9,8 @@ import android.os.SystemClock;
  * Linse antippen = ändern (erst Gewicht, dann Wiederholungen; Krone oder − / +).
  * X: ohne Sätze zweimal tippen = raus, sonst der Abschluss; dort X zweimal tippen = raus ohne Speichern. Krone in der Pause = ± 10 s. Läuft das Training auf dem Handy, zeigt die Uhr denselben Stand.
  * Haken = Satz eintragen, danach Satzpause (Länge je Übung, wie auf dem Handy). Waagerecht wischen wechselt die Übung.
+ * Übung nach Zeit (Test 30): der mittlere Knopf ist „Los“ – 5 s Vorlauf, Countdown über alle Wiederholungen und beide Seiten, der Satz trägt sich selbst ein,
+ * nach der Pause läuft der nächste Satz von allein. Supersatz: nach jedem Satz die nächste Übung, Pause erst nach der Runde.
  * In der Pause die Linse antippen = letzten Satz korrigieren. Sind alle Sätze drin oder wischt man zurück, kommt der Abschluss:
  * Haken = Training fertig (das Handy speichert es), X = ohne Speichern, Pfeil = weiter trainieren, Linse = letzten Satz korrigieren.
  */
@@ -30,6 +32,13 @@ class SatzBildschirm extends Bildschirm {
     private float lKg;
     private long lAt;
     private boolean korr = false;
+    /** Satz nach Zeit: Phase 0 = nicht unterwegs, 1 Vorlauf, 2 Arbeit, 3 Pause zwischen Wiederholungen, 4 Seitenwechsel; ivIst = gehaltene Sekunden dieses Satzes */
+    private int ivPh = 0, ivWdh = 1, ivSeite = 0;
+    private float ivRest = 0, ivD = 1, ivIst = 0;
+    private boolean ivHalt = false, ivWeiter = false;
+    private static final int VORLAUF = 5, WECHSEL = 5;
+    private int lSoll = 0;
+    private boolean lX = false;
     private int vorWdh, vorUe;
     private float vorKg;
     /** Kennung des Trainings auf dem Handy (null = nur auf der Uhr) */
@@ -60,7 +69,7 @@ class SatzBildschirm extends Bildschirm {
             int s = n.optInt(x.id, sitzung.saetze(x.id)), alt = sitzung.saetze(x.id);
             if (s > alt || (s < alt && !frisch)) sitzung.setze(x.id, s);
         }
-        if (korr || mod > 0) return;   // gerade wird geändert
+        if (korr || mod > 0 || ivPh > 0) return;   // gerade wird geändert oder ein Satz nach Zeit läuft
         if (ende) return;   // Abschluss bleibt stehen
         int vorher = satz;
         String u = o.optString("ue");
@@ -118,6 +127,80 @@ class SatzBildschirm extends Bildschirm {
         return ue;
     }
 
+    /** Test 30, 15: erste und letzte Übung des Supersatzes oder Zirkels, zu dem Übung i gehört (allein: i, i) */
+    private int[] block(int i) {
+        String b = w.uebungen.get(i).bl;
+        int a = i, e = i;
+        if (!b.isEmpty()) {
+            while (a > 0 && b.equals(w.uebungen.get(a - 1).bl)) a--;
+            while (e < w.uebungen.size() - 1 && b.equals(w.uebungen.get(e + 1).bl)) e++;
+        }
+        return new int[]{a, e};
+    }
+    /** Im Block ohne Pause weiter: die nächste offene Übung der Runde, -1 = die Runde ist zu Ende */
+    private int rundeWeiter() {
+        for (int i = ue + 1; i <= block(ue)[1]; i++) if (!fertig(i)) return i;
+        return -1;
+    }
+    /** Nach der Pause: im Block wieder von vorn, sonst dieselbe Übung bzw. die nächste offene */
+    private int danach() {
+        int[] b = block(ue);
+        if (b[1] > b[0]) for (int i = b[0]; i <= b[1]; i++) if (!fertig(i)) return i;
+        return fertig(ue) ? naechsteOffene() : ue;
+    }
+
+    // ---------- Satz nach Zeit ----------
+    private void ivStart(int vorlauf) {
+        if (zuSchwer(u(), u().kg)) return;
+        mod = 0; ivWdh = 1; ivSeite = 0; ivIst = 0; ivHalt = false; ivWeiter = false; piep = 0;
+        if (vorlauf > 0) ivPhase(1, vorlauf); else ivPhase(2, wdh);
+    }
+    private void ivPhase(int ph, int sek) {
+        ivPh = ph; ivD = Math.max(1, sek); ivRest = ivD; piep = 0;
+        richtung = 0; wechselZeit = SystemClock.uptimeMillis();
+        uhr.activity.vibriere(ph == 2 ? 300 : 120);
+        tonWechsel(ph == 2 ? "work" : ph == 1 ? "prep" : "rest");
+    }
+    /** Phase zu Ende oder übersprungen: wie der Timer des Handys erst alle Wiederholungen links, kurz wechseln, dann rechts */
+    private void ivNaechste() {
+        Daten.Uebung u = u();
+        if (ivPh == 2) {
+            ivIst += ivD - Math.max(0, ivRest);
+            if (ivWdh < u.n) { if (u.np > 0) ivPhase(3, u.np); else { ivWdh++; ivPhase(2, wdh); } }
+            else if (u.seite && ivSeite == 0) ivPhase(4, WECHSEL);
+            else ivFertig();
+            return;
+        }
+        if (ivPh == 3) ivWdh++;
+        else if (ivPh == 4) { ivSeite = 1; ivWdh = 1; }
+        ivPhase(2, wdh);
+    }
+    /** Wie zeitSatzWert auf dem Handy: ganz gehalten (bis 0,5 s Rest) = bestanden, ab der Hälfte = nicht bestanden mit der echten Zeit, darunter kein Satz */
+    private void ivFertig() {
+        Daten.Uebung u = u();
+        int seiten = u.seite ? 2 : 1, soll = wdh * u.n;
+        ivPh = 0;
+        if (ivIst < soll * seiten / 2f) {
+            tonStopp(); wechselZeit = SystemClock.uptimeMillis();
+            uhr.activity.vibriere(200);
+            uhr.hinweis(Texte.s("Unter der Hälfte: kein Satz", "Less than half: no set"), 2500);
+            return;
+        }
+        boolean voll = ivIst >= soll * seiten - 0.5f;
+        ivWeiter = true;
+        satzDrin(voll ? soll : Math.max(1, (int) Math.floor(ivIst / seiten)), soll, !voll);
+    }
+    private void ivAbbruch() {
+        ivPh = 0; ivWeiter = false; tonStopp(); wechselZeit = SystemClock.uptimeMillis();
+        uhr.activity.vibriere(200);
+        uhr.hinweis(Texte.s("Satz abgebrochen", "Set cancelled"));
+    }
+    /** „5×10 s“ bei ganzen Wiederholungen, sonst die Sekunden des Satzes; ✕ = nicht bestanden */
+    private String zeitText(Daten.Uebung u, int sek, float k, boolean x) {
+        String s = (x ? "✕ " : "") + (!x && u.n > 1 && sek % u.n == 0 ? u.n + "×" + sek / u.n : String.valueOf(sek)) + " s";
+        return u.mitKg && k > 0 ? s + " × " + kg(k) + " kg" : s;
+    }
+
     /** Vorschlag vor Satz 1 (Test 20, L): erst annehmen oder ablehnen; Linse = später, Pfeil = nächste Übung */
     private Daten.Uebung tippSpaeter = null;
     private boolean tippOffen() { Daten.Uebung x = u(); return x.hatTipp && x != tippSpaeter && !pauseLaeuft && !korr && !ende && mod == 0 && sitzung.saetze(x.id) == 0; }
@@ -155,17 +238,26 @@ class SatzBildschirm extends Bildschirm {
             int ganz = (int) Math.ceil(rest);
             if (ganz <= 3 && ganz >= 1 && ganz != piep) { piep = ganz; if (!ende && handyKey == null && !geplant) uhr.activity.ton("tick"); } else if (ganz > 3) piep = 0;
             if (rest <= 0) pauseVorbei();
+        } else if (ivPh > 0 && !ivHalt) {
+            ivRest -= (SystemClock.elapsedRealtime() - letzt) / 1000f;
+            Daten.Uebung iu = u();
+            boolean satzEnde = ivPh == 2 && ivWdh >= iu.n && (!iu.seite || ivSeite == 1);
+            boolean geplant = tonPlanen(ivRest, ivPh == 2 && (satzEnde || iu.np > 0 || ivWdh >= iu.n) ? "rest" : "work");
+            int ganz = (int) Math.ceil(ivRest);
+            if (ganz <= 3 && ganz >= 1 && ganz != piep) { piep = ganz; uhr.activity.vibriere(25); if (!geplant) uhr.activity.ton("tick"); } else if (ganz > 3) piep = 0;
+            for (int n = 0; ivRest <= 0 && ivPh > 0 && n < 200; n++) { float zuviel = ivRest; ivNaechste(); ivRest += zuviel; }   // Verpasstes nachholen
         }
         letzt = SystemClock.elapsedRealtime();
         if (ende && !korr) { zeichneEnde(c, jetzt); return; }
         Daten.Uebung u = u();
-        boolean pauseSicht = pauseLaeuft && !korr;
+        boolean pauseSicht = pauseLaeuft && !korr, ivSicht = ivPh > 0 && !korr;
         int soll = ziel(u);
 
         boolean tippSicht = tippOffen();
 
         // Ring aussen
-        if (!pauseSicht) {
+        if (ivSicht) z.aussenBogen(c, ivRest / ivD, false, ivPh == 1 ? 0.55f : 1f, ivPh > 2 ? Zeichner.pauseTon() : Zeichner.WEISS);
+        else if (!pauseSicht) {
             z.bogen(c, 88, -120, 120, 2.2f, 0x2EFFFFFF);
             int n = Math.max(soll, 1), jetztS = korr ? lSatz : satz; float g = 4, b = (240 - g * (n - 1)) / n;
             for (int i = 0; i < n; i++) {
@@ -177,8 +269,7 @@ class SatzBildschirm extends Bildschirm {
         z.marke(c, 25);
 
         // Was gezeigt wird: in der Pause nach dem letzten Satz schon die nächste Übung
-        boolean neueUe = pauseSicht && fertig(ue) && naechsteOffene() != ue;
-        int zeigeI = neueUe ? naechsteOffene() : ue;
+        int zeigeI = pauseSicht ? danach() : ue;
         Daten.Uebung zeig = w.uebungen.get(zeigeI);
 
         float ein = Math.min(1, (jetzt - wechselZeit) / 320f);
@@ -199,15 +290,23 @@ class SatzBildschirm extends Bildschirm {
             if (tb > 66) tg = tg * 66 / tb;
             z.mitte(c, tk, 96, 90, tg, z.fett, Zeichner.WEISS);
             z.mitte(c, passt(Texte.s("bisher ", "now ") + kg(u.kg) + " kg", 6.6f, z.normal, 62), 96, 103, 6.6f, z.normal, 0xBFFFFFFF);
+        } else if (ivSicht) {   // Countdown wie im Timer: Figur, Phase und Restzeit
+            boolean arbeit = ivPh == 2;
+            if (fig != null) fig.zeichne(c, z.p, 96, arbeit ? 67 : 65, arbeit ? 34 : 30, arbeit ? ein : ein * 0.45f, jetzt, arbeit && !ivHalt);
+            z.alpha = ein;
+            if (!arbeit) z.text(c, ivPh == 1 ? Texte.s("LOS GEHT'S", "GET READY") : ivPh == 3 ? Texte.s("PAUSE", "REST") : Texte.s("SEITE WECHSELN", "SWITCH SIDES"), 96, 85, 5.4f, z.fett, ivPh == 1 ? 0xA6FFFFFF : Zeichner.pauseText(), ivPh == 4 ? 0.1f : 0.22f, android.graphics.Paint.Align.CENTER);
+            z.alpha = ivHalt ? 0.35f + 0.65f * (float) (0.5 + 0.5 * Math.cos(jetzt / 1600.0 * 2 * Math.PI)) : ein;
+            z.mitte(c, mmss((int) Math.ceil(ivRest)), 96, arbeit ? 102 : 104, 21, z.fett, Zeichner.WEISS);
+            z.alpha = ein;
         } else if (!pauseSicht) {
             if (fig != null) fig.zeichne(c, z.p, 96, 64, 34, ein, jetzt, true);
             // 10 × 60 kg
             boolean mk = u.mitKg && (kg > 0 || mod == 1);   // Test 22, G: ohne Gewicht „6 Wdh.“ statt „6 × 0 kg“ (beim Einstellen des Gewichts steht es da)
-            String sw = String.valueOf(wdh), sk = kg(kg), eh = mk ? "kg" : u.einheit();
+            String sw = (u.zeit && !korr && u.n > 1 ? u.n + "×" : "") + wdh, sk = kg(kg), eh = mk ? "kg" : u.einheit();
             float gz = 17, ge = 7;
-            if (mod > 0) {   // zwischen − und + bleibt weniger Platz: lange Zahlen (112,5 kg) kleiner
-                float voll = z.breite(sw, gz, z.fett, -0.03f) + (mk ? z.breite("×" + sk, gz, z.fett, -0.03f) : 0) + z.breite(eh, ge, z.normal, 0) + 2;
-                if (voll > 56) gz = Math.max(11, gz * 56 / voll);
+            {   // zwischen − und + bleibt weniger Platz: lange Zahlen (112,5 kg, 5×10 s × 24 kg) kleiner
+                float voll = z.breite(sw, gz, z.fett, -0.03f) + (mk ? z.breite("×" + sk, gz, z.fett, -0.03f) : 0) + z.breite(eh, ge, z.normal, 0) + 2, platz = mod > 0 ? 56 : 74;
+                if (voll > platz) gz = Math.max(10, gz * platz / voll);
             }
             float bw = z.breite(sw, gz, z.fett, -0.03f), bx = z.breite(u.zeit ? "s ×" : "×", ge, z.normal, 0),
                   bk = mk ? z.breite(sk, gz, z.fett, -0.03f) : 0, be = z.breite(eh, ge, z.normal, 0);
@@ -219,6 +318,7 @@ class SatzBildschirm extends Bildschirm {
                 z.text(c, sk, x, y, gz, z.fett, mod == 1 ? Zeichner.ORANGE : Zeichner.WEISS, -0.03f, android.graphics.Paint.Align.LEFT); x += bk + 1.5f;
             }
             z.text(c, eh, x, y, ge, z.normal, 0xBFFFFFFF, 0, android.graphics.Paint.Align.LEFT);
+            if (mod == 0 && u.zeit && u.seite) z.text(c, Texte.s("JE SEITE", "PER SIDE"), 96, 104, 5, z.fett, 0xB3FFFFFF, 0.12f, android.graphics.Paint.Align.CENTER);
             if (mod > 0) {
                 z.text(c, mod == 1 ? Texte.s("GEWICHT · KRONE", "WEIGHT · CROWN") : u.zeit ? Texte.s("SEKUNDEN · KRONE", "SECONDS · CROWN") : Texte.s("WDH. · KRONE", "REPS · CROWN"), 96, 104, 5, z.fett, 0xB3FFFFFF, 0.12f, android.graphics.Paint.Align.CENTER);
                 minusPlus(c);
@@ -247,7 +347,12 @@ class SatzBildschirm extends Bildschirm {
         // unten
         if (korr) {
             z.text(c, Texte.s("SATZ ", "SET ") + lSatz + Texte.s(" KORRIGIEREN", " · EDIT"), 96, 128.5f, 5.4f, z.fett, Zeichner.ORANGE, 0.16f, android.graphics.Paint.Align.CENTER);
-            z.mitte(c, passt(Texte.s("bisher ", "was ") + werte(u, lWdh, lKg), 6.8f, z.fett, 74), 96, 137, 6.8f, z.fett, Zeichner.WEISS);
+            z.mitte(c, passt(Texte.s("bisher ", "was ") + (u.zeit ? zeitText(u, lWdh, lKg, lX) : werte(u, lWdh, lKg)), 6.8f, z.fett, 74), 96, 137, 6.8f, z.fett, Zeichner.WEISS);
+        } else if (ivSicht && (u.n > 1 || u.seite)) {   // welche Wiederholung, welche Seite
+            int wNr = ivPh == 3 ? ivWdh + 1 : ivPh == 4 ? 1 : ivWdh;
+            String seite = u.seite ? (ivSeite == 1 || ivPh == 4 ? Texte.s("rechts", "right") : Texte.s("links", "left")) : "";
+            z.text(c, u.n > 1 ? Texte.s("WIEDERHOLUNG", "REP") : Texte.s("SEITE", "SIDE"), 96, 128.5f, 5.4f, z.fett, 0x99FFFFFF, 0.16f, android.graphics.Paint.Align.CENTER);
+            z.mitte(c, u.n > 1 ? wNr + "/" + u.n + (seite.isEmpty() ? "" : " · " + seite) : seite, 96, 137, 7.2f, z.fett, Zeichner.WEISS);
         } else if (!pauseSicht) {   // in der Pause bleibt es unten leer
             boolean tipp = u.tipp && !u.hatTipp && sitzung.saetze(u.id) == 0;
             if (!tippSicht) z.text(c, tipp ? Texte.s("VORSCHLAG AUF DEM HANDY", "TIP ON YOUR PHONE") : Texte.s("ZULETZT", "LAST TIME"), 96, 128.5f, 5.4f, z.fett, tipp ? Zeichner.ORANGE : 0x99FFFFFF, 0.16f, android.graphics.Paint.Align.CENTER);
@@ -269,7 +374,9 @@ class SatzBildschirm extends Bildschirm {
             return;
         }
         xKnopf(c, jetzt);
-        if (pauseSicht) z.knopfGross(c, druck(2), angehalten ? Zeichner.ORANGE : 0xF5FFFFFF, angehalten ? Zeichner.WEISS : Zeichner.TINTE, angehalten ? Zeichner.PLAY : Zeichner.PAUSE);
+        if (ivSicht) z.knopfGross(c, druck(2), ivHalt ? Zeichner.ORANGE : 0xF5FFFFFF, ivHalt ? Zeichner.WEISS : Zeichner.TINTE, ivHalt ? Zeichner.PLAY : Zeichner.PAUSE);
+        else if (!pauseSicht && u.zeit) z.knopfGross(c, druck(2), Zeichner.ORANGE, Zeichner.WEISS, Zeichner.PLAY);   // Los: der Countdown trägt den Satz selbst ein
+        else if (pauseSicht) z.knopfGross(c, druck(2), angehalten ? Zeichner.ORANGE : 0xF5FFFFFF, angehalten ? Zeichner.WEISS : Zeichner.TINTE, angehalten ? Zeichner.PLAY : Zeichner.PAUSE);
         else z.knopfGross(c, druck(2), 0xF5FFFFFF, Zeichner.TINTE, Zeichner.HAKEN);
         z.knopfKlein(c, Zeichner.KR_X, druck(3), Zeichner.WEITER);
     }
@@ -332,7 +439,7 @@ class SatzBildschirm extends Bildschirm {
     private void aendern(int s) {
         Daten.Uebung u = u();
         if (mod == 1) { kg = Math.max(0, Math.min(500, Math.round((kg + u.schritt * s) * 100) / 100f)); schwerBis = 0; }
-        else if (mod == 2) wdh = Math.max(u.zeit ? 5 : 1, Math.min(u.zeit ? 600 : 100, wdh + (u.zeit ? 5 : 1) * s));
+        else if (mod == 2) wdh = Math.max(u.zeit && !korr ? 5 : 1, Math.min(u.zeit ? (korr ? 3600 : 600) : 100, wdh + (u.zeit ? 5 : 1) * s));
         uhr.activity.vibriere(10);
     }
 
@@ -348,8 +455,15 @@ class SatzBildschirm extends Bildschirm {
 
     private void satzLos() {
         pauseLaeuft = false; angehalten = false; mod = 0;
-        if (fertig(ue) && naechsteOffene() != ue) zu(naechsteOffene(), 1);
+        if (danach() != ue) zu(danach(), 1);
         wechselZeit = SystemClock.uptimeMillis();
+        if (ivWeiter && u().zeit && ue == lUe && !fertig(ue)) {   // derselbe Satz nach Zeit läuft von allein weiter; Pause übersprungen: mit Vorlauf
+            if (selbst) tonStopp();
+            uhr.hinweis(Texte.s("Los, Satz ", "Go, set ") + satz + "!");
+            ivStart(selbst ? VORLAUF : 0);
+            return;
+        }
+        ivWeiter = false;
         uhr.activity.vibriere(300);
         if (selbst) tonStopp(); else if (handyKey == null) tonWechsel("work");
         uhr.hinweis(Texte.s("Los, Satz ", "Go, set ") + satz + "!");
@@ -367,26 +481,36 @@ class SatzBildschirm extends Bildschirm {
     }
 
     private void eintragen() {
+        if (zuSchwer(u(), u().kg)) return;
+        ivWeiter = false;
+        satzDrin(wdh, 0, false);
+    }
+
+    /** anzahl: Wiederholungen bzw. Sekunden des ganzen Satzes je Seite; soll, verfehlt: nur nach Zeit */
+    private void satzDrin(int anzahl, int soll, boolean verfehlt) {
         Daten.Uebung u = u();
-        if (zuSchwer(u, u.kg)) return;
-        u.zuletzt = werte(u, wdh, kg);
+        u.zuletzt = u.zeit ? zeitText(u, anzahl, kg, verfehlt) : werte(u, anzahl, kg);
         merken();
-        lUe = ue; lSatz = satz; lWdh = wdh; lKg = kg; lAt = System.currentTimeMillis();
+        lUe = ue; lSatz = satz; lWdh = anzahl; lKg = kg; lSoll = soll; lX = verfehlt; lAt = System.currentTimeMillis();
         sitzung.satz(uhr.activity, u.id, lAt);
         uhr.activity.vibriere(80);
-        uhr.activity.satzEingetragen(w, u, lSatz, lWdh, lKg, lAt, sitzung.sid);
-        uhr.hinweis(Texte.s("Satz ", "Set ") + lSatz + Texte.s(" eingetragen ✓", " logged ✓"));
+        uhr.activity.satzEingetragen(w, u, lSatz, lWdh, lKg, lAt, sitzung.sid, lSoll, lX);
+        uhr.hinweis(Texte.s("Satz ", "Set ") + lSatz + (lX ? " ✕ " + lWdh + " s" : Texte.s(" eingetragen ✓", " logged ✓")));
         satz++;
         mod = 0; angehalten = false; handyPause = false; richtung = 0; schwerBis = 0;
         wechselZeit = SystemClock.uptimeMillis();
+        if (soll > 0) tonWechsel("rest");
         if (allesFertig()) { pauseLaeuft = false; ende = true; return; }   // letzter Satz: keine Pause mehr, gleich der Abschluss
+        int gleich = rundeWeiter();
+        if (gleich >= 0) { pauseLaeuft = false; ivWeiter = false; zu(gleich, 1); return; }   // Supersatz: ohne Pause zur nächsten Übung
         if (u.pause <= 0) { ohnePause(); return; }   // Test 30, 6: Pause 0 = gleich weiter
         pauseLaeuft = true; restD = u.pause; rest = restD;
     }
 
     private void ohnePause() {
         pauseLaeuft = false;
-        if (fertig(ue) && naechsteOffene() != ue) zu(naechsteOffene(), 1);
+        if (danach() != ue) zu(danach(), 1);
+        if (ivWeiter && u().zeit && ue == lUe && !fertig(ue)) ivStart(0); else ivWeiter = false;
     }
 
     private void korrigieren() {
@@ -403,14 +527,16 @@ class SatzBildschirm extends Bildschirm {
         if (speichern) {
             if (zuSchwer(u, lKg)) return;
             lWdh = wdh; lKg = kg;
-            u.wdh = wdh; u.kg = kg; u.zuletzt = werte(u, wdh, kg);
-            uhr.activity.satzEingetragen(w, u, lSatz, lWdh, lKg, lAt, sitzung.sid);
+            if (lX && wdh >= lSoll) lX = false;   // mit der vollen Zeit bestanden
+            if (!u.zeit) u.wdh = wdh;             // nach Zeit steht hier der ganze Satz, u.wdh ist eine Wiederholung
+            u.kg = kg; u.zuletzt = u.zeit ? zeitText(u, wdh, kg, lX) : werte(u, wdh, kg);
+            uhr.activity.satzEingetragen(w, u, lSatz, lWdh, lKg, lAt, sitzung.sid, lSoll, lX);
             uhr.hinweis(Texte.s("Satz ", "Set ") + lSatz + Texte.s(" geändert ✓", " changed ✓"));
             uhr.activity.vibriere(80);
         }
         korr = false; mod = 0;
         ue = vorUe;
-        if (speichern && vorUe == lUe) { wdh = lWdh; kg = lKg; } else { wdh = vorWdh; kg = vorKg; }
+        if (speichern && vorUe == lUe) { wdh = u.zeit ? vorWdh : lWdh; kg = lKg; } else { wdh = vorWdh; kg = vorKg; }
         if (!ende && !pauseLaeuft) satzLos();
     }
 
@@ -440,6 +566,7 @@ class SatzBildschirm extends Bildschirm {
             if (Math.hypot(x - 62, y - 82) < 10) { aendern(-1); return; }
             if (Math.hypot(x - 130, y - 82) < 10) { aendern(1); return; }
         }
+        if (ivPh > 0) { super.tippen(x, y); return; }   // der Countdown läuft: nur die Knöpfe
         if (linse && tippOffen()) { tippSpaeter = u(); uhr.activity.vibriere(20); return; }
         if (linse) { if (pauseLaeuft && !korr) korrigieren(); else modWeiter(); return; }
         super.tippen(x, y);
@@ -458,9 +585,16 @@ class SatzBildschirm extends Bildschirm {
             else if (k == 1 && !gesendet && xZweimal(Texte.s("Nochmal = nicht speichern", "Again = don’t save"))) verwerfen();
             return;
         }
+        if (ivPh > 0) {
+            if (k == 2) { ivHalt = !ivHalt; tonStopp(); uhr.activity.vibriere(40); uhr.hinweis(ivHalt ? Texte.s("Pausiert", "Paused") : Texte.s("Weiter geht’s", "Let’s go on")); }
+            else if (k == 3) { tonStopp(); ivNaechste(); }
+            else if (k == 1 && xZweimal(Texte.s("Nochmal = Satz abbrechen", "Again = cancel set"))) ivAbbruch();
+            return;
+        }
         if (k < 3 && tippOffen()) { tippAntworten(k == 2); return; }
         if (k == 2) {
-            if (!pauseLaeuft) eintragen();
+            if (!pauseLaeuft && u().zeit) ivStart(VORLAUF);
+            else if (!pauseLaeuft) eintragen();
             else { angehalten = !angehalten; tonStopp(); uhr.hinweis(angehalten ? Texte.s("Pause angehalten", "Rest paused") : Texte.s("Weiter", "Resumed")); }
         } else if (k == 1) {
             tonStopp();
@@ -472,11 +606,12 @@ class SatzBildschirm extends Bildschirm {
         }
     }
 
-    @Override void wischen(float dx) { if (!pauseLaeuft && !ende && !korr) wechsle(dx < 0 ? 1 : -1); }
+    @Override void wischen(float dx) { if (!pauseLaeuft && !ende && !korr && ivPh == 0) wechsle(dx < 0 ? 1 : -1); }
 
     private float kroneSumme = 0;
     /** Krone im Uhrzeigersinn = mehr; kleine Drehungen werden gesammelt */
     @Override void krone(float d) {
+        if (ivPh > 0) { kroneLaut(d); return; }
         if (pauseLaeuft && !korr && !ende) {   // Pause verlängern oder verkürzen
             kroneSumme += d;
             while (Math.abs(kroneSumme) >= 0.5f) {
@@ -499,6 +634,7 @@ class SatzBildschirm extends Bildschirm {
     /** Zurück: erst der Abschluss; nochmal zurück verlässt das Training, es bleibt auf dem Handy offen */
     @Override boolean zurueck() {
         if (korr) { korrEnde(false); return true; }
+        if (ivPh > 0) { uhr.hinweis(Texte.s("X zweimal = Satz abbrechen", "X twice = cancel set")); return true; }
         if (gesendet || sitzung.gesamt() == 0) return false;
         if (!ende) { ende = true; uhr.activity.vibriere(20); return true; }
         uhr.hinweis(Texte.s("Offen: auf dem Handy weiter", "Open: continue on phone"));

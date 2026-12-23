@@ -1,5 +1,7 @@
 // Satz für Satz wie SatzBildschirm und Sitzung (Wear), docs/GARMIN-PLAN.md Abschnitt 7, Tasten nach Abschnitt 12:
 // START = Satz eintragen (in der Pause: anhalten/weiter), BACK = X, DOWN = nächste Übung bzw. Pause beenden, UP = ändern bzw. letzten Satz korrigieren.
+// Übung nach Zeit (Test 30): START = Los – 5 s Vorlauf, Countdown über alle Wiederholungen und beide Seiten, der Satz trägt sich selbst ein, nach der Pause läuft der
+// nächste von allein. Im Countdown: START anhalten, DOWN überspringen, BACK zweimal = Satz abbrechen. Supersatz: Pause erst nach der Runde.
 // Beim Ändern: UP +, DOWN −, START nächstes Feld bzw. fertig, BACK zurück. Touch: Knöpfe und Linse wie Wear, waagerecht wischen = Übung wechseln.
 import Toybox.Application;
 import Toybox.Graphics;
@@ -17,6 +19,8 @@ class SatzView extends WatchUi.View {
     hidden var schwerBis = 0, schwerKg = 0.0;
     hidden var lUe = -1, lSatz = 0, lWdh = 0, lKg = 0.0, lAt = 0l, korr = false, vorWdh = 0, vorUe = 0, vorKg = 0.0;
     hidden var tippSpaeter = -1, leicht = false;
+    // Satz nach Zeit: Phase 0 = nicht unterwegs, 1 Vorlauf, 2 Arbeit, 3 Pause zwischen Wiederholungen, 4 Seitenwechsel; ivIst = gehaltene Sekunden dieses Satzes
+    hidden var ivPh = 0, ivWdh = 1, ivSeite = 0, ivRest = 0.0, ivD = 1.0, ivIst = 0.0, ivHalt = false, ivWeiter = false, lSoll = 0, lX = false;
     // Sitzung: Kennung fürs Handy und Sätze je Übung; bleibt 4 Stunden nach dem letzten Satz offen
     hidden var sid = "", saetze = {}, letzteMs = 0l, geoeffnet = 0l;
     hidden var takt;
@@ -75,6 +79,82 @@ class SatzView extends WatchUi.View {
         for (var k = 1; k <= ue.size(); k++) { var j = (i + k) % ue.size(); if (!fertig(j)) { return j; } }
         return i;
     }
+    // Test 30, 15: Supersatz oder Zirkel = benachbarte Übungen mit derselben Kennung bl; [erste, letzte]
+    hidden function block(k) {
+        var b = ue[k]["bl"], a = k, e = k;
+        if (b != null && !"".equals(b)) {
+            while (a > 0 && b.equals(ue[a - 1]["bl"])) { a--; }
+            while (e < ue.size() - 1 && b.equals(ue[e + 1]["bl"])) { e++; }
+        }
+        return [a, e];
+    }
+    // im Block ohne Pause weiter: die nächste offene Übung der Runde, -1 = die Runde ist zu Ende
+    hidden function rundeWeiter() {
+        var e = block(i)[1];
+        for (var k = i + 1; k <= e; k++) { if (!fertig(k)) { return k; } }
+        return -1;
+    }
+    // nach der Pause: im Block wieder von vorn, sonst dieselbe Übung bzw. die nächste offene
+    hidden function danach() {
+        var b = block(i);
+        if (b[1] > b[0]) { for (var k = b[0]; k <= b[1]; k++) { if (!fertig(k)) { return k; } } }
+        return fertig(i) ? naechsteOffene() : i;
+    }
+
+    // ---------- Satz nach Zeit ----------
+    hidden function wdhN(x) { var a = zahl(x["n"], 1); return a < 1 ? 1 : a; }
+    hidden function jeSeite(x) { return zahl(x["seite"], 0) == 1; }
+    hidden function ivStart(vorlauf) {
+        if (zuSchwer(u(), zahl(u()["kg"], 0).toFloat())) { return; }
+        mod = 0; ivWdh = 1; ivSeite = 0; ivIst = 0.0; ivHalt = false; ivWeiter = false;
+        if (vorlauf > 0) { ivPhase(1, vorlauf); } else { ivPhase(2, wdh); }
+    }
+    hidden function ivPhase(ph, sek) {
+        ivPh = ph; ivD = (sek < 1 ? 1 : sek).toFloat(); ivRest = ivD; piep = 0;
+        wechsel = System.getTimer();
+        Tr.vib(ph == 2 ? 300 : 120);
+        Tr.tonWechsel(ph == 2 ? "work" : ph == 1 ? "prep" : "rest");
+    }
+    // Phase zu Ende oder übersprungen: wie der Timer des Handys erst alle Wiederholungen links, kurz wechseln, dann rechts
+    hidden function ivNaechste() {
+        var x = u(), np = zahl(x["np"], 5);
+        if (ivPh == 2) {
+            ivIst += ivD - (ivRest > 0 ? ivRest : 0);
+            if (ivWdh < wdhN(x)) { if (np > 0) { ivPhase(3, np); } else { ivWdh++; ivPhase(2, wdh); } }
+            else if (jeSeite(x) && ivSeite == 0) { ivPhase(4, 5); }
+            else { ivFertig(); }
+            return;
+        }
+        if (ivPh == 3) { ivWdh++; }
+        else if (ivPh == 4) { ivSeite = 1; ivWdh = 1; }
+        ivPhase(2, wdh);
+    }
+    // wie zeitSatzWert auf dem Handy: ganz gehalten (bis 0,5 s Rest) = bestanden, ab der Hälfte = nicht bestanden mit der echten Zeit, darunter kein Satz
+    hidden function ivFertig() {
+        var x = u(), seiten = jeSeite(x) ? 2 : 1, soll = wdh * wdhN(x);
+        ivPh = 0;
+        if (ivIst < soll * seiten / 2.0) {
+            Tr.tonStopp(); wechsel = System.getTimer();
+            Tr.vib(200);
+            Hinweis.zeigeLang(T("Unter der Hälfte: kein Satz", "Less than half: no set"), 2500);
+            return;
+        }
+        var voll = ivIst >= soll * seiten - 0.5, sek = voll ? soll : (ivIst / seiten).toNumber();
+        ivWeiter = true;
+        satzDrin(sek < 1 ? 1 : sek, soll, !voll);
+    }
+    hidden function ivAbbruch() {
+        ivPh = 0; ivWeiter = false; Tr.tonStopp(); wechsel = System.getTimer();
+        Tr.vib(200);
+        Hinweis.zeige(T("Satz abgebrochen", "Set cancelled"));
+    }
+    // „5×10 s“ bei ganzen Wiederholungen, sonst die Sekunden des Satzes; x = nicht bestanden (die Schrift der Uhr hat kein ✕)
+    hidden function zeitText(x, sek, k, verfehlt) {
+        var a = wdhN(x), s = (verfehlt ? "× " : "") + (!verfehlt && a > 1 && sek % a == 0 ? a + "×" + (sek / a) : sek.toString()) + " s";
+        return mitKg(x) && k > 0 ? s + " × " + Tr.kg(k) + " kg" : s;
+    }
+    hidden function satzText(x, wd, k, verfehlt) { return zeit(x) ? zeitText(x, wd, k, verfehlt) : werte(x, wd, k); }
+
     hidden function laden() { var x = u(); satz = n(x["id"]) + 1; wdh = zahl(x["wdh"], 10); kg = zahl(x["kg"], 0).toFloat(); mod = 0; schwerBis = 0; }
     hidden function merken() { var x = u(); x["wdh"] = wdh; x["kg"] = kg; }
     hidden function zu(j) { merken(); i = j; laden(); wechsel = System.getTimer(); Tr.vib(20); }
@@ -106,7 +186,8 @@ class SatzView extends WatchUi.View {
         } else if (mod == 2) {
             var z = zeit(x);
             wdh += (z ? 5 : 1) * r;
-            if (wdh < (z ? 5 : 1)) { wdh = z ? 5 : 1; } if (wdh > (z ? 600 : 100)) { wdh = z ? 600 : 100; }
+            var kl = z && !korr ? 5 : 1, gr = z ? (korr ? 3600 : 600) : 100;   // beim Korrigieren steht hier der ganze Satz
+            if (wdh < kl) { wdh = kl; } if (wdh > gr) { wdh = gr; }
         }
         Tr.vib(10);
     }
@@ -127,26 +208,40 @@ class SatzView extends WatchUi.View {
     hidden function satzSenden(x, s, wd, k, at) {
         if (w["id"] == null || "".equals(w["id"])) { return; }
         var o = {"workout" => w["id"], "uebung" => x["id"], "name" => x["name"], "satz" => s, "wdh" => wd, "kg" => Math.round(k * 100) / 100.0, "at" => at, "sid" => sid};
-        if (zeit(x)) { o["zeit"] = 1; }
+        if (zeit(x)) {
+            o["zeit"] = 1;
+            if (wdhN(x) > 1) { o["n"] = wdhN(x); }
+            if (lSoll > 0) { o["soll"] = lSoll; }
+            if (lX) { o["x"] = 1; }
+        }
         Tr.eintrag("satz-" + at, o);
     }
     hidden function eintragen() {
+        if (zuSchwer(u(), zahl(u()["kg"], 0).toFloat())) { return; }
+        ivWeiter = false;
+        satzDrin(wdh, 0, false);
+    }
+    // anzahl: Wiederholungen bzw. Sekunden des ganzen Satzes je Seite; soll, verfehlt: nur nach Zeit
+    hidden function satzDrin(anzahl, soll, verfehlt) {
         var x = u();
-        if (zuSchwer(x, zahl(x["kg"], 0).toFloat())) { return; }
-        x["zuletzt"] = werte(x, wdh, kg);
+        x["zuletzt"] = satzText(x, anzahl, kg, verfehlt);
         merken();
-        lUe = i; lSatz = satz; lWdh = wdh; lKg = kg; lAt = Tr.jetztMs();
+        lUe = i; lSatz = satz; lWdh = anzahl; lKg = kg; lSoll = soll; lX = verfehlt; lAt = Tr.jetztMs();
         saetze[x["id"]] = n(x["id"]) + 1; letzteMs = lAt; sitzungSichern();
         Tr.vib(80);
         satzSenden(x, lSatz, lWdh, lKg, lAt);
-        Hinweis.zeige(T("Satz ", "Set ") + lSatz + T(" eingetragen ✓", " logged ✓"));
+        Hinweis.zeige(T("Satz ", "Set ") + lSatz + (lX ? " × " + lWdh + " s" : T(" eingetragen ✓", " logged ✓")));
         satz++;
         mod = 0; angehalten = false; schwerBis = 0;
         wechsel = System.getTimer();
+        if (soll > 0) { Tr.tonWechsel("rest"); }
         if (allesFertig()) { pauseLaeuft = false; ende = true; return; }   // letzter Satz: gleich der Abschluss
+        var gleich = rundeWeiter();
+        if (gleich >= 0) { pauseLaeuft = false; ivWeiter = false; zu(gleich); return; }   // Supersatz: ohne Pause zur nächsten Übung
         if (zahl(x["pause"], 90) <= 0) {   // Test 30, 6: Pause 0 = gleich weiter
             pauseLaeuft = false;
-            if (fertig(i) && naechsteOffene() != i) { zu(naechsteOffene()); }
+            if (danach() != i) { zu(danach()); }
+            if (ivWeiter && zeit(u()) && i == lUe && !fertig(i)) { ivStart(0); } else { ivWeiter = false; }
             return;
         }
         pauseLaeuft = true; restD = zahl(x["pause"], 90).toFloat(); rest = restD;
@@ -164,14 +259,16 @@ class SatzView extends WatchUi.View {
         if (speichern) {
             if (zuSchwer(x, lKg)) { return; }
             lWdh = wdh; lKg = kg;
-            x["wdh"] = wdh; x["kg"] = kg; x["zuletzt"] = werte(x, wdh, kg);
+            if (lX && wdh >= lSoll) { lX = false; }   // mit der vollen Zeit bestanden
+            if (!zeit(x)) { x["wdh"] = wdh; }          // nach Zeit steht hier der ganze Satz, x["wdh"] ist eine Wiederholung
+            x["kg"] = kg; x["zuletzt"] = satzText(x, wdh, kg, lX);
             satzSenden(x, lSatz, lWdh, lKg, lAt);   // gleiches at = Korrektur
             Hinweis.zeige(T("Satz ", "Set ") + lSatz + T(" geändert ✓", " changed ✓"));
             Tr.vib(80);
         }
         korr = false; mod = 0;
         i = vorUe;
-        if (speichern && vorUe == lUe) { wdh = lWdh; kg = lKg; } else { wdh = vorWdh; kg = vorKg; }
+        if (speichern && vorUe == lUe) { wdh = zeit(x) ? vorWdh : lWdh; kg = lKg; } else { wdh = vorWdh; kg = vorKg; }
         satz = n(u()["id"]) + 1;
         if (!ende && !pauseLaeuft) { satzLos(); }
     }
@@ -182,8 +279,15 @@ class SatzView extends WatchUi.View {
     }
     hidden function satzLos() {
         pauseLaeuft = false; angehalten = false; mod = 0;
-        if (fertig(i) && naechsteOffene() != i) { zu(naechsteOffene()); }
+        if (danach() != i) { zu(danach()); }
         wechsel = System.getTimer();
+        if (ivWeiter && zeit(u()) && i == lUe && !fertig(i)) {   // derselbe Satz nach Zeit läuft von allein weiter; Pause übersprungen: mit Vorlauf
+            if (selbst) { Tr.tonStopp(); }
+            Hinweis.zeige(T("Los, Satz ", "Go, set ") + satz + "!");
+            ivStart(selbst ? 5 : 0);
+            return;
+        }
+        ivWeiter = false;
         Tr.vib(300);
         if (selbst) { Tr.tonStopp(); } else { Tr.tonWechsel("work"); }
         Hinweis.zeige(T("Los, Satz ", "Go, set ") + satz + "!");
@@ -219,9 +323,14 @@ class SatzView extends WatchUi.View {
             else if (k == 3 && !gesendet) { ende = false; wechsel = System.getTimer(); if (!pauseLaeuft && fertig(i) && naechsteOffene() != i) { zu(naechsteOffene()); } }
             else if (k == 1 && gesendet) { schliessen(); }
             else if (k == 1 && Tr.xZweimal(T("Nochmal = nicht speichern", "Again = don’t save"))) { verwerfen(); }
+        } else if (ivPh > 0) {
+            if (k == 2) { ivHalt = !ivHalt; Tr.tonStopp(); Tr.vib(40); Hinweis.zeige(ivHalt ? T("Pausiert", "Paused") : T("Weiter geht’s", "Let’s go on")); }
+            else if (k == 3) { Tr.tonStopp(); ivNaechste(); }
+            else if (k == 1 && Tr.xZweimal(T("Nochmal = Satz abbrechen", "Again = cancel set"))) { ivAbbruch(); }
         } else if (k < 3 && tippOffen()) { tippAntworten(k == 2); }
         else if (k == 2) {
-            if (!pauseLaeuft) { eintragen(); }
+            if (!pauseLaeuft && zeit(u())) { ivStart(5); }
+            else if (!pauseLaeuft) { eintragen(); }
             else { angehalten = !angehalten; Tr.tonStopp(); Hinweis.zeige(angehalten ? T("Pause angehalten", "Rest paused") : T("Weiter", "Resumed")); }
         } else if (k == 1) {
             Tr.tonStopp();
@@ -250,7 +359,8 @@ class SatzView extends WatchUi.View {
         else if (t == :back) { knopf(1); }
         else if (t == :down) { if (tippOffen()) { tippSpaeter = i; wechsle(1); } else { knopf(3); } }
         else if (t == :up) {
-            if (tippOffen()) { tippSpaeter = i; Tr.vib(20); }
+            if (ivPh > 0) { }
+            else if (tippOffen()) { tippSpaeter = i; Tr.vib(20); }
             else if ((pauseLaeuft || ende) && !gesendet) { korrigieren(); }
             else if (!pauseLaeuft && !ende) { modWeiter(); }
         }
@@ -266,16 +376,18 @@ class SatzView extends WatchUi.View {
             if (Tr.abstand(x, y, 62, 82) < 11) { aendern(-1); WatchUi.requestUpdate(); return; }
             if (Tr.abstand(x, y, 130, 82) < 11) { aendern(1); WatchUi.requestUpdate(); return; }
         }
+        if (linse && ivPh > 0) { return; }   // der Countdown läuft: nur die Knöpfe
         if (linse && tippOffen()) { tippSpaeter = i; Tr.vib(20); }
         else if (linse) { if (pauseLaeuft && !korr) { korrigieren(); } else { modWeiter(); } }
         else { var k = Tr.knopfBei(px, py); if (k > 0) { knopf(k); } }
         WatchUi.requestUpdate();
     }
-    function wischen(r) { if (!pauseLaeuft && !ende && !korr) { wechsle(r); WatchUi.requestUpdate(); } }
+    function wischen(r) { if (!pauseLaeuft && !ende && !korr && ivPh == 0) { wechsle(r); WatchUi.requestUpdate(); } }
 
     // Touch-Zurück: erst der Abschluss; nochmal zurück verlässt das Training (bleibt offen)
     function zurueck() {
         if (korr) { korrEnde(false); WatchUi.requestUpdate(); return; }
+        if (ivPh > 0) { Hinweis.zeige(T("X zweimal = Satz abbrechen", "X twice = cancel set")); WatchUi.requestUpdate(); return; }
         if (gesendet || gesamt() == 0) { schliessen(); return; }
         if (!ende) { ende = true; Tr.vib(20); WatchUi.requestUpdate(); return; }
         Hinweis.zeige(T("Offen: auf dem Handy weiter", "Open: continue on phone"));
@@ -294,15 +406,23 @@ class SatzView extends WatchUi.View {
             var ganz = Math.ceil(rest).toNumber();
             if (ganz <= 3 && ganz >= 1 && ganz != piep) { piep = ganz; if (!ende && !geplant) { Tr.ton("tick"); } } else if (ganz > 3) { piep = 0; }
             if (rest <= 0) { pauseVorbei(); }
+        } else if (ivPh > 0 && !ivHalt) {
+            ivRest -= (j - letzt) / 1000.0;
+            var ix = u(), satzEnde = ivPh == 2 && ivWdh >= wdhN(ix) && (!jeSeite(ix) || ivSeite == 1);
+            var gepl = Tr.tonPlanen(ivRest, ivPh == 2 && (satzEnde || zahl(ix["np"], 5) > 0 || ivWdh >= wdhN(ix)) ? "rest" : "work");
+            var gz = Math.ceil(ivRest).toNumber();
+            if (gz <= 3 && gz >= 1 && gz != piep) { piep = gz; Tr.vib(25); if (!gepl) { Tr.ton("tick"); } } else if (gz > 3) { piep = 0; }
+            for (var q = 0; ivRest <= 0 && ivPh > 0 && q < 200; q++) { var zuviel = ivRest; ivNaechste(); ivRest += zuviel; }   // Verpasstes nachholen
         }
         letzt = j;
         if (ende && !korr) { zeichneEnde(dc); Hinweis.zeichne(dc); return; }
 
-        var x = u(), pauseSicht = pauseLaeuft && !korr, soll = ziel(x), tippSicht = tippOffen();
-        if (pauseSicht) { Tr.aussenBogen(dc, rest / restD, 1, R.pauseTon()); } else { Tr.stueckBogen(dc, soll, korr ? lSatz : satz); }
+        var x = u(), pauseSicht = pauseLaeuft && !korr, soll = ziel(x), tippSicht = tippOffen(), ivSicht = ivPh > 0 && !korr;
+        if (ivSicht) { Tr.aussenBogen(dc, ivRest / ivD, ivPh == 1 ? 0.55 : 1, ivPh > 2 ? R.pauseTon() : R.WEISS); }
+        else if (pauseSicht) { Tr.aussenBogen(dc, rest / restD, 1, R.pauseTon()); } else { Tr.stueckBogen(dc, soll, korr ? lSatz : satz); }
 
         // in der Pause nach dem letzten Satz schon die nächste Übung
-        var zeigeI = pauseSicht && fertig(i) && naechsteOffene() != i ? naechsteOffene() : i, zeig = ue[zeigeI];
+        var zeigeI = pauseSicht ? danach() : i, zeig = ue[zeigeI];
         Tr.kopf(dc, zeig["name"]);
         var aendert = (mod > 0 || korr) && !pauseSicht;
         Tr.linse(dc, 82, aendert || tippSicht);
@@ -323,10 +443,17 @@ class SatzView extends WatchUi.View {
                 R.kreis(dc, 62, 82, 7, R.PILLE_MITTE); R.kreis(dc, 130, 82, 7, R.PILLE_MITTE);
                 S.zeichne(dc, :minus, 62, 82, 9, R.WEISS); S.zeichne(dc, :plus, 130, 82, 9, R.WEISS);
             }
+        } else if (ivSicht) {   // Countdown wie im Timer: Figur, Phase und Restzeit
+            var arbeit = ivPh == 2;
+            Fig.zeichne(dc, zeig["fig"], 96, 61, arbeit ? 30 : 24, arbeit ? 1.0 : 0.45, arbeit && !ivHalt);
+            if (!arbeit) { R.text(dc, 96, 79, R.fk, ivPh == 1 ? T("LOS GEHT'S", "GET READY") : ivPh == 3 ? T("PAUSE", "REST") : T("SEITE", "SWITCH"), ivPh == 1 ? R.NEBEN : R.pauseText(), Graphics.TEXT_JUSTIFY_CENTER); }
+            var bl2 = ivHalt ? 0.35 + 0.65 * (0.5 + 0.5 * Math.cos(j / 1600.0 * 2 * Math.PI)) : 1.0;
+            R.text(dc, 96, 96.5, R.schrift(19, true), Tr.mmss(Math.ceil(ivRest).toNumber()), R.matt(R.WEISS, bl2), Graphics.TEXT_JUSTIFY_CENTER);
         } else if (!pauseSicht) {
             Fig.zeichne(dc, zeig["fig"], 96, 63, 30, 1.0, true);
-            var vf2 = R.schrift(14, false);
-            R.text(dc, 96, Fig.hat(zeig["fig"]) ? 96 : 84, vf2, R.kuerzen(dc, werte(x, wdh, kg), vf2, 74), R.WEISS, Graphics.TEXT_JUSTIFY_CENTER);
+            var vf2 = R.schrift(14, false), was = zeit(x) ? zeitText(x, wdh * wdhN(x), kg, false) : werte(x, wdh, kg);
+            R.text(dc, 96, Fig.hat(zeig["fig"]) ? 96 : 84, vf2, R.kuerzen(dc, was, vf2, 74), R.WEISS, Graphics.TEXT_JUSTIFY_CENTER);
+            if (zeit(x) && jeSeite(x)) { R.text(dc, 96, Fig.hat(zeig["fig"]) ? 110 : 100, R.fk, T("je Seite", "per side"), R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER); }
             if (!Fig.hat(zeig["fig"])) { R.text(dc, 96, 66, R.fk, T("SATZ ", "SET ") + satz, R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER); }
         } else {
             Fig.zeichne(dc, zeig["fig"], 96, 61, 24, 0.45, false);
@@ -347,8 +474,12 @@ class SatzView extends WatchUi.View {
         Tr.punkte(dc, ue.size(), zeigeI, f);
 
         // unten
-        if (korr) { Tr.unten(dc, T("SATZ ", "SET ") + lSatz + T(" KORRIGIEREN", " · EDIT"), T("bisher ", "was ") + werte(x, lWdh, lKg), true); }
+        if (korr) { Tr.unten(dc, T("SATZ ", "SET ") + lSatz + T(" KORRIGIEREN", " · EDIT"), T("bisher ", "was ") + satzText(x, lWdh, lKg, lX), true); }
         else if (tippSicht) { Tr.unten(dc, null, gTasten ? T("✓ ja · X bleibt so · UP später", "✓ yes · X keep · UP later") : T("✓ ja · X bleibt so", "✓ yes · X keep"), false); }
+        else if (ivSicht && (wdhN(x) > 1 || jeSeite(x))) {   // welche Wiederholung, welche Seite
+            var wNr = ivPh == 3 ? ivWdh + 1 : ivPh == 4 ? 1 : ivWdh, sT = !jeSeite(x) ? "" : ivSeite == 1 || ivPh == 4 ? T("rechts", "right") : T("links", "left");
+            Tr.unten(dc, wdhN(x) > 1 ? T("WIEDERHOLUNG", "REP") : T("SEITE", "SIDE"), wdhN(x) > 1 ? wNr + "/" + wdhN(x) + ("".equals(sT) ? "" : " · " + sT) : sT, false);
+        }
         else if (!pauseSicht) {
             var tp = zahl(x["tipp"], 0) == 1 && x["tippKg"] == null && n(x["id"]) == 0;
             var zl = x["zuletzt"];
@@ -360,13 +491,16 @@ class SatzView extends WatchUi.View {
             if (korr) { Tasten.marken(dc, [[:start, letztesFeld() ? :haken : :weiter, true], [:back, :x, false], [:up, :plus, false], [:down, :minus, false]]); }
             else if (aendert) { Tasten.marken(dc, [[:start, letztesFeld() ? :haken : :weiter, true], [:back, :zurueck, false], [:up, :plus, false], [:down, :minus, false]]); }
             else if (tippSicht) { Tasten.marken(dc, [[:start, :haken, true], [:back, :x, false], [:up, :uhr, false], [:down, :weiter, false]]); }
+            else if (ivSicht) { Tasten.marken(dc, [[:start, ivHalt ? :play : :pause, true], [:back, :x, false], [:down, :weiter, false]]); }
             else if (pauseSicht) { Tasten.marken(dc, [[:start, angehalten ? :play : :pause, true], [:back, :x, false], [:up, :stift, false], [:down, :weiter, false]]); }
-            else { Tasten.marken(dc, [[:start, :haken, true], [:back, :x, false], [:up, :stift, false], [:down, :weiter, false]]); }
+            else { Tasten.marken(dc, [[:start, zeit(x) ? :play : :haken, true], [:back, :x, false], [:up, :stift, false], [:down, :weiter, false]]); }
             Tr.xRing(dc, Tr.xAnteil());
         } else {
             Tr.knopfKlein(dc, Tr.KL_X, :x);
             Tr.xRing(dc, Tr.xAnteil());
             if (korr || tippSicht) { Tr.knopfGross(dc, R.ORANGE, R.WEISS, :haken); }
+            else if (ivSicht) { Tr.knopfGross(dc, ivHalt ? R.ORANGE : R.WEISS, ivHalt ? R.WEISS : R.TINTE, ivHalt ? :play : :pause); }
+            else if (!pauseSicht && zeit(x)) { Tr.knopfGross(dc, R.ORANGE, R.WEISS, :play); }   // Los: der Countdown trägt den Satz selbst ein
             else if (pauseSicht) { Tr.knopfGross(dc, angehalten ? R.ORANGE : R.WEISS, angehalten ? R.WEISS : R.TINTE, angehalten ? :play : :pause); }
             else { Tr.knopfGross(dc, R.WEISS, R.TINTE, :haken); }
             Tr.knopfKlein(dc, Tr.KR_X, :weiter);

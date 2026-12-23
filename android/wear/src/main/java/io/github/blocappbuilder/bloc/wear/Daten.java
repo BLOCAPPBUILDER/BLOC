@@ -24,6 +24,10 @@ final class Daten {
         float schritt = 2.5f;
         /** mit Gewicht; zeit: wdh sind Sekunden; tipp: auf dem Handy wartet ein Vorschlag */
         boolean mitKg = false, zeit = false, tipp = false;
+        /** Test 30: nach Zeit laufen je Satz n × wdh Sekunden mit np Sekunden dazwischen; seite: links und rechts; bl: gleiche Kennung = Supersatz oder Zirkel */
+        int n = 1, np = 5;
+        boolean seite = false;
+        String bl = "";
         /** Gewichtsvorschlag des Handys vor Satz 1 (Test 20, L); hatTipp: er ist noch offen */
         boolean hatTipp = false;
         float tippKg = 0;
@@ -281,6 +285,7 @@ final class Daten {
             ue.zuletzt = x.optString("zuletzt");
             ue.pause = Math.max(0, x.optInt("pause", 90)); ue.schritt = (float) Math.max(0.25, x.optDouble("schritt", 2.5));
             ue.mitKg = x.has("mitKg") ? x.optInt("mitKg") == 1 : ue.kg > 0;
+            ue.n = Math.max(1, Math.min(30, x.optInt("n", 1))); ue.np = Math.max(0, x.optInt("np", 5)); ue.seite = x.optInt("seite") == 1; ue.bl = x.optString("bl");
             ue.zeit = x.optInt("zeit") == 1; ue.tipp = x.optInt("tipp") == 1; ue.hatTipp = x.has("tippKg"); ue.tippKg = (float) x.optDouble("tippKg", 0); ue.tippWdh = x.optInt("tippWdh", ue.wdh); ue.tippSaetze = x.optInt("tippSaetze", ue.saetze); ue.saetzeLeicht = x.optInt("saetzeLeicht", 0);
             w.uebungen.add(ue);
         }

@@ -39,7 +39,9 @@ class TimerView extends WatchUi.View {
         return ph.equals("work") ? T("LOS!", "GO!") : ph.equals("rest") ? T("PAUSE", "REST") : ph.equals("prep") ? T("LOS GEHT'S", "GET READY") : T("FERTIG", "DONE");
     }
 
+    hidden var gehalten = [];   // Zehntelsekunden je beendetem Arbeits-Schritt: daraus trägt das Handy die Sätze eines BLOCs ein (Test 30, 1)
     hidden function weiter() {
+        if ("work".equals(st()[0])) { gehalten.add(((st()[1] - (rest > 0 ? rest : 0)) * 10 + 0.5).toNumber()); }
         if (idx < s.size() - 1) { idx++; }
         rest = st()[1].toFloat();
         wechsel = System.getTimer();
@@ -63,7 +65,13 @@ class TimerView extends WatchUi.View {
         }
         if (!fertig()) { d += st()[1] - rest > 0 ? (st()[1] - rest + 0.5).toNumber() : 0; }
         var k = "timer-" + startMs;
-        Tr.eintrag(k, {"art" => "timer", "workout" => w["id"], "id" => "t" + startMs, "at" => Tr.jetztMs(), "fertig" => ganz ? 1 : 0, "dauer" => d, "arbeit" => arbeit, "ex" => ex});
+        var o = {"art" => "timer", "workout" => w["id"], "id" => "t" + startMs, "at" => Tr.jetztMs(), "fertig" => ganz ? 1 : 0, "dauer" => d, "arbeit" => arbeit, "ex" => ex};
+        if (w["id"].find("plan:") == 0) {
+            var hn = 0;
+            for (var i = 0; i < s.size(); i++) { if ("work".equals(s[i][0])) { hn++; } }
+            o["h"] = gehalten; o["hn"] = hn;
+        }
+        Tr.eintrag(k, o);
     }
 
     // ---------- Zeichnen ----------
