@@ -655,6 +655,7 @@ function renderSatzTraining(planId, start){
     var id = k.getAttribute("data-id"), i = +k.getAttribute("data-satzk"), ex = findExercise(id), z = studioZiel(id), koerper = studioNurBlock(ex);
     var kgIn = k.querySelector(".satz-kg"), wIn = k.querySelector(".satz-w");
     function kgWert(){ if(!kgIn) return 0; var x = parseFloat(String(kgIn.value).replace(",", ".")); return isFinite(x) && x >= 0 ? Math.min(500, x) : 0; }
+    ganzZahlFeld(wIn);
     function tipp(){ vibrate(12); }
     var a;
     if((a = k.querySelector("[data-kgminus]"))) a.addEventListener("click", function(){ tipp(); kgIn.value = studioKg(Math.max(0, kgWert() - z.schritt)); });

@@ -4727,6 +4727,43 @@
       });
     } finally { iframe.style.cssText = st; }
   });
+  test("Test 30/10: gelöschter BLOC nimmt seine Timer-Kopie mit, samt offenem Termin; verwaiste Kopien verschwinden einmalig", function () {
+    t30(["plank"], T30_ZEIT("plank", 10), function (s, p) {
+      var mw = W.planMw(p), heute = W.kalTagKey(Date.now()), db = W.state.db; W.planMw({ id: "p31", name: "Bleibt", ids: ["plank"] }); s.stPlaene.push({ id: "p31", name: "Bleibt", ids: ["plank"], updatedAt: 1 });
+      s.kalender = { e: [{ id: "a", tag: heute, art: "workout", ref: mw.id, at: 1 }, { id: "b", tag: heute, art: "plan", ref: "p30", at: 1 }, { id: "c", tag: "2026-01-05", art: "workout", ref: mw.id, at: 1, erledigt: true }, { id: "d", tag: heute, art: "plan", ref: "p31", at: 1 }] };
+      s.favs = ["my:" + mw.id, "plan:p31"]; s.programme = [{ id: "g1", name: "Woche", items: ["my:" + mw.id, "plan:p31"], pos: 0 }];
+      var n = 0; W.planLoeschenFrage(p, function () { n++; }); wahr(/2/.test(W.document.querySelector("#overlayRoot .confirm-sheet p").textContent), "Frage nennt beide Termine: " + W.document.querySelector("#overlayRoot .confirm-sheet p").textContent);
+      W.document.querySelector("#overlayRoot .btn-danger").click();
+      gleich([n, db.myWorkouts.map(function (m) { return m.fromPlan; })], [1, ["p31"]], "nur die Kopie des gelöschten BLOCs ist weg"); gleich(W.kalListe().map(function (e) { return e.id; }), ["c", "d"], "offene Termine weg, erledigte bleiben");
+      gleich(W.kalListe()[0].name, "Test 30", "erledigter Termin behält seinen Namen"); gleich([s.favs, W.programmListe()[0].items], [["plan:p31"], ["plan:p31"]], "Favorit und Trainingsplan");
+      var alt = function (id) { return { id: id, name: id, fromPlan: "weg-" + id, items: [], mode: "individual" }; };
+      db.myWorkouts = [alt("w1"), alt("w2"), alt("w3"), { id: "w4", name: "eigenes", items: [] }]; s.favs = ["my:w2"]; s.kalender = { e: [{ id: "x", tag: heute, art: "workout", ref: "w3", at: 1 }] }; delete s.kopienAuf;
+      gleich([W.planKopienAufraeumen(), db.myWorkouts.map(function (m) { return m.id; })], [1, ["w2", "w3", "w4"]], "nur die Kopie ohne Termin und Favorit"); db.myWorkouts.push(alt("w5")); gleich(W.planKopienAufraeumen(), 0, "nur einmal");
+    });
+  });
+  test("Test 30/12: Hauptmuskel nie „Nur am Rande“, Teilzonen zählen mit dem höchsten Wert", function () {
+    var s = W.state.db.settings, fein = s.kkFein, D = W.document.createElement("div");
+    function zeile(ids, kl) { D.innerHTML = W.kkKopfHTML(ids); var z = D.querySelector(".kk-zeile." + kl); return z ? z.textContent : ""; }
+    try {
+      s.kkFein = false; var druck = ["bench-press", "shoulder-press", "triceps-pushdown"].filter(function (id) { return W.findExercise(id); }); gleich(druck.length, 3, "Übungen da");
+      ["Brust", "Schultern", "Arme"].forEach(function (z) { wahr(zeile(druck, "viel").indexOf(z) > -1, z + " fehlt unter Viel: " + zeile(druck, "viel")); }); wahr(!/Brust|Schultern|Arme/.test(zeile(druck, "rand")), "Rand: " + zeile(druck, "rand"));
+      var ein = W.kkHoechst(["bench-press"])["arme"] || 0, zwei = W.kkHoechst(["bench-press", "pull-ups"])["arme"] || 0; wahr(ein > 0 && Math.abs(zwei - ein) < .001, "Trizeps und Bizeps werden nicht addiert: " + ein + " / " + zwei);
+      W.EXERCISES.filter(function (e) { return e.main === "kraft"; }).slice(0, 150).forEach(function (e, i, l) {   // je drei Übungen: kein Hauptmuskel am Rand
+        var ids = [e.id, l[(i * 7 + 3) % l.length].id, l[(i * 13 + 5) % l.length].id], r = (zeile(ids, "rand").replace(W.t("kkRand"), "") + "," + Array.prototype.map.call(D.querySelectorAll(".kk-lueckeknopf"), function (b) { return b.textContent; }).join(",")).split(",").map(function (x) { return x.trim(); });
+        ids.forEach(function (id) { Object.keys(W.kkTeile(W.findExercise(id)).haupt).forEach(function (z) { if (W.kkReihe().indexOf(z) > -1) wahr(r.indexOf(W.kkName(z)) < 0, ids.join("+") + ": " + W.kkName(z) + " in „" + r.join(", ") + "“"); }); });
+      });
+    } finally { s.kkFein = fein; }
+  });
+  test("Test 30/13: Sätze und Wiederholungen nur ganzzahlig, das Gewicht mit Komma", function () {
+    t30(["bench-press"], { "bench-press": { log: [], kg: 40, ziel: { saetze: 2.5, wdh: 7.5 } } }, function (s, p) {
+      var z = W.studioZiel("bench-press"); gleich([z.saetze, z.wdh], [3, 8], "alte Kommawerte");
+      W.stPlanBauen = false; W.pzOffen["p30|bench-press"] = true; W.go("#studioplan/p30"); W.stPlanAktiv = "p30"; W.renderStudioPlan(); var D = W.document;
+      function feld(f, v) { var i = D.querySelector('.pz-zeile[data-pz="bench-press"] [data-feld="' + f + '"] input'); i.value = v; i.dispatchEvent(new W.Event("change", { bubbles: true })); return i.value; }
+      gleich([feld("saetze", "2,5"), feld("wdh", "9,4"), feld("kg", "42,5")], ["3", "9", "42,5"], "BLOC-Zeile"); z = W.studioZiel("bench-press"); gleich([z.saetze, z.wdh, W.studioArbeitsKg("bench-press")], [3, 9, 42.5], "gespeichert");
+      W.renderSatzTraining("p30", 0); var w = D.querySelector(".satz-karte .satz-w"); w.value = w.type === "number" ? "7.5" : "7,5"; w.dispatchEvent(new W.Event("change", { bubbles: true })); gleich(w.value, "8", "Satz-Karte");
+      if (W.satzUhr) { W.clearInterval(W.satzUhr); W.satzUhr = 0; } delete W.pzOffen["p30|bench-press"];
+    });
+  });
   test("Test 30 C: der Timer läuft so oft, wie es im BLOC steht", function () {
     t30(["air-squats", "wall-sit", "farmer-carry"], { "farmer-carry": { einheit: "zeit", kg: 24, log: [], timer: { reps: 5, work: 20 } }, "wall-sit": { einheit: "zeit", log: [] } }, function (s, p) {
       p.ids.forEach(function (id) { gleich(W.studioTimer(id).reps, W.studioZiel(id).saetze, id); });

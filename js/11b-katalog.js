@@ -165,7 +165,7 @@ function katPlanNeu(){
 /* Entwürfe, die gerade nicht offen sind (z. B. nach einem Abbruch), und leere neue Pläne werden entfernt */
 function katPlanAufraeumen(){
   var l = stPlaene(), rest = l.filter(function(x){ return !x.entwurf || x.id === stPlanAktiv; });
-  if(rest.length !== l.length){ state.db.settings.stPlaene = rest; save(); }
+  if(rest.length !== l.length){ state.db.settings.stPlaene = rest; planKopienWeg(function(pid){ return l.some(function(x){ return x.id === pid && rest.indexOf(x) < 0; }); }); save(); }
   var id = stPlanNeuId;
   if(!id || stPlanAktiv === id) return;
   stPlanNeuId = null;
@@ -175,7 +175,7 @@ function katPlanAufraeumen(){
 /* Plan-Bau verlassen: ein neuer Plan mit Übungen fragt erst nach (Speichern · Verwerfen · Abbrechen), ein leerer Entwurf geht ohne Frage */
 function planVerlassen(p, weiter){
   if(!p || !p.entwurf){ weiter(); return; }
-  function weg(){ state.db.settings.stPlaene = stPlaene().filter(function(x){ return x.id !== p.id; }); save(); }
+  function weg(){ state.db.settings.stPlaene = stPlaene().filter(function(x){ return x.id !== p.id; }); planKopienWeg(function(pid){ return pid === p.id; }); save(); }
   if(!stPlanIdsRoh(p).length){ weg(); weiter(); return; }   // Test 25b, N2: zählt, was gewählt ist - nicht, was die Rücksicht übrig lässt
   openActionSheet(t("planNichtGespeichert", { n:p.name }), [
     { ico:P_CHECK, label:t("save"), fn:function(){ delete p.entwurf; p.updatedAt = Date.now(); save(); showToast(t("planGespeichert")); weiter(); } },

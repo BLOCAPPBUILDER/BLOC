@@ -174,7 +174,7 @@ function kkAgg(m){
 }
 /* Zonen eines Muskeltextes („Oberschenkel vorn, Gesäß“); gew = Gewicht je Muskelname; unb sammelt Namen ohne Regel;
    schulter = Zonen für allgemeine „Schultern“ (aus KK_AUSNAHME) */
-function kkZonenVon(text, gew, unb, schulter){
+function kkZonenVon(text, gew, unb, schulter, ganz){   // ganz: jede Zone bekommt das volle Gewicht (für den Höchstwert der groben Ansicht)
   var res = {};
   String(text || "").toLowerCase().split(/,\s*/).forEach(function(teil){
     teil = teil.trim();
@@ -183,7 +183,7 @@ function kkZonenVon(text, gew, unb, schulter){
       if(KK_REGELN[i][0].test(teil)){
         var z = KK_REGELN[i][1];
         if(z[0] === "§S") z = schulter || KK_SCHULTER;
-        z.forEach(function(x){ res[x] = (res[x] || 0) + gew/z.length; });
+        z.forEach(function(x){ res[x] = ganz ? Math.max(res[x] || 0, gew) : (res[x] || 0) + gew/z.length; });
         return;
       }
     }
@@ -194,13 +194,13 @@ function kkZonenVon(text, gew, unb, schulter){
 var KK_GRUPPE_ZONEN = { brust:["brust_o", "brust"], ruecken:["trapez_o", "rauten", "lat", "ruecken_u"], schulter:["schulter_v", "schulter_s"], arme:["bizeps", "trizeps", "unterarm"], bauch:["bauch", "schraeg", "huefte", "ruecken_u"], rumpf:["bauch", "schraeg", "huefte", "ruecken_u"], beine:["quad", "hamstring", "waden"], po:["gesaess"] };
 /* Muskel-Filter: Bauch = nur die Bauchmitte (leuchtet, sobald sie an der Figur getippt ist); Core = Körpermitte (Bauch, Hüfte, unterer Rücken, also auch die Mischübungen); Beine und Po getrennt (der Übergang ist fließend) */
 /* Haupt- und Hilfszonen (fein) einer Übung; ohne Muskeltext entscheidet die grobe Gruppe (Kategorie) */
-function kkFein(ex){
+function kkFein(ex, ganz){
   var m = EX_MUSCLES[ex.id], haupt = {}, hilfe = {}, sch = KK_AUSNAHME[ex.id];
-  if(m){ haupt = kkZonenVon(m[0], 1, null, sch); hilfe = kkZonenVon(m[1], .35, null, sch); }
+  if(m){ haupt = kkZonenVon(m[0], 1, null, sch, ganz); hilfe = kkZonenVon(m[1], .35, null, sch, ganz); }
   if(!Object.keys(haupt).length){
     Object.keys(mgVerteilung(ex)).forEach(function(g){
       var z = KK_GRUPPE_ZONEN[g] || [];
-      z.forEach(function(x){ haupt[x] = (haupt[x] || 0) + 1/z.length; });
+      z.forEach(function(x){ haupt[x] = (haupt[x] || 0) + (ganz ? 1 : 1/z.length); });
     });
   }
   return { haupt:haupt, hilfe:hilfe };
@@ -305,22 +305,36 @@ function kkSumme(ids, auchDehnen){
   });
   return kkAgg(sum);
 }
+/* Test 30, 12: Werte für die Muskel-Übersicht. Grobe Ansicht: Teilzonen (Bizeps und Trizeps, Bauch und schräg) nicht zusammenzählen, der höchste Wert gilt. */
+function kkHoechst(ids, auchDehnen){
+  if(kkFeinAn()) return kkSumme(ids, auchDehnen);
+  var sum = {}, o = {};
+  ids.forEach(function(id){
+    var ex = findExercise(id); if(!ex || (ex.main === "stretch" && !auchDehnen)) return;
+    var f = kkFein(ex, true), je = {};
+    [f.haupt, f.hilfe].forEach(function(m){ Object.keys(m).forEach(function(z){ je[z] = Math.max(je[z] || 0, m[z]); }); });
+    Object.keys(je).forEach(function(z){ sum[z] = (sum[z] || 0) + je[z]; });
+  });
+  Object.keys(sum).forEach(function(z){ var g = KK_F2G[z] || z; o[g] = Math.max(o[g] || 0, sum[z]); });
+  return o;
+}
 function kkStufe(summe){ return 1 - Math.pow(.55, summe || 0); }
 function kkSummeHTML(ids){
-  var sum = kkSumme(ids), w = {}, leer = [];
+  var sum = kkHoechst(ids), w = {}, leer = [];
   var lz = [];
   kkReihe().forEach(function(z){ w[z] = kkStufe(sum[z]); if(kkWichtig(z) && (sum[z] || 0) < .3){ leer.push(kkName(z)); lz.push(z); } });
   return '<div class="kk-summe">'+kkModusHTML()+koerperPaar(w, { luecke:lz })+'<p class="kk-note">'+esc(leer.length ? t("kkLuecken", { n:leer.join(", ") }) : t("kkAlle"))+'</p></div>';
 }
 /* Ganz kleine Körperfigur (vorn und hinten) für Workout-Karten im Katalog: nur die Silhouetten mit den trainierten Zonen, ohne Text. exs = Übungen (Objekte) */
 function kkMiniHTML(exs){
-  var ids = (exs || []).map(function(ex){ return ex && ex.id; }).filter(Boolean), sum = kkSumme(ids, true), w = {}, an = false;
+  var ids = (exs || []).map(function(ex){ return ex && ex.id; }).filter(Boolean), sum = kkHoechst(ids, true), w = {}, an = false;
   kkReihe().forEach(function(z){ w[z] = kkStufe(sum[z]); if(sum[z]) an = true; });
   return an ? '<span class="kk-mini" aria-hidden="true">'+koerperPaar(w)+'</span>' : '';
 }
 /* Kompakte Körperkarte für den Kopf eines Workouts (Deckblatt, Baukasten): Silhouetten plus drei Zeilen - viel trainiert, nur am Rande, Lücken */
 function kkKopfHTML(ids, auchDehnen, opt){   // opt.ohneModus: ohne Schalter „Detailansicht“ (mehrere Karten untereinander, der Schalter steht dann einmal oben)
-  var sum = kkSumme(ids, auchDehnen), w = {}, viel = [], rand = [], leer = [], max = 0, reihe = kkReihe();
+  var sum = kkHoechst(ids, auchDehnen), w = {}, viel = [], rand = [], leer = [], max = 0, reihe = kkReihe(), haupt = {};
+  ids.forEach(function(id){ var ex = findExercise(id); if(ex && (ex.main !== "stretch" || auchDehnen)) Object.keys(kkTeile(ex).haupt).forEach(function(z){ haupt[z] = 1; }); });   // Test 30, 12: der Hauptmuskel einer Übung steht nie „am Rande“
   reihe.forEach(function(z){ max = Math.max(max, sum[z] || 0); });
   if(!max) return "";
   /* Jede Zone landet in genau einer Zeile: die stärkste zählt immer als „viel“ (auch bei nur einer Übung), alles ab 0,3 darunter als „am Rande“ */
@@ -328,7 +342,7 @@ function kkKopfHTML(ids, auchDehnen, opt){   // opt.ohneModus: ohne Schalter „
   reihe.forEach(function(z){
     var v = sum[z] || 0;
     w[z] = kkStufe(v);
-    if(v >= schwelle) viel.push(z); else if(v < .3){ if(kkWichtig(z)) leer.push(z); } else rand.push(z);
+    if(v >= schwelle || haupt[z]) viel.push(z); else if(v < .3){ if(kkWichtig(z)) leer.push(z); } else rand.push(z);
   });
   function zeile(kl, key, zonen){ return zonen.length ? '<div class="kk-zeile '+kl+'"><b>'+esc(t(key))+'</b> '+esc(zonen.map(kkName).join(", "))+'</div>' : ''; }
   // Idee 4: jede Lücke ist antippbar - BLOC schlägt vor, wie sie sich füllt (andere Apps färben nur ein, BLOC baut weiter)

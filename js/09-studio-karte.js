@@ -1040,6 +1040,7 @@ function renderStudioKarte(id){
   function eintrag(){ return studioSchreib(id); }
   var kgIn = app.querySelector("#st-kg"), wIn = app.querySelector("#st-w");   // im Timer-Modus gibt es keine Eingabe, ohne Gewicht kein kg-Feld
   function kgWert(){ if(!kgIn) return 0; var x = parseFloat(String(kgIn.value).replace(",", ".")); return isFinite(x) && x >= 0 ? Math.min(500, x) : 0; }
+  ganzZahlFeld(wIn);
   function an(sel, fn){ var el = app.querySelector(sel); if(el) el.addEventListener("click", fn); }
   app.querySelectorAll("[data-stmodus]").forEach(function(b){
     b.addEventListener("click", function(){
@@ -1152,6 +1153,10 @@ function renderStudioKarte(id){
 }
 /* Pause nach einem Satz: Countdown auf der Karte, Signalton über den Audio-Takt (klingt auch bei aus-
    geschaltetem Bildschirm), Countdown-Töne 3-2-1 wie im Timer */
+/* Test 30, 13: Wiederholungen und Sekunden nur ganzzahlig – „7,5“ wird beim Verlassen des Feldes zu 8 */
+function ganzZahlFeld(el){
+  if(el) el.addEventListener("change", function(){ var x = parseFloat(String(el.value).replace(",", ".")); if(isFinite(x) && x !== Math.round(x)) el.value = Math.max(1, Math.round(x)); });
+}
 function studioPauseStart(id, sek){
   studioPauseStop();
   if(!(sek > 0)) return;   // ohne Pause: kein Kreis, gleich weiter

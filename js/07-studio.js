@@ -61,8 +61,8 @@ function studioZiel(id){
   var ex = findExercise(id), e = studioEintrag(id), g = e && e.ziel;
   // Übungen ohne Gewicht (nur Block) bringen ihre Satzzahl aus Air mit; Wiederholungen sind dort frei wählbar (Voreinstellung 12)
   var z = STUDIO_ZIEL[id] || (ex && ex.custom && ex.art === "wdh" ? [ex.setReps || 3, ex.zielWdh || 10, studioGeraetSchritt(ex, e)] : null) || [studioNurBlock(ex) ? ((e && e.timer && e.timer.reps) || 3) : 3, 12, studioGeraetSchritt(ex, e)];   // Satz-Ziel 3 wie überall (Test 3: Plank stand auf 6)
-  // schritt: Gewichtsschritt der +/−-Knöpfe, je Übung einstellbar (Karte), sonst die Voreinstellung
-  return { saetze:g && g.saetze > 0 ? g.saetze : z[0], wdh:g && g.wdh > 0 ? g.wdh : z[1], schritt:e && e.schritt > 0 ? e.schritt : z[2] };
+  // schritt: Gewichtsschritt der +/−-Knöpfe, je Übung einstellbar (Karte), sonst die Voreinstellung; Sätze und Wiederholungen immer ganze Zahlen (Test 30, 13)
+  return { saetze:g && g.saetze > 0 ? Math.max(1, Math.round(g.saetze)) : z[0], wdh:g && g.wdh > 0 ? Math.max(1, Math.round(g.wdh)) : z[1], schritt:e && e.schritt > 0 ? e.schritt : z[2] };
 }
 /* Runden (2026-11-12): ein Log-Eintrag ist eine zusammenhängende Runde. „Training speichern“ schließt die Runde (l.zu); ein weiterer Satz am selben Tag
    beginnt eine neue Runde - so wird ein zweites Training am selben Tag nicht mit dem ersten verschmolzen. Offen ist nur die heutige, nicht gespeicherte Runde. */
@@ -881,7 +881,7 @@ function planTimerItems(p){
 function planFeldHTML(feld, label, wert, min, max, schritt){
   return '<div class="st-feld"><label>'+esc(label)+'</label><div class="stepper st-step pz-step" data-feld="'+feld+'" data-min="'+min+'" data-max="'+max+'" data-schritt="'+schritt+'">'+
     '<button type="button" data-dec aria-label="&minus;">&minus;</button>'+
-    '<input type="text" inputmode="decimal" value="'+esc(studioKg(wert))+'" aria-label="'+esc(label)+'">'+
+    '<input type="text" inputmode="'+(feld === "kg" ? "decimal" : "numeric")+'" value="'+esc(studioKg(feld === "kg" ? wert : Math.round(wert)))+'" aria-label="'+esc(label)+'">'+
     '<button type="button" data-inc aria-label="&plus;">&plus;</button></div></div>';
 }
 /* Zug : Druck eines BLOCs - ein freundlicher Hinweis, wenn deutlich mehr gedrückt als gezogen wird (ab 2 mehr). Nur ein Hinweis, nichts wird erzwungen;
@@ -1043,10 +1043,39 @@ function planKopie(p){
 }
 /* Test 10, V2: BLOC löschen sagt, wo er verwendet wird, und nimmt ihn dort heraus (TrainingsBLOCs, folgende BLOCs, offene Einzeltermine) */
 function planVerwendung(id){ return programmListe().filter(function(q){ return (q.items || []).indexOf("plan:"+id) > -1; }); }
+/* Test 30, 10: „Mit Timer“ legt eine Kopie des BLOCs unter myWorkouts an (planMw). Mit dem BLOC geht auch sie, samt offenen Terminen, Favorit und Platz im Trainingsplan;
+   erledigte Termine behalten ihren Namen. weg(fromPlan) = true: diese Kopien entfernen. Gespeichert wird beim Aufrufer. */
+function planKopienWeg(weg){
+  var my = (state.db.myWorkouts || []).filter(function(m){ return m && m.fromPlan && weg(m.fromPlan, m); }); if(!my.length) return 0;
+  var ist = {}, s = state.db.settings; my.forEach(function(m){ ist[m.id] = m; });
+  function termin(e){ return e.art === "workout" && ist[e.ref]; }
+  var offen = kalListe().filter(function(e){ return termin(e) && !kalErledigt(e); }).map(function(e){ return e.id; });
+  kalListe().forEach(function(e){ if(termin(e) && offen.indexOf(e.id) < 0 && !e.name) e.name = ist[e.ref].name; });
+  if(offen.length) s.kalender = { e:kalListe().filter(function(e){ return offen.indexOf(e.id) < 0; }) };
+  if(Array.isArray(s.favs)) s.favs = s.favs.filter(function(k){ return !(String(k).indexOf("my:") === 0 && ist[k.slice(3)]); });
+  programmListe().forEach(function(q){
+    var n = (q.items || []).length; if(!n) return;
+    q.items = q.items.filter(function(x){ return !(String(x).indexOf("my:") === 0 && ist[x.slice(3)]); });
+    if(q.items.length !== n){ q.pos = 0; q.updatedAt = Date.now(); if(!q.items.length) programmAusKalender(q); }
+  });
+  state.db.myWorkouts = state.db.myWorkouts.filter(function(m){ return !(m && ist[m.id]); });
+  return my.length;
+}
+/* Einmalig beim Start: Kopien gelöschter BLOCs aufräumen - nur, wenn kein Termin, Favorit oder Trainingsplan an ihnen hängt */
+function planKopienAufraeumen(){
+  var s = state.db.settings; if(s.kopienAuf) return 0;
+  var n = planKopienWeg(function(pid, m){
+    return !stPlanFind(pid) && !kalListe().some(function(e){ return e.art === "workout" && e.ref === m.id; }) && (s.favs || []).indexOf("my:"+m.id) < 0 &&
+      !programmListe().some(function(q){ return (q.items || []).indexOf("my:"+m.id) > -1; }) && !(s.timerLauf && s.timerLauf.id === m.id);
+  });
+  s.kopienAuf = 1; save();
+  return n;
+}
 function planLoeschenFrage(pl, fertig){
   var v = planVerwendung(pl.id), wo = v.map(function(q){ return q.name; }).join(", ");
   // Test 15, D: Termine dieses BLOCs nennen; offene (auch vergangene) gehen mit, erledigte bleiben mit dem alten Namen
-  function terminOffen(e){ return e.art === "plan" && e.ref === pl.id && !e.prog && !kalErledigt(e); }
+  var kopien = (state.db.myWorkouts || []).filter(function(m){ return m && m.fromPlan === pl.id; }).map(function(m){ return m.id; });   // Test 30, 10: auch die Termine der Timer-Kopie
+  function terminOffen(e){ return (e.art === "plan" && e.ref === pl.id || e.art === "workout" && kopien.indexOf(e.ref) > -1) && !e.prog && !kalErledigt(e); }
   var nT = kalListe().filter(terminOffen).length;
   /* Test 27, G2: bleibt in einem Plan-Tag danach nur Aufwärmen/Dehnen übrig, ist das kein Training mehr – der Tag geht samt seinen offenen Terminen mit (und die Frage sagt das) */
   var heute = kalTagKey(Date.now());
@@ -1065,6 +1094,7 @@ function planLoeschenFrage(pl, fertig){
     kalListe().forEach(function(e){ if(e.art === "plan" && e.ref === pl.id && weg.indexOf(e.id) < 0 && !e.name) e.name = pl.name; });
     state.db.settings.kalender = { e:kalListe().filter(function(e){ return weg.indexOf(e.id) < 0; }) };
     state.db.settings.stPlaene = stPlaene().filter(function(x){ return x.id !== pl.id; });
+    planKopienWeg(function(pid){ return pid === pl.id; });
     save(); fertig();
     showToast(t("deletedToast", { n:pl.name }));
   });
@@ -1265,7 +1295,7 @@ function planZeilenBinden(root, fn, neuZeichnen, p){
       var min = parseFloat(st.getAttribute("data-min")), max = parseFloat(st.getAttribute("data-max")), sch = parseFloat(st.getAttribute("data-schritt"));
       function wert(){ var x = parseFloat(String(input.value).replace(",", ".")); return isFinite(x) ? x : min; }
       function los(v){
-        v = Math.round(Math.min(max, Math.max(min, v))*100)/100;
+        v = Math.min(max, Math.max(min, v)); v = feld === "kg" ? Math.round(v*100)/100 : Math.round(v);   // Test 30, 13: nur das Gewicht hat Nachkommastellen
         input.value = studioKg(v);
         setzen(feld, v);
       }
