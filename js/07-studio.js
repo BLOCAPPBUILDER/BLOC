@@ -745,11 +745,17 @@ function studioModusSetzen(id, m){
    Ohne eigene Wahl (settings.studio[id].einheit): Übungen ohne Gewicht und Pläne mit Timer rechnen in Zeit, sonst in Wiederholungen. */
 /* Halteübungen (Plank, Seitstütz, Hollow Hold, Tragen …) laufen standardmäßig nach Zeit - auch im eigenen BLOC (Test 5, R2) */
 var HALTE_UEBUNG = /carry|farmer|plate-pinch-hold|boat-hold|bridge-hold|active-hang|dead-hang|(^|-)plank$|hollow-hold|superman-hold|squat-hold|wall-sit|support-hold|^l-sit$|^single-leg-stand$/;
+/* Test 30, 23: Cardio (Jumping Jacks …) startet nach Zeit. Wer schon Wiederholungen eingestellt oder eingetragen hat, behält sie */
+function cardioNachZeit(ex, e){
+  if(!ex || ex.main !== "ausdauer" || ex.custom) return false;
+  var l = ((e && e.log) || []).filter(function(x){ return x && x.s && x.s.length; }).pop();
+  return l ? l.s[l.s.length - 1][4] === 1 : !(e && e.ziel && e.ziel.wdh > 0);
+}
 function studioEinheit(id){
   var e = studioEintrag(id);
   if(e && (e.einheit === "wdh" || e.einheit === "zeit")) return e.einheit;
   var ex0 = findExercise(id); if(ex0 && ex0.custom && ex0.art) return ex0.art;   // eigene Übung: die beim Anlegen gewählte Art
-  if(HALTE_UEBUNG.test(String(id))) return "zeit";
+  if(HALTE_UEBUNG.test(String(id)) || cardioNachZeit(ex0, e)) return "zeit";
   var p = studioModusPlan(id);
   if(p) return planStartArt(p) === "timer" ? "zeit" : "wdh";   // im Plan: Satz für Satz = Wiederholungen, Mit Timer = Zeit
   return studioNurBlock(findExercise(id)) ? "zeit" : "wdh";
@@ -924,7 +930,7 @@ function planZeileHTML(id, nr, bl, p){   // bl: { art, k, n, bid } - die Übung 
       '<span class="pz-bild">'+(ILLU[id] ? illuStillHTML(id, "pz-illu") : '<span class="st-ohne">'+(findExercise(id) && findExercise(id).custom ? exSymbol(findExercise(id)) : svgIcon(EQUIP_ICON.gym || EQUIP_ICON.db))+'</span>')+'</span>'+
       '<span class="pz-text"><span class="pz-name"><i>'+nr+'</i> '+esc(tplText(ex.name))+'</span>'+(function(){ var it = p ? stPlanSchonItem(p, id) : null; return it ? schonZeileHTML(it, "pz"+nr, "pz-rs") : ""; })()+kachelMuskel(ex)+
         (bl ? '<span class="pz-bm">'+esc(t(bl.art === "zirkel" ? "blkZirkel" : "blkSuper"))+' · '+bl.k+'/'+bl.n+'</span>' : '')+
-        '<span class="pz-letzte'+(l ? ' an' : '')+'">'+(l ? esc(t("planZuletzt", { d:studioTagText(l.at), s:studioLetzteText(l) })) : esc(t("planNochNie")))+'</span>'+
+        '<span class="pz-letzte'+(l ? ' an' : '')+'">'+(l ? esc(t("planZuletzt", { d:studioTagText(l.at), s:studioLetzteText(l) })) : esc(t(p && ((studioEintragAlle(id) || {}).log || []).some(function(x){ return x.s && x.s.length; }) ? "planNochNieHier" : "planNochNie")))+'</span>'+
         (function(){ var tp = p ? planTipps(p)[id] : null; return tp ? vorschlagZeileHTML(tp, { ja:'data-pzup="'+id+'"', nein:'data-pznein="'+id+'"', info:'data-pztippinfo="'+id+'"' }) : ''; })()+
         (e.notiz && e.notiz.trim() ? '<span class="pz-notiz">'+esc(e.notiz.trim())+'</span>' : '')+'</span>'+   // die Notiz der Übung erscheint beim nächsten Mal wieder
       '<span class="pz-pfeil" aria-hidden="true">'+ICON_CHEV+'</span></div>'+
@@ -1403,14 +1409,14 @@ function renderStudioPlan(){
       (ids.length ? '<div class="seg-row pz-art" role="group" aria-label="'+esc(t("planArtFrage"))+'">'+
           ['saetze', 'timer'].map(function(m){ var an = planStartArt(p) === m; return '<button type="button" data-planart="'+m+'" class="'+(an ? 'active' : '')+'" aria-pressed="'+an+'">'+(m === 'timer' ? ICON_PLAY+' ' : '')+esc(t(m === 'timer' ? 'stModusTimer' : 'planArtWdh'))+'</button>'; }).join("")+'</div>'+
         '' : '')+
-      (ids.length ? planKopfKarteHTML(p, ids) : '')+
+      (ids.length && planStartArt(p) === "timer" ? planKopfKarteHTML(p, ids) : '')+   // Test 30, 18: wirkt nur mit Timer
       (ids.length && planStartArt(p) === "timer" ? planZeitKarteHTML(p) : '')+
       (ids.length ? auswertungHTML(ids, { chip:planBalanceChipHTML(p, ids), hinweis:planBalanceHTML(p, ids) }) : '')+   // Seite 2: eingeklappt, der Druck-Zug-Hinweis steht darin
       (ids.length ? '<div class="pz-liste">'+planListeHTML(p)+'</div>' : stPlanIdsRoh(p).length ? '<p class="cover-rsleer">'+esc(t("rsAllesWeg"))+'</p>' : '<div class="fav-empty">'+esc(t("planEmpty"))+'</div>')+   // Test 25b, N2: gewählt, aber ganz weggeschont
       // dynamische Leiste: links „Plan speichern“ (beim gespeicherten BLOC „Training speichern“), rechts immer „LOS GEHTS!“
       (ids.length ? '<div class="wb-leiste tr-leiste"><div class="wb-leiste-in">'+
         (p.entwurf ? '<button type="button" class="btn btn-secondary" data-plansave>'+ICON_SAVE+' '+esc(t("planSpeichern"))+'</button>'
-          : '<button type="button" class="btn btn-secondary" data-trsave>✓ '+esc(t(einheitHeute(p) || einheitAnhaengen(p) ? "trAktual" : "trSpeichern"))+'</button>')+
+          : einheitHeute(p) || einheitAnhaengen(p) || trainingHeute(ids).ex.some(function(x){ return x.s && x.s.length; }) ? '<button type="button" class="btn btn-secondary" data-trsave>✓ '+esc(t(einheitHeute(p) || einheitAnhaengen(p) ? "trAktual" : "trSpeichern"))+'</button>' : '')+   // Test 30, 19: erst ab dem ersten Satz
         '<span class="wb-knoepfe"><button type="button" class="btn btn-primary" data-planlos>'+ICON_PLAY+' '+esc(t("letsGoBig"))+'</button></span></div></div>'
         : p.entwurf && stPlanIdsRoh(p).length ? '<div class="wb-leiste tr-leiste"><div class="wb-leiste-in"><button type="button" class="btn btn-secondary" data-plansave>'+ICON_SAVE+' '+esc(t("planSpeichern"))+'</button></div></div>' : '')+   // Test 25b, N2: speichern geht auch, wenn gerade alles weggeschont ist
       '<div style="height:'+(ids.length ? 96 : 40)+'px"></div>';

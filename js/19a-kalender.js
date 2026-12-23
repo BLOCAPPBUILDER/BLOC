@@ -586,13 +586,12 @@ function kalEintragMenue(e){
   openActionSheet(o.name+" · "+kalTagText(e.tag), acts);
 }
 function kalVerschiebenMenue(e){
-  var mo = kalMontag(kalTagDatum(e.tag)), acts = [];
-  var namen = t("weekDays").split(" ");
+  var mo = kalMontag(kalTagDatum(e.tag)), acts = [], lang = currentLang() === "en" ? "en-GB" : "de-DE";
   for(var i = 0; i < 7; i++){
     (function(i){
       var d = kalPlus(mo, i), key = kalTagKey(d);
       if(key === e.tag) return;
-      acts.push({ ico:ICON_EDIT, label:(namen[i] || "")+" "+d.getDate()+"."+(d.getMonth()+1)+".", fn:function(){ kalVerschiebe(e.id, key); kalNeu(); } });
+      acts.push({ ico:ICON_EDIT, label:d.toLocaleDateString(lang, { weekday:"short" }).replace(".", "")+" "+d.getDate()+"."+(d.getMonth()+1)+".", fn:function(){ kalVerschiebe(e.id, key); kalNeu(); } });
     })(i);
   }
   acts.push({ ico:ICON_EDIT, label:t("kalNaechsteWoche"), fn:function(){ kalVerschiebe(e.id, kalTagKey(kalPlus(kalTagDatum(e.tag), 7))); kalNeu(); } });

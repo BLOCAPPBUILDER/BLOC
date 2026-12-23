@@ -1528,7 +1528,7 @@ function openTrainingDetail(x, neu, wahl){
     root.querySelector("[data-wplus]").addEventListener("click", function(){ wIn.value = Math.min(wMax, (parseInt(wIn.value) || 0) + wSchritt); });
     root.querySelector("[data-trabbruch]").addEventListener("click", function(){ openTrainingDetail(x, neu); });
     root.querySelector("[data-trsatzok]").addEventListener("click", function(){
-      if(satzFelderLeer(kgIn, wIn)) return;
+      if(satzFelderLeer(kgIn, wIn, sek)) return;
       var kg = kgWert(), w = Math.max(1, Math.min(wMax, parseInt(wIn.value) || 1));
       function fertig(){ einheitSatzAendern(x, wahl.i, wahl.j, kg, w); showToast(t("satzGeaendert", { n:wahl.j + 1 })); if(neu) neu(); openTrainingDetail(x, neu); }
       if(satzKgStopp(wa.id, kgIn, fertig, function(){ openTrainingDetail(x, neu, wahl); })) return;

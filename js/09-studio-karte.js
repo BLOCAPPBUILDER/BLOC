@@ -1274,7 +1274,7 @@ function satzKgStopp(id, kgIn, weiter, zurueck, typ){   // typ: gewählter Satzt
   }
   return false;
 }
-function satzFelderLeer(kgIn, wIn){
+function satzFelderLeer(kgIn, wIn, zeit){   // zeit: das zweite Feld sind Sekunden
   var leer = [];
   if(kgIn && !isFinite(parseFloat(String(kgIn.value).replace(",", ".")))) leer.push(kgIn);
   if(wIn && !isFinite(parseInt(wIn.value))) leer.push(wIn);
@@ -1284,21 +1284,21 @@ function satzFelderLeer(kgIn, wIn){
     box.classList.toggle("feld-fehlt", fehlt);
     if(fehlt) f.addEventListener("input", function weg(){ box.classList.remove("feld-fehlt"); f.removeEventListener("input", weg); });
   });
-  if(!leer.length) return satzWertFalsch(kgIn, wIn);
+  if(!leer.length) return satzWertFalsch(kgIn, wIn, zeit);
   leer[0].focus();
   showToast(t("satzFeldLeer"));
   return true;
 }
 /* Test 26, V2: nichts still korrigieren - unter 0 kg, unter 1 Wiederholung und „1.000“ (Punkt als Tausendertrenner, mehrere Trenner, drei Nachkommastellen)
    werden nicht eingetragen, sondern mit einem Hinweis wie „Höchstens 500 kg möglich“ beantwortet */
-function satzWertFalsch(kgIn, wIn){
+function satzWertFalsch(kgIn, wIn, zeit){
   function melden(f, text){ var box = f.closest(".stepper") || f; box.classList.add("feld-fehlt"); f.addEventListener("input", function weg(){ box.classList.remove("feld-fehlt"); f.removeEventListener("input", weg); }); f.focus(); showToast(text); return true; }
   if(kgIn){
     var roh = String(kgIn.value).trim();
     if(/^-/.test(roh) || parseFloat(roh.replace(",", ".")) < 0) return melden(kgIn, t("satzKgNeg"));
     if(/[.,].*[.,]/.test(roh) || /^\d+[.,]\d{3}$/.test(roh)) return melden(kgIn, t("satzKgTausend", { kg:roh.replace(/[.,]/g, "") }));
   }
-  if(wIn){ var w = String(wIn.value).trim(); if(/^-/.test(w) || parseInt(w) < 1) return melden(wIn, t("satzWdhMin")); }
+  if(wIn){ var w = String(wIn.value).trim(); if(/^-/.test(w) || parseInt(w) < 1) return melden(wIn, t(zeit ? "satzSekMin" : "satzWdhMin")); }
   return false;
 }
 function zeitSatzListe(kg, w, rpe, wert){

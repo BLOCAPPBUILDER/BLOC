@@ -155,6 +155,14 @@ function bauTrainBinden(neu, box){
 var stPlanNeuId = null;
 function katPlanNeu(){
   katPlanAufraeumen();
+  var alt = katEntwurf();
+  if(alt && alt.id !== stPlanAktiv){   // Test 30, 20: erst den liegengebliebenen anbieten
+    openActionSheet(t("entwurfWeiter", { n:alt.name }), [
+      { ico:ICON_EDIT, label:t("entwurfWeiterOk"), fn:function(){ var h = stPlanHerkunft; katEntwurfWeiter(alt); stPlanHerkunft = h || stPlanHerkunft; } },
+      { ico:P_TRASH, label:t("entwurfNeu"), danger:true, fn:function(){ katEntwurfWeg(alt); katPlanNeu(); } }
+    ]);
+    return;
+  }
   // Satz für Satz oder mit Timer wird erst auf der Plan-Seite (nach „Weiter“) gewählt; je Übung dort Wiederholungen oder Zeit
   var p = { id:uid(), name:t("planDefault", { n:stPlaene().filter(function(x){ return !x.entwurf; }).length+1 }), ids:[], updatedAt:Date.now(), entwurf:true };
   stPlaene().push(p); save();
@@ -162,9 +170,9 @@ function katPlanNeu(){
   stPlanAktiv = p.id; stPlanBauen = true; stPlanSel = -1; stPlanQuery = "";
   renderKatalog(); window.scrollTo(0, 0);
 }
-/* Entwürfe, die gerade nicht offen sind (z. B. nach einem Abbruch), und leere neue Pläne werden entfernt */
+/* Leere Entwürfe, die gerade nicht offen sind, werden entfernt. Ein Entwurf mit Übungen bleibt (Test 30, 20): das Handy hat BLOC beim Bauen beendet, „Weiterbauen“ bietet ihn an */
 function katPlanAufraeumen(){
-  var l = stPlaene(), rest = l.filter(function(x){ return !x.entwurf || x.id === stPlanAktiv; });
+  var l = stPlaene(), rest = l.filter(function(x){ return !x.entwurf || x.id === stPlanAktiv || stPlanIdsRoh(x).length; });
   if(rest.length !== l.length){ state.db.settings.stPlaene = rest; planKopienWeg(function(pid){ return l.some(function(x){ return x.id === pid && rest.indexOf(x) < 0; }); }); save(); }
   var id = stPlanNeuId;
   if(!id || stPlanAktiv === id) return;
@@ -172,10 +180,23 @@ function katPlanAufraeumen(){
   var p = stPlanFind(id);
   if(p && !stPlanIdsRoh(p).length){ state.db.settings.stPlaene = stPlaene().filter(function(x){ return x.id !== id; }); save(); }
 }
+/* Der jüngste liegengebliebene Entwurf mit Übungen */
+function katEntwurf(){
+  return stPlaene().filter(function(x){ return x.entwurf && stPlanIdsRoh(x).length; }).sort(function(a, b){ return (b.updatedAt || 0) - (a.updatedAt || 0); })[0] || null;
+}
+function katEntwurfWeiter(p){
+  var von = planHerkunftVon();
+  katTabSetzen("baukasten");
+  stPlanAktiv = p.id; stPlanBauen = true; stPlanSel = -1;
+  if(von) go("#katalog");
+  stPlanHerkunft = von;
+  renderKatalog(); window.scrollTo(0, 0);
+}
 /* Plan-Bau verlassen: ein neuer Plan mit Übungen fragt erst nach (Speichern · Verwerfen · Abbrechen), ein leerer Entwurf geht ohne Frage */
+function katEntwurfWeg(p){ state.db.settings.stPlaene = stPlaene().filter(function(x){ return x.id !== p.id; }); planKopienWeg(function(pid){ return pid === p.id; }); save(); }
 function planVerlassen(p, weiter){
   if(!p || !p.entwurf){ weiter(); return; }
-  function weg(){ state.db.settings.stPlaene = stPlaene().filter(function(x){ return x.id !== p.id; }); planKopienWeg(function(pid){ return pid === p.id; }); save(); }
+  function weg(){ katEntwurfWeg(p); }
   if(!stPlanIdsRoh(p).length){ weg(); weiter(); return; }   // Test 25b, N2: zählt, was gewählt ist - nicht, was die Rücksicht übrig lässt
   openActionSheet(t("planNichtGespeichert", { n:p.name }), [
     { ico:P_CHECK, label:t("save"), fn:function(){ delete p.entwurf; p.updatedAt = Date.now(); save(); showToast(t("planGespeichert")); weiter(); } },

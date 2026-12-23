@@ -103,7 +103,7 @@ function bindPlayPause(){
 function beendenFragen(){
   var pb = document.getElementById("pl-playpause"), selbst = false;
   if(playerState && !playerState.paused && pb){ pb.click(); selbst = true; }
-  confirmSheet(t("endQ"), "", t("endBtn"), exitPlayer, function(){
+  confirmSheet(t(playerState && playerState.satz ? "endUebQ" : "endQ"), "", t("endBtn"), exitPlayer, function(){
     var b = document.getElementById("pl-playpause");
     if(selbst && playerState && playerState.paused && b) b.click();
   });

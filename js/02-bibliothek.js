@@ -417,6 +417,16 @@ function suchPasst(text, q){
   if(nz.indexOf(ohneS(w.replace(/ /g, ""))) > -1) return true;
   return w.split(" ").every(function(x){ return n.indexOf(x) > -1 || nz.indexOf(ohneS(x)) > -1; });
 }
+/* Test 30, 22: Reihenfolge der Treffer: 0 genauer Name, 1 Name beginnt so, 2 Wortanfang, 3 irgendwo im Namen, 4 nur in Muskeln oder Hinweisen */
+function suchRang(titel, q){
+  var n = suchNorm(titel), w = suchNorm(q);
+  if(!w) return 0;
+  function kurz(x){ x = x.replace(/ /g, ""); return x.length > 3 ? x.replace(/s$/, "") : x; }
+  if(n === w || kurz(n) === kurz(w)) return 0;
+  if((n+" ").indexOf(w) === 0) return 1;
+  if(w.split(" ").every(function(x){ return (" "+n).indexOf(" "+x) > -1; })) return 2;
+  return suchPasst(titel, q) ? 3 : 4;
+}
 /* Übungs-Kachel für alle Auswahlen: Figur groß, Name darunter; nr = Position(en) im Ablauf -> blau markiert.
    o: { bild (Figur-ID), name, attr, q, cat, nr, innen (im Bild), unter (unter dem Namen), klasse } */
 function uebKachel(o){

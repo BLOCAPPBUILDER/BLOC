@@ -4295,8 +4295,8 @@
       klick(W.document.querySelector("[data-satzexit]"));
       wahr(/3 Sätze/.test(W.document.getElementById("overlayRoot").textContent), "Dialog sagt weiter 3 Sätze");
       klick(W.document.querySelector("[data-rausok]")); await warte(100);
-      wahr(/3 Sätze/.test(W.document.querySelector(".satz-ende").textContent), "Abschluss zeigt 3 Sätze");
-      klick(W.document.querySelector("[data-endhaupt]")); await warte(100);
+      var haupt = W.document.querySelector("[data-endhaupt]"); if (haupt) { wahr(/3 Sätze/.test(W.document.querySelector(".satz-ende").textContent), "Abschluss zeigt 3 Sätze"); klick(haupt); await warte(100); }   // die Karte kommt nur noch, wenn sie etwas zu fragen hat (Test 30, 24)
+      wahr(W.document.querySelector(".satz-aw"), "Auswertung");
       var e = W.einheitenListe().filter(function (x) { return x.plan === p.id; }).pop();
       wahr(e, "Training gespeichert");
       gleich(e.ex.reduce(function (a, x) { return a + x.s.length; }, 0), 3, "3 Sätze gespeichert");
@@ -4830,6 +4830,81 @@
       gleich([feld("saetze", "2,5"), feld("wdh", "9,4"), feld("kg", "42,5")], ["3", "9", "42,5"], "BLOC-Zeile"); z = W.studioZiel("bench-press"); gleich([z.saetze, z.wdh, W.studioArbeitsKg("bench-press")], [3, 9, 42.5], "gespeichert");
       W.renderSatzTraining("p30", 0); var w = D.querySelector(".satz-karte .satz-w"); w.value = w.type === "number" ? "7.5" : "7,5"; w.dispatchEvent(new W.Event("change", { bubbles: true })); gleich(w.value, "8", "Satz-Karte");
       if (W.satzUhr) { W.clearInterval(W.satzUhr); W.satzUhr = 0; } delete W.pzOffen["p30|bench-press"];
+    });
+  });
+  function blocSeite(id) { W.stPlanBauen = false; W.go("#studioplan/" + id); W.stPlanAktiv = id; W.stPlanBauen = false; W.renderStudioPlan(); }
+  test("Test 30/18, 19 und 26: BLOC-Seite zeigt Pause, „Training speichern“ und „noch nicht trainiert“ nur, wo sie stimmen", function () {
+    var D = W.document;
+    t30(["bench-press", "plank"], { "bench-press": { log: [], kg: 40 } }, function (s, p) {
+      p.startArt = "saetze"; blocSeite("p30"); wahr(!D.getElementById("pk-br"), "18: ohne Timer keine Pause zwischen den Übungen"); wahr(!D.querySelector("[data-trsave]") && D.querySelector("[data-planlos]"), "19: noch kein Satz, kein „Training speichern“");
+      p.startArt = "timer"; blocSeite("p30"); wahr(D.getElementById("pk-br"), "18: mit Timer");
+      W.studioSatzLog("bench-press", 40, 8); blocSeite("p30"); wahr(D.querySelector("[data-trsave]"), "19: nach dem ersten Satz da");
+      s.stPlaene.push({ id: "q30", name: "Q", ids: ["bench-press", "leg-press"], updatedAt: 1, startArt: "saetze" }); blocSeite("q30");
+      function zeile(id) { return D.querySelector('.pz-zeile[data-pz="' + id + '"] .pz-letzte').textContent; }
+      gleich([zeile("bench-press"), zeile("leg-press")], ["In diesem BLOC noch nicht trainiert", "Noch nicht trainiert"], "26");
+    });
+  });
+  test("Test 30/20: ein beim Bauen unterbrochener BLOC bleibt und wird zum Weiterbauen angeboten", function () {
+    var D = W.document, or = D.getElementById("overlayRoot");
+    t30(["push-ups", "air-squats"], {}, function (s, p) {
+      p.name = "Mein Entwurf"; p.entwurf = true; s.stPlaene.push({ id: "leer30", name: "Leer", ids: [], updatedAt: 2, entwurf: true }); W.stPlanAktiv = null;   // so sieht es nach einem Neustart aus
+      W.katPlanAufraeumen(); gleich(W.stPlaene().map(function (x) { return x.id; }), ["p30"], "nur der leere verschwindet");
+      W.go("#home"); W.renderHome(); var k = D.querySelector("[data-entwurfweiter]"); wahr(k && /Weiterbauen/.test(k.textContent) && /Mein Entwurf/.test(k.textContent) && /2 Übungen/.test(k.textContent), "Karte auf Heute: " + (k && k.textContent));
+      klick(k); gleich([W.stPlanAktiv, W.stPlanBauen, W.navTop()], ["p30", true, "#katalog"], "geht beim Bauen weiter");
+      W.stPlanAktiv = null; W.stPlanBauen = false; W.go("#home"); W.bauWahlOeffnen(); wahr(/Weiterbauen: „Mein Entwurf“\?/.test(or.textContent), "neuer BLOC fragt: " + or.textContent);
+      klick(or.querySelector("[data-act='0']")); gleich([W.stPlanAktiv, W.stPlanBauen, W.stPlanHerkunft], ["p30", true, "#home"], "weiterbauen, Zurück führt nach Heute");
+      W.stPlanAktiv = null; W.go("#home"); W.bauWahlOeffnen(); klick(or.querySelector("[data-act='1']")); wahr(!W.stPlanFind("p30") && W.stPlanFind(W.stPlanAktiv).entwurf && !W.stPlanFind(W.stPlanAktiv).ids.length, "verworfen, leerer neuer BLOC");
+      W.katPlanAufraeumen(); W.stPlanAktiv = null; W.katPlanAufraeumen(); gleich(W.stPlaene().length, 0, "leer: ohne Spur weg");
+    });
+  });
+  test("Test 30/21: nach dem Neuladen steht die erste offene Übung da", function () {
+    t30(["push-ups", "air-squats", "plank"], {}, function (s, p) {
+      function wo() { return [].findIndex.call(W.document.querySelectorAll(".satz-punkt"), function (x) { return x.classList.contains("an"); }); }
+      p.startArt = "saetze"; for (var i = 0; i < 3; i++) W.studioSatzLog("push-ups", 0, 10); W.studioSatzLog("air-squats", 0, 10);
+      W.renderSatzTraining("p30", "0", true); gleich(wo(), 1, "Übung 1 ist fertig"); W.renderSatzTraining("p30", "2", true); gleich(wo(), 2, "offene Übung bleibt"); W.renderSatzTraining("p30", 0); gleich(wo(), 0, "von Hand gewählt bleibt");
+      if (W.satzUhr) { W.clearInterval(W.satzUhr); W.satzUhr = 0; }
+    });
+  });
+  test("Test 30/22: Suche – genauer Name, dann Wortanfang, dann der Rest", function () {
+    function reihe(q, l) { return l.slice().sort(function (a, b) { return W.suchRang(a, q) - W.suchRang(b, q); }); }
+    gleich(reihe("Plank", ["Beinpresse", "Hochplanken", "Side Plank", "Plank Burpees", "Plank"]), ["Plank", "Plank Burpees", "Side Plank", "Hochplanken", "Beinpresse"], "Plank");
+    gleich([W.suchRang("Pull-Up", "pull ups"), W.suchRang("Liegestütze", "liegestutz"), W.suchRang("Enge Liegestütze", "liegestütz enge")], [0, 1, 2], "tolerant wie bisher");
+  });
+  test("Test 30/23: Cardio startet nach Zeit, vorhandene Wiederholungen bleiben", function () {
+    t30(["jumping-jacks", "bench-press"], {}, function (s, p) {
+      p.startArt = "saetze"; gleich([W.studioEinheit("jumping-jacks"), W.satzKurz("jumping-jacks"), W.studioEinheit("bench-press")], ["zeit", "3×30 s", "wdh"], "neu");
+      s.studio["jumping-jacks"] = { log: [], ziel: { saetze: 3, wdh: 20 } }; gleich(W.studioEinheit("jumping-jacks"), "wdh", "selbst eingestellte Wiederholungen");
+      s.studio["jumping-jacks"] = { log: [{ at: 1, s: [[0, 20, "n"]] }] }; gleich(W.studioEinheit("jumping-jacks"), "wdh", "schon mit Wiederholungen trainiert");
+      s.studio["jumping-jacks"] = { log: [{ at: 1, s: [[0, 30, "n", 0, 1]] }], ziel: { saetze: 4, wdh: 12 } }; gleich(W.studioEinheit("jumping-jacks"), "zeit", "nach Zeit trainiert bleibt Zeit");
+    });
+  });
+  test("Test 30/24: früher aufhören fragt nur einmal nach dem Speichern", function () {
+    var D = W.document, n = Date.now() - 5 * 864e5, o = {}; ["bench-press", "leg-press"].forEach(function (id) { o[id] = { kg: 40, log: [{ at: n, letzte: n, zu: true, s: [[40, 10, "n"], [40, 10, "n"]] }] }; });
+    return t30(["bench-press", "leg-press"], o, async function (s, p) {
+      p.startArt = "saetze"; W.go("#satz/p30/0"); await warte(60); W.studioSatzLog("bench-press", 40, 10);
+      klick(D.querySelector("[data-satzfertig]")); wahr(!D.querySelector("#overlayRoot .confirm-overlay"), "keine Vorab-Frage"); wahr(/1 von 6 Sätzen/.test(D.querySelector(".satz-kurz").textContent), "die Karte sagt, was fehlt: " + D.querySelector(".satz-kurz").textContent);
+      klick(D.querySelector(".satz-ende-zurueck")); wahr(!D.querySelector(".satz-ende") && !W.einheitenListe().length, "zurück, nichts gespeichert");
+      klick(D.querySelector("[data-satzexit]")); klick(D.querySelector("[data-rausok]")); wahr(D.querySelector(".satz-aw") && !D.querySelector("[data-endhaupt]"), "× und „Training speichern“: gleich die Auswertung");
+      gleich([W.einheitenListe().length, W.einheitenListe()[0].saetze], [1, 1], "einmal gespeichert"); if (W.satzUhr) { W.clearInterval(W.satzUhr); W.satzUhr = 0; }
+    });
+  });
+  test("Test 30/25: „LOS GEHT'S!“ im Trainingsplan startet gleich", function () {
+    t30(["push-ups"], {}, function (s, p) {
+      p.startArt = "saetze"; s.programme = [{ id: "pg30", name: "Plan 30", items: ["plan:p30"], tage: [0], wochen: 4, pos: 0, updatedAt: 1 }]; W.progKontext = null;
+      W.go("#koerper"); W.renderKoerper(); klick(W.document.querySelector('[data-pggo="pg30"]')); wahr(/^#satz\/p30\//.test(W.navTop()) && W.document.getElementById("satzRoot"), "Satz-Training offen: " + W.navTop());
+      if (W.satzUhr) { W.clearInterval(W.satzUhr); W.satzUhr = 0; } W.progKontext = null;
+    });
+  });
+  test("Test 30/27: Texte – Übung beenden, geschafft nur bei allen Sätzen, 1 Sekunde, eindeutige Tage", function () {
+    var D = W.document, or = D.getElementById("overlayRoot");
+    t30(["plank"], T30_ZEIT("plank", 20), function (s, p) {
+      W.satzKontext.plan = p; W.satzIntervallStart({ plan: "p30", i: 0, id: "plank", kg: 0, w: 20, n: 2, fertig: 0 });
+      W.beendenFragen(); wahr(/Übung beenden\?/.test(or.textContent) && !/BLOC/.test(or.textContent), "Frage: " + or.textContent); or.innerHTML = "";
+      gleich(W.satzIvEndeText({ id: "plank", fertig: 0 }), W.t("satzNochNichts"), "0 Sätze"); W.studioSatzLog("plank", 0, 20, true);
+      gleich(W.satzIvEndeText({ id: "plank", fertig: 1 }), "1 Satz eingetragen", "1 von 2"); W.studioSatzLog("plank", 0, 20, true); gleich(W.satzIvEndeText({ id: "plank", fertig: 2 }), "Übung geschafft!", "2 von 2");
+      var f = D.createElement("input"); f.value = "0"; D.body.appendChild(f);
+      try { W.satzFelderLeer(null, f, true); gleich(D.getElementById("toast").textContent, "Mindestens 1 Sekunde.", "Zeit"); W.satzFelderLeer(null, f); gleich(D.getElementById("toast").textContent, "Mindestens 1 Wiederholung.", "Wdh."); } finally { f.remove(); }
+      W.kalVerschiebenMenue({ id: "x", tag: "2026-12-23", art: "plan", ref: "p30" }); gleich([].map.call(or.querySelectorAll("[data-act]"), function (b) { return b.textContent.trim().split(" ")[0]; }).slice(0, 6), ["Mo", "Di", "Do", "Fr", "Sa", "So"], "Tage");
     });
   });
   test("Test 30 C: der Timer läuft so oft, wie es im BLOC steht", function () {

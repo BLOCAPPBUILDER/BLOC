@@ -138,8 +138,8 @@ function renderSearch(){
     var treffer = filtern();
     if(!treffer.length){ res.innerHTML = '<div class="empty" style="padding:30px 20px;">'+esc(t("noResult"))+'</div>'; return; }
     var html = "", gruppe = null, n = 0, reihe = [];
-    treffer.forEach(function(e){ if(reihe.indexOf(e.g) < 0) reihe.push(e.g); e.n = suchPasst(e.titel, gesamtQuery) ? 0 : 1; });
-    // je Gruppe zuerst die Treffer im Namen, danach die über Übungen/Hinweise (stabil)
+    treffer.forEach(function(e){ if(reihe.indexOf(e.g) < 0) reihe.push(e.g); e.n = suchRang(e.titel, gesamtQuery); });
+    // je Gruppe zuerst der genaue Name, dann Wortanfang, dann der Rest (suchRang, stabil)
     treffer = treffer.map(function(e, i){ return { e:e, i:i }; }).sort(function(a, b){
       return reihe.indexOf(a.e.g) - reihe.indexOf(b.e.g) || a.e.n - b.e.n || a.i - b.i; }).map(function(o){ return o.e; });
     /* Im Übungs- und Workoutkatalog ohne Suchwort: je Kategorie (Cardio, Gewicht, Bodyweight …) unter einer Zwischenüberschrift, Reihenfolge wie die Kategorie-Chips */
@@ -230,6 +230,8 @@ function renderHome(){
   heuteSicher(function(){ ruecksichtKarteBinden(app); });   // Rücksicht auf: einklappbare Karte, ändert sich an Ort und Stelle
   heuteSicher(bindBuilderKarte);
   app.querySelectorAll("[data-bereich]:not([data-bereich=\"faq\"])").forEach(function(el){ langDruck(el, openBereicheSheet); });
+  var entW = app.querySelector("[data-entwurfweiter]");
+  if(entW) entW.addEventListener("click", function(){ var ep = stPlanFind(entW.getAttribute("data-entwurfweiter")); if(ep) katEntwurfWeiter(ep); });
   var tuFort = app.querySelector("[data-tufort]");
   if(tuFort) tuFort.addEventListener("click", function(){ if(!timerLaufFortsetzen()) go("#intervall"); });   // Test 26, F3: direkt weiter, angehalten an der gemerkten Stelle
   var heroKnopf = app.querySelector("[data-herostart]");
@@ -300,12 +302,15 @@ function heroNeuHTML(){
     '<span class="gn-play" aria-hidden="true">'+ICON_PLAY+'</span><span class="gn-text"><small>'+esc(t("timerUnterbrochenTitel"))+'</small><b>'+esc(tw.name || t("untitled"))+'</b><span>'+esc(t("timerFortsetzen"))+'</span></span>'+
     '<span class="gn-chev" aria-hidden="true">'+ICON_CHEV+'</span></button></section>';
   var heute = heroHeutige(), modus = "baukasten", label = t("heroTitel"), titel = t("heroLos"), sub = "";
+  var ent = katEntwurf(), bau = !ent ? "" : '<section class="geplant-neu"><button type="button" class="gn-main" data-entwurfweiter="'+esc(ent.id)+'">'+   // Test 30, 20: beim Bauen unterbrochen
+    '<span class="gn-play" aria-hidden="true">'+svgIcon(ICON_EDIT)+'</span><span class="gn-text"><small>'+esc(t("entwurfWeiterOk"))+'</small><b>'+esc(ent.name)+'</b><span>'+esc(planAnzahl(stPlanIdsRoh(ent).length))+'</span></span>'+
+    '<span class="gn-chev" aria-hidden="true">'+ICON_CHEV+'</span></button></section>';
   if(heute.length){ var info = kalHeroInfo(heute); modus = "plan"; label = t("heroGeplantNeu"); titel = info.titel; sub = info.sub; }
-  else return typeof paPlanEndeHTML === "function" ? paPlanEndeHTML() : "";   // nichts geplant: höchstens die Karte „Plan geschafft“ (Planende): kein „Aus deinen Favoriten wählen“, die Seite bleibt hier leer (der Baukasten steht weiter unten)
+  else return bau+(typeof paPlanEndeHTML === "function" ? paPlanEndeHTML() : "");   // nichts geplant: höchstens die Karte „Plan geschafft“ (Planende): kein „Aus deinen Favoriten wählen“, die Seite bleibt hier leer (der Baukasten steht weiter unten)
   return '<section class="geplant-neu"><button type="button" class="gn-main" data-herostart="'+modus+'">'+
     '<span class="gn-play" aria-hidden="true">'+ICON_PLAY+'</span>'+
     '<span class="gn-text"><small>'+esc(label)+'</small><b>'+esc(titel)+'</b>'+(sub ? '<span>'+esc(sub)+'</span>' : '')+'</span>'+
-    '<span class="gn-chev" aria-hidden="true">'+ICON_CHEV+'</span></button></section>';
+    '<span class="gn-chev" aria-hidden="true">'+ICON_CHEV+'</span></button></section>'+bau;
 }
 /* Aussehen „New“: Workout-Builder auf Heute (Foto, zwei Wege in den Baukasten; ohne eigenes Stichwort über dem Satz, die Überschrift sagt es schon); ohne Workout (Fokus aus) entfällt er */
 function builderKarteHTML(){

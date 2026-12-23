@@ -345,6 +345,11 @@ function satzNach(id, ids){
   var h = satzHeute(erste), offen = !h || h.s.length < satzZielSaetze(erste);
   return offen ? { i:ids.indexOf(erste), pause:erste } : { i:hier, pause:id };
 }
+/* Ende des Intervalls: „Übung geschafft!“ nur, wenn wirklich alle Sätze drin sind (Test 30, 27) */
+function satzIvEndeText(s){
+  var h = satzHeute(s.id);
+  return !s.fertig ? t("satzNochNichts") : h && h.s.length >= satzZielSaetze(s.id) ? t("satzIvGeschafft") : t("satzIvEingetragen", { n:satzName(s.fertig) });
+}
 /* Zurück aus dem Timer: Pause und Wechsel wie beim Eintragen von Hand */
 function satzIvZurueck(s){
   var p = stPlanFind(s.plan); if(!p){ go("#katalog"); return; }
@@ -393,7 +398,7 @@ function satzKarteHTML(id, i, n){
 
       (function(){ var bl = satzBlockVon(id); if(!bl) return ''; var k2 = bl.ids.indexOf(id), letzte = k2 === bl.ids.length - 1, nx = findExercise(bl.ids[(k2 + 1) % bl.ids.length]);
         return '<div class="satz-hinweis satz-block"><b>'+esc(t(blockArt(bl.ids.length) === "zirkel" ? "blkZirkel" : "blkSuper"))+'</b> · '+(k2 + 1)+'/'+bl.ids.length+' · '+esc(t(letzte ? "blkDannPause" : "blkDanach", { n:nx ? tplText(nx.name) : "" }))+'</div>'; })()+
-      (iv ? '<div class="satz-eingabe'+(koerper ? ' eins' : '')+'">'+
+      (iv ? '<div class="satz-eingabe'+(koerper ? ' eins' : '')+(tp ? ' mit-tipp' : '')+'">'+
         (koerper ? '' : '<div class="satz-feld">'+satzFeldKopf(t("stKg"), tp, tippKg, hatFigur)+'<div class="satz-zaehler"><button type="button" data-kgminus aria-label="&minus;">&minus;</button>'+
           '<input type="text" inputmode="decimal" class="satz-kg" value="'+studioKg(v.kg)+'" aria-label="'+esc(t("stKg"))+'"><button type="button" data-kgplus aria-label="&plus;">&plus;</button></div></div>')+
         '<div class="satz-feld">'+satzFeldKopf(t("planArbeit"), tp, !tippKg, hatFigur)+'<div class="satz-zaehler"><button type="button" data-wminus aria-label="&minus;">&minus;</button>'+
@@ -463,7 +468,7 @@ function leichtVarianten(ids){
 /* Test 26, F2: Sperre gegen Doppeltipps - ein zweiter Tipp innerhalb von ms (Voreinstellung 500) auf denselben Knopf wird verworfen */
 var satzSperren = {};
 function satzDoppelt(key, ms){ var j = Date.now(), m = ms || 500, bis = satzSperren[key] || 0; if(j < bis && bis - j <= m) return true; satzSperren[key] = j + m; return false; }   // bis - j <= m: eine verstellte Uhr sperrt nicht dauerhaft
-function renderSatzTraining(planId, start){
+function renderSatzTraining(planId, start, offene){   // offene: ist die Übung schon fertig, geht es bei der ersten offenen weiter (Test 30, 21)
   var p = stPlanFind(planId), ids = p ? satzListe(p) : [];
   if(!p || !ids.length){ go("#katalog"); return; }
   start = clamp(parseInt(start) || 0, 0, ids.length - 1);
@@ -476,6 +481,10 @@ function renderSatzTraining(planId, start){
      beginnt das Satz-Training für sie von vorn - sonst stünde man wieder vor dem fertigen Stand. */
   var ohneBasis = ids.filter(function(id){ var b = (state.db.settings.satzBasis || {})[id]; return !(b && b.tag === studioTag(Date.now())); });
   if(ohneBasis.length && einheitHeute(p)) satzBasisSetzen(ohneBasis);
+  if(offene){
+    var nochOffen = ids.map(function(id){ var h = satzHeute(id); return !h || h.s.length < satzZielSaetze(id); });
+    if(!nochOffen[start] && nochOffen.indexOf(true) > -1) start = nochOffen.indexOf(true);
+  }
   var pt = stPlanAktiv && stPlanFind(stPlanAktiv) ? stPlanAktiv : (stPlanAktiv = p.id);
   satzWach();
   app.innerHTML =
@@ -558,14 +567,29 @@ function renderSatzTraining(planId, start){
     box.querySelector("[data-awfertig]").addEventListener("click", function(){ progBericht = []; raus(); });
     vibrate([60, 50, 60, 50, 140]); if(state.db.settings.sound) phaseBeep("done");
   }
-  function abschluss(){
+  /* Speichern und zum nächsten Eintrag (pw) bzw. zur Auswertung */
+  function sichern(pw, box){
+    var imPlan = !!programmKontextFuer("plan:"+p.id), e = null;
+    try{ e = stilleSpeicherung(); }catch(err){ e = null; }   // auch wenn das Speichern hakt: nicht auf der Karte hängen bleiben
+    if(!saveOk) speicherVollMelden();   // Test 24, B: Speicher voll – ehrlich sagen, Sicherung anbieten
+    if(e) progBericht.push(e);
+    satzProgVergessen();   // gespeichert: der Bezug muss keinen Neustart mehr überstehen
+    if(pw){
+      studioPauseStop(); if(satzUhr){ clearInterval(satzUhr); satzUhr = 0; }
+      box.remove();
+      try{ pw.start(true); }catch(err){ showToast(t("progStartFehler")); }
+      return;
+    }
+    auswertungZeigen(imPlan && progBericht.length ? progBericht.slice() : (e ? [e] : [berichtEintrag()]));
+  }
+  function abschluss(teil){   // teil { x, y }: Sätze fehlen noch
     abschlussGezeigt = true;
     var kal = satzKalibrierIds(ids);
     var imPlan = !!programmKontextFuer("plan:"+p.id), pw = imPlan ? programmWeiter("plan:"+p.id) : null, d = trainingHeute(ids), box = document.createElement("div");
     var haupt = pw ? t("satzSpeichernWeiter", { n:pw.name }) : imPlan ? t("satzSpeichernAuswertung") : t("satzSpeichernFertig");
     box.className = "satz-ende";
     box.innerHTML = '<div class="satz-ende-glas satz-fertigkarte" role="dialog" aria-label="'+esc(t("satzGeschafft"))+'"><button type="button" class="satz-ende-x" data-endzurueck aria-label="'+esc(t("satzZurueckTraining"))+'">&times;</button><div class="satz-ende-logo" aria-hidden="true">BLOC</div><div class="satz-haken" aria-hidden="true">✓</div>'+
-      '<h2>'+esc(p.name)+'</h2><p class="satz-kurz">'+esc(planAnzahl(d.ex.length)+" · "+satzName(d.saetze))+'</p>'+
+      '<h2>'+esc(p.name)+'</h2><p class="satz-kurz">'+esc(planAnzahl(d.ex.length)+" · "+(teil ? t("satzVonN", teil) : satzName(d.saetze)))+'</p>'+
       satzKalibrierHTML(kal)+
       '<button type="button" class="satz-los" data-endhaupt>'+esc(haupt)+(pw ? ' ›' : '')+'</button>'+
       '<button type="button" class="satz-ende-zurueck" data-endzurueck>'+esc(t("satzZurueckTraining"))+'</button>'+
@@ -582,18 +606,7 @@ function renderSatzTraining(planId, start){
     }); });
     box.querySelector("[data-endhaupt]").addEventListener("click", function(){
       if(box.getAttribute("data-gespeichert")) return; box.setAttribute("data-gespeichert", "1");   // Test 26, F2: „Training speichern“ nur einmal je Ende-Karte
-      var e = null;
-      try{ e = stilleSpeicherung(); }catch(err){ e = null; }   // auch wenn das Speichern hakt: nicht auf der Karte hängen bleiben
-      if(!saveOk) speicherVollMelden();   // Test 24, B: Speicher voll – ehrlich sagen, Sicherung anbieten
-      if(e) progBericht.push(e);
-      satzProgVergessen();   // gespeichert: der Bezug muss keinen Neustart mehr überstehen
-      if(pw){
-        studioPauseStop(); if(satzUhr){ clearInterval(satzUhr); satzUhr = 0; }
-        box.remove();
-        try{ pw.start(true); }catch(err){ showToast(t("progStartFehler")); }
-        return;
-      }
-      auswertungZeigen(imPlan && progBericht.length ? progBericht.slice() : (e ? [e] : [berichtEintrag()]));
+      sichern(pw, box);
     });
   }
   function geheZu(i, weich){ i = clamp(i, 0, ids.length - 1); wisch.scrollTo({ left:i*breite(), behavior:weich ? "smooth" : "auto" }); nr(i); }
@@ -624,7 +637,12 @@ function renderSatzTraining(planId, start){
       '<button type="button" class="btn btn-danger" data-rausweg>'+esc(t("satzRausWeg"))+'</button></div></div>';
     function zu(){ or.innerHTML = ""; }
     or.querySelector(".confirm-overlay").addEventListener("click", function(ev){ if(ev.target === this) zu(); });
-    or.querySelector("[data-rausok]").addEventListener("click", function(){ zu(); abschluss(); });
+    or.querySelector("[data-rausok]").addEventListener("click", function(){
+      zu();
+      if(satzKalibrierIds(ids).ids.length){ abschluss(); return; }   // „Zu leicht?“ ist noch offen: das fragt nur die Ende-Karte
+      if(programmKontextFuer("plan:"+p.id)) programmWeiter("plan:"+p.id);   // Trainingsplan: der nächste Eintrag ist dran
+      sichern(null);   // Test 30, 24: „Training speichern“ ist beantwortet, nicht noch einmal fragen
+    });
     or.querySelector("[data-rausspaeter]").addEventListener("click", function(){ zu(); raus(); });
     or.querySelector("[data-rausweg]").addEventListener("click", function(){
       zu();
@@ -681,7 +699,7 @@ function renderSatzTraining(planId, start){
     }); });
     if((a = k.querySelector("[data-satzabbruch]"))) a.addEventListener("click", function(){ tipp(); satzKontext.bearbeiten = null; karteNeu(i); pauseZeigen(); });
     if((a = k.querySelector("[data-satziv]"))) a.addEventListener("click", function iv(ok){
-      if(satzFelderLeer(koerper ? null : kgIn, wIn)) return;
+      if(satzFelderLeer(koerper ? null : kgIn, wIn, satzZeitArt(id))) return;
       if(ok !== true && !koerper && satzKgStopp(id, kgIn, function(){ iv(true); })) return;
       tipp();
       var h = satzHeute(id), da = h ? h.s.length : 0;
@@ -691,7 +709,7 @@ function renderSatzTraining(planId, start){
     if((a = k.querySelector("[data-satzset]"))) a.addEventListener("click", function satzLos(ok){
       var sk = "satz:"+id;   // Test 27, G15: Sperre je Karte – ein Tipp auf der nächsten Karte zählt
       if(ok !== true && satzDoppelt(sk)) return;   // Test 26, F2: ein Doppeltipp trägt nur einen Satz ein (die Karte wird sofort neu gebaut, der neue Knopf nähme sonst den zweiten Tipp an)
-      if(satzFelderLeer(koerper ? null : kgIn, wIn)){ delete satzSperren[sk]; return; }   // Test 27, G15: abgelehnt – die Korrektur gleich danach zählt wieder
+      if(satzFelderLeer(koerper ? null : kgIn, wIn, satzZeitArt(id))){ delete satzSperren[sk]; return; }   // Test 27, G15: abgelehnt – die Korrektur gleich danach zählt wieder
       if(ok !== true && !koerper && satzKgStopp(id, kgIn, function(){ satzLos(true); })){ delete satzSperren[sk]; return; }
       var bq = satzKontext.bearbeiten;
       if(bq && bq.id === id){   // gespeicherten Satz überschreiben: keine neue Pause, kein weiterer Satz
@@ -772,7 +790,7 @@ function renderSatzTraining(planId, start){
     if(alleFertig() || letzteFertig()) return abschluss();
     var soll = 0, ist = 0; ids.forEach(function(sid){ soll += satzZielSaetze(sid); var h = satzHeute(sid); ist += h ? Math.min(h.s.length, satzZielSaetze(sid)) : 0; });
     if(!ist){ showToast(t("satzNochNichts")); return; }
-    confirmSheet(t("satzFruehTitel"), t("satzFruehText", { x:ist, y:soll }), t("satzFruehOk"), abschluss);   // früher aufhören: mit Rückfrage speichern
+    abschluss({ x:ist, y:soll });   // Test 30, 24: früher aufhören – die Ende-Karte ist die eine Frage („3 von 6 Sätzen“, „Zurück zum Training“)
   }
   punkteFertig();
   geheZu(start, false);
