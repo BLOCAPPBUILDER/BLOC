@@ -566,7 +566,7 @@ var PA_SAETZE_MAX = { 20:8, 30:12, 45:16, 60:20 };
 var PA_KNIE_GUT = { "glute-bridge":1, "hip-thrust":1, "romanian-deadlift":1, "leg-press":1, "lying-leg-curl":1, "bird-dog":1 };
 var PA_RUMPF_GUT = { "dead-bug":1, "bird-dog":1, "plank":1, "side-plank":1, "pallof-press":1 };   // Rumpf für Einsteiger
 var PA_KNIE_WARM = ["glute-bridge", "bird-dog", "cat-cow"];
-function paMehrgelenk(ex){ var v = mgVerteilung(ex); return Object.keys(v).filter(function(k){ return v[k] >= 0.25; }).length >= 2; }   // ohne Rudermöglichkeit höchstens so viele Druckübungen je Woche
+function paMehrgelenk(ex){ var v = mgVerteilung(ex, true); return Object.keys(v).filter(function(k){ return v[k] >= 0.25; }).length >= 2; }   // ohne Rudermöglichkeit höchstens so viele Druckübungen je Woche
 var PA_RUECKEN_ERSATZ = ["superman-hold", "reverse-snow-angels", "prone-y-raise"];   // oberer Rücken ohne Geräte, wenn kein Rudern möglich ist
 function paZiehtEx(ex){ return !!ex && (paIstZug(ex) || (exProfile(ex).pattern === "pull" && !PA_ZEIT.test(ex.id) && !/upright/.test(ex.id))); }   // zählt als Ziehen (Wochenbilanz)
 function paDrueckt(ex){ return !!ex && exProfile(ex).pattern === "push"; }
@@ -603,6 +603,7 @@ function paRang(ex){
   return 2;
 }
 /* Bewegungsmuster: paMuster steht jetzt in js/02-bibliothek.js (gemeinsam mit „Überrasch mich“); höchstens zwei Übungen je Muster und Tag (Test 8 T1) */
+function paUnterMuster(ex){ return /^(huefte|knie)$/.test(paMuster(ex.id)); }   // Kreuzheben, Good Mornings, Kniebeugen: nie am Oberkörpertag (am Tag danach kommen oft die Beine)
 function paZugVertikal(ex){ return /pull-?downs?|pull-ups?|chin-ups?/.test(ex.id); }   // sonst horizontal (Rudern)
 var PA_AUSNAHME = /forearm|elbow|incline-push|wall-push|knee-push|^plank$|^side-plank|copenhagen-plank|plank-hip-dips/;   // Handgelenk: Unterarm-Varianten (auch Plank, Seitstütz, Copenhagen) und leichtere Stützformen bleiben erlaubt
 /* Slots je Einheit: Muskelgruppen in Reihenfolge der Wichtigkeit (große Übungen zuerst; Drücken und Ziehen wechseln sich ab) */
@@ -675,7 +676,7 @@ function paVollstaendig(a){ return !!(a.ziele.length && a.niveau && a.schwer && 
 
 /* ---------- Auswahl der Übungen ---------- */
 function paHash(s){ var x = 7; for(var i = 0; i < s.length; i++) x = (x*31 + s.charCodeAt(i)) % 99991; return x/99991; }
-function paTopGruppe(ex){ var v = mgVerteilung(ex), b = "", m = 0; Object.keys(v).forEach(function(k){ if(v[k] > m){ m = v[k]; b = k; } }); return b; }
+function paTopGruppe(ex){ var v = mgVerteilung(ex, true), b = "", m = 0; Object.keys(v).forEach(function(k){ if(v[k] > m){ m = v[k]; b = k; } }); return b; }
 function paAusgeschlossen(ex, a){
   var id = ex.id, imp = a.impact === "schonend" || a.niveau === "gar" || a.alter === "65", l = [];
   if(imp) l.push(PA_AUS.impact);
@@ -774,7 +775,7 @@ function paArtBonus(ex, art, a){
 }
 /* Mehrgelenkübungen (mehrere Muskelgruppen, mit Hilfsmuskeln) vor Isolationsübungen */
 function paGrundUebung(ex){
-  var v = mgVerteilung(ex), n = Object.keys(v).filter(function(k){ return v[k] >= 0.25; }).length, sek = (EX_MUSCLES[ex.id] || [])[1] ? 0.8 : 0;
+  var v = mgVerteilung(ex, true), n = Object.keys(v).filter(function(k){ return v[k] >= 0.25; }).length, sek = (EX_MUSCLES[ex.id] || [])[1] ? 0.8 : 0;
   return Math.min(3, Math.max(0, n - 1)*1.2 + sek);
 }
 function paWaehle(liste, benutzt, seed, plan){
@@ -935,7 +936,7 @@ function paErzeuge(a0){
         var vert = (zaehl[typ] - 1) % 2 === 1, zugAlle = g === "ruecken" ? (pools.kraft.ruecken || []).filter(function(o){ return paIstZug(o.ex); }) : null;
         var zugW = zugAlle ? zugAlle.filter(function(o){ return paZugVertikal(o.ex) === vert; }) : null, zug = zugW && zugW.length ? zugW : zugAlle;
         // Unterkörpertag: keine Druckübungen im Rumpf-/Bauch-Platz (Liegestütz zählt in den Daten zum Rumpf; Test 4)
-        function pl(gr){ var l0 = pools.kraft[gr] || []; return typ === "uk" ? l0.filter(function(o){ return !paDrueckt(o.ex); }) : l0; }
+        function pl(gr){ var l0 = pools.kraft[gr] || []; return typ === "uk" ? l0.filter(function(o){ return !paDrueckt(o.ex); }) : typ === "ok" ? l0.filter(function(o){ return !paUnterMuster(o.ex); }) : l0; }
         var ex = (zug && zug.length ? paWaehle(zug, benutzt, seed + k, planBenutzt) : null) || paWaehle(pl(g), benutzt, seed + k, planBenutzt) || paWaehle(pl(g === "po" ? "beine" : g === "bauch" ? "rumpf" : g === "rumpf" ? "bauch" : g), benutzt, seed + k, planBenutzt);
         if(ex){ benutzt[ex.id] = 1; planBenutzt[ex.id] = 1; mainIds.push(ex.id); gruppen.push(g); var mu0 = paIsoMuskel(ex); if(mu0) benutzt.__iso[mu0] = 1; }
       });
@@ -1044,6 +1045,7 @@ function paErzeuge(a0){
           zahl[m0] = (zahl[m0] || 0) + 1; if(zahl[m0] <= 2) continue;
           var g0 = gruppen[q], pool0 = (pools.kraft[g0] || []).filter(function(o){ var m1 = paMuster(o.ex.id); return !m1 || (zahl[m1] || 0) < 2; });
           if(typ === "uk") pool0 = pool0.filter(function(o){ return !paDrueckt(o.ex) || /beine|po/.test(paTopGruppe(o.ex)); });
+          else if(typ === "ok") pool0 = pool0.filter(function(o){ return !paUnterMuster(o.ex); });
           var alt0 = mainIds[q]; delete benutzt[alt0];
           var ers0 = paWaehle(pool0, benutzt, seed + "muster" + q, planBenutzt);
           zahl[m0]--;
@@ -1112,7 +1114,7 @@ function paErzeuge(a0){
      Überzählige Druckübungen werden ersetzt - zuerst Arme, dann Schulter, nur an Tagen mit mindestens zwei Druckübungen. Gilt nur für das, was der
      Assistent selbst aussucht; der fertige Plan bleibt frei änderbar. */
   (function(){
-    var mains = []; tageSpecs.forEach(function(t0){ t0.teile.forEach(function(tl){ if(tl.bloc && tl.bloc.main) mains.push(tl.bloc); }); });
+    var mains = [], okB = []; tageSpecs.forEach(function(t0){ t0.teile.forEach(function(tl){ if(tl.bloc && tl.bloc.main){ mains.push(tl.bloc); if(t0.typ === "ok") okB.push(tl.bloc); } }); });
     var zugPool = []; Object.keys(pools.kraft).forEach(function(g){ (pools.kraft[g] || []).forEach(function(o){ if(paZiehtEx(o.ex)) zugPool.push(o); }); });
     // echte Zugübung zählt 1, Rücken-Übungen im Liegen u. Ä. nur halb (fachliche Prüfung Test 2) - ohne Rudermöglichkeit bleiben so weniger Druckübungen
     function bilanz(){ var c = { p:0, z:0 }; mains.forEach(function(b){ b.ids.forEach(function(id){ var ex = findExercise(id); if(paDrueckt(ex)) c.p++; else if(paIstZug(ex)) c.z++; else if(paZiehtEx(ex) || PA_RUECKEN_ERSATZ.indexOf(id) > -1) c.z += 0.5; }); }); return c; }
@@ -1133,7 +1135,7 @@ function paErzeuge(a0){
       var hatVert = best.b.ids.some(function(id){ var ex = findExercise(id); return paIstZug(ex) && paZugVertikal(ex); });
       var lieber = zugPool.filter(function(o){ return !paIstZug(o.ex) || paZugVertikal(o.ex) !== hatVert; });   // die Zug-Richtung, die dem Tag noch fehlt
       var mz0 = {}; best.b.ids.forEach(function(id, k){ var m = k !== best.k && paMuster(id); if(m) mz0[m] = (mz0[m] || 0) + 1; });
-      function musterFrei(o){ var m = paMuster(o.ex.id); return !m || (mz0[m] || 0) < 2; }   // auch hier höchstens zwei je Bewegungsmuster (Test 8 T1)
+      function musterFrei(o){ var m = paMuster(o.ex.id); if(okB.indexOf(best.b) > -1 && paUnterMuster(o.ex)) return false; return !m || (mz0[m] || 0) < 2; }   // auch hier höchstens zwei je Bewegungsmuster (Test 8 T1)
       var neu = paWaehle(lieber.filter(musterFrei), belegt, seedBase + "zd" + runde, planBenutzt) || paWaehle(zugPool.filter(musterFrei), belegt, seedBase + "zd2" + runde, planBenutzt);
       if(!neu) break;
       var zAlt = ziele[best.id]; ziele[neu.id] = paZielFuer(paRang(neu) >= 3 ? "haupt" : paRang(neu) >= 1 ? "neben" : "iso", neu);   // Test 8 T1: Rudern als Ersatz bekommt Neben-Ziele, nicht die der ersetzten Isolation

@@ -15,13 +15,19 @@ function navTop(){ return navStack[navStack.length-1]; }
 function setUrl(hash){ try{ history.replaceState(history.state, "", hash); }catch(e){} }
 /* Ein offenes Einblendfenster braucht den Wächter auch auf Heute: sonst verlässt Zurück im Browser die Seite, statt das Fenster zu schließen (Test 21, A) */
 function fensterOffen(){ var ov = document.getElementById("overlayRoot"); return !!(ov && ov.innerHTML); }
+/* Solange ein eigenes history.back() unterwegs ist, kommt kein neuer Eintrag in den Verlauf: Ein neuer Wächter würde von diesem Zurück gleich wieder abgeräumt, die App hielte ihn aber
+   für vorhanden - das nächste „Heute“ ging dann aus der App hinaus (Browser) oder das nächste Zurück wurde verschluckt. Nachgeholt wird im popstate, spätestens nach 1,5 s. */
+var navWarteT = null;
+function navPopFertig(){ clearTimeout(navWarteT); navWarteT = null; navSkipPop = 0; setUrl(navTop()); syncGuard(); }
 function syncGuard(){
+  if(navSkipPop > 0){ setUrl(navTop()); return; }   // nur die Adresse stimmt schon
   var braucht = navStack.length > 1 || fensterOffen();
   if(braucht && !navGuard){
     try{ history.pushState({ bloc:1 }, "", navTop()); navGuard = true; }catch(e){ setUrl(navTop()); }
   } else if(!braucht && navGuard){
     navGuard = false; navSkipPop++;
     history.back();   // Wächter entfernen - popstate setzt danach die Adresse
+    navWarteT = setTimeout(navPopFertig, 1500);
   } else {
     setUrl(navTop());
   }
@@ -88,7 +94,7 @@ function parseHash(){
 
 /* System-Zurück (Android-Taste/-Geste, Browser-Zurück) */
 window.addEventListener("popstate", function(){
-  if(navSkipPop > 0){ navSkipPop--; setUrl(navTop()); return; }
+  if(navSkipPop > 0){ navPopFertig(); return; }
   // 0. Geteilter Link bei bereits laufender App (#import/…): Der Browser meldet auch das als popstate. Das ist kein „Zurück“, sondern ein neuer Eintrag oben im Verlauf - der dient ab jetzt als Wächter.
   var neuerHash = location.hash || "";
   if(neuerHash.indexOf("#import/") === 0 && navTop() !== neuerHash){

@@ -3,6 +3,12 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-23 · Plan-Assistent, Zurück-Schutz, Einheitstest wieder grün (Fassung 2026-12-23-1)
+- **Plan-Assistent:** Seit „Rumpf / Bauch“ eine Gruppe ist (12-22-1), blieb sein Rumpf-Platz leer: Übungen wiederholten sich öfter und Kreuzheben kam in den Oberkörper-Tag. Er trennt Rumpf und Bauch jetzt wieder (`mgVerteilung(ex, true)`, `MUSKEL_GRP_PLAN`); die Anzeige bleibt bei einer Gruppe. Hüft- und Kniemuster kommen nie mehr in einen Oberkörper-Tag (`paUnterMuster`).
+- **Überrasch mich › Nach Schwerpunkt:** die Startwerte ergeben wieder genau 100 % (waren 94 %).
+- **Zurück im Browser:** Wer von Heute sofort weiterging, konnte den Wächter im Verlauf verlieren; das nächste „Heute“ verließ dann die Web-App. `syncGuard()` wartet jetzt auf das eigene `history.back()`.
+- **Einheitstest:** Ansage-Tests prüfen Englisch (Voreinstellung) und „Wie die App“; Gesten-Tests warten auf den Browser statt fester 250 ms (`navRuhe`).
+
 ## 2026-12-22 · Fortschritt: Kopfkarte, Marken, Logbuch-Vorschau (Fassung 2026-12-22-5)
 - **Kopfkarte „Dein Verlauf“** steht oben: Plan-Wochen am Stück groß, Rekord in Gold, der nächste Schritt in einem Satz (`fkHeldSatz`). Bleiben weniger Tage als offene Trainings, steht dort „Jedes Training zählt.“
 - **Die laufende Woche ist kein Absturz mehr:** Die Linie endet bei der letzten fertigen Woche, die laufende wächst als Balken bis zum gestrichelten Ziel (eigene Minuten je Training × Wochenziel). Beste Woche mit goldenem Ring. Ohne eigene Wahl ab 6 Trainingswochen 12 statt 4 Wochen.
