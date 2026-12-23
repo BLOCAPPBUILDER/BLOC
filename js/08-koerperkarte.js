@@ -11,12 +11,15 @@ var MUSKEL_GRP = [
   { id:"beine",    key:"mgBeine",   re:/oberschenkel|waden|adduktor|abduktor|hüft|schienbein|fuß|zehen|bein/ },
   { id:"po",       key:"mgPo",      re:/gesäß/ }
 ];
+/* Der Plan-Assistent besetzt weiter zwei Plätze: „Bauch“ (Beugen) und „Rumpf“ (Stützen, Drehen). Eine Gruppe sind sie nur in der Anzeige (Kevin 2026-12-22);
+   ohne die Trennung blieb sein Rumpf-Platz leer, Übungen wiederholten sich und Kreuzheben rutschte in den Oberkörper-Tag (Einheitstest Test 9). */
+var MUSKEL_GRP_PLAN = MUSKEL_GRP.reduce(function(l, g){ return l.concat(g.id === "bauch" ? [{ id:"bauch", re:/bauch|schräg/ }, { id:"rumpf", re:/rumpf|core/ }] : [g]); }, []);
 var MUSKEL_KAT = { chest:"brust", back:"ruecken", arms:"arme", core:"bauch", legs:"beine" };
-function mgVerteilung(ex){
+function mgVerteilung(ex, plan){   // plan: Gruppen des Plan-Assistenten (Rumpf und Bauch getrennt)
   var res = {}, m = EX_MUSCLES[ex.id];
-  if(ex.muskeln && ex.muskeln.length){ ex.muskeln.forEach(function(g){ if(g === "rumpf") g = "bauch"; res[g] = (res[g] || 0) + 1/ex.muskeln.length; }); return res; }   // eigene Übung mit gewählten Muskeln (Test 10, V7)
+  if(ex.muskeln && ex.muskeln.length){ ex.muskeln.forEach(function(g){ if(g === "rumpf" && !plan) g = "bauch"; res[g] = (res[g] || 0) + 1/ex.muskeln.length; }); return res; }   // eigene Übung mit gewählten Muskeln (Test 10, V7)
   function add(text, w){
-    var tr = MUSKEL_GRP.filter(function(g){ return g.re.test(text.toLowerCase()); });
+    var tr = (plan ? MUSKEL_GRP_PLAN : MUSKEL_GRP).filter(function(g){ return g.re.test(text.toLowerCase()); });
     tr.forEach(function(g){ res[g.id] = (res[g.id] || 0) + w/tr.length; });
   }
   if(m){ add(m[0] || "", 1); if(m[1]) add(m[1], 0.35); }

@@ -38,6 +38,8 @@
   var W = null;
   var lokal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === "file:";
   function warte(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  /* bis das eigene history.back() der App angekommen ist (unter Last dauert das länger als feste 250 ms, dann zählte die nachgestellte Geste als dieses Zurück) */
+  async function navRuhe() { for (var i = 0; i < 100 && W.navSkipPop > 0; i++) await warte(30); await warte(60); }
   function gleich(ist, soll, was) {
     var a = JSON.stringify(ist), b = JSON.stringify(soll);
     if (a !== b) throw new Error((was || "Wert") + ": erwartet " + b + ", war " + a);
@@ -329,11 +331,18 @@
     gleich(W.timerPlusSekunden({ rn: 1, rp: 0, en: 2, ew: 20, ep: 0 }), 40, "eine Runde, zwei Sätze ohne Pause");
   });
   test("Run: Pace-Vorgabe sagt nach jedem Kilometer, wie weit man vom Ziel liegt", function () {
-    gleich(W.runPaceHinweis({ ziel: { pace: 330 }, art: "lauf", splits: [342000] }, 1), "12 Sekunden zu langsam.", "zu langsam");
-    gleich(W.runPaceHinweis({ ziel: { pace: 330 }, art: "lauf", splits: [342000, 660000] }, 2), "12 Sekunden schneller als geplant.", "schneller");
-    gleich(W.runPaceHinweis({ ziel: { pace: 330 }, art: "lauf", splits: [331000] }, 1), "Im Plan.", "im Plan");
-    gleich(W.runPaceHinweis({ ziel: null, art: "lauf", splits: [1] }, 1), "", "ohne Vorgabe");
-    gleich(W.runPaceHinweis({ ziel: { pace: 330 }, art: "rad", splits: [342000] }, 1), "", "Rad: keine Pace");
+    var s = W.state.db.settings, alt = s.ansLang;
+    try {
+      delete s.ansLang;   // Voreinstellung: Ansagen auf Englisch, auch bei deutscher App (Kevin 2026-12-22)
+      gleich(W.runPaceHinweis({ ziel: { pace: 330 }, art: "lauf", splits: [342000] }, 1), "12 seconds too slow.", "Voreinstellung Englisch");
+      gleich(W.runPaceHinweis({ ziel: { pace: 330 }, art: "lauf", splits: [331000] }, 1), "On target.", "im Plan, Englisch");
+      s.ansLang = "app";
+      gleich(W.runPaceHinweis({ ziel: { pace: 330 }, art: "lauf", splits: [342000] }, 1), "12 Sekunden zu langsam.", "zu langsam");
+      gleich(W.runPaceHinweis({ ziel: { pace: 330 }, art: "lauf", splits: [342000, 660000] }, 2), "12 Sekunden schneller als geplant.", "schneller");
+      gleich(W.runPaceHinweis({ ziel: { pace: 330 }, art: "lauf", splits: [331000] }, 1), "Im Plan.", "im Plan");
+      gleich(W.runPaceHinweis({ ziel: null, art: "lauf", splits: [1] }, 1), "", "ohne Vorgabe");
+      gleich(W.runPaceHinweis({ ziel: { pace: 330 }, art: "rad", splits: [342000] }, 1), "", "Rad: keine Pace");
+    } finally { if (alt === undefined) delete s.ansLang; else s.ansLang = alt; }
   });
   test("Run: zwischen den Kilometern klingt alle 100 m ein „Dong Dong“, aber nur wenn man mehr als 5 s/km zu langsam ist", function () {
     var n = 0, alt = W.runTeilDong;
@@ -1623,6 +1632,19 @@
       gleich(W.satzKalibrierHTML(W.satzKalibrierIds([])), "", "ohne passende Übung keine Frage");
     } finally { var o = JSON.parse(sik); s.studio = o.stu; if (o.n === undefined) delete s.niveau; else s.niveau = o.n; s.satzBasis = o.sb; }
   });
+  test("Plan-Assistent (2026-12-23): Rumpf und Bauch bleiben zwei Plätze, kein Kreuzheben am Oberkörpertag; Schwerpunkt-Regler ergeben 100 %", function () {
+    var ex = W.findExercise("push-ups"); gleich([!!W.mgVerteilung(ex).rumpf, !!W.mgVerteilung(ex, true).rumpf], [false, true], "Anzeige eine Gruppe, Plan zwei");
+    var ausr = ["lh", "kh", "maschine", "kabel", "kb", "band", "smith"], ok = 0;
+    [["kraft", "muskel"], ["kraft"], ["muskel"]].forEach(function (zi) { [[0, 1, 3, 4], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5]].forEach(function (tg) { [ausr, ["lh", "kh"]].forEach(function (au) {
+      var p = W.paErzeuge({ ziele: zi.slice(), niveau: "reg", schwer: "schwer", tage: tg.slice(), dauer: 60, train: ["studio"], ausr: au.slice(), impact: "gerne", einschr: [], bereiche: ["workout"] });
+      p.tage.forEach(function (t0) { if (!/Oberkörper/.test(t0.name)) return; t0.teile.forEach(function (tl) { if (!tl.bloc || !tl.bloc.main) return; ok++; tl.bloc.ids.forEach(function (id) { wahr(!/^(huefte|knie)$/.test(W.paMuster(id)), zi.join("+") + ", " + tg.length + " Tage, " + t0.name + ": " + id); }); }); });
+    }); }); });
+    wahr(ok >= 18, "Oberkörpertage geprüft (" + ok + ")");
+    var pools = W.paPools({ ziele: ["kraft"], niveau: "reg", schwer: "schwer", tage: [0, 2, 4], dauer: 60, train: ["studio"], ausr: ausr, impact: "gerne", einschr: [], bereiche: ["workout"] }).kraft; wahr((pools.rumpf || []).length && (pools.bauch || []).length, "beide Plätze haben Übungen");
+    var root = W.document.getElementById("overlayRoot");
+    try { W.openSurprise(null, "gewicht"); var pr = root.textContent.match(/\d+(?=%)/g).map(Number); gleich([pr.length, pr.reduce(function (a, b) { return a + b; }, 0)], [7, 100], "Startwerte " + pr.join("+")); }
+    finally { root.innerHTML = ""; W.syncGuard(); }
+  });
   test("Test 9: höchstens 3 Tipp-Kästen, Einzahl beim Kopieren, Timer-Name mit genauer Dauer, ruhiger Rumpf und 3 Sätze je Hauptübung, Kalibrierfrage seltener", function () {
     // U4: Kraft + Muskelaufbau, schwer: kein springender Rumpf, Hauptübungen mindestens 3 Sätze
     var p = W.paErzeuge({ ziele:["kraft", "muskel"], niveau:"reg", schwer:"schwer", tage:[0, 1, 3, 4], dauer:60, train:["studio"], ausr:["lh", "kh", "maschine", "kabel", "kb", "band", "smith"], impact:"gerne", einschr:[], bereiche:["workout"] });
@@ -2258,7 +2280,7 @@
       var v = { n: 2, wert: 30, pWert: 30, bl: 2, blP: 300, ein: 60, aus: 60 }; gleich(W.radPlan(v).map(function (q) { return q.a + q.s; }), ["ein60", "iv30", "pause30", "iv30", "pause300", "iv30", "pause30", "iv30", "aus60"], "Plan");
       s.radTyp = "intervall"; s.radVorgabe = { intervall: v };
       var r = { art: "rad", stumm: true, dist: 0, start: 0, pausenMs: 0, pauseAb: 600000, tZ: 0, verlauf: [], ab: W.radAbNeu("intervall", null) };
-      gleich(r.ab.n, 4, "Intervalle gesamt"); W.abPruefen(r, 0, 0, 5000, 600000); gleich([r.ab.log.length, r.ab.i], [9, 9], "alle Abschnitte"); wahr(r.ab.log.every(function (q) { return q.t === q.s; }), "Zeiten stimmen"); gleich(W.abAnsage(r, { a: "pause" }), W.t("radSagPause"), "Ansage"); gleich(W.abAnsage(r, { a: "iv", n: 2 }), W.t("ivSagIv", { n: 2, m: 4 }), "Ansage Intervall");
+      gleich(r.ab.n, 4, "Intervalle gesamt"); W.abPruefen(r, 0, 0, 5000, 600000); gleich([r.ab.log.length, r.ab.i], [9, 9], "alle Abschnitte"); wahr(r.ab.log.every(function (q) { return q.t === q.s; }), "Zeiten stimmen"); delete s.ansLang; gleich([W.abAnsage(r, { a: "pause" }), W.abAnsage(r, { a: "iv", n: 2 })], [W.tIn("en", "radSagPause"), W.tIn("en", "ivSagIv", { n: 2, m: 4 })], "Ansage: Voreinstellung Englisch"); s.ansLang = "app"; gleich(W.abAnsage(r, { a: "pause" }), W.t("radSagPause"), "Ansage"); gleich(W.abAnsage(r, { a: "iv", n: 2 }), W.t("ivSagIv", { n: 2, m: 4 }), "Ansage Intervall"); delete s.ansLang;
       var x = { id: "ra1", art: "rad", typ: "huegel", at: Date.now(), dur: 600000, dist: 5000, pts: [], splits: [], ab: W.abSauber(r.ab.log), hr: { avg: 140, max: 170, serie: [] } };
       for (var i = 0; i < 60; i++) x.hr.serie.push([i * 10, 150]);
       gleich(W.runSatz(x).satz, W.t("radGefahren", { n: 4 }), "Satz"); var k = W.radAbKarte(x); wahr(k.indexOf(W.t("rad_huegel")) > -1 && /Ø 150 bpm/.test(k) && !/km\/h|\/km/.test(k), "Karte ohne Tempo"); delete x.hr; wahr(/–/.test(W.radAbKarte(x)), "ohne Puls"); wahr(W.runObenHTML(x, false, []).indexOf("ab-karte") > -1, "im Detail");
@@ -3355,11 +3377,20 @@
     } finally { root.innerHTML = ""; W.go("#home"); }
   });
   function zurueckGeste() { W.dispatchEvent(new W.PopStateEvent("popstate")); }
+  test("Zurück-Schutz (2026-12-23): sofort von Heute weiter, der Wächter liegt danach richtig und die App bleibt offen", async function () {
+    var s = W.state.db.settings, intro = s.introGesehen, ov = W.document.getElementById("overlayRoot");
+    try {
+      s.introGesehen = true; W.go("#home"); for (var i = 0; i < 20 && !ov.innerHTML; i++) await warte(50); ov.innerHTML = "";   /* als erster Test: das Willkommen-Fenster kommt verzögert */ W.syncGuard(); await navRuhe(); W.go("#stats"); await navRuhe(); wahr(W.navGuard && W.history.state && W.history.state.bloc, "Wächter auf der Seite");
+      var n = W.history.length; W.go("#home"); W.go("#stats"); gleich(W.location.hash, "#stats", "Adresse sofort richtig"); wahr(W.navSkipPop > 0, "eigenes Zurück noch unterwegs" + (ov.innerHTML ? " (Fenster offen: " + ov.textContent.slice(0, 60) + ")" : "")); await navRuhe();
+      gleich([W.navSkipPop, W.navGuard, !!(W.history.state && W.history.state.bloc), W.location.hash, W.history.length], [0, true, true, "#stats", n], "nach dem schnellen Wechsel");
+      W.go("#home"); W.go("#stats"); W.go("#home"); await navRuhe(); gleich([W.navSkipPop, W.navGuard, W.navTop(), W.location.hash], [0, false, "#home", "#home"], "hin und her: auf Heute kein Wächter");
+    } finally { if (intro === undefined) delete s.introGesehen; else s.introGesehen = intro; W.go("#home"); await navRuhe(); }
+  });
   test("Test 20 M1: Zurück führt an dieselbe Stelle der Seite", async function () {
     var alt = W.scrollTo, ist = Object.getOwnPropertyDescriptor(W, "scrollY"), y = 0;
     try {
       W.scrollTo = function (a, b) { y = b; }; Object.defineProperty(W, "scrollY", { configurable: true, get: function () { return y; } });
-      W.go("#home"); y = 120; W.go("#stats"); gleich(y, 0, "neue Seite oben"); y = 300; W.go("#settings"); y = 77; W.goBack("#home"); gleich([W.navTop(), y], ["#stats", 300], "Pfeil"); W.go("#settings"); await warte(250); zurueckGeste(); gleich([W.navTop(), y], ["#stats", 300], "Geste");
+      W.go("#home"); y = 120; W.go("#stats"); gleich(y, 0, "neue Seite oben"); y = 300; W.go("#settings"); y = 77; W.goBack("#home"); gleich([W.navTop(), y], ["#stats", 300], "Pfeil"); W.go("#settings"); await navRuhe(); zurueckGeste(); gleich([W.navTop(), y], ["#stats", 300], "Geste");
       W.app.ownerDocument.querySelector('#tabbar [data-nav="#kalender"]').click(); gleich(y, 0, "Reiter beginnt oben"); W.goBack("#home"); gleich([W.navTop(), y], ["#home", 120], "Heute an der alten Stelle");
       W.go("#faq"); y = 900; W.go("#settings"); W.go("#home"); W.go("#faq"); gleich(y, 0, "neuer Besuch beginnt oben");
       W.katTabSetzen("blocs"); W.go("#home"); W.go("#katalog"); W.katListeY = 250; W.katListeZeigen(); gleich([y, W.katListeY], [250, 0], "BLOC-Liste");
@@ -3369,7 +3400,7 @@
     var dbAlt = JSON.parse(JSON.stringify(W.state.db)), root = W.document.getElementById("overlayRoot");
     function bauen() { W.go("#home"); W.document.querySelector('[data-builder="selber"]').click(); wahr(W.stPlanAktiv && W.navTop() === "#katalog", "Baukasten offen"); }
     try {
-      bauen(); W.app.querySelector(".back").click(); gleich([W.navTop(), W.stPlanAktiv], ["#home", null], "Pfeil"); bauen(); await warte(250); zurueckGeste(); gleich([W.navTop(), W.stPlanAktiv], ["#home", null], "Geste");
+      bauen(); W.app.querySelector(".back").click(); gleich([W.navTop(), W.stPlanAktiv], ["#home", null], "Pfeil"); bauen(); await navRuhe(); zurueckGeste(); gleich([W.navTop(), W.stPlanAktiv], ["#home", null], "Geste");
       W.go("#home"); W.document.querySelector('[data-builder="zufall"]').click(); gleich([W.navTop(), !!root.querySelector(".sp-sheet")], ["#home", true], "Fenster über Heute"); root.querySelector("[data-cancel]").click(); gleich([W.navTop(), root.innerHTML], ["#home", ""], "zu");
       W.katTabSetzen("baukasten"); W.go("#katalog"); W.bauWahlOeffnen(); W.app.querySelector(".back").click(); gleich(W.navTop(), "#katalog", "im Baukasten bleibt es beim Baukasten");
       W.go("#home"); W.go("#warmstretch"); W.go("#mybuild/new"); W.bauNachSaetzen({ d: { id: "m2", name: "M2", items: [{ ex: "push-ups" }] }, neu: true }); gleich([W.navTop(), W.stPlanHerkunft], ["#katalog", "#warmstretch"], "Nach Sätzen"); W.katPlanVerlassen(); var weg = root.querySelector("[data-act='1']"); weg.click(); gleich(W.navTop(), "#warmstretch", "zurück, woher man kam");
@@ -3389,7 +3420,7 @@
   test("Test 20 M5: Zurück vom Trainingsplan führt dorthin, woher man kam", async function () {
     var alt = W.progKontext;
     try {
-      W.go("#home"); W.go("#training"); W.go("#koerper"); W.go("#run"); W.goBack(); W.goBack(); gleich(W.navTop(), "#training", "Pfeil: Tools"); W.go("#katalog"); W.go("#koerper"); await warte(250); zurueckGeste(); gleich(W.navTop(), "#katalog", "Geste: Workout");
+      W.go("#home"); W.go("#training"); W.go("#koerper"); W.go("#run"); W.goBack(); W.goBack(); gleich(W.navTop(), "#training", "Pfeil: Tools"); W.go("#katalog"); W.go("#koerper"); await navRuhe(); zurueckGeste(); gleich(W.navTop(), "#katalog", "Geste: Workout");
       W.progKontext = { pid: "x", i: 0 }; W.go("#koerper"); wahr(W.progKontext, "Kontext bleibt im Trainingsplan"); W.go("#run"); W.go("#koerper"); gleich(W.navStack, ["#home", "#training", "#katalog", "#koerper"], "nicht doppelt im Weg"); W.go("#stats"); gleich(W.progKontext, null, "Hauptseite beendet ihn");
       W.navStack = ["#home", "#satz/x/0"]; W.progKontext = { pid: "x", i: 0 }; W.go("#koerper"); gleich(W.navStack, ["#home", "#koerper"], "fertiges Training liegt nicht dahinter"); wahr(W.NEU_TABS.koerper === "#training", "Reiter Tools");
     } finally { W.progKontext = alt; W.go("#home"); }
@@ -3438,7 +3469,7 @@
     try {
       W.go("#katalog"); W.go("#exedit/new"); W.app.querySelector(".topbar .back").click(); gleich([W.location.hash, root.innerHTML], ["#katalog", ""], "unverändert: ohne Frage");
       W.go("#exedit/new"); var f = W.app.querySelector("#x-name"); f.value = "Testübung 20"; f.dispatchEvent(new W.Event("input")); W.app.querySelector(".topbar .back").click(); wahr(root.innerHTML && W.parseHash()[0] === "exedit", "Pfeil fragt"); root.innerHTML = "";
-      await warte(400); W.dispatchEvent(new W.PopStateEvent("popstate")); wahr(root.innerHTML && W.parseHash()[0] === "exedit", "Zurück fragt"); root.innerHTML = "";
+      await navRuhe(); W.dispatchEvent(new W.PopStateEvent("popstate")); wahr(root.innerHTML && W.parseHash()[0] === "exedit", "Zurück fragt"); root.innerHTML = "";
       wahr(W.exEditVerlassenFrage(), "noch da"); var kn = Array.prototype.slice.call(root.querySelectorAll("button")).filter(function (b) { return b.textContent.indexOf(W.t("save")) > -1; })[0]; kn.click(); gleich([(W.state.db.customEx || []).length, W.parseHash()[0]], [n + 1, "katalog"], "gespeichert");
     } finally { W.state.db.customEx = (W.state.db.customEx || []).filter(function (x) { return x.name !== "Testübung 20"; }); W.save(); W.syncCustomEx(); root.innerHTML = ""; W.go("#home"); }
   });
