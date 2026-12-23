@@ -206,7 +206,7 @@ function planPayload(p){
     if(e.ziel && e.ziel.wdh > 0) r.w = e.ziel.wdh;
     if(e.pause != null) r.p = e.pause;
     if(e.einheit === "wdh" || e.einheit === "zeit") r.e = e.einheit;
-    if(e.timer && typeof e.timer === "object") r.t = [e.timer.reps || 0, e.timer.work || 0, e.timer.rest != null ? e.timer.rest : -1];
+    if(e.timer && typeof e.timer === "object") r.t = [e.timer.reps || 0, e.timer.work || 0, e.timer.rest != null ? e.timer.rest : -1].concat(e.timer.n > 1 || e.timer.np != null ? [e.timer.n || 1, e.timer.np != null ? e.timer.np : ZEIT_NP] : []);   // dazu Wiederholungen je Satz und ihre Pause
     if(Object.keys(r).length) z[id] = r;
     if(p.modus && (p.modus[id] === "timer" || p.modus[id] === "saetze")) m[id] = p.modus[id];
   });
@@ -240,11 +240,12 @@ function planAusShare(x){
     if(parseInt(r.w) > 0) o.w = clamp(parseInt(r.w), 1, 100);
     if(r.p != null && isFinite(+r.p)) o.p = clamp(Math.round(+r.p), 0, 600);
     if(r.e === "wdh" || r.e === "zeit") o.e = r.e;
-    if(Array.isArray(r.t)) o.t = { reps:clamp(parseInt(r.t[0])||0, 0, 30), work:clamp(parseInt(r.t[1])||0, 0, 600), rest:clamp(parseInt(r.t[2]) >= 0 ? parseInt(r.t[2]) : -1, -1, 300) };
+    if(Array.isArray(r.t)) o.t = { reps:clamp(parseInt(r.t[0])||0, 0, 30), work:clamp(parseInt(r.t[1])||0, 0, 600), rest:clamp(parseInt(r.t[2]) >= 0 ? parseInt(r.t[2]) : -1, -1, 600), n:clamp(parseInt(r.t[3])||1, 1, 30), np:parseInt(r.t[4]) >= 0 ? clamp(parseInt(r.t[4]), 0, 300) : -1 };
     if(Object.keys(o).length) d.z[id] = o;
   });
   return d;
 }
+function planShareWdh(tm, o){ if(o.n > 1) tm.n = o.n; if(o.np >= 0) tm.np = o.np; }   // Sätze × Wiederholungen nach Zeit
 function studioZielOhneBloc(id){ var alt = stPlanAktiv; stPlanAktiv = null; var z = studioZiel(id); stPlanAktiv = alt; return z; }
 /* legt den eingelesenen BLOC an; eigene Werte des Empfängers (Ziele, Pause …) bleiben unberührt */
 function planAnlegen(d){
@@ -263,7 +264,7 @@ function planAnlegen(d){
       var z0 = studioZielOhneBloc(id), w = { ziel:{ saetze:o.s || z0.saetze, wdh:o.w || z0.wdh }, manuell:Date.now() };
       if(e.kg != null) w.kg = e.kg;
       if(o.p != null) w.pause = o.p; else if(e.pause != null) w.pause = e.pause;
-      if(o.t){ w.timer = {}; if(o.t.reps) w.timer.reps = o.t.reps; if(o.t.work) w.timer.work = o.t.work; if(o.t.rest >= 0) w.timer.rest = o.t.rest; } else if(e.timer) w.timer = JSON.parse(JSON.stringify(e.timer));
+      if(o.t){ w.timer = {}; if(o.t.reps) w.timer.reps = o.t.reps; if(o.t.work) w.timer.work = o.t.work; if(o.t.rest >= 0) w.timer.rest = o.t.rest; planShareWdh(w.timer, o.t); } else if(e.timer) w.timer = JSON.parse(JSON.stringify(e.timer));
       if(!p.werte) p.werte = {};
       p.werte[id] = w;
       if(o.e && !e.einheit) e.einheit = o.e;
@@ -272,7 +273,7 @@ function planAnlegen(d){
     if((o.s || o.w) && !e.ziel){ e.ziel = {}; if(o.s) e.ziel.saetze = o.s; if(o.w) e.ziel.wdh = o.w; e.manuell = Date.now(); }
     if(o.p != null && e.pause == null) e.pause = o.p;
     if(o.e && !e.einheit) e.einheit = o.e;
-    if(o.t && !e.timer){ e.timer = {}; if(o.t.reps) e.timer.reps = o.t.reps; if(o.t.work) e.timer.work = o.t.work; if(o.t.rest >= 0) e.timer.rest = o.t.rest; }
+    if(o.t && !e.timer){ e.timer = {}; if(o.t.reps) e.timer.reps = o.t.reps; if(o.t.work) e.timer.work = o.t.work; if(o.t.rest >= 0) e.timer.rest = o.t.rest; planShareWdh(e.timer, o.t); }
   });
   save();
   return p;
@@ -864,6 +865,7 @@ function openTimingSheet(d, i, onDone){
     it.reps = parseInt(root.querySelector("#t-reps").value)||1;
     it.work = parseInt(root.querySelector("#t-work").value)||5;
     it.rest = parseInt(root.querySelector("#t-rest").value)||0;
+    delete it.je; delete it.jePause; delete it.wechsel;   // von Hand gestellte Zeiten: einfache Intervalle
   }
   function close(){ lesen(); root.innerHTML = ""; onDone(); }
   bindSteppers(root, lesen);

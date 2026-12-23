@@ -729,7 +729,7 @@ function statEinblickeHTML(voll){
       if(!e.rekord || rek.length >= 5) return;
       var ex = findExercise(e.id), best = null;
       arbeitsSaetze(e).forEach(function(s){ if(!best || s[0] > best[0] || (s[0] === best[0] && s[1] > best[1])) best = s; });
-      if(ex && best) rek.push({ name:tplText(ex.name), satz:satzText([best[0], best[1], "n", 0, best[4]]), at:x.at });
+      if(ex && best) rek.push({ name:tplText(ex.name), satz:satzText([best[0], best[1], "n", 0, best[4], best[5]]), at:x.at });
     });
   });
   if(rek.length){
@@ -1367,7 +1367,7 @@ function statTrainingsHTML(){
       l.map(function(j){
         var ex = findExercise(j.id);
         return '<button type="button" class="tr-ex" data-sfuebung="'+esc(j.id)+'"><span class="te-name"><b>'+esc(tplText(ex.name))+'</b><small>'+esc(t("statBlocN", { n:j.n })+" · "+t("statBlocZuletzt", { d:new Date(j.letzte).toLocaleDateString(lang, { day:"numeric", month:"short" }) }))+'</small></span>'+
-          '<span class="te-best">'+(j.best ? esc(satzText([j.best[0], j.best[1], "n", 0, j.best[4]]))+(j.rek ? ' ★' : '') : '–')+'</span></button>';
+          '<span class="te-best">'+(j.best ? esc(satzText([j.best[0], j.best[1], "n", 0, j.best[4], j.best[5]]))+(j.rek ? ' ★' : '') : '–')+'</span></button>';
       }).join("")+'</details>';
   }).join("");
   return '<details class="card stat-karte stat-kal stat-falt stat-trainings" data-statfalt="trainings"'+(statOffen.trainings ? ' open' : '')+'><summary><b>'+esc(t("trStatTitel"))+'</b><span class="sk-sub">'+esc(t("trStatSub", { n:alle.length }))+'</span><span class="sk-chev">'+ICON_CHEV+'</span></summary>'+
@@ -1466,8 +1466,9 @@ function einheitLoeschen(x){
 function einheitSatzAendern(x, i, j, kg, w){
   var a = x.ex[i], s = a && a.s[j]; if(!s) return false;
   var geaendert = [];
-  einheitRunden(x, a).forEach(function(r){ if(j >= r.von && j < r.von + r.l.s.length){ var y = r.l.s[j - r.von]; y[0] = kg; y[1] = w; geaendert.push(r.l); } });
-  s[0] = kg; s[1] = w;
+  einheitRunden(x, a).forEach(function(r){ if(j >= r.von && j < r.von + r.l.s.length){ satzSetzen(r.l.s[j - r.von], kg, w, a.id); geaendert.push(r.l); } });
+  satzSetzen(s, kg, w, a.id);
+  x.saetze = x.ex.reduce(function(n, e){ return n + arbeitsSaetze({ s:e.s }).length; }, 0);   // ✕ kann dabei bestanden werden
   x.vol = Math.round(x.ex.reduce(function(v, e){ return v + studioVolumen({ s:e.s }, e.id); }, 0));
   x.wdh = x.ex.reduce(function(v, e){ return v + studioWdhSumme({ s:e.s }); }, 0);
   einheitKgNeu(a.id, geaendert);
@@ -1487,10 +1488,10 @@ function openTrainingDetail(x, neu, wahl){
   var root = document.getElementById("overlayRoot");
   var tag = new Date(x.tag+"T12:00:00").toLocaleDateString(currentLang(), { weekday:"long", day:"numeric", month:"long", year:"numeric" });
   var wa = wahl && x.ex[wahl.i], ws = wa && wa.s[wahl.j], wEx = wa && findExercise(wa.id), ohneKg = !!ws && !(ws[0] > 0) && (!wEx || studioNurBlock(wEx)), sek = !!ws && ws[4] === 1;
-  var schritt = wa ? studioZiel(wa.id).schritt : 2.5, wSchritt = sek ? 5 : 1, wMax = sek ? 600 : 100;
+  var schritt = wa ? studioZiel(wa.id).schritt : 2.5, wSchritt = sek ? 5 : 1, wMax = sek ? (satzReps(ws) > 1 ? 3600 : 600) : 100;
   var editor = ws ? '<div class="tr-edit"><b>'+esc(t("trSatzAendern", { u:wEx ? tplText(wEx.name) : wa.id, n:wahl.j + 1 }))+'</b><div class="st-eingabe'+(ohneKg ? ' tr-eins' : '')+'">'+
       (ohneKg ? '' : '<div class="st-feld"><label for="tr-kg">'+esc(t("stKg"))+'</label><div class="stepper st-step"><button type="button" data-kgminus aria-label="&minus;">&minus;</button><input type="text" inputmode="decimal" id="tr-kg" value="'+esc(studioKg(ws[0]))+'"><button type="button" data-kgplus aria-label="&plus;">&plus;</button></div></div>')+
-      '<div class="st-feld"><label for="tr-w">'+esc(t(sek ? "planArbeit" : "stReps"))+'</label><div class="stepper st-step"><button type="button" data-wminus aria-label="&minus;">&minus;</button><input type="number" inputmode="numeric" id="tr-w" value="'+ws[1]+'"><button type="button" data-wplus aria-label="&plus;">&plus;</button></div></div>'+
+      '<div class="st-feld"><label for="tr-w">'+esc(t(sek ? (satzReps(ws) > 1 ? "zkGesamtS" : "planArbeit") : "stReps"))+'</label><div class="stepper st-step"><button type="button" data-wminus aria-label="&minus;">&minus;</button><input type="number" inputmode="numeric" id="tr-w" value="'+ws[1]+'"><button type="button" data-wplus aria-label="&plus;">&plus;</button></div></div>'+
     '</div><div class="btn-row"><button type="button" class="btn btn-secondary" data-trabbruch>'+esc(t("cancel"))+'</button><button type="button" class="btn btn-primary" data-trsatzok>'+esc(t("satzSpeichernN", { n:wahl.j + 1 }))+'</button></div></div>' : '';
   root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet tr-sheet" role="dialog" aria-label="'+esc(t("trTitel"))+'">'+
     '<h3>'+esc(x.name || t("trFrei"))+'</h3><p>'+esc(tag)+'</p>'+

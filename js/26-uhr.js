@@ -549,14 +549,14 @@ function uhrVerlauf(sid, von, bis, ids){
 function uhrAllesDrin(p, runden){
   if(!p) return false;
   var n = {}, leicht = runden.some(function(r){ return r.l.leicht; });
-  runden.forEach(function(r){ n[r.id] = (n[r.id] || 0) + arbeitsSaetze(r.l).length; });
+  runden.forEach(function(r){ n[r.id] = (n[r.id] || 0) + gemachteSaetze(r.l).length; });
   return uhrMitBloc(p, function(){ return stPlanIds(p).every(function(id){ var z = studioZiel(id).saetze; return (n[id] || 0) >= (leicht ? leichtSaetze(z) : z); }); });
 }
 /* Anteil der geschafften Ziel-Sätze (0 bis 1); ohne BLOC 1 */
 var UHR_TERMIN_AB = 0.5;   // Test 18, B: ohne „fertig“ von der Uhr hakt ein Training den Termin erst ab der Hälfte der Sätze ab
 function uhrZaehlung(p, runden){
   var n = {}, leicht = runden.some(function(r){ return r.l.leicht; }), ist = 0, soll = 0;
-  runden.forEach(function(r){ n[r.id] = (n[r.id] || 0) + arbeitsSaetze(r.l).length; });
+  runden.forEach(function(r){ n[r.id] = (n[r.id] || 0) + gemachteSaetze(r.l).length; });
   if(p) uhrMitBloc(p, function(){ stPlanIds(p).forEach(function(id){ var z = studioZiel(id).saetze; z = leicht ? leichtSaetze(z) : z; soll += z; ist += Math.min(z, n[id] || 0); }); });
   return { ist:ist, soll:soll };
 }

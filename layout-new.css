@@ -2243,6 +2243,16 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 .satz-iv-punkte{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
 .satz-iv-punkte > *{ width:30px; height:30px; box-sizing:border-box; display:grid; place-items:center; padding:0; border-radius:50%; border:1.5px solid rgba(128,128,128,.4); background:none; color:inherit; font:inherit; font-size:12px; font-style:normal; }
 .satz-iv-punkte button.an{ background:var(--accent); border-color:var(--accent); color:#fff; }
+.satz-iv-punkte button.x{ border-color:currentColor; opacity:.75; }   /* nicht bestanden: ✕ ohne Farbe */
+.satz-tab .st-ok.x{ opacity:.75; }
+.satz-iv-zeile{ text-align:center; }
+.satz-ziel b{ white-space:nowrap; }
+.satz-vgl-q{ display:block; font-size:12px; opacity:.85; }
+/* Zeit-Übung im BLOC: Kästen wie „Neuer Timer“ (Kevin 23.12.) */
+.zk{ margin-top:8px; }
+.zk .tp-gruppe{ margin:8px 0; }
+.zk .tp-summe{ font-size:14px; }
+.pz-zu .zk{ display:none; }
 .satz-karte:has(.satz-ring:not([hidden])) .satz-iv-ring{ display:none; }
 
 /* BLOC-Ansicht: Übungen per langem Drücken umsortieren */

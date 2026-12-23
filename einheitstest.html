@@ -71,7 +71,7 @@
     gleich(W.studioVolumen(l), 720, "Volumen");
     gleich(W.studioWdhSumme(l), 18, "Wiederholungen");
     gleich(W.arbeitsSaetze(l).length, 2, "Arbeitssätze");
-    gleich(W.satzTyp([40, 10, "d"]), "d", "Drop-Satz"); gleich(W.satzTyp([40, 10, "x"]), "n", "unbekannter Typ");
+    gleich(W.satzTyp([40, 10, "d"]), "d", "Drop-Satz"); gleich(W.satzTyp([40, 10, "q"]), "n", "unbekannter Typ"); gleich(W.satzTyp([0, 6, "x", 0, 1, 1, 10]), "x", "nicht bestanden");
   });
   test("Geschätztes 1RM (Epley): eine Wiederholung = das Gewicht, sonst Gewicht × (1 + Wdh/30)", function () {
     gleich(W.satzSchaetzung1RM([60, 1]), 60, "1 Wdh.");
@@ -4537,6 +4537,79 @@
     var z = W.statModule().zahlen.filter(function (x) { return x.id === "serie"; })[0];
     wahr(z && /Plan-Wochen|Plan weeks/.test(z.titel), "Kachel heißt Plan-Wochen am Stück");
     wahr(z && (z.wert === "0" ? !!z.leer : !z.leer), "ohne geschaffte Woche ein Satz statt einer Null");
+  });
+
+  /* ---------- Test 30 (23.12.2026) ---------- */
+  function t30(ids, studio, fn, extra) {   // eigener BLOC „p30“ mit diesen Übungen; danach steht alles wieder wie vorher
+    var s = W.state.db.settings, h = W.state.db.history, my = W.state.db.myWorkouts, alt = JSON.stringify(s), aktiv = W.stPlanAktiv, D = W.document;
+    function zurueck() {
+      if (W.playerState) { if (W.playerState.rafId) W.cancelAnimationFrame(W.playerState.rafId); W.playerState = null; }
+      D.getElementById("playerRoot").innerHTML = ""; D.getElementById("overlayRoot").innerHTML = "";
+      W.state.db.settings = JSON.parse(alt); W.state.db.history = h; W.state.db.myWorkouts = my; W.stPlanAktiv = aktiv; W.go("#home"); W.save();
+    }
+    s.sound = false; s.studio = studio || {}; s.einheiten = []; s.kalender = []; s.programme = []; s.satzBasis = {}; delete s.rundeZu; W.state.db.history = []; W.state.db.myWorkouts = [];
+    var p = Object.assign({ id: "p30", name: "Test 30", ids: ids, updatedAt: 1 }, extra || {}); s.stPlaene = [p]; W.stPlanAktiv = "p30";
+    var erg; try { erg = fn(s, p); } catch (e) { zurueck(); throw e; }
+    if (erg && erg.then) return erg.then(zurueck, function (e) { zurueck(); throw e; });
+    zurueck();
+  }
+  /* den laufenden Timer durchgehen: zeiten = gehaltene Sekunden je Arbeits-Schritt (fehlt eine: ganz) */
+  function t30Lauf(zeiten) {
+    var n = 0;
+    while (W.playerState && W.playerState.steps[W.playerState.idx].phase !== "done") {
+      var st = W.playerState.steps[W.playerState.idx], rest = 0;
+      if (st.phase === "work") { rest = zeiten && zeiten[n] != null ? st.duration - zeiten[n] : 0; n++; }
+      W.playerState.paused = true; W.playerState.remainingMs = rest * 1000;
+      W.enterStep(W.playerState.idx + 1, { manual: true, quiet: true });
+    }
+    return n;
+  }
+  var T30_WAND = { "wall-sit": { einheit: "zeit", log: [], ziel: { saetze: 2, wdh: 12 }, pause: 30, timer: { work: 10, n: 5, np: 5 } } };
+  test("Test 30 A: 2 Sätze × 5 × 10 s = genau 10 Intervalle, 2:50, zwei Sätze gespeichert", function () {
+    t30(["wall-sit"], JSON.parse(JSON.stringify(T30_WAND)), function (s, p) {
+      var tm = W.studioTimer("wall-sit"); gleich([tm.reps, tm.n, tm.work, tm.np, tm.rest], [2, 5, 10, 5, 30], "Werte");
+      var run = W.studioRun(W.findExercise("wall-sit")), st = W.buildSteps(run), work = st.filter(function (x) { return x.phase === "work"; });
+      gleich(work.length, 10, "Intervalle"); gleich(W.blockDuration(W.zeitBlock(W.findExercise("wall-sit"), 2, tm)), 170, "Dauer");
+      gleich([work[0].rep, work[0].totalReps, work[0].satzNr, work[0].saetze, work[9].rep, work[9].satzNr], [1, 5, 1, 2, 5, 2], "Striche = Wiederholungen, Punkte = Sätze");
+      gleich(st.filter(function (x) { return x.phase === "rest"; }).map(function (x) { return x.duration; }).join(","), "5,5,5,5,30,5,5,5,5", "Pausen");
+      wahr(/2 × 5 × 10 s · Pause 5 s · Satzpause 30 s/.test(W.planZeileHTML(p, "wall-sit", 0, null).replace(/<[^>]*>/g, " ")) || /2 × 5 × 10 s/.test(W.zeitFormel(2, tm)), "Zeile im BLOC");
+      wahr(/10 Wdh\. · 2 Sätze · gesamt 2 Min 50 Sek/.test(W.zeitKastenHTML("zz", tm, false)), "Summe unter der Eingabe: " + W.zeitSummeText(tm, false));
+      W.satzIntervallStart({ plan: "p30", i: 0, id: "wall-sit", kg: 0, w: 10, n: 2, fertig: 0 });
+      gleich(t30Lauf(), 10, "gelaufene Intervalle");
+      var l = W.studioEintrag("wall-sit").log; gleich(l.length, 1, "eine Runde"); gleich(l[0].s, [[0, 50, "n", 0, 1, 5], [0, 50, "n", 0, 1, 5]], "zwei Sätze"); gleich(W.satzText(l[0].s[0]), "5×10 s", "Text");
+    });
+  });
+  test("Test 30 A: eine Wiederholung bleibt wie bisher; Mit Timer und Los laufen gleich", function () {
+    t30(["plank"], { plank: { einheit: "zeit", log: [], ziel: { saetze: 3, wdh: 12 }, pause: 60, timer: { work: 30 } } }, function (s, p) {
+      var it = W.planTimerItems(p); gleich([it.length, it[0].reps, it[0].work, it[0].rest], [1, 3, 30, 60], "Items");
+      var st = W.buildSteps(W.myRun(W.planMw(p))), w = st.filter(function (x) { return x.phase === "work"; }), r2 = st.filter(function (x) { return x.phase === "rest"; });
+      gleich([w.length, w[2].rep, w[2].totalReps, r2.length, r2[0].duration], [3, 3, 3, 2, 60], "Schritte");
+      W.satzIntervallStart({ plan: "p30", i: 0, id: "plank", kg: 0, w: 30, n: 3, fertig: 0 }); t30Lauf();
+      gleich(W.studioEintrag("plank").log[0].s[0], [0, 30, "n", 0, 1], "Satz wie bisher");
+    });
+  });
+  test("Test 30 B: ganz = bestanden, ab der Hälfte ✕ mit der echten Zeit, darunter kein Satz", function () {
+    gleich(W.zeitSatzWert(9500, 10000, 1, 1).typ, "n", "bis 0,5 s Rest ganz"); gleich([W.zeitSatzWert(6400, 10000, 1, 1).typ, W.zeitSatzWert(6400, 10000, 1, 1).sek], ["x", 6], "6,4 s");
+    gleich(W.zeitSatzWert(4900, 10000, 1, 1), null, "unter der Hälfte"); gleich([W.zeitSatzWert(12000, 20000, 2, 1).typ, W.zeitSatzWert(12000, 20000, 2, 1).sek], ["x", 6], "Seiten zusammen: 2 + 10 s");
+    t30(["plank"], { plank: { einheit: "zeit", log: [], ziel: { saetze: 4, wdh: 12 }, pause: 60, timer: { work: 10 } } }, function () {
+      W.satzIntervallStart({ plan: "p30", i: 0, id: "plank", kg: 0, w: 10, n: 4, fertig: 0 }); t30Lauf([10, 6, 3, 10]);
+      var l = W.studioEintrag("plank").log[0]; gleich(l.s, [[0, 10, "n", 0, 1], [0, 6, "x", 0, 1, 1, 10], [0, 10, "n", 0, 1]], "Sätze"); gleich(W.studioLetzteText(l), "10 s · ✕ 6 s · 10 s", "Anzeige");
+      gleich([W.arbeitsSaetze(l).length, W.gemachteSaetze(l).length, W.studioBestwerte([l]).wdh], [2, 3, 10], "✕ zählt nicht als Arbeitssatz, gilt aber als gemacht");
+      wahr(/2 von 3 Sätzen bestanden/.test((W.satzKontext = { leicht: false, tipps: {}, plan: null, rpe: {} }, W.satzVergleichHTML(["plank"]))), "Auswertung");
+      wahr(W.satzAendern("plank", 1, 0, 10), "ändern"); gleich(l.s[1], [0, 10, "n", 0, 1], "volle Zeit: bestanden");
+    });
+  });
+  test("Test 30 B: nicht bestandene Sätze verhindern „+5 s“ und zählen mit ihrer Zeit", function () {
+    var n = Date.now(), tag = 86400000;
+    function vor(a, b) { var o = { plank: { einheit: "zeit", ziel: { saetze: 2, wdh: 12 }, timer: { work: 30 }, log: [{ at: n - 4 * tag, letzte: n - 4 * tag, zu: true, s: a }, { at: n - tag, letzte: n - tag, zu: true, s: b }] } }, tp; t30(["plank"], o, function () { tp = W.studioProg("plank"); }); return tp; }
+    var ok = [0, 30, "n", 0, 1], x = [0, 16, "x", 0, 1, 1, 30];
+    gleich(vor([ok, ok], [ok, ok]).sek, 35, "zweimal ganz: +5 s"); gleich(vor([ok, ok], [ok, x]), null, "ein ✕: keine Steigerung"); gleich(vor([x, x], [x, x]).art, "zeitRunter", "zweimal unter 75 %: kürzer");
+  });
+  test("Test 30 C: der Timer läuft so oft, wie es im BLOC steht", function () {
+    t30(["air-squats", "wall-sit", "farmer-carry"], { "farmer-carry": { einheit: "zeit", kg: 24, log: [], timer: { reps: 5, work: 20 } }, "wall-sit": { einheit: "zeit", log: [] } }, function (s, p) {
+      p.ids.forEach(function (id) { gleich(W.studioTimer(id).reps, W.studioZiel(id).saetze, id); });
+      W.planTimerItems(p).forEach(function (it) { gleich(it.reps, W.studioZiel(it.ex).saetze, it.ex + " im Ablauf"); });
+    });
   });
 
   function eintrag(name) { var li = document.createElement("li"); li.textContent = name + " …"; liste.appendChild(li); return li; }

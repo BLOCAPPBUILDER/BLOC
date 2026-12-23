@@ -231,9 +231,10 @@ function itemFromEx(id){
 }
 /* „Für alle gleich“ gilt nicht für Dehnübungen - die behalten ihre Haltezeiten */
 function itemTiming(d, it){
-  return d.mode==="uniform" && !exIsStretch(it.ex) ? { reps:d.reps, work:d.work, rest:d.rest } : { reps:it.reps, work:it.work, rest:it.rest };
+  return d.mode==="uniform" && !exIsStretch(it.ex) ? { reps:d.reps, work:d.work, rest:d.rest } : { reps:it.reps, work:it.work, rest:it.rest, je:it.je, jePause:it.jePause, wechsel:it.wechsel };
 }
 function timingText(tm, sides){
+  if(tm.je) return Math.ceil(tm.reps/(tm.je*(sides ? 2 : 1)))+'&times;'+(tm.je > 1 ? tm.je+'&times;' : '')+tm.work+'s'+(sides ? ' '+t("perSide") : '')+'/'+tm.rest+'s';   // Zeit-Übung aus einem BLOC
   if(sides) return Math.ceil(tm.reps/2)+'&times;'+tm.work+'s '+t("perSide")+'/'+tm.rest+'s';
   return tm.reps+'&times;'+tm.work+'s/'+tm.rest+'s';
 }
@@ -243,8 +244,10 @@ function draftBlocks(d){
     var ex = findExercise(it.ex), tm = itemTiming(d, it), next = items[i+1];
     // zwischen zwei Dehnübungen reichen 10 s zum Umsetzen
     var after = it.after != null ? it.after : (next && exIsStretch(it.ex) && exIsStretch(next.ex) ? Math.min(10, d.blockRest||0) : null);
-    return { id:"dr-"+i+"-"+ex.id, ex:ex.id, name:tplText(ex.name), reps:tm.reps, workSec:tm.work, restSec:tm.rest,
+    var b = { id:"dr-"+i+"-"+ex.id, ex:ex.id, name:tplText(ex.name), reps:tm.reps, workSec:tm.work, restSec:tm.rest,
              sides:ex.perSide, hint:tplText(ex.hint), after:after, bloc:it.bloc || "" };
+    if(tm.je){ b.je = tm.je; b.jePause = tm.jePause; b.wechsel = tm.wechsel; }   // Sätze × Wiederholungen (zeitBlock)
+    return b;
   });
 }
 function draftRun(d){ return libQuickWorkout(draftBlocks(d), d.blockRest||0, d.name, "draft"); }

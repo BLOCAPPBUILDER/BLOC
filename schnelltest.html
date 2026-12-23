@@ -1601,8 +1601,8 @@
       pruefe($("#st-kg").value === "60" && $("#st-w").value === "12", "Ein Tipp übernimmt Gewicht und Wiederholungen nicht: " + $("#st-kg").value + "×" + $("#st-w").value);
       klick('[data-stmodus="timer"]');
       await bis(function () { return $(".st-timer") && !$("#st-kg"); }, 3000, "Timer-Modus");
-      pruefe(+$("#stt-reps").value === s0 + 1, "Timer-Runden folgen den Sätzen nicht: " + $("#stt-reps").value);
-      klick('.st-timer [data-inc]');
+      pruefe(+$("#stt-rn").value === s0 + 1, "Timer-Runden folgen den Sätzen nicht: " + $("#stt-rn").value);
+      klick($("#stt-rn").parentNode.querySelector("[data-inc]"));
       pruefe(daten().settings.studio["leg-press"].ziel.saetze === s0 + 2 && daten().settings.stPlaene.filter(function (x) { return x.id === "p-prog"; })[0].modus["leg-press"] === "timer", "Runden/Modus nicht gespeichert");
       klick('[data-stmodus="saetze"]');
       await bis(function () { return $("#st-kg") && !$(".st-timer"); }, 3000, "zurück zu Satz für Satz");

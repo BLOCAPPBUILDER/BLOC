@@ -98,7 +98,7 @@ function studioRundeFuer(en, jetzt, id){   // die offene Runde der Übung (im BL
    ein leichter Ausklang-Satz am Ende senkt das Gewicht fürs nächste Mal also nicht. */
 function rundeArbeitsKg(l){   // mindestens die Hälfte der normalen Sätze mit diesem Gewicht, sonst der Median (Pyramide)
   var n = {}, best = null, alle = [];
-  ((l && l.s) || []).forEach(function(x){ var ty = satzTyp(x); if(ty === "w" || ty === "d") return; n[x[0]] = (n[x[0]] || 0) + 1; alle.push(x[0]); });
+  ((l && l.s) || []).forEach(function(x){ var ty = satzTyp(x); if(ty === "w" || ty === "d" || ty === "x") return; n[x[0]] = (n[x[0]] || 0) + 1; alle.push(x[0]); });
   if(!alle.length) return null;
   Object.keys(n).forEach(function(k){ if(best === null || n[k] > n[best] || (n[k] === n[best] && +k > +best)) best = k; });
   if(n[best]*2 >= alle.length) return +best;
@@ -165,14 +165,37 @@ function studioWochen(id, sicht){
   if(sicht === "wsum") return wochenWerte(log.map(function(l){ return [l.at, studioWdhSumme(l)]; }), false, true).slice(-16);
   return wochenWerte(log.map(function(l){
     var a = arbeitsSaetze(l);
-    return [l.at, Math.max.apply(null, a.map(function(x){ return sicht === "rm" ? satzSchaetzung1RM(x) : sicht === "wdh" ? x[1] : x[0]; }))];
+    return [l.at, Math.max.apply(null, a.map(function(x){ return sicht === "rm" ? satzSchaetzung1RM(x) : sicht === "wdh" ? satzJeWdh(x) : x[0]; }))];
   }), false).slice(-16);
 }
+/* Satz nach Zeit: [kg, Sekunden, typ, rpe, 1, Wiederholungen, Soll]. Sekunden = ganzer Satz (je Seite), Wiederholungen nur ab 2, Soll nur bei typ "x".
+   typ "x" = nicht bestanden (Kevin 23.12.): mindestens die Hälfte gehalten, aber nicht die ganze Zeit. Steht mit der echten Zeit da und gilt als gemacht,
+   zählt aber nicht als Arbeitssatz (Bestwert, Volumen, Steigerung). */
 /* Satztypen: ein Satz ist [kg, wdh] oder [kg, wdh, typ] mit typ "w" (Aufwärmen), "d" (Drop) oder "f" (bis Versagen). Aufwärmsätze zählen nicht
    in Bestgewicht, Volumen, geschätztes 1RM und die Steigerung. */
 var SATZ_TYPEN = ["n", "w", "d", "f"];   // normal · Aufwärmen · Drop · bis Versagen
-function satzTyp(x){ return x[2] === "w" || x[2] === "d" || x[2] === "f" ? x[2] : "n"; }
-function arbeitsSaetze(l){ return (l.s || []).filter(function(x){ return satzTyp(x) !== "w"; }); }
+function satzTyp(x){ return x[2] === "w" || x[2] === "d" || x[2] === "f" || x[2] === "x" ? x[2] : "n"; }
+function arbeitsSaetze(l){ return (l.s || []).filter(function(x){ var ty = satzTyp(x); return ty !== "w" && ty !== "x"; }); }
+function gemachteSaetze(l){ return (l.s || []).filter(function(x){ return satzTyp(x) !== "w"; }); }   // Arbeitssätze und die nicht bestandenen
+function satzVerfehlt(x){ return satzTyp(x) === "x"; }
+function satzReps(x){ return x[4] === 1 && x[5] > 1 ? x[5] : 1; }   // Wiederholungen im Zeit-Satz
+function satzJeWdh(x){ return x[1]/satzReps(x); }   // Sekunden je Wiederholung
+function satzSoll(x, id){ return x[6] > 0 ? x[6] : studioTimer(id).work*satzReps(x); }   // volle Zeit eines nicht bestandenen Satzes
+function satzArbeitS(x){ return Math.max(1, Math.round((x[6] > 0 ? x[6] : x[1])/satzReps(x))); }   // vorgegebene Zeit je Wiederholung (Vorbelegung des nächsten Satzes)
+/* Satz ändern (Satz-Training, Logbuch): ein nicht bestandener Satz ist mit der vollen Zeit wieder bestanden */
+function satzSetzen(x, kg, w, id){
+  x[0] = kg; x[1] = w;
+  if(satzVerfehlt(x) && w >= satzSoll(x, id)){ x[2] = "n"; x.length = satzReps(x) > 1 ? 6 : 5; }
+}
+/* Was ein Satz nach Zeit wert ist: ganz gehalten (bis 0,5 s Rest) = bestanden, ab der Hälfte = nicht bestanden mit der echten Zeit, darunter kein Satz (null).
+   istMs/sollMs: alle Wiederholungen und beide Seiten zusammen; das Ergebnis steht je Seite. */
+function zeitSatzWert(istMs, sollMs, seiten, n){
+  if(!(sollMs > 0) || istMs < sollMs/2) return null;
+  var s = seiten || 1, soll = Math.round(sollMs/1000/s), voll = istMs >= sollMs - 500;
+  return { sek:voll ? soll : Math.max(1, Math.floor(istMs/1000/s)), typ:voll ? "n" : "x", n:n || 1, soll:soll };
+}
+/* „5×10“ bei ganzen Wiederholungen, sonst die Sekunden des Satzes */
+function satzZeitZahl(x){ var n = satzReps(x); return n > 1 && !satzVerfehlt(x) && x[1] % n === 0 ? n+"×"+x[1]/n : String(x[1]); }
 function satzSchaetzung1RM(x){ return x[1] <= 1 ? x[0] : x[0]*(1 + Math.min(x[1], 10)/30); }   // Epley, ab 10 Wiederholungen gedeckelt: darüber wird die Schätzung unzuverlässig
 /* Test 6 P7: bei assistierten Geräten ist das Gewicht die Unterstützung - gehoben wird Körpergewicht minus Unterstützung (nur mit eingetragenem Körpergewicht, sonst zählt nur die Wiederholungszahl). id: die Übung; ohne id wie bisher. */
 function studioVolumen(l, id){
@@ -188,7 +211,8 @@ function anstrengungModus(){ var a = state.db.settings.anstrengung; return a ===
 function anstrengungText(rpe){ return anstrengungModus() === "rir" ? "RIR "+(10 - rpe) : "RPE "+rpe; }
 function satzText(x){   // „40×12“, ohne Gewicht „12 Wdh.“, bei besonderen Sätzen mit Kürzel davor („Aufw. 20×10“), mit Anstrengung „40×12 @ RPE 8“
   var ty = satzTyp(x);
-  return (ty === "n" ? "" : t("satzTyp_"+ty)+" ")+(x[0] > 0 ? studioKg(x[0])+"×"+x[1]+(x[4] === 1 ? " s" : "") : x[1]+" "+(x[4] === 1 ? "s" : t("wdhKurz")))+(x[3] > 0 ? " @ "+anstrengungText(x[3]) : "");
+  var zeit = x[4] === 1, w = zeit ? satzZeitZahl(x) : x[1];
+  return (ty === "n" ? "" : t("satzTyp_"+ty)+" ")+(x[0] > 0 ? studioKg(x[0])+"×"+w+(zeit ? " s" : "") : w+" "+(zeit ? "s" : t("wdhKurz")))+(x[3] > 0 ? " @ "+anstrengungText(x[3]) : "");
 }
 /* Geschätztes 1RM und Bestgewicht über alle Einheiten (nur Arbeitssätze); davor = nur Einheiten vor dem Index i.
    wdh: die meisten Wiederholungen in einem Satz, wsum: die meisten in einer Einheit (für Übungen ohne Gewicht),
@@ -201,6 +225,7 @@ function studioBestwerte(log, bis){
   log.forEach(function(l, i){
     if(bis != null && i >= bis) return;
     arbeitsSaetze(l).forEach(function(x){
+      if(satzReps(x) > 1) x = [x[0], satzJeWdh(x), x[2], x[3], x[4]];   // mehrere Wiederholungen nach Zeit: die einzelne Haltezeit
       if(x[0] > kg){ kg = x[0]; wBest = x[1]; } else if(x[0] === kg){ wBest = Math.max(wBest, x[1]); }
       rm = Math.max(rm, satzSchaetzung1RM(x)); wdh = Math.max(wdh, x[1]);
       if(x[1] >= REKORD_MIN_WDH && x[4] !== 1){
@@ -238,17 +263,26 @@ function studioTag(ts){ var d = new Date(ts); return d.getFullYear()+"-"+d.getMo
 function studioNurBlock(ex){
   return !!ex && !STUDIO_NUR[ex.id] && !ex.custom && ex.equip.every(function(q){ return ["db", "kb", "gym"].indexOf(q) < 0; });
 }
+/* Zeitwerte einer Übung: reps Sätze aus n Wiederholungen zu je work Sekunden; np Pause zwischen den Wiederholungen, rest Pause nach dem Satz.
+   Die Satzzahl kommt immer aus studioZiel - so läuft der Timer genau so oft, wie es dasteht (Test 30, C). Ohne eigene Wahl eine Wiederholung. */
 function studioTimer(id){
   var e = studioEintrag(id) || {}, tm = e.timer || {}, ex = findExercise(id);
-  if(studioNurBlock(ex))   // Vorgabe wie in Air; Runden = Sätze des Ziels, Pause = die Pause der Übung (Plan oder Karte), sonst die aus Air
-    return { reps:(e.ziel && e.ziel.saetze) || tm.reps || ex.setReps || ex.reps, work:tm.work || (studioEinheit(id) === "wdh" ? studioWdhDauer(id) : ex.workSec),
-             rest:tm.rest != null ? tm.rest : (e.pause != null ? e.pause : 60) };
-  // Runden = die Sätze des Ziels (im Plan oder auf der Karte eingestellt); eine ältere Timer-Einstellung gilt, solange kein Ziel gesetzt ist
-  return { reps:(e.ziel && e.ziel.saetze) || tm.reps || studioZiel(id).saetze, work:tm.work || (studioEinheit(id) === "wdh" ? studioWdhDauer(id) : 40), rest:tm.rest != null ? tm.rest : (e.pause != null ? e.pause : 60) };
+  return { reps:studioZiel(id).saetze, work:tm.work || (studioEinheit(id) === "wdh" ? studioWdhDauer(id) : studioNurBlock(ex) ? ex.workSec : 40),
+           rest:tm.rest != null && (studioNurBlock(ex) || e.pause == null) ? tm.rest : (e.pause != null ? e.pause : 60), n:tm.n > 1 ? tm.n : 1, np:tm.np != null ? tm.np : ZEIT_NP };
 }
+var ZEIT_NP = 5, SEITEN_WECHSEL = 5;   // Voreinstellung: Pause zwischen Wiederholungen; Wechsel zwischen links und rechts
+/* Zeit-Übung als Block für den Timer: je Satz erst alle Wiederholungen links, kurz wechseln, dann rechts (js/01-basis.js, blockPauseNach) */
+function zeitBlock(ex, saetze, tm){
+  var b = exBlock(ex);
+  b.id = "st-"+ex.id; b.reps = saetze*tm.n*(ex.perSide ? 2 : 1); b.workSec = tm.work; b.restSec = tm.rest;
+  b.je = tm.n; b.jePause = tm.np; b.wechsel = SEITEN_WECHSEL;
+  return b;
+}
+/* „2 × 5 × 10 s“, bei einer Wiederholung „3 × 30 s“; dazu „je Seite“ */
+function zeitFormel(saetze, tm, seite){ return saetze+" × "+(tm.n > 1 ? tm.n+" × " : "")+tm.work+" s"+(seite ? " "+t("perSide") : ""); }
+function zeitPausen(tm){ return tm.n > 1 ? t("stPause")+" "+tm.np+" s · "+t("zkSatzpause")+" "+tm.rest+" s" : t("stPause")+" "+tm.rest+" s"; }
 function studioRun(ex){
-  var tm = studioTimer(ex.id), b = exBlock(ex);
-  b.id = "st-"+ex.id; b.reps = ex.perSide ? tm.reps*2 : tm.reps; b.workSec = tm.work; b.restSec = tm.rest;
+  var b = zeitBlock(ex, studioTimer(ex.id).reps, studioTimer(ex.id));
   var r = libQuickWorkout([b], 0, tplText(ex.name), "studio-"+ex.id);
   r.mitGewicht = !studioNurBlock(ex);   // Übung mit Gewicht: nach jedem Satz Gewicht und Wiederholungen eintragen (auch Freiluft-Hanteln)
   return r;
@@ -399,7 +433,7 @@ function studioKachel(id){
   var ex = findExercise(id);
   if(!ex) return "";
   var e = studioEintragAlle(id), last = e && e.log && e.log.length ? e.log[e.log.length-1] : null;
-  var la = last ? arbeitsSaetze(last) : [], sub = la.length ? (la[0][0] > 0 ? studioKg(la[0][0])+" kg · " : "")+la.length+" × "+la[0][1] : t("stNoData");
+  var la = last ? arbeitsSaetze(last) : [], sub = la.length ? (la[0][0] > 0 ? studioKg(la[0][0])+" kg · " : "")+la.length+" × "+(la[0][4] === 1 ? satzZeitZahl(la[0]).replace("×", " × ")+" s" : la[0][1]) : t("stNoData");
   if(studioNurBlock(ex) && !la.length && zielGesetzt(id)){ sub = satzKurz(id).replace("×", " × "); last = null; }   // ohne Eintrag das selbst gesetzte Ziel: „3 × 12“ bzw. „3 × 40 s“
   return '<div class="fig-karte st-kachel'+(/^(weighted-)?russian-twists?$/.test(id) ? ' ua-kachel' : '')+'" role="button" tabindex="0" data-studio="'+id+'" data-q="'+esc(exSearchText(ex))+'" style="--cat:'+studioFarbe(ex)+'">'+
     '<span class="fig-bild">'+(ILLU[id] ? illuHTML(id, "fig-illu") : '<span class="st-ohne">'+(ex.custom ? exSymbol(ex) : svgIcon(EQUIP_ICON.gym || EQUIP_ICON.db))+'</span>')+exFavBtn(id)+'</span>'+
@@ -523,15 +557,35 @@ function timerPlusAendern(w, p, name){
   w.name = (name || "").trim() || t("timerAuto", { m:timerNameDauer(timerPlusSekunden(p)) });
   w.updatedAt = now; save();
 }
+/* Bausteine der Zeit-Eingabe: „Neuer Timer“, Zeit-Übungen im BLOC, „Für alle gleich“ und die Übungskarte sehen gleich aus */
+function tpZeile(label, id, v, min, max, schritt, feld){ return '<div class="tp-zeile"'+(feld ? ' data-feld="'+feld+'"' : '')+'><label for="'+id+'">'+esc(label)+'</label>'+stepperHTML(id, v, min, max, schritt)+'</div>'; }
+function tpGruppe(nr, titel, sub, zeilen){ return '<div class="tp-gruppe"><div class="tp-kopf"><i>'+nr+'</i><span><b>'+esc(titel)+'</b><small>'+esc(sub)+'</small></span></div>'+zeilen+'</div>'; }
+/* Zeit-Übung (Kevin 23.12.): 1 Wiederholungen (Anzahl, Zeit, Pause), 2 Sätze (Anzahl, Pause), Summe darunter. w: Werte aus studioTimer; runden: im Supersatz heißen die Sätze Runden */
+function zeitKastenHTML(pre, w, seite, runden){
+  return '<div class="zk" data-zk="'+pre+'"'+(seite ? ' data-zkseite' : '')+'>'+
+    tpGruppe(1, t("planEinheitWdh"), t(seite ? "zkWdhSubSeite" : "zkWdhSub"), tpZeile(t("timerAnzahl"), pre+"-en", w.n, 1, 30, 1, "n")+tpZeile(t("timerZeitS"), pre+"-ew", w.work, 5, 600, 5, "work")+tpZeile(t("timerPauseS"), pre+"-ep", w.np, 0, 300, 5, "np"))+
+    tpGruppe(2, t(runden ? "blkRunden" : "planSaetze"), t("zkSaetzeSub"), tpZeile(t("timerAnzahl"), pre+"-rn", w.reps, 1, 20, 1, "saetze")+tpZeile(t("timerPauseS"), pre+"-rp", w.rest, 0, 600, 5, "pause"))+
+    '<div class="tp-summe" data-zksumme>'+esc(zeitSummeText(w, seite))+'</div></div>';
+}
+function zeitSekunden(w, seite){ return blockDuration({ reps:w.reps*w.n*(seite ? 2 : 1), workSec:w.work, restSec:w.rest, sides:!!seite, je:w.n, jePause:w.np, wechsel:SEITEN_WECHSEL }); }
+function zeitSummeText(w, seite){ return t("zkGesamt", { w:w.reps*w.n, s:satzName(w.reps), d:fmtDuration(zeitSekunden(w, seite)) }); }
+function zeitKastenLesen(zk){
+  var pre = zk.getAttribute("data-zk");
+  function z(k, std, min, max){ var v = parseInt(zk.querySelector("#"+pre+"-"+k).value); return clamp(isNaN(v) ? std : v, min, max); }
+  return { n:z("en", 1, 1, 30), work:z("ew", 30, 5, 600), np:z("ep", ZEIT_NP, 0, 300), reps:z("rn", 3, 1, 20), rest:z("rp", 60, 0, 600) };
+}
+function zeitKastenBinden(zk, fn){   // fn(Werte) nach jeder Änderung, die Summe läuft mit
+  function neu(speichern){ var w = zeitKastenLesen(zk); zk.querySelector("[data-zksumme]").textContent = zeitSummeText(w, zk.hasAttribute("data-zkseite")); if(speichern) fn(w); }
+  bindSteppers(zk, function(){ neu(true); });
+  zk.querySelectorAll("input").forEach(function(i){ i.addEventListener("input", function(){ neu(false); }); });
+}
 function openTimerPlus(bearb, vorgabe){
   var p = vorgabe ? { zn:1, zp:0, rn:vorgabe.rn, rp:vorgabe.rp, en:vorgabe.en, ew:vorgabe.ew, ep:vorgabe.ep } : timerPlusWerte(), root = document.getElementById("overlayRoot");
   if(bearb && bearb.target) bearb = null;   // als Klick-Handler aufgerufen: neuer Timer
-  function zeile(label, id, v, min, max, schritt){ return '<div class="tp-zeile"><label for="'+id+'">'+esc(label)+'</label>'+stepperHTML(id, v, min, max, schritt)+'</div>'; }
-  function gruppe(nr, titel, sub, zeilen){ return '<div class="tp-gruppe"><div class="tp-kopf"><i>'+nr+'</i><span><b>'+esc(titel)+'</b><small>'+esc(sub)+'</small></span></div>'+zeilen+'</div>'; }
   root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet tp-sheet" role="dialog" aria-label="'+esc(t("fabTimer"))+'"><h3>'+esc(bearb ? t("timerBearbeiten") : t("fabTimer"))+'</h3>'+
     '<div class="tp-name"><label for="tp-name">'+esc(t("name"))+'</label><input type="text" id="tp-name" maxlength="60" value="'+esc(bearb ? (bearb.name || "") : "")+'" placeholder="'+esc(t("timerNamePh"))+'"></div>'+
-    gruppe(1, t("timerUebungen"), t("timerUebungenSub"), zeile(t("timerAnzahl"), "tp-en", p.en, 1, 30, 1)+zeile(t("timerZeitS"), "tp-ew", p.ew, 5, 600, 5)+zeile(t("timerPauseS"), "tp-ep", p.ep, 0, 300, 5))+
-    gruppe(2, t("timerRunden"), t("timerRundenSub"), zeile(t("timerAnzahl"), "tp-rn", p.rn, 1, 20, 1)+zeile(t("timerPauseS"), "tp-rp", p.rp, 0, 600, 5))+
+    tpGruppe(1, t("timerUebungen"), t("timerUebungenSub"), tpZeile(t("timerAnzahl"), "tp-en", p.en, 1, 30, 1)+tpZeile(t("timerZeitS"), "tp-ew", p.ew, 5, 600, 5)+tpZeile(t("timerPauseS"), "tp-ep", p.ep, 0, 300, 5))+
+    tpGruppe(2, t("timerRunden"), t("timerRundenSub"), tpZeile(t("timerAnzahl"), "tp-rn", p.rn, 1, 20, 1)+tpZeile(t("timerPauseS"), "tp-rp", p.rp, 0, 600, 5))+
     '<div class="tp-summe" id="tp-summe"></div>'+
     '<div class="btn-row"><button class="btn btn-secondary" data-cancel>'+esc(t("cancel"))+'</button><button class="btn btn-primary" data-tpok>'+esc(bearb ? t("save") : t("create"))+'</button></div></div></div>';
   function lesen(){
@@ -693,13 +747,13 @@ function studioWdhDauer(id){ return clamp(studioZiel(id).wdh*3, 15, 120); }
 function satzName(n){ return n === 1 ? t("satzEins") : t("satzMehr", { n:n }); }
 function satzZiel(id){
   var ex = findExercise(id);
-  if(studioEinheit(id) === "zeit"){ var tb = studioTimer(id); return satzName(tb.reps)+" × "+tb.work+" s"; }
+  if(studioEinheit(id) === "zeit"){ var tb = studioTimer(id); return satzName(tb.reps)+" × "+(tb.n > 1 ? tb.n+" × " : "")+tb.work+" s"; }
   var z = studioZiel(id);
   return satzName(z.saetze)+" × "+z.wdh;
 }
 function satzKurz(id){   // „3×12“ bzw. „3×40 s“ für die kleinen Plan-Kacheln
   var ex = findExercise(id);
-  if(studioEinheit(id) === "zeit"){ var tb = studioTimer(id); return tb.reps+"×"+tb.work+" s"; }
+  if(studioEinheit(id) === "zeit"){ var tb = studioTimer(id); return tb.reps+"×"+(tb.n > 1 ? tb.n+"×" : "")+tb.work+" s"; }
   var z = studioZiel(id);
   return z.saetze+"×"+z.wdh;
 }
@@ -707,7 +761,7 @@ function satzLetzter(id){
   var e = studioEintragAlle(id), last = e && e.log && e.log.length ? e.log[e.log.length-1] : null;
   var la = last ? arbeitsSaetze(last) : [];
   if(!la.length) return "";
-  return (la[0][0] > 0 ? studioKg(la[0][0])+" kg · " : "")+satzName(la.length)+" × "+la[0][1];
+  return (la[0][0] > 0 ? studioKg(la[0][0])+" kg · " : "")+satzName(la.length)+" × "+(la[0][4] === 1 ? satzZeitZahl(la[0]).replace("×", " × ")+" s" : la[0][1]);
 }
 /* Ein Ziel steht nur auf Kacheln, wenn man es selbst eingestellt hat (Sätze oder Wiederholungen im Plan oder auf der Übungskarte) - die
    Voreinstellung „3 × 12“ erscheint dort nicht, die trägt man ja selbst ein; der Timer rechnet intern weiter mit ihr. */
@@ -785,19 +839,24 @@ function planVerbinden(p, i){
 }
 /* Timer-Workout aus einem Plan: Einzelübungen laufen mit allen Sätzen hintereinander, Blöcke abwechselnd (je Runde ein Satz jeder Übung, die Pause
    erst nach der Runde); beide Seiten einer einseitigen Übung gehören zu einem Satz */
+function zeitItem(id, saetze, tm){   // Übung im Ablauf mit Timer: dieselben Werte wie zeitBlock
+  var b = zeitBlock(findExercise(id), saetze, tm);
+  return { ex:id, reps:b.reps, work:b.workSec, rest:b.restSec, je:b.je, jePause:b.jePause, wechsel:b.wechsel };
+}
 function planTimerItems(p){
   var out = [];
   planBloecke(p).forEach(function(bl){
     if(bl.ids.length < 2){
-      var id = bl.ids[0], ex = findExercise(id), tm = studioTimer(id);
-      out.push({ ex:id, reps:ex.perSide ? tm.reps*2 : tm.reps, work:tm.work, rest:tm.rest });
+      var id = bl.ids[0], tm = studioTimer(id);
+      out.push(zeitItem(id, tm.reps, tm));
       return;
     }
     var runden = Math.max.apply(null, bl.ids.map(function(id){ return studioTimer(id).reps; }));
     for(var r = 0; r < runden; r++){
       bl.ids.forEach(function(id, k){
-        var ex = findExercise(id), tm = studioTimer(id), letzte = k === bl.ids.length-1;
-        out.push({ ex:id, reps:ex.perSide ? 2 : 1, work:tm.work, rest:ex.perSide ? 5 : tm.rest, after:letzte ? tm.rest : 0 });
+        var tm = studioTimer(id), it = zeitItem(id, 1, tm);
+        it.after = k === bl.ids.length-1 ? tm.rest : 0;
+        out.push(it);
       });
     }
   });
@@ -840,13 +899,13 @@ function planZeileHTML(id, nr, bl, p){   // bl: { art, k, n, bid } - die Übung 
   var block = studioNurBlock(ex), z = studioZiel(id), tm = studioTimer(id), e = studioEintrag(id) || {}, l = studioLetzte(id, true);
   var zeit = studioEinheit(id) === "zeit";   // je Übung: Sätze × Zeit oder Sätze × Wiederholungen (Übungen mit Gerät dazu mit Gewicht)
   // Sätze, dann Wiederholungen bzw. Arbeitszeit, Gewicht (nur Übungen mit Gewicht) und Pause
-  var felder = planFeldHTML("saetze", t(bl ? "blkRunden" : "planSaetze"), z.saetze, 1, 20, 1)+
-    (zeit ? planFeldHTML("work", t("planArbeit"), tm.work, 5, 600, 5) : planFeldHTML("wdh", t("stReps"), z.wdh, 1, 100, 1))+
-    (block ? '' : planFeldHTML("kg", t("planKg"), studioArbeitsKg(id), 0, 500, z.schritt))+
+  var kgFeld = block ? '' : planFeldHTML("kg", t("planKg"), studioArbeitsKg(id), 0, 500, z.schritt);
+  // Nach Zeit (Kevin 23.12.): dieselben Kästen wie „Neuer Timer“ mit Wiederholungen und Sätzen, das Gewicht steht darüber
+  var felder = zeit ? kgFeld : planFeldHTML("saetze", t(bl ? "blkRunden" : "planSaetze"), z.saetze, 1, 20, 1)+planFeldHTML("wdh", t("stReps"), z.wdh, 1, 100, 1)+kgFeld+
     (block ? planFeldHTML("pause", t("planPause"), tm.rest, 0, 600, 5) : planFeldHTML("pause", t("planPause"), e.pause != null ? e.pause : 60, 0, 600, 15));
-  /* Gespeicherter BLOC (Kevin 19.12.): die Werte liegen hinter einer Klappe, die eine Zeile darunter fasst sie zusammen */
-  var klappbar = !!p && !p.entwurf, zu = klappbar && !pzOffen[p.id+"|"+id], pauseS = block ? tm.rest : (e.pause != null ? e.pause : 60);
-  var kurz = z.saetze+" × "+(zeit ? tm.work+" s" : z.wdh)+(block ? "" : " · "+studioKg(studioArbeitsKg(id))+" kg")+" · "+t("stPause")+" "+pauseS+" s";
+  /* Gespeicherter BLOC (Kevin 19.12.): die Werte liegen hinter einer Klappe, die eine Zeile darunter fasst sie zusammen. Beim neuen BLOC mit „Für alle gleich“ auch die Zeit-Übungen */
+  var klappbar = !!p && (!p.entwurf || (zeit && planStartArt(p) === "timer" && planZeitModus(p) === "alle")), zu = klappbar && !pzOffen[p.id+"|"+id];
+  var kurz = (zeit ? zeitFormel(z.saetze, tm, ex.perSide) : z.saetze+" × "+z.wdh)+(block ? "" : " · "+studioKg(studioArbeitsKg(id))+" kg")+" · "+(zeit ? zeitPausen(tm) : t("stPause")+" "+(block ? tm.rest : (e.pause != null ? e.pause : 60))+" s");
   return '<div class="pz-zeile'+(zu ? ' pz-zu' : '')+(bl ? ' pz-imblock' : '')+'" data-pz="'+id+'"'+(bl ? ' data-pzblk="'+esc(bl.bid)+'"' : '')+' style="--cat:'+studioFarbe(ex)+'">'+
     '<div class="pz-kopf" role="button" tabindex="0" data-studio="'+id+'" aria-label="'+esc(tplText(ex.name))+'">'+
       '<span class="pz-bild">'+(ILLU[id] ? illuStillHTML(id, "pz-illu") : '<span class="st-ohne">'+(findExercise(id) && findExercise(id).custom ? exSymbol(findExercise(id)) : svgIcon(EQUIP_ICON.gym || EQUIP_ICON.db))+'</span>')+'</span>'+
@@ -859,7 +918,8 @@ function planZeileHTML(id, nr, bl, p){   // bl: { art, k, n, bid } - die Übung 
     '<div class="seg-row pz-einheit" role="group" aria-label="'+esc(t("planEinheit"))+'">'+
       '<button type="button" data-pzeinheit="wdh" class="'+(zeit ? '' : 'active')+'" aria-pressed="'+!zeit+'">'+esc(t("planEinheitWdh"))+'</button>'+
       '<button type="button" data-pzeinheit="zeit" class="'+(zeit ? 'active' : '')+'" aria-pressed="'+zeit+'">'+esc(t("planEinheitZeit"))+'</button></div>'+
-    '<div class="st-eingabe pz-felder'+(block ? ' drei' : '')+'">'+felder+'</div>'+
+    (felder ? '<div class="st-eingabe pz-felder'+(zeit ? ' eins' : block ? ' drei' : '')+'">'+felder+'</div>' : '')+
+    (zeit ? zeitKastenHTML("zk-"+id, tm, ex.perSide, !!bl) : '')+
     (klappbar ? '<button type="button" class="pz-klappe" data-pzklappe aria-expanded="'+!zu+'"><span>'+esc(zu ? kurz : t("planZuklappen"))+'</span>'+ICON_CHEV+'</button>' : '')+'</div>';
 }
 /* Die Zeilen des Plans: Einzelübungen und Blöcke (Supersatz, Zirkel) mit einem Knopf zwischen je zwei Übungen zum Verbinden bzw. Trennen */
@@ -903,16 +963,16 @@ function planKopfKarteHTML(p, ids){
 /* Seite 2 mit Timer (2026-11-23, Kevin): einmal für alle Übungen einstellen; einzelne Übungen bleiben darunter frei änderbar, auch zurück auf Wiederholungen */
 function planZeitModus(p){ return p.zeitModus === "alle" || p.zeitModus === "je" ? p.zeitModus : (p.entwurf ? "alle" : "je"); }
 function planZeitWerte(p){
-  if(p.zeitAlle) return p.zeitAlle;
-  var ids = stPlanIds(p), id = ids.filter(function(x){ return studioEinheit(x) === "zeit"; })[0] || ids[0], tm = id ? studioTimer(id) : { reps:3, work:40, rest:60 };
-  return { reps:tm.reps, work:tm.work, rest:tm.rest };
+  if(p.zeitAlle) return Object.assign({ n:1, np:ZEIT_NP }, p.zeitAlle);   // ältere BLOCs: eine Wiederholung je Satz
+  var ids = stPlanIds(p), id = ids.filter(function(x){ return studioEinheit(x) === "zeit"; })[0] || ids[0], tm = id ? studioTimer(id) : { reps:3, work:40, rest:60, n:1, np:ZEIT_NP };
+  return { reps:tm.reps, work:tm.work, rest:tm.rest, n:tm.n, np:tm.np };
 }
 function planZeitAnwenden(p, w){
   p.zeitAlle = w;
   stPlanIds(p).forEach(function(id){
     if(!findExercise(id) || studioEinheit(id) !== "zeit") return;   // auf Wiederholungen gestellte Übungen bleiben, wie sie sind
     var en = studioSchreib(id);
-    en.ziel = en.ziel || {}; en.ziel.saetze = w.reps; en.pause = w.rest; en.timer = { reps:w.reps, work:w.work }; en.manuell = Date.now();
+    en.ziel = en.ziel || {}; en.ziel.saetze = w.reps; en.pause = w.rest; en.timer = { reps:w.reps, work:w.work, n:w.n, np:w.np }; en.manuell = Date.now();
     studioSpiegeln(id);
   });
   p.updatedAt = Date.now(); save();
@@ -923,9 +983,7 @@ function planZeitKarteHTML(p){
     '<div class="seg-row" role="group" aria-label="'+esc(t("timesLabel"))+'">'+
       '<button type="button" data-pzzeit="alle" class="'+(m === "alle" ? 'active' : '')+'" aria-pressed="'+(m === "alle")+'">'+esc(t("modeUniform"))+'</button>'+
       '<button type="button" data-pzzeit="je" class="'+(m === "je" ? 'active' : '')+'" aria-pressed="'+(m === "je")+'">'+esc(t("modeIndividual"))+'</button></div>'+
-    (m === "alle" ? '<div class="tm-grid"><div><label>'+t("tmReps")+'</label>'+stepperHTML("pa-reps", w.reps, 1, 20, 1)+'</div>'+
-      '<div><label>'+t("tmWork")+'</label>'+stepperHTML("pa-work", w.work, 5, 600, 5)+'</div>'+
-      '<div><label>'+t("tmRest")+'</label>'+stepperHTML("pa-rest", w.rest, 0, 300, 5)+'</div></div>' : '<div class="tm-hint">'+esc(t("planZeitJeHint"))+'</div>')+
+    (m === "alle" ? zeitKastenHTML("pa", w) : '<div class="tm-hint">'+esc(t("planZeitJeHint"))+'</div>')+
     '<div class="opt-sep"></div>'+toggleRow("pa-voice", t("voice"), t("voiceDesc"), state.db.settings.voice !== false)+'</div>';
 }
 function planZeitKarteBinden(p, neu){
@@ -936,10 +994,8 @@ function planZeitKarteBinden(p, neu){
     if(m === "alle") planZeitAnwenden(p, planZeitWerte(p)); else { p.updatedAt = Date.now(); save(); }
     neu();
   }); });
-  if(k.querySelector("#pa-reps")) bindSteppers(k, function(){
-    planZeitAnwenden(p, { reps:clamp(parseInt(k.querySelector("#pa-reps").value) || 3, 1, 20), work:clamp(parseInt(k.querySelector("#pa-work").value) || 40, 5, 600), rest:clamp(parseInt(k.querySelector("#pa-rest").value), 0, 300) || 0 });
-    neu();
-  });
+  var zk = k.querySelector(".zk");
+  if(zk) zeitKastenBinden(zk, function(w){ planZeitAnwenden(p, w); neu(); });
   bindToggle("pa-voice", function(v){ state.db.settings.voice = v; save(); });
 }
 function planKopfKarteBinden(p, ids, neu){
@@ -1143,14 +1199,14 @@ function planZeilenBinden(root, fn, neuZeichnen, p){
     }); });
     function eintrag(){ return studioSchreib(id); }
     function setzen(feld, v){
-      var en = eintrag(); if(feld === "saetze" || feld === "wdh" || feld === "kg") en.manuell = Date.now();   // von Hand angepasst: gilt wieder, spätere Auto-Anhebung wertet nur neuere Einheiten aus
+      var en = eintrag(); if(["saetze", "wdh", "kg", "work", "n"].indexOf(feld) > -1) en.manuell = Date.now();   // von Hand angepasst: gilt wieder, spätere Auto-Anhebung wertet nur neuere Einheiten aus
       if(feld === "saetze" || feld === "wdh"){ en.ziel = en.ziel || {}; en.ziel[feld] = v; }
       else if(feld === "kg") en.kg = v;
       else if(feld === "pause"){ en.pause = v; if(en.timer) delete en.timer.rest; }   // die Pause des Timers folgt der Pause der Übung
       else {   // Runden, Arbeit, Pause des Timers: nur was gesetzt wurde, der Rest folgt weiter den Voreinstellungen
         var alt = en.timer || {};
         en.timer = {};
-        ["reps", "work", "rest"].forEach(function(k){ if(alt[k] != null) en.timer[k] = alt[k]; });
+        ["reps", "work", "rest", "n", "np"].forEach(function(k){ if(alt[k] != null) en.timer[k] = alt[k]; });
         en.timer[feld] = v;
       }
       if(feld === "saetze"){   // die Runden eines Blocks sind für alle seine Übungen gleich
@@ -1160,13 +1216,19 @@ function planZeilenBinden(root, fn, neuZeichnen, p){
           if(id2 === id) return;
           var e2 = studioSchreib(id2);
           e2.ziel = e2.ziel || {}; e2.ziel.saetze = v; e2.manuell = Date.now(); studioSpiegeln(id2);
-          var inp = z2.querySelector('[data-feld="saetze"] input'); if(inp) inp.value = studioKg(v);
+          var inp = z2.querySelector('[data-feld="saetze"] input'), zk2 = z2.querySelector(".zk"); if(inp) inp.value = studioKg(v);
+          if(zk2){ zk2.querySelector("[data-zksumme]").textContent = zeitSummeText(zeitKastenLesen(zk2), zk2.hasAttribute("data-zkseite")); }
         });
       }
       studioSpiegeln(id);
       save();
       fn();
     }
+    var zk = zeile.querySelector(".zk");   // Zeit-Übung: nur gespeichert, was sich geändert hat
+    if(zk) (function(){
+      var vor = zeitKastenLesen(zk);
+      zeitKastenBinden(zk, function(w){ [["n", "n"], ["work", "work"], ["np", "np"], ["reps", "saetze"], ["rest", "pause"]].forEach(function(f){ if(w[f[0]] !== vor[f[0]]) setzen(f[1], w[f[0]]); }); vor = w; });
+    })();
     zeile.querySelectorAll("[data-pzeinheit]").forEach(function(b){   // je Übung: Wiederholungen oder Zeit (mit Sätzen)
       b.addEventListener("click", function(){
         var u = b.getAttribute("data-pzeinheit") === "zeit" ? "zeit" : "wdh";
