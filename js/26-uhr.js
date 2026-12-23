@@ -85,7 +85,7 @@ function uhrWorkoutBauen(ref, figuren){
           figuren[id] = 1;
           /* schritt/pause/mitKg/zeit: was die Uhr zum Ändern braucht (Test 17, D); tipp: auf dem Handy wartet ein Vorschlag */
           var u = { id:id, name:uhrExName(id), fig:id, saetze:z.saetze, wdh:zeit ? studioTimer(id).work : z.wdh, kg:koerper ? 0 : studioArbeitsKg(id), zuletzt:l ? studioLetzteText(l) : "",
-                    schritt:z.schritt, pause:e.pause || 60, mitKg:koerper ? 0 : 1 };
+                    schritt:z.schritt, pause:satzPauseSek(id), mitKg:koerper ? 0 : 1 };
           if(zeit) u.zeit = 1; else u.ziel = b.min+"–"+b.max;
           if(leicht.length) u.saetzeLeicht = leichtSaetze(z.saetze);
           if(tipps[id]) u.tipp = 1;
@@ -1191,7 +1191,7 @@ function uhrSatzSeite(texte){
   if(i < 0 && texte.some(function(x){ return String(x).indexOf('"verwerfen"') > -1; })){ studioPauseStop(); renderSatzTraining(p.id, Math.max(0, ids.indexOf(uhrSatzUe(p)))); return; }
   if(i < 0 && texte.some(function(x){ return String(x).indexOf('"tipp"') > -1; })){ renderSatzTraining(p.id, Math.max(0, ids.indexOf(uhrSatzUe(p)))); return; }   // Vorschlag auf der Uhr beantwortet
   if(i < 0) return;
-  var e = studioEintrag(o.uebung) || {}, rest = (e.pause || 60) - Math.max(0, Math.round((Date.now() - o.at)/1000));
+  var rest = satzPauseSek(o.uebung) - Math.max(0, Math.round((Date.now() - o.at)/1000));
   if(rest > 3) studioPauseStart(o.uebung, rest);
   renderSatzTraining(p.id, i);
 }

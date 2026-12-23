@@ -380,7 +380,13 @@ class SatzBildschirm extends Bildschirm {
         mod = 0; angehalten = false; handyPause = false; richtung = 0; schwerBis = 0;
         wechselZeit = SystemClock.uptimeMillis();
         if (allesFertig()) { pauseLaeuft = false; ende = true; return; }   // letzter Satz: keine Pause mehr, gleich der Abschluss
+        if (u.pause <= 0) { ohnePause(); return; }   // Test 30, 6: Pause 0 = gleich weiter
         pauseLaeuft = true; restD = u.pause; rest = restD;
+    }
+
+    private void ohnePause() {
+        pauseLaeuft = false;
+        if (fertig(ue) && naechsteOffene() != ue) zu(naechsteOffene(), 1);
     }
 
     private void korrigieren() {

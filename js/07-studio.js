@@ -281,6 +281,8 @@ function studioTimer(id){
   return { reps:studioZiel(id).saetze, work:tm.work || (studioEinheit(id) === "wdh" ? studioWdhDauer(id) : studioNurBlock(ex) ? ex.workSec : 40),
            rest:tm.rest != null && (studioNurBlock(ex) || e.pause == null) ? tm.rest : (e.pause != null ? e.pause : 60), n:tm.n > 1 ? tm.n : 1, np:tm.np != null ? tm.np : ZEIT_NP };
 }
+/* Pause nach dem Satz: 0 heißt ohne Pause, nur ohne Angabe gelten 60 s (Test 30, 6) */
+function satzPauseSek(id){ var e = studioEintrag(id) || {}; return satzZeitArt(id) ? studioTimer(id).rest : e.pause != null ? e.pause : 60; }
 var ZEIT_NP = 5, SEITEN_WECHSEL = 5;   // Voreinstellung: Pause zwischen Wiederholungen; Wechsel zwischen links und rechts
 /* Zeit-Übung als Block für den Timer: je Satz erst alle Wiederholungen links, kurz wechseln, dann rechts (js/01-basis.js, blockPauseNach) */
 function zeitBlock(ex, saetze, tm){

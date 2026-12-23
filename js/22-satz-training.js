@@ -348,7 +348,7 @@ function satzIvZurueck(s){
     if(kb < bl.ids.length - 1) ziel = ids.indexOf(bl.ids[kb + 1]);
     else { var h = satzHeute(erste), offen = !h || h.s.length < studioZiel(erste).saetze; if(offen) ziel = ids.indexOf(erste); pauseId = offen ? erste : s.id; }
   }
-  if(pauseId) studioPauseStart(pauseId, studioEintrag(s.id).pause || 60);
+  if(pauseId) studioPauseStart(pauseId, satzPauseSek(s.id));
   renderSatzTraining(p.id, ziel);
   if(s.fertig) showToast(t("satzIvEingetragen", { n:satzName(s.fertig) }));
 }
@@ -662,6 +662,12 @@ function renderSatzTraining(planId, start){
     var zeitE = satzZeitArt(id), be0 = satzKontext.bearbeiten, wSchritt = zeitE ? 5 : 1, wMax = zeitE ? (be0 && be0.id === id ? 3600 : 600) : 100;   // Zeit: Sekunden in Fünferschritten
     k.querySelector("[data-wminus]").addEventListener("click", function(){ tipp(); wIn.value = Math.max(1, (parseInt(wIn.value) || 0) - wSchritt); });
     k.querySelector("[data-wplus]").addEventListener("click", function(){ tipp(); wIn.value = Math.min(wMax, (parseInt(wIn.value) || 0) + wSchritt); });
+    var ivK = k.querySelector(".satz-iv");
+    if(ivK){   // Test 30, 8: Kreis und Zeile zeigen sofort die Sekunden aus dem Feld
+      var ivFolgen = function(){ var w = Math.max(5, Math.min(wMax, parseInt(wIn.value) || 0)); if(!parseInt(wIn.value)) return; ivK.querySelector(".time").textContent = fmtTime(w); ivK.querySelector(".satz-iv-zeile").textContent = satzIvZeileText(id, satzZielSaetze(id), w, ex.perSide); };
+      wIn.addEventListener("input", ivFolgen); wIn.addEventListener("change", ivFolgen);
+      k.addEventListener("click", function(ev){ if(ev.target.closest("[data-wminus], [data-wplus], [data-ukg]")) ivFolgen(); });
+    }
     [kgIn, wIn].forEach(function(f){ if(f) f.addEventListener("focus", function(){ f.select(); }); });
     k.querySelectorAll("[data-ukg]").forEach(function(b){ b.addEventListener("click", function(){ tipp(); if(kgIn) kgIn.value = studioKg(+b.getAttribute("data-ukg")); wIn.value = b.getAttribute("data-uw"); }); });
     k.querySelectorAll("[data-satzedit]").forEach(function(b){ b.addEventListener("click", function(){
@@ -700,7 +706,7 @@ function renderSatzTraining(planId, start){
       var h = (studioEintrag(id).log || []).slice(-1)[0], nSatz = h ? h.s.length : 1;
       satzFeedback(nSatz, satzText(zeitE ? [kg, w, "n", 0, 1] : [kg, w]), false);
       if(!saveOk && !document.querySelector(".toast-knopf")) speicherVollMelden();   // Test 28, M2: Speicher voll – schon beim ersten Satz sagen, nicht erst am Ende
-      var pause = e.pause || 60, bl = satzBlockVon(id), naechsteI = -1;
+      var pause = satzPauseSek(id), bl = satzBlockVon(id), naechsteI = -1;
       if(bl){   // Supersatz/Zirkel: weiter zur nächsten Übung des Blocks ohne Pause; nach der letzten die Pause, dann zurück an den Anfang
         var kb = bl.ids.indexOf(id), letzteB = kb === bl.ids.length - 1;
         if(!letzteB){ studioPauseStop(); naechsteI = ids.indexOf(bl.ids[kb + 1]); }

@@ -2234,6 +2234,17 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
   :root[data-layout="new"] .player .player-mid .pl-illu{ width:min(31vw,120px); height:min(31vw,120px); }
   :root[data-layout="new"] .player[data-phase="work"] .ring-wrap{ width:min(54vw,214px); height:min(54vw,214px); }
 }
+/* Test 30, 9: Titel und Knöpfe stehen in jeder Phase an derselben Stelle. In der Satzpause bleibt der Platz der Figur frei (fig-platz),
+   in Vorbereitung und Übungswechsel gleicht der Rand um den größeren Kreis mit Figur die Höhe aus. Auf niedrigen Bildschirmen schrumpfen Kreis und
+   Figur mit der Höhe (385px: alles andere samt Knöpfen), damit die Knöpfe nie unten abgeschnitten sind. */
+@media (orientation:portrait){
+  :root[data-layout="new"] .player{ --ph:100vh; --pl-platz:calc(var(--ph) - 385px); --pl-ring:min(65vw, 257px, calc(var(--pl-platz)*.64)); --pl-fig:min(37vw, 144px, calc(var(--pl-platz)*.36)); --pl-gross:min(72vw, 290px, calc(var(--pl-ring) + var(--pl-fig))); }
+  @supports (height:100dvh){ :root[data-layout="new"] .player{ --ph:100dvh; } }
+  :root[data-layout="new"] .player .player-mid .pl-illu{ width:var(--pl-fig); height:var(--pl-fig); }
+  :root[data-layout="new"] .player[data-phase="work"] .ring-wrap, :root[data-layout="new"] .player.fig-platz .ring-wrap{ width:var(--pl-ring); height:var(--pl-ring); }
+  :root[data-layout="new"] .player.fig-platz .block-label{ margin-bottom:6px; }
+  :root[data-layout="new"] .player .ring-wrap.mit-figur{ width:var(--pl-gross); height:var(--pl-gross); margin:calc((var(--pl-fig) + var(--pl-ring) + 27px - var(--pl-gross))/2) 0; }
+}
 
 /* Zeit-Übung im Satz-Training: Kreis mit Figur wie im Timer (Kevin 19.12.) */
 .satz-root .satz-iv{ flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; margin:6px 0 10px; }

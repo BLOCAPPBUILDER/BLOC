@@ -144,6 +144,11 @@ class SatzView extends WatchUi.View {
         mod = 0; angehalten = false; schwerBis = 0;
         wechsel = System.getTimer();
         if (allesFertig()) { pauseLaeuft = false; ende = true; return; }   // letzter Satz: gleich der Abschluss
+        if (zahl(x["pause"], 90) <= 0) {   // Test 30, 6: Pause 0 = gleich weiter
+            pauseLaeuft = false;
+            if (fertig(i) && naechsteOffene() != i) { zu(naechsteOffene()); }
+            return;
+        }
         pauseLaeuft = true; restD = zahl(x["pause"], 90).toFloat(); rest = restD;
     }
     hidden function korrigieren() {

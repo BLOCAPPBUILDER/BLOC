@@ -279,7 +279,7 @@ final class Daten {
             ue.id = x.optString("id"); ue.name = x.optString("name"); ue.fig = x.optString("fig", ue.id);
             ue.saetze = x.optInt("saetze", 3); ue.wdh = x.optInt("wdh", 10); ue.kg = (float) x.optDouble("kg", 0);
             ue.zuletzt = x.optString("zuletzt");
-            ue.pause = Math.max(10, x.optInt("pause", 90)); ue.schritt = (float) Math.max(0.25, x.optDouble("schritt", 2.5));
+            ue.pause = Math.max(0, x.optInt("pause", 90)); ue.schritt = (float) Math.max(0.25, x.optDouble("schritt", 2.5));
             ue.mitKg = x.has("mitKg") ? x.optInt("mitKg") == 1 : ue.kg > 0;
             ue.zeit = x.optInt("zeit") == 1; ue.tipp = x.optInt("tipp") == 1; ue.hatTipp = x.has("tippKg"); ue.tippKg = (float) x.optDouble("tippKg", 0); ue.tippWdh = x.optInt("tippWdh", ue.wdh); ue.tippSaetze = x.optInt("tippSaetze", ue.saetze); ue.saetzeLeicht = x.optInt("saetzeLeicht", 0);
             w.uebungen.add(ue);

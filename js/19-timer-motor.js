@@ -369,7 +369,7 @@ function stepBodyHTML(step){
     '<div class="block-label">'+esc(blockNameAnzeige(step.blockName))+
       (step.ex && EX_INFO[step.ex] ? ' <button type="button" class="info-btn" data-plinfo="'+step.ex+'" title="'+t("info")+'" aria-label="'+t("info")+'">i</button>' : '')+(step.kg ? '<small class="pl-kg">'+esc(step.kg)+'</small>' : '')+'</div>'+
     (step.kg && step.ex && step.phase !== "done" ? '<button type="button" class="pl-kg-btn" data-plkg="'+step.ex+'">'+esc(t("stSetDone"))+'</button>' : '')+
-    (step.phase==="work" && step.ex && ILLU[step.ex] ? illuHTML(step.ex, "pl-illu", false, step.side) : "")+
+    (step.phase==="work" && step.ex && ILLU[step.ex] ? illuHTML(step.ex, "pl-illu", false, step.side) : step.phase==="rest" && step.ex && ILLU[step.ex] ? '<div class="pl-illu pl-illu-leer" aria-hidden="true"></div>' : "")+   // Test 30, 9: in der Pause bleibt ihr Platz frei, Kreis und Knöpfe springen nicht
     '</div>'+   // Hinweis zur Übung steht in der Info (ⓘ), im Timer bleibt es ruhig
     timeHTML+
     '<div class="pl-b">'+repInfo+
@@ -415,7 +415,7 @@ function enterStep(idx, opt){
   var pv = phaseVars(step.phase);
   el.style.setProperty("--phase-bg", pv.bg);
   el.style.setProperty("--phase-text", pv.text);
-  el.setAttribute("data-phase", step.phase);
+  el.setAttribute("data-phase", step.phase); el.classList.toggle("fig-platz", step.phase === "rest" && !!step.ex && !!ILLU[step.ex]);
   el.style.setProperty("--pl-foto", "url(img/neu-p-freiluft-meer.jpg)");   // helles, bläuliches, geblurrtes Foto (Meer) hinter dem Glas
   // Ukraine Twist: während der ganzen Übung die wehende Flagge als Hintergrund
   var ua = /^(weighted-)?russian-twists?$/.test(step.ex || "") && (step.phase === "work" || step.phase === "rest");

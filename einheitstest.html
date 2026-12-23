@@ -4681,6 +4681,52 @@
       p.startArt = "saetze"; s.studio["bench-press"].einheit = "wdh"; if (p.werte && p.werte["bench-press"]) p.werte["bench-press"].einheit = "wdh"; wahr(W.studioVorschlag("bench-press").erstes, "mit Gewicht noch das erste Mal");
     });
   });
+  test("Test 30/6: Pause 0 bleibt 0 – im Training, im Timer und auf der Uhr", function () {
+    t30(["bench-press", "plank"], { "bench-press": { log: [], kg: 40, ziel: { saetze: 3, wdh: 10 }, pause: 0 }, plank: { einheit: "zeit", log: [], ziel: { saetze: 2, wdh: 12 }, pause: 0, timer: { work: 10 } } }, function (s, p) {
+      gleich([W.satzPauseSek("bench-press"), W.satzPauseSek("plank"), W.satzPauseSek("squat")], [0, 0, 60], "0 bleibt, ohne Angabe 60");
+      W.renderSatzTraining("p30", 0); var D = W.document; D.querySelector('.satz-karte[data-id="bench-press"] [data-satzset]').click();
+      gleich(W.studioEintrag("bench-press").log[0].s.length, 1, "Satz eingetragen"); gleich(W.studioPause, null, "keine Pause läuft"); wahr(D.querySelector('.satz-karte[data-id="bench-press"] .satz-pause').hidden, "kein Pausen-Kreis");
+      s.studio["bench-press"].pause = 45; W.renderSatzTraining("p30", 0); W.satzSperren = {}; D.querySelector('.satz-karte[data-id="bench-press"] [data-satzset]').click();
+      wahr(W.studioPause && W.studioPause.dauer === 45000, "45 s laufen weiter"); W.studioPauseStop(); s.studio["bench-press"].pause = 0;
+      var u = W.uhrWorkoutBauen("mine", W.planMw(p).id) || {}; var ue = (u.uebungen || []).map(function (x) { return x.pause; }); if (ue.length) gleich(ue, [0, 0], "Uhr");
+      gleich(W.buildSteps(W.studioRun(W.findExercise("plank"))).filter(function (x) { return x.phase === "rest" && x.duration > 0; }).length, 0, "Timer ohne Satzpause");
+      if (W.satzUhr) { W.clearInterval(W.satzUhr); W.satzUhr = 0; }
+    });
+  });
+  test("Test 30/7 und 8: je Seite kurz wechseln, Kreis und Zeile folgen dem Feld", function () {
+    t30(["side-plank"], { "side-plank": { einheit: "zeit", log: [], ziel: { saetze: 2, wdh: 12 }, pause: 45, timer: { work: 20 } } }, function () {
+      W.satzIntervallStart({ plan: "p30", i: 0, id: "side-plank", kg: 0, w: 20, n: 2, fertig: 0 });
+      gleich(W.playerState.steps.filter(function (x) { return x.phase === "rest"; }).map(function (x) { return x.duration; }), [5, 45, 5], "Wechsel 5 s, Satzpause erst nach beiden Seiten");
+      gleich(t30Lauf(), 4, "zwei Sätze links und rechts"); gleich(W.studioEintrag("side-plank").log[0].s, [[0, 20, "n", 0, 1], [0, 20, "n", 0, 1]], "zwei Sätze");
+      W.document.getElementById("playerRoot").innerHTML = ""; W.playerState = null; W.studioEintrag("side-plank").log = [];
+      W.renderSatzTraining("p30", 0); var k = W.document.querySelector(".satz-karte"), f = k.querySelector(".satz-w"), z = function () { return [k.querySelector(".satz-iv .time").textContent, k.querySelector(".satz-iv-zeile").textContent]; };
+      wahr(/2 Sätze × 20 s je Seite/.test(z()[1]), "Zeile mit „je Seite“: " + z()[1]); gleich(z()[0], "0:20", "Kreis");
+      f.value = "35"; f.dispatchEvent(new W.Event("input", { bubbles: true })); gleich(z()[0], "0:35", "Kreis nach dem Tippen"); wahr(/× 35 s/.test(z()[1]), "Zeile nach dem Tippen: " + z()[1]);
+      k.querySelector("[data-wplus]").click(); gleich([f.value, z()[0]], ["40", "0:40"], "Kreis nach +");
+      k.querySelector("[data-satziv]").click(); gleich(W.playerState.steps.filter(function (x) { return x.phase === "work"; })[0].duration, 40, "der Timer läuft 40 s");
+      t30Lauf([40, 40, 0, 0]); W.document.getElementById("playerRoot").innerHTML = ""; W.playerState = null;
+      W.renderSatzTraining("p30", 0); k = W.document.querySelector(".satz-karte"); gleich([k.querySelector(".satz-w").value, z()[0]], ["40", "0:40"], "danach steht die gelaufene Zeit");
+      if (W.satzUhr) { W.clearInterval(W.satzUhr); W.satzUhr = 0; }
+    });
+  });
+  test("Test 30/9: Titel, Kreis und Knöpfe stehen in jeder Phase des Timers an derselben Stelle", async function () {
+    var st = iframe.style.cssText; iframe.style.cssText += ";width:393px;height:740px";
+    try {
+      await t30(["plank", "side-plank"], Object.assign(T30_ZEIT("plank", 10), T30_ZEIT("side-plank", 10)), async function (s, p) {
+        W.launchFromSource({ type: "mine", id: W.planMw(p).id }); await warte(100);
+        var D = W.document, seh = {}, i, hoch = W.innerHeight >= W.innerWidth;
+        for (i = 0; i < W.playerState.steps.length; i++) {
+          var ph = W.playerState.steps[i].phase; if (seh[ph] || ph === "done") continue;
+          W.playerState.paused = true; W.enterStep(i, { quiet: true, sprung: true }); await warte(350);
+          seh[ph] = [D.querySelector("#pl-body .block-label").getBoundingClientRect().top, D.getElementById("pl-playpause").getBoundingClientRect().top, D.getElementById("pl-playpause").getBoundingClientRect().bottom];
+        }
+        gleich(Object.keys(seh).sort(), ["blockrest", "prep", "rest", "work"], "alle Phasen gesehen");
+        if (!hoch) return;
+        ["prep", "rest", "blockrest"].forEach(function (ph) { wahr(Math.abs(seh[ph][0] - seh.work[0]) <= 5 && Math.abs(seh[ph][1] - seh.work[1]) <= 2, ph + " springt: " + JSON.stringify(seh)); });
+        wahr(seh.work[2] <= W.innerHeight, "Knöpfe ganz im Bild: " + seh.work[2] + " von " + W.innerHeight);
+      });
+    } finally { iframe.style.cssText = st; }
+  });
   test("Test 30 C: der Timer läuft so oft, wie es im BLOC steht", function () {
     t30(["air-squats", "wall-sit", "farmer-carry"], { "farmer-carry": { einheit: "zeit", kg: 24, log: [], timer: { reps: 5, work: 20 } }, "wall-sit": { einheit: "zeit", log: [] } }, function (s, p) {
       p.ids.forEach(function (id) { gleich(W.studioTimer(id).reps, W.studioZiel(id).saetze, id); });

@@ -944,7 +944,7 @@ function renderStudioKarte(id){
   var e = studioEintrag(id) || {}, z = studioZiel(id), bereich = studioBereich(id);
   var h = studioOffen(e);   // die offene Runde von heute (nach „Training speichern“ beginnt eine neue)
   var leicht = planLeichtHeute(stPlanAktiv);
-  var v = studioVorschlag(id), stg = h && h.s.length ? null : studioTipps([id], leicht)[id], pause = e.pause || 60;
+  var v = studioVorschlag(id), stg = h && h.s.length ? null : studioTipps([id], leicht)[id], pause = satzPauseSek(id);
   if(e.kg != null && !h) v.kg = e.kg;
   var letzte = studioLetzte(id, false);   // die Einheit davor: so sieht man vor Ort, was beim letzten Mal ging
   var timerModus = studioModus(id) === "timer";   // vor Ort umschaltbar: Satz für Satz eintragen oder den Timer durchlaufen lassen (Übungen ohne Gewicht starten mit dem Timer)
@@ -1154,6 +1154,7 @@ function renderStudioKarte(id){
    geschaltetem Bildschirm), Countdown-Töne 3-2-1 wie im Timer */
 function studioPauseStart(id, sek){
   studioPauseStop();
+  if(!(sek > 0)) return;   // ohne Pause: kein Kreis, gleich weiter
   var ende = Date.now() + sek*1000;
   studioPause = { id:id, ende:ende, dauer:sek*1000, uhr:setInterval(studioPauseZeigen, 250) };   // dauer: für den Pausen-Ring im Satz-Training
   studioPauseTonPlan();
