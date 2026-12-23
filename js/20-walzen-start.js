@@ -103,7 +103,7 @@ function bindPlayPause(){
 function beendenFragen(){
   var pb = document.getElementById("pl-playpause"), selbst = false;
   if(playerState && !playerState.paused && pb){ pb.click(); selbst = true; }
-  confirmSheet(t("endQ"), "", t("endBtn"), exitPlayer, function(){
+  confirmSheet(t(playerState && playerState.satz ? "endUebQ" : "endQ"), "", t("endBtn"), exitPlayer, function(){
     var b = document.getElementById("pl-playpause");
     if(selbst && playerState && playerState.paused && b) b.click();
   });
@@ -178,7 +178,7 @@ function exitPlayer(){
   if(satz){ satzIvZurueck(satz); return; }
   if(abbruch && ziel === "#home" && /^#cover\//.test(weg[weg.length-1])){ navStack = weg; navZeichnenZurueck(); }   // Test 20, M4: abgebrochen geht es zurück zum Deckblatt
   else go(ziel);
-  setTimeout(function(){ try{ kalTimerFragen(); }catch(e){} }, 900);   // abgebrochen: zählt der Termin? (Test 19, B)
+  setTimeout(function(){ try{ if(!kalTimerFragen()) uhrTerminFragen(); }catch(e){} }, 900);   // abgebrochen: zählt der Termin? (Test 19, B)
 }
 
 /* ============ Service worker ============ */

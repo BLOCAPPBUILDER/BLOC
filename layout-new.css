@@ -758,7 +758,7 @@ button.satz-chip{ cursor:pointer; }
 .satz-zaehler button{ flex:none; width:52px; height:58px; border:0; background:transparent; color:#fff; font-size:26px; cursor:pointer; }
 .satz-zaehler button:active{ background:rgba(255,255,255,.2); }
 .satz-zaehler input{ flex:1; min-width:0; width:100%; text-align:center; border:0; background:transparent; color:#fff; -webkit-text-fill-color:#fff; font-size:26px; font-weight:800; padding:0; }
-.satz-los{ width:100%; height:64px; border:0; border-radius:22px; background:#fff; color:#101214; font-size:18px; font-weight:800; cursor:pointer; }
+.satz-los{ width:100%; min-height:64px; padding:10px 18px; line-height:1.25; border:0; border-radius:22px; background:#fff; color:#101214; font-size:18px; font-weight:800; cursor:pointer; }
 .satz-los:active{ transform:scale(.98); }
 .satz-pause{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; padding:10px 14px; border-radius:18px; background:rgba(255,255,255,.14); }
 .satz-pause[hidden]{ display:none; }
@@ -1300,6 +1300,13 @@ body:has(.kal-nav) #app{ touch-action:pan-y; }   /* waagerechte Wischer gehören
 
 /* Kopfzeilen-Streifen auch im Hellen entfernt */
 :root[data-layout="new"] .topbar{ background:none; -webkit-backdrop-filter:none; backdrop-filter:none; -webkit-mask-image:none; mask-image:none; box-shadow:none; border:0; }
+
+/* Test 30, 27: der Titel liegt beim Scrollen nicht über dem Text */
+:root[data-layout="new"] .topbar:not(.home) h1{ transition:opacity .16s; }
+:root[data-layout="new"].gescrollt .topbar:not(.home) h1{ opacity:0; pointer-events:none; }
+/* Test 30, 19: „LOS GEHT'S!“ allein nimmt die ganze Leiste */
+.tr-leiste .wb-knoepfe:only-child{ flex:1; }
+.tr-leiste .wb-knoepfe:only-child > .btn{ width:100%; }
 
 /* Kopf auf Heute: Logo „BLOC Modular Training Builder“ und Einstellungs-Icons etwa 2 mm weiter nach unten (vorher zu nah am Rand, 2026-10-24) */
 :root[data-layout="new"] .kopf-neu .kn-zeile{ margin-top:9px; }
@@ -1926,8 +1933,8 @@ body.prot-sheet-offen{ overflow:hidden; }
 .satz-root .satz-zaehler input{ font-size:24px; }
 .satz-root .satz-rpe{ margin-top:10px; }
 .satz-aktion{ position:sticky; bottom:0; z-index:2; display:flex; flex-direction:column; gap:8px; padding-top:10px; }
-.satz-aktion .satz-los{ height:64px; border-radius:22px; font-size:17px; }
-.satz-aktion .satz-los.zusatz{ height:48px; border:1px solid rgba(255,255,255,.24); background:rgba(20,26,32,.55); color:#fff; font-size:15px; font-weight:700; -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); }
+.satz-aktion .satz-los{ min-height:64px; border-radius:22px; font-size:17px; }
+.satz-aktion .satz-los.zusatz{ min-height:48px; padding-block:6px; border:1px solid rgba(255,255,255,.24); background:rgba(20,26,32,.55); color:#fff; font-size:15px; font-weight:700; -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); }
 .satz-aktion .satz-los.ok{ background:var(--accent); color:#fff; }
 .satz-aktion .satz-weiter{ height:64px; margin:0; padding:0; border:0; border-radius:22px; background:#fff; color:#101214; font-size:17px; font-weight:800; }
 .satz-aktion .satz-pause{ margin:0; min-height:56px; padding:4px 6px 4px 18px; border-radius:18px; background:rgba(20,26,32,.62); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); }
@@ -2234,22 +2241,55 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
   :root[data-layout="new"] .player .player-mid .pl-illu{ width:min(31vw,120px); height:min(31vw,120px); }
   :root[data-layout="new"] .player[data-phase="work"] .ring-wrap{ width:min(54vw,214px); height:min(54vw,214px); }
 }
+/* Test 30, 9: Titel und Knöpfe stehen in jeder Phase an derselben Stelle. In der Satzpause bleibt der Platz der Figur frei (fig-platz),
+   in Vorbereitung und Übungswechsel gleicht der Rand um den größeren Kreis mit Figur die Höhe aus. Auf niedrigen Bildschirmen schrumpfen Kreis und
+   Figur mit der Höhe (385px: alles andere samt Knöpfen), damit die Knöpfe nie unten abgeschnitten sind. */
+@media (orientation:portrait){
+  :root[data-layout="new"] .player{ --ph:100vh; --pl-platz:calc(var(--ph) - 385px); --pl-ring:min(65vw, 257px, calc(var(--pl-platz)*.64)); --pl-fig:min(37vw, 144px, calc(var(--pl-platz)*.36)); --pl-gross:min(72vw, 290px, calc(var(--pl-ring) + var(--pl-fig))); }
+  @supports (height:100dvh){ :root[data-layout="new"] .player{ --ph:100dvh; } }
+  :root[data-layout="new"] .player .player-mid .pl-illu{ width:var(--pl-fig); height:var(--pl-fig); }
+  :root[data-layout="new"] .player[data-phase="work"] .ring-wrap, :root[data-layout="new"] .player.fig-platz .ring-wrap{ width:var(--pl-ring); height:var(--pl-ring); }
+  :root[data-layout="new"] .player.fig-platz .block-label{ margin-bottom:6px; }
+  :root[data-layout="new"] .player .ring-wrap.mit-figur{ width:var(--pl-gross); height:var(--pl-gross); margin:calc((var(--pl-fig) + var(--pl-ring) + 27px - var(--pl-gross))/2) 0; }
+}
 
 /* Zeit-Übung im Satz-Training: Kreis mit Figur wie im Timer (Kevin 19.12.) */
-.satz-root .satz-iv{ flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; margin:6px 0 10px; }
-.satz-root .satz-iv-ring{ width:min(62vw,250px,32vh); height:min(62vw,250px,32vh); will-change:auto; }
+/* Test 30, 27: der Kreis nimmt nur den Platz, der übrig ist - KG und Arbeit bleiben auf jedem Handy ganz sichtbar (iv-rest: Zeile und Durchgänge darunter) */
+.satz-root .satz-iv{ --iv-rest:68px; flex:1 1 0; min-height:172px; container-type:size; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; margin:6px 0 10px; }
+.satz-root .satz-iv:has(.satz-iv-punkte > :nth-child(9)){ --iv-rest:106px; min-height:210px; }
+.satz-root .satz-iv-ring{ --iv-ring:min(62vw, 250px, calc(100cqh - var(--iv-rest))); width:var(--iv-ring); height:var(--iv-ring); will-change:auto; }
+.satz-root .satz-iv-ring.mit-figur .time{ font-size:min(10vw, 40px, calc(var(--iv-ring)*.19)); }
+@media (max-height:700px){ .satz-root .satz-iv{ --iv-rest:60px; min-height:164px; gap:4px; margin:2px 0 6px; } }
 .satz-root .satz-iv-sym{ position:absolute; left:0; right:0; top:22%; display:flex; justify-content:center; }
 .satz-iv-zeile{ font-size:14px; opacity:.8; }
 .satz-iv-punkte{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
 .satz-iv-punkte > *{ width:30px; height:30px; box-sizing:border-box; display:grid; place-items:center; padding:0; border-radius:50%; border:1.5px solid rgba(128,128,128,.4); background:none; color:inherit; font:inherit; font-size:12px; font-style:normal; }
 .satz-iv-punkte button.an{ background:var(--accent); border-color:var(--accent); color:#fff; }
+.satz-iv-punkte button.x{ border-color:currentColor; opacity:.75; }   /* nicht bestanden: ✕ ohne Farbe */
+.satz-tab .st-ok.x{ opacity:.75; }
+.satz-iv-zeile{ text-align:center; }
+.satz-ziel b{ white-space:nowrap; }
+.satz-vgl-q{ display:block; font-size:12px; opacity:.85; }
+/* Zeit-Übung im BLOC: Kästen wie „Neuer Timer“ (Kevin 23.12.) */
+.zk{ margin-top:8px; }
+.zk .tp-gruppe{ margin:8px 0; }
+.zk .tp-summe{ font-size:14px; }
+.pz-zu .zk{ display:none; }
 .satz-karte:has(.satz-ring:not([hidden])) .satz-iv-ring{ display:none; }
+.satz-root .satz-karte:has(.satz-ring:not([hidden])) .satz-iv{ flex:0 0 auto; min-height:0; container-type:normal; }
+@media (max-height:800px){   /* Satzpause auf kleinen Handys: Kreis kleiner, die Zeile „3 Sätze × 40 s“ (steht schon im Ziel) macht Platz */
+  .satz-root .satz-karte:has(.satz-iv):has(.satz-ring:not([hidden])) .satz-iv-zeile{ display:none; }
+  .satz-root .satz-karte:has(.satz-iv) .satz-ring .sr-lu{ width:min(62vw, 230px, 26vh); }
+}
+@media (max-height:700px){ .satz-root .satz-karte:has(.satz-iv):has(.satz-ring:not([hidden])) .satz-zeile{ display:none; } }
 
 /* BLOC-Ansicht: Übungen per langem Drücken umsortieren */
 .pz-kopf{ -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 .pz-zieht{ position:relative; z-index:20; opacity:.93; box-shadow:0 16px 36px rgba(0,0,0,.28); }
 .pz-davor{ box-shadow:0 -6px 0 -2px var(--accent) !important; }
 .pz-danach{ box-shadow:0 6px 0 -2px var(--accent) !important; }
+.satz-root .satz-iv ~ .satz-eingabe .satz-feldkopf > label{ visibility:visible; }   /* ohne Tabelle darüber gehört der Name an den Zähler */
+.satz-root .satz-karte:not(.tipp-aus) .satz-iv ~ .satz-eingabe .satz-feldkopf.hat-tipp .satz-fk-label{ display:none !important; }   /* mit Vorschlag steht das Etikett an der Stelle des Namens */
 .satz-root .satz-iv ~ .satz-eingabe .satz-feld > label, .satz-root .satz-iv ~ .satz-eingabe .satz-feldkopf label{ display:block !important; text-align:center; margin:0 0 4px; font-size:11px; letter-spacing:.14em; font-weight:700; text-transform:uppercase; opacity:.7; }
 
 /* BLOC-Ansicht: Werte hinter einer Klappe (Kevin 19.12.) */

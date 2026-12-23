@@ -812,7 +812,7 @@
       await bis(function () { return $("[data-plansave]"); }, 3000, "Plan-Seite eines Entwurfs mit „Plan speichern“");
       pruefe((JSON.parse(W.localStorage.getItem(KEY)).settings.stPlaene || []).some(function (p) { return p.entwurf; }), "Der Plan soll bis „Plan speichern“ ein Entwurf bleiben");
       klick($("[data-plansave]"));
-      await bis(function () { return /BLOC wurde gespeichert/.test(D.body.textContent) && $("[data-planedit]") && $("[data-trsave]"); }, 3000, "Plan gespeichert, man bleibt auf der Seite");
+      await bis(function () { return /BLOC wurde gespeichert/.test(D.body.textContent) && $("[data-planedit]") && $("[data-planlos]") && !$("[data-trsave]"); }, 3000, "Plan gespeichert, man bleibt auf der Seite");
       var dd = JSON.parse(W.localStorage.getItem(KEY));
       pruefe((dd.settings.stPlaene || []).length === vor.pl + 1 && !(dd.settings.stPlaene || []).some(function (p) { return p.entwurf; }), "Gespeicherter Plan fehlt oder ist noch Entwurf");
     }],
@@ -1392,6 +1392,7 @@
     }],
     ["Ruhige Farbwelt: Symbole schwarz/weiß, Startseite ohne farbige Kontur, Suche unterscheidet den Ort", async function () {
       await heim();
+      W.state.db.settings.theme = "dark"; W.save(); await heim();   // die Farben unten gelten fürs Dunkle, unabhängig davon, welche Prüfung vorher lief
       var body = W.getComputedStyle(W.document.body).color;
       W.go("#training");
       await bis(function () { return $(".tools-raster .tk"); }, 3000, "Seite Training");
@@ -1462,6 +1463,8 @@
       pruefe(!$("[data-pzmodus]") && !$("[data-pzalle]") && !$("[data-pzstart]"), "Satz-/Timer-Umschalter und Timer-Start je Übung gibt es nicht mehr");
       pruefe($(".wb-leiste [data-planlos]") && $(".wb-leiste [data-plansave]") && $(".plan-kopf [data-fav]") && !$(".pz-akt"), "Unten links Plan speichern, rechts Los geht’s, oben nur der Stern");
       var pl2 = W.stPlaene().filter(function (x) { return x.id === W.stPlanAktiv; })[0];   // der Plan ist noch Entwurf, bis „Plan speichern“
+      pruefe(!$("#pk-br"), "„Pause zwischen den Übungen“ gehört nur zu „Mit Timer“");
+      klick(await bis(function () { return $('[data-planart="timer"]'); }, 3000, "Mit Timer")); await bis(function () { return $("#pk-br"); }, 2000, "Pause zwischen den Übungen");
       var sel = $("#pk-br"); sel.value = "60"; sel.dispatchEvent(new W.Event("change", { bubbles: true }));
       await bis(function () { return W.stPlaene().filter(function (x) { return x.id === pl2.id; })[0].blockRest === 60; }, 2000, "Pause zwischen den Übungen gespeichert");
       klick(await bis(function () { return $('[data-planart="timer"]'); }, 3000, "Mit Timer")); await warte(150);
@@ -1572,7 +1575,7 @@
       var z1 = $('.pz-zeile[data-pz="leg-press"]'), z2 = $('.pz-zeile[data-pz="butterfly"]');
       pruefe(/60×12 · 60×11/.test(z1.querySelector(".pz-letzte").textContent), "Zeile zeigt das letzte Mal nicht: " + z1.querySelector(".pz-letzte").textContent);
       pruefe(/Noch nicht/.test(z2.querySelector(".pz-letzte").textContent), "Übung ohne Einträge: " + z2.querySelector(".pz-letzte").textContent);
-      pruefe($(".tr-leiste [data-trsave]") && $(".tr-leiste [data-planlos]"), "Leiste „Training speichern“ fehlt auf der Plan-Seite: " + ($(".tr-leiste") && $(".tr-leiste").textContent));
+      pruefe(!$(".tr-leiste [data-trsave]") && $(".tr-leiste [data-planlos]"), "„Training speichern“ erst ab dem ersten Satz: " + ($(".tr-leiste") && $(".tr-leiste").textContent));
       pruefe(z1.querySelectorAll("[data-feld]").length === 4, "vier Felder je Übung erwartet (Sätze, Wdh., Gewicht, Pause)");
       var s0 = +z1.querySelector('[data-feld="saetze"] input').value, schritt = W.studioZiel("leg-press").schritt;
       klick(z1.querySelector('[data-feld="saetze"] [data-inc]'));
@@ -1601,8 +1604,8 @@
       pruefe($("#st-kg").value === "60" && $("#st-w").value === "12", "Ein Tipp übernimmt Gewicht und Wiederholungen nicht: " + $("#st-kg").value + "×" + $("#st-w").value);
       klick('[data-stmodus="timer"]');
       await bis(function () { return $(".st-timer") && !$("#st-kg"); }, 3000, "Timer-Modus");
-      pruefe(+$("#stt-reps").value === s0 + 1, "Timer-Runden folgen den Sätzen nicht: " + $("#stt-reps").value);
-      klick('.st-timer [data-inc]');
+      pruefe(+$("#stt-rn").value === s0 + 1, "Timer-Runden folgen den Sätzen nicht: " + $("#stt-rn").value);
+      klick($("#stt-rn").parentNode.querySelector("[data-inc]"));
       pruefe(daten().settings.studio["leg-press"].ziel.saetze === s0 + 2 && daten().settings.stPlaene.filter(function (x) { return x.id === "p-prog"; })[0].modus["leg-press"] === "timer", "Runden/Modus nicht gespeichert");
       klick('[data-stmodus="saetze"]');
       await bis(function () { return $("#st-kg") && !$(".st-timer"); }, 3000, "zurück zu Satz für Satz");
@@ -1756,7 +1759,7 @@
       klick(await bis(function () { return $('[data-planex="air-squats"]'); }, 2000, "Air Squats"));
       klick(await bis(function () { return $("[data-plandone]:not([disabled])"); }, 2000, "Weiter"));
       klick(await bis(function () { return $("[data-plansave]"); }, 3000, "Plan speichern"));
-      await bis(function () { return /BLOC wurde gespeichert/.test(D.body.textContent) && $("[data-planedit]") && $("[data-trsave]"); }, 3000, "gespeichert, man bleibt auf der Seite");
+      await bis(function () { return /BLOC wurde gespeichert/.test(D.body.textContent) && $("[data-planedit]") && $("[data-planlos]") && !$("[data-trsave]"); }, 3000, "gespeichert, man bleibt auf der Seite");
       var plNeu = W.stPlaene().filter(function (p) { return !p.entwurf; }).pop();
       pruefe(plNeu && plNeu.ids.indexOf("air-squats") > -1, "Der Plan steht nach „Speichern“ unter Meine");
       W.go("#studioplan/" + plNeu.id);
@@ -2162,7 +2165,7 @@
       pruefe($(".ort-foto.on[data-sttrain=\"studio\"]") && getComputedStyle($(".ort-foto.on[data-sttrain=\"studio\"]")).borderTopColor !== getComputedStyle($(".ort-foto[data-sttrain=\"cali\"]")).borderTopColor, "Karte Fitnessstudio (gewählt) hat eine andere Farbe als die nicht gewählten Karten");
     }],
     /* ---------- Optimierung 14.12.2026: Schritte zu den Befunden aus dem Gesamttest ---------- */
-    ["B-01: ✓ oben fragt wie „Fertig“; die Ende-Karte hat X und „Zurück zum Training“, auch die Zurück-Taste führt zurück", async function () {
+    ["B-01: ✓ oben endet wie „Fertig“ auf der Ende-Karte, ohne zweite Frage; die Ende-Karte hat X und „Zurück zum Training“, auch die Zurück-Taste führt zurück", async function () {
       await heim();
       W.stPlaene().push({ id: "p-b01", name: "BLOC B01", ids: ["push-ups", "air-squats"], updatedAt: Date.now() }); W.save();
       W.progKontext = null;
@@ -2170,16 +2173,12 @@
       await bis(function () { return $$(".satz-karte").length === 2; }, 3000, "Satz-Training B01");
       W.studioSatzLog("push-ups", 0, 10);
       klick("[data-satzsave]");
-      await bis(function () { return $("#overlayRoot .confirm-sheet"); }, 2000, "Rückfrage nach ✓");
-      pruefe(!$("[data-endhaupt]"), "✓ hat ohne Rückfrage beendet");
-      klick(await bis(function () { return $$("#overlayRoot button").filter(function (b) { return /Speichern/.test(b.textContent); })[0]; }, 2000, "Speichern in der Rückfrage"));
       await bis(function () { return $("[data-endhaupt]"); }, 2000, "Ende-Karte");
+      pruefe(!$("#overlayRoot .confirm-sheet") && /1 von 6 Sätzen/.test($(".satz-kurz").textContent), "Test 30, 24: eine Karte, die sagt, was fehlt: " + $(".satz-kurz").textContent);
       pruefe($(".satz-ende-x[data-endzurueck]") && $(".satz-ende-zurueck[data-endzurueck]"), "X und „Zurück zum Training“ fehlen");
       klick(".satz-ende-zurueck");
       pruefe(!$(".satz-ende") && $("#satzRoot"), "„Zurück zum Training“ führt nicht zurück");
       klick("[data-satzfertig]");
-      await bis(function () { return $("#overlayRoot .confirm-sheet"); }, 2000, "Rückfrage nach Fertig");
-      klick(await bis(function () { return $$("#overlayRoot button").filter(function (b) { return /Speichern/.test(b.textContent); })[0]; }, 2000, "Speichern"));
       await bis(function () { return $("[data-endhaupt]"); }, 2000, "Ende-Karte 2");
       W.zurueckSchritt();
       pruefe(!$(".satz-ende") && $("#satzRoot"), "Zurück-Taste führt nicht ins Training");

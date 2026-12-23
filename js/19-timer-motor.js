@@ -12,13 +12,26 @@ function buildSteps(w){
     var b = findBlock(it.blockId);
     if(!b) continue;
     exNr++;
+    /* Zeit-Übung aus einem BLOC (b.je, siehe zeitBlock): die Striche unter dem Kreis sind die Wiederholungen des Satzes, die Punkte oben die Sätze.
+       Bei einer Wiederholung je Satz bleiben die Striche die Sätze, wie immer. Je Seite: erst alle Wiederholungen links, dann rechts. */
+    var je = b.je || 0, jeSatz = je*(b.sides ? 2 : 1), satzAb = 0;
     for(var r=0;r<b.reps;r++){
-      var bn = b.sides ? b.name+" · "+(r%2===0 ? t("left") : t("right")) : b.name;
-      steps.push({ phase:"work", label:b.name, blockName:bn, duration:b.workSec, rep:r+1, totalReps:b.reps,
-                   hint:b.hint||"", ex:b.ex||"", side: b.sides ? (r%2===0 ? "left" : "right") : "", stretch: exIsStretch(b.ex), kg: "", exNr:exNr });
-      if(r < b.reps-1){
-        steps.push({ phase:"rest", label:b.name, blockName:b.name, duration:b.restSec, rep:r+1, totalReps:b.reps, ex:b.ex||"",
-                     side: b.sides ? (r%2===0 ? "left" : "right") : "", stretch: exIsStretch(b.ex), kg: "", exNr:exNr });
+      var links = je ? Math.floor(r/je) % 2 === 0 : r % 2 === 0;
+      var bn = b.sides ? b.name+" · "+(links ? t("left") : t("right")) : b.name;
+      var st0 = { phase:"work", label:b.name, blockName:bn, duration:b.workSec, rep:je > 1 ? r%je + 1 : r+1, totalReps:je > 1 ? je : b.reps,
+                  hint:b.hint||"", ex:b.ex||"", side: b.sides ? (links ? "left" : "right") : "", stretch: exIsStretch(b.ex), kg: "", exNr:exNr };
+      if(je){
+        if(r % jeSatz === 0) satzAb = steps.length;
+        st0.je = je; st0.satzNr = Math.floor(r/jeSatz) + 1; st0.saetze = Math.ceil(b.reps/jeSatz); st0.satzAb = satzAb; st0.seiten = b.sides ? 2 : 1;
+        if((r + 1) % jeSatz === 0 || r === b.reps-1) st0.satzEnde = true;
+      }
+      steps.push(st0);
+      var pauseS = blockPauseNach(b, r);
+      if(r < b.reps-1 && (pauseS > 0 || !je)){   // Zeit-Übung mit Pause 0: der nächste Durchgang schließt direkt an
+        var ru = { phase:"rest", label:b.name, blockName:b.name, duration:pauseS, rep:st0.rep, totalReps:st0.totalReps, ex:b.ex||"",
+                   side:st0.side, stretch: exIsStretch(b.ex), kg: "", exNr:exNr };
+        if(je){ ru.je = je; ru.satzNr = st0.satzNr; ru.saetze = st0.saetze; ru.satzPause = !!st0.satzEnde; ru.wechsel = !!b.sides && !st0.satzEnde && (r + 1) % je === 0; }
+        steps.push(ru);
       }
     }
     if(i < w.items.length-1 && (it.restAfterSec>0 || it.nextBloc)){
@@ -131,7 +144,8 @@ function workoutForSource(source){
     return coverDraft && coverDraft.items.length ? draftRun(coverDraft) : null;
   }
   if(source.type==="mine"){
-    var mw = findMy(source.id);
+    var mw = findMy(source.id), pl = mw && mw.fromPlan && (mw.items || []).some(function(x){ return !x.je; }) ? stPlanFind(mw.fromPlan) : null;
+    if(pl && stPlanIds(pl).length) mw = planMw(pl);   // Kopie aus einer älteren Fassung: mit Sätzen und Wiederholungen neu anlegen
     return mw ? myRun(mw) : null;
   }
   if(source.type==="libworkout"){
@@ -161,7 +175,7 @@ function timerLaufMerken(){
   var h = (navStack.filter(function(x){ return /^#play/.test(x); }).pop() || "").replace(/^#/, "").split("/");
   var rest = ps.paused ? ps.remainingMs : Math.max(0, ps.endAt - Date.now());
   state.db.settings.timerLauf = { route:h[0] || "", id:h[1] || "", src:ps.source, idx:ps.idx, rest:Math.round(rest), at:Date.now(),
-    draft:ps.source.type === "draft" && coverDraft ? JSON.parse(JSON.stringify(coverDraft)) : null };
+    draft:ps.source.type === "draft" && coverDraft ? JSON.parse(JSON.stringify(coverDraft)) : null, gehalten:ps.gehalten, drin:ps.satzDrin };
   save();
 }
 function timerLaufVergessen(){ if(state.db.settings.timerLauf){ delete state.db.settings.timerLauf; save(); } }
@@ -178,7 +192,8 @@ function timerLaufVerbuchen(){
   timerLaufVergessen();
   if(!w || playerState) return;
   var steps = buildSteps(w);
-  playerState = { workout:w, steps:steps, idx:Math.min(l.idx, steps.length - 1), source:l.src };
+  playerState = { workout:w, steps:steps, idx:Math.min(l.idx, steps.length - 1), source:l.src, bloc:blocTimerVon(l.src) };
+  if(playerState.bloc) playerState.bloc.fertig = Object.keys(l.drin || {}).length;
   try{ logHistory(true); } finally { playerState = null; }
 }
 /* Fortsetzen: Timer an der gemerkten Stelle öffnen, angehalten - ein Tipp auf ▶ läuft weiter */
@@ -189,7 +204,8 @@ function timerLaufFortsetzen(){
   if(!playerState) return false;
   var steps = playerState.steps, idx = Math.min(l.idx, steps.length - 1), erl = playerState.erledigt = {};
   for(var q = 0; q < idx; q++) if(steps[q].phase === "work") erl[q] = true;
-  playerState.idx = idx;
+  playerState.idx = idx; playerState.gehalten = l.gehalten || {}; playerState.satzDrin = l.drin || {};
+  if(playerState.bloc) playerState.bloc.fertig = Object.keys(playerState.satzDrin).length;
   var dauer = (steps[idx].duration || 0)*1000, rest = Math.max(1000, Math.min(dauer, l.rest || dauer));
   enterStep(idx, { quiet:true, sprung:true, startAt:Date.now() - (dauer - rest) });
   var pb = document.getElementById("pl-playpause"); if(pb && !playerState.paused) pb.click();
@@ -215,8 +231,9 @@ function launchPlayer(w, source){
     workout: w, steps: steps, idx: 0,
     running: true, paused: false,
     endAt: 0, remainingMs: steps[0].duration*1000,
-    rafId: null, source: source
+    rafId: null, source: source, bloc: blocTimerVon(source)
   };
+  if(playerState.bloc) stPlanAktiv = playerState.bloc.plan;   // Test 10, V1: es gelten die Werte dieses BLOCs
   document.getElementById("playerRoot").innerHTML = playerTemplate();
   leistenFarbeAbgleichen();   // Statusleiste dunkel wie der Timer
   bindPlayerControls();
@@ -345,13 +362,14 @@ function stepBodyHTML(step){
     if(step.phase==="work") phLabel = t("phHold");
     else if(step.phase==="rest") phLabel = t(step.side ? "phSwitch" : "phRelax");
   }
+  if(step.wechsel) phLabel = t("phSwitch");
   /* pl-a / pl-b sind im Hochformat unsichtbar (display:contents) - im Querformat
      steht die Uhr links, Beschriftung und Tasten rechts daneben */
   return '<div class="pl-a"><div class="phase-label">'+phLabel+'</div>'+
     '<div class="block-label">'+esc(blockNameAnzeige(step.blockName))+
       (step.ex && EX_INFO[step.ex] ? ' <button type="button" class="info-btn" data-plinfo="'+step.ex+'" title="'+t("info")+'" aria-label="'+t("info")+'">i</button>' : '')+(step.kg ? '<small class="pl-kg">'+esc(step.kg)+'</small>' : '')+'</div>'+
     (step.kg && step.ex && step.phase !== "done" ? '<button type="button" class="pl-kg-btn" data-plkg="'+step.ex+'">'+esc(t("stSetDone"))+'</button>' : '')+
-    (step.phase==="work" && step.ex && ILLU[step.ex] ? illuHTML(step.ex, "pl-illu", false, step.side) : "")+
+    (step.phase==="work" && step.ex && ILLU[step.ex] ? illuHTML(step.ex, "pl-illu", false, step.side) : step.phase==="rest" && step.ex && ILLU[step.ex] ? '<div class="pl-illu pl-illu-leer" aria-hidden="true"></div>' : "")+   // Test 30, 9: in der Pause bleibt ihr Platz frei, Kreis und Knöpfe springen nicht
     '</div>'+   // Hinweis zur Übung steht in der Info (ⓘ), im Timer bleibt es ruhig
     timeHTML+
     '<div class="pl-b">'+repInfo+
@@ -388,7 +406,7 @@ function enterStep(idx, opt){
   /* Erledigte Sätze für die Übungsleiste: was durchlaufen oder per „Weiter“ beendet wurde; beim Springen über die Leiste (opt.sprung) zählt nichts */
   var erl = playerState.erledigt || (playerState.erledigt = {});
   if(!opt.sprung && playerState.idx != null) for(var q0 = playerState.idx; q0 < idx; q0++) if(steps[q0] && steps[q0].phase === "work"){
-    if(playerState.satz && !erl[q0]) satzIvSchritt(steps[q0], q0 === playerState.idx ? (playerState.paused ? playerState.remainingMs : playerState.endAt - Date.now()) : 0);
+    zeitSatzSchritt(q0, q0 === playerState.idx ? (playerState.paused ? playerState.remainingMs : playerState.endAt - Date.now()) : 0);
     erl[q0] = true;
   }
   playerState.idx = idx;
@@ -397,7 +415,7 @@ function enterStep(idx, opt){
   var pv = phaseVars(step.phase);
   el.style.setProperty("--phase-bg", pv.bg);
   el.style.setProperty("--phase-text", pv.text);
-  el.setAttribute("data-phase", step.phase);
+  el.setAttribute("data-phase", step.phase); el.classList.toggle("fig-platz", step.phase === "rest" && !!step.ex && !!ILLU[step.ex]);
   el.style.setProperty("--pl-foto", "url(img/neu-p-freiluft-meer.jpg)");   // helles, bläuliches, geblurrtes Foto (Meer) hinter dem Glas
   // Ukraine Twist: während der ganzen Übung die wehende Flagge als Hintergrund
   var ua = /^(weighted-)?russian-twists?$/.test(step.ex || "") && (step.phase === "work" || step.phase === "rest");
@@ -450,7 +468,7 @@ function enterStep(idx, opt){
     var doneBody = document.getElementById("pl-body");
     if(playerState.satz){   // aus dem Satz-Training: kurz „Geschafft“, dann von selbst zurück
       var lauf = playerState;
-      doneBody.querySelector(".done-screen h2").textContent = t("satzIvGeschafft");
+      doneBody.querySelector(".done-screen h2").textContent = satzIvEndeText(lauf.satz);
       doneBody.querySelector(".done-screen p").textContent = lauf.workout.name;
       doneBody.querySelector(".btn-row").innerHTML = '<button class="btn btn-primary" data-finish>'+esc(t("satzZurueckTraining"))+'</button>';
       doneBody.querySelector("[data-finish]").addEventListener("click", exitPlayer);
@@ -458,6 +476,7 @@ function enterStep(idx, opt){
       updateProgress();
       return;
     }
+    if(playerState.bloc && playerState.bloc.fertig){ var dp = doneBody.querySelector(".done-screen p"); if(dp) dp.textContent = playerState.workout.name+" · "+t("satzIvEingetragen", { n:satzName(playerState.bloc.fertig) }); }
     if(playerState.progWeiter === undefined) playerState.progWeiter = programmWeiter(programmRefAusQuelle(playerState.source));
     var pw = playerState.progWeiter, pwBtn = null;
     if(pw){
@@ -510,7 +529,7 @@ function playerUebungen(){
       var ex = st.ex && findExercise(st.ex), nm = ex ? tplText(ex.name).replace(/\s*\([^)]*\)\s*$/, "") : blockNameAnzeige(st.label || "");
       u = l[st.exNr - 1] = { nr:st.exNr, name:nm || t("rundeNr", { n:st.exNr }), erste:i, works:[] };
     }
-    u.works.push(i);
+    if(!st.je || st.satzEnde) u.works.push(i);   // Zeit-Übung: „x / y Sätze“ zählt ganze Sätze
   });
   l = l.filter(Boolean);
   l.forEach(function(u){ var s0 = steps[u.erste - 1]; if(s0 && (s0.phase === "blockrest" || s0.phase === "prep") && s0.exNr === u.nr) u.start = u.erste - 1; else u.start = u.erste; });
@@ -523,11 +542,22 @@ function updateExKreise(step){
   if(!wrap) return;
   var n = playerState.steps.exCount || 0;
   if(n < 2 || n > 30){ wrap.innerHTML = ""; wrap.style.display = "none"; return; }
+  var cur = step.exNr || 1;
+  kreiseZeichnen(wrap, n, cur, step.phase === "blockrest" || step.phase === "prep", t("exOf", { i:Math.min(cur, n), n:n }));
+}
+/* Zeit-Übung mit mehreren Wiederholungen: oben ein Punkt je Satz, wie die Runden beim eigenen Timer */
+function updateSatzPunkte(step){
+  var wrap = document.getElementById("pl-exkreise"); if(!wrap) return;
+  var st = step.je ? step : playerState.steps[playerState.idx + 1], n = st && st.je > 1 ? st.saetze : 0;
+  if(!(n > 1) || n > 30){ wrap.innerHTML = ""; wrap.style.display = "none"; return; }
+  var bald = step.phase !== "work" && (!step.je || step.satzPause), cur = st.satzNr + (step.satzPause ? 1 : 0);
+  kreiseZeichnen(wrap, n, cur, bald, t("satzNr", { n:Math.min(cur, n) })+" / "+n);
+}
+function kreiseZeichnen(wrap, n, cur, bald, text){
   wrap.style.display = "";
-  var cur = step.exNr || 1, bald = step.phase === "blockrest" || step.phase === "prep";
   var avail = Math.max(60, (wrap.parentNode.clientWidth || 220) - 4), gap = n > 12 ? 5 : 8;
   var size = Math.max(6, Math.min(14, Math.floor((avail - (n-1)*gap)/n)));
-  wrap.setAttribute("aria-label", t("exOf", { i:Math.min(cur, n), n:n }));
+  wrap.setAttribute("aria-label", text);
   wrap.style.gap = gap+"px";
   var html = "";
   for(var i=1;i<=n;i++){
@@ -543,7 +573,7 @@ function updateExDots(step){
   var l = playerUebungen(), n = l.length, mitEx = playerMitUebungen();
   var kreise = document.getElementById("pl-exkreise");
   if(!mitEx){ wrap.innerHTML = ""; wrap.style.display = "none"; updateExKreise(step); return; }
-  if(kreise){ kreise.innerHTML = ""; kreise.style.display = "none"; }
+  if(kreise) updateSatzPunkte(step);
   if(n < 2 || n > 40){ wrap.innerHTML = ""; wrap.style.display = "none"; return; }
   wrap.style.display = "";
   var cur = step.exNr || 1;

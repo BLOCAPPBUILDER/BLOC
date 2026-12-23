@@ -415,7 +415,7 @@ function render(){
   if(route==="training") return renderTraining();
   if(route==="faq") return renderFaq();
   if(route==="protein") return renderProtein();
-  if(route==="satz") return renderSatzTraining(parts[1], parts[2]);
+  if(route==="satz") return renderSatzTraining(parts[1], parts[2], true);
   if(route==="warmstretch") return renderWarmStretch();
   if(route==="kalender"){ renderKalender(); if(!navRueck) setTimeout(kalHeuteSichtbar, 80); return; }   // go() setzt danach nach oben: erst dann den heutigen Tag ins Bild holen
   if(route==="run" || route==="bike"){ runBereich(route==="bike"); return renderRun(); }
@@ -463,6 +463,8 @@ function render(){
   return renderHome();
 }
 
+/* Test 30, 27: beim Scrollen blendet der Titel aus - ohne Streifen hinter der Kopfzeile läge er sonst über dem Text; der Zurück-Knopf bleibt */
+window.addEventListener("scroll", function(){ document.documentElement.classList.toggle("gescrollt", window.scrollY > 14); }, { passive:true });
 function topbar(title, opts){
   opts = opts || {};
   var back = opts.back ? '<button class="iconbtn back" data-back="'+opts.back+'" title="'+t("back")+'">'+ICON_BACK+'</button>' : "";

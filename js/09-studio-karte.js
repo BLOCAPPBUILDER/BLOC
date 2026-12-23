@@ -89,7 +89,7 @@ function genPlanErstellen(g, f){
    Nach einem übernommenen Steigerungs-Tipp beginnt man wieder unten im Wiederholungsbereich. erstes: noch nie trainiert und kein Gewicht eingestellt. */
 function studioVorschlag(id){
   if(studioPR && studioPR.id !== id) studioPR = null;
-  var e = studioEintrag(id) || {}, z = studioZiel(id), h = studioOffen(e);
+  var e = studioEintrag(id) || {}, z = studioZiel(id), h = studioOffen(e), zeitArt = satzZeitArt(id);
   if(h && h.s.length){
     var ls = h.s[h.s.length-1];
     /* Probesatz (Startgewicht, „Weiß ich nicht“): aus dem ersten Satz das Gewicht für die übrigen, mit dem Wiederholungsziel des BLOCs.
@@ -99,9 +99,10 @@ function studioVorschlag(id){
       if(ls[1] >= SG_HALTEN_WDH) pk = Math.max(pk, ls[0]);
       return { kg:Math.round(pk*100)/100, wdh:z.wdh, probe:true };
     }
-    return { kg:ls[0], wdh:ls[1] };
+    return { kg:ls[0], wdh:ls[4] === 1 ? (zeitArt ? satzArbeitS(ls) : z.wdh) : ls[1] };   // nach einem nicht bestandenen Satz wieder die volle Zeit
   }
-  var vor = studioLetzte(id, false), va = vor ? arbeitsSaetze(vor) : [];
+  var vor = studioLetzte(id, false), va = vor ? arbeitsSaetze(vor).filter(function(x){ return zeitArt || x[4] !== 1; }) : [];   // Sekunden sind kein Vorschlag für Wiederholungen
+  if(vor && !zeitArt && !va.length && !(rundeArbeitsKg(vor) > 0)) vor = null;   // nur nach Zeit und ohne Gewicht: mit Gewicht ist es das erste Mal
   var kg = e.kg != null ? e.kg : (vor ? (rundeArbeitsKg(vor) || 0) : 0);
   var amKg = va.filter(function(x){ return x[0] === kg; }), wdh = amKg.length ? amKg[0][1] : va.length ? va[0][1] : z.wdh;
   if(e.erhoeht && (!vor || e.erhoeht >= vor.at)) wdh = e.pauseWdh && e.pauseWdh.at === e.erhoeht ? e.pauseWdh.wdh : studioBereich(id).min;   // Test 18, A: nach einer Pause mit dem neuen Ziel beginnen, nicht noch tiefer
@@ -126,9 +127,11 @@ function studioPauseTage(e, mitOffen){   // übungsweit: wer die Übung in einem
   var a = new Date(l[l.length-1].at), b = new Date(); a.setHours(12, 0, 0, 0); b.setHours(12, 0, 0, 0);
   return Math.round((b - a)/86400000);
 }
-/* Läuft die Übung nach Zeit? Entscheidend sind die eingetragenen Sätze (Satz [kg, s, "n", 0, 1]) - so stimmen Anzeige und Steigerung überein (Test 3, P4) */
+/* Läuft die Übung nach Zeit? Die eigene Wahl „Wiederholungen / Zeit“ gilt; ohne Wahl entscheiden die eingetragenen Sätze (Satz [kg, s, "n", 0, 1]) -
+   so stimmen Anzeige, Training und Steigerung überein (Test 3, P4) */
 function studioNachZeit(id){
   var e = studioEintrag(id), log = (e && e.log) || [];
+  if(e && (e.einheit === "zeit" || e.einheit === "wdh")) return e.einheit === "zeit";
   for(var i = log.length - 1; i >= 0; i--) if(log[i].s && log[i].s.length) return log[i].s.some(function(x){ return x[4] === 1; });
   return studioEinheit(id) === "zeit";
 }
@@ -173,7 +176,7 @@ function studioProg(id, mitOffen){
   if(!e || !e.log || !ex) return null;
   if(studioNachZeit(id)) return studioProgZeit(id, mitOffen);
   var z = studioZiel(id), b = studioBereich(id), o = studioOffen(e);
-  var l = e.log.filter(function(x){ return arbeitsSaetze(x).length && !x.leicht && (mitOffen || x !== o); });
+  var l = e.log.filter(function(x){ return arbeitsSaetze(x).length && !x.leicht && (mitOffen || x !== o) && !x.s.some(function(s){ return s[4] === 1; }); });   // Runden nach Zeit sagen nichts über Wiederholungen
   if(!l.length) return null;
   var kg = studioNurBlock(ex) ? 0 : studioArbeitsKg(id), letzte0 = l[l.length-1], pTage = studioPauseTage(e, true);   // ein angefangenes Training zählt: wer nach der Pause schon trainiert hat (Tipp ignoriert), sieht ihn erst bei der nächsten Pause wieder
   var assist = studioAssistiert(id);
@@ -270,9 +273,11 @@ function studioProg(id, mitOffen){
    ohne Gewicht eine schwerere Variante. Zweimal im Schnitt unter 75 % der Zielzeit → 5 s weniger (nicht unter 15 s). */
 var ZEIT_SCHRITT = 5, ZEIT_MAX = 60, ZEIT_NEU = 30, ZEIT_MIN = 15;
 function studioProgZeit(id, mitOffen){
-  var e = studioEintrag(id), ex = findExercise(id), z = studioZiel(id), o = studioOffen(e), ziel = studioTimer(id).work;
-  function sek(x){ return arbeitsSaetze(x).filter(function(s){ return s[4] === 1; }).map(function(s){ return s[1]; }); }
-  var l = e.log.filter(function(x){ return sek(x).length && !x.leicht && (mitOffen || x !== o); });
+  var e = studioEintrag(id), ex = findExercise(id), z = studioZiel(id), o = studioOffen(e), tm = studioTimer(id), ziel = tm.work;
+  function nachZeit(s){ return s[4] === 1; }
+  function sek(x){ return arbeitsSaetze(x).filter(function(s){ return nachZeit(s) && satzReps(s) >= tm.n; }).map(satzJeWdh); }   // bestandene Sätze: Sekunden je Wiederholung
+  function sekAlle(x){ return gemachteSaetze(x).filter(nachZeit).map(satzJeWdh); }   // auch die nicht bestandenen, mit der echten Zeit
+  var l = e.log.filter(function(x){ return sekAlle(x).length && !x.leicht && (mitOffen || x !== o); });
   if(!l.length || !(ziel > 0)) return null;
   var l0 = l[l.length-1];
   var pT = studioPauseTage(e, true);
@@ -284,10 +289,11 @@ function studioProgZeit(id, mitOffen){
   if(e.manuell && e.manuell >= letzte.at) return null;
   var kg = studioNurBlock(ex) ? 0 : studioArbeitsKg(id);
   function geschafft(x){ var w = sek(x).sort(function(p, q){ return q - p; }).slice(0, z.saetze); return w.length >= z.saetze && w.every(function(n){ return n >= ziel; }); }
-  function verfehlt(x){ var w = sek(x); return w.reduce(function(a, n){ return a + n; }, 0)/w.length < ziel*0.75; }
+  function verfehlt(x){ var w = sekAlle(x); return w.reduce(function(a, n){ return a + n; }, 0)/w.length < ziel*0.75; }
   if(zwei.every(geschafft)){
     var seit = zwei[0].at; for(var i = l.length - 3; i >= 0 && geschafft(l[i]); i--) seit = l[i].at;
-    if(ziel + ZEIT_SCHRITT <= ZEIT_MAX) return { art:"zeit", sek:ziel + ZEIT_SCHRITT, alt:ziel, seit:seit };
+    var halt = Math.floor(Math.min.apply(null, sek(letzte).sort(function(p, q){ return q - p; }).slice(0, z.saetze)));   // so lange wurden zuletzt alle Sätze gehalten
+    if(ziel + ZEIT_SCHRITT <= ZEIT_MAX) return { art:"zeit", sek:Math.max(ziel + ZEIT_SCHRITT, halt), alt:ziel, seit:seit };   // Test 30, 5: nie unter dem Geschafften
     if(kg > 0){ var s = z.schritt, neu = Math.round((Math.floor(kg/s + 1e-9) + 1)*s*100)/100; return { art:"kg", kg:neu, alt:kg, prozent:Math.round((neu/kg - 1)*100), zeitNeu:ZEIT_NEU, sekAlt:ziel, seit:seit }; }
     var nxZ = studioNaechsteStufe(id);
     return nxZ ? { art:"variante", alt:ziel, seit:seit, naechste:nxZ } : { art:"stufeHinweis", zeit:true, max:ziel, saetze:z.saetze < 4 ? z.saetze + 1 : 0, alt:z.saetze, rucksack:false, seit:seit };
@@ -739,7 +745,7 @@ function statsLeisteHTML(attr, kurz, pts, farbe){
 }
 function studioStatsLeiste(id){
   var e = studioEintragAlle(id) || {}, log = (e.log || []).filter(function(l){ return arbeitsSaetze(l).length; }), kurz = t("stStatsNone");
-  if(log.length) kurz = studioNurBlock(findExercise(id)) ? t("stStatsKurzWdh", { w:studioBestwerteGesamt(id, log).wdh, n:log.length })
+  if(log.length) kurz = studioNurBlock(findExercise(id)) ? (logNachZeit(log) ? t("stStatsKurzSek", { w:Math.round(studioBestwerteGesamt(id, log).sek), n:log.length }) : t("stStatsKurzWdh", { w:studioBestwerteGesamt(id, log).wdh, n:log.length }))
     : t("stStatsKurz", { kg:studioKg(studioBestwerteGesamt(id, log).kg), n:log.length });
   return statsLeisteHTML("data-ststats", kurz, studioWochen(id));
 }
@@ -794,7 +800,7 @@ function openStatistik(o){
   });
 }
 function openStudioStats(id, sicht){
-  sicht = sicht === "rm" || sicht === "vol" ? sicht : "kg";
+  sicht = ["rm", "vol", "sek", "zsum", "wdh", "wsum"].indexOf(sicht) > -1 ? sicht : "kg";
   var ex = findExercise(id), e = studioEintragAlle(id) || {}, log = (e.log || []).filter(function(l){ return arbeitsSaetze(l).length; });
   var saetze = 0;
   log.forEach(function(l){ saetze += arbeitsSaetze(l).length; });
@@ -807,17 +813,20 @@ function openStudioStats(id, sicht){
     if(!i || studioAssistiert(id) || l.leicht) return false;   // Leichtwoche: kein Rekord (Test 6 P9)
     return studioIstRekord(studioBestwerte([l]), studioBestwerteGesamt(id, log, i));
   });
-  if(koerper){
-    sicht = sicht === "wsum" ? "wsum" : "wdh";
-    var wsumAll = log.reduce(function(a, l){ return a + studioWdhSumme(l); }, 0);
+  var nachZeit = logNachZeit(log);   // Zeit-Übung: Sekunden statt Wiederholungen, 1RM und Volumen
+  if(koerper || nachZeit){
+    var summe = sicht === "wsum" || sicht === "zsum";
+    sicht = nachZeit ? (summe ? "zsum" : sicht === "kg" && !koerper ? "kg" : "sek") : summe ? "wsum" : "wdh";
+    var wsumAll = log.reduce(function(a, l){ return a + (nachZeit ? studioZeitSumme(l) : studioWdhSumme(l)); }, 0);
     return openStatistik({
       titel:tplText(ex.name), farbe:studioFarbe(ex), hatDaten:log.length > 0, leerText:t("stStatsEmpty"),
-      best:2, zahlen:[[String(b.wdh), t("stBestWdh")], [String(b.wsum), t("stBestWsum")], [String(wsumAll), t("stWdhGesamt")],
-              [String(log.length), t("stSessions")], [String(saetze), t("stSetsAll")]],
-      sichten:[["wdh", t("stSichtWdh")], ["wsum", t("stSichtWsum")]], sicht:sicht,
+      best:2, zahlen:(nachZeit ? (koerper ? [] : [[studioKg(b.kg)+" kg", t("stBestKg")]]).concat([[Math.round(b.sek)+" s", t("stBestSek")]], koerper ? [[zeitSummeKurz(b.zsum), t("stBestZsum")]] : [], [[zeitSummeKurz(wsumAll), t("stZeitGesamt")]])
+              : [[String(b.wdh), t("stBestWdh")], [String(b.wsum), t("stBestWsum")], [String(wsumAll), t("stWdhGesamt")]]).concat([
+              [String(log.length), t("stSessions")], [String(saetze), t("stSetsAll")]]),
+      sichten:nachZeit ? (koerper ? [] : [["kg", t("stSichtKg")]]).concat([["sek", t("stBestSek")], ["zsum", t("stSichtZsum")]]) : [["wdh", t("stSichtWdh")], ["wsum", t("stSichtWsum")]], sicht:sicht,
       neu:function(s){ openStudioStats(id, s); },
-      verlaufTitel:t(sicht === "wdh" ? "stWeeklyWdh" : "stWeeklyWsum"), wochen:studioWochen(id, sicht), fmt:function(v){ return String(Math.round(v)); },
-      einheit:t("wdhKurz"), suffix:" "+t("wdhKurz"),
+      verlaufTitel:t({ wdh:"stWeeklyWdh", wsum:"stWeeklyWsum", sek:"stWeeklySek", zsum:"stWeeklyZsum", kg:"stWeekly" }[sicht]), wochen:studioWochen(id, sicht), fmt:sicht === "kg" ? studioKg : function(v){ return String(Math.round(v)); },
+      einheit:sicht === "kg" ? "kg" : nachZeit ? "s" : t("wdhKurz"), suffix:" "+(sicht === "kg" ? "kg" : nachZeit ? "s" : t("wdhKurz")),
       seit:log.length ? new Date(log[0].at).toLocaleDateString(currentLang(), { day:"numeric", month:"numeric", year:"2-digit" }) : "",
       letzteTitel:t("stLastN"),
       letzte:log.map(function(l, i){
@@ -846,12 +855,10 @@ function openStudioStats(id, sicht){
   });
 }
 function studioTimerKarte(id, titel, hinweis){
-  var tm = studioTimer(id);
+  var ex = findExercise(id), pl = studioModusPlan(id);
   return (titel ? '<div class="section-title">'+esc(titel)+'</div>' : '')+
     '<div class="card st-timer"><p class="st-timer-hint">'+esc(hinweis)+'</p>'+
-      '<label>'+esc(t("stSets"))+'</label>'+stepperHTML("stt-reps", tm.reps, 1, 20, 1)+
-      '<label>'+esc(t("stWork"))+'</label>'+stepperHTML("stt-work", tm.work, 5, 600, 5)+
-      '<label>'+esc(t("stRest"))+'</label>'+stepperHTML("stt-rest", tm.rest, 0, 600, 5)+
+      zeitKastenHTML("stt", studioTimer(id), !!(ex && ex.perSide), !!(pl && planBlockVon(pl, id)))+
       '<button type="button" class="btn btn-primary" data-sttimer style="margin-top:14px;">'+ICON_PLAY+' '+esc(t("stTimerStart"))+'</button>'+
     '</div>';
 }
@@ -860,11 +867,10 @@ function studioTimerBinden(id, eintrag, nachher){
   var stt = app.querySelector(".st-timer");
   if(!stt) return;   // Karte im Satz-Modus: kein Timer-Teil
   stt.querySelector("[data-sttimer]").addEventListener("click", function(){ studioPauseStop(); go("#playst/"+id); });
-  bindSteppers(stt, function(){
-    var reps = clamp(parseInt(stt.querySelector("#stt-reps").value)||3, 1, 20), en = eintrag();
-    en.timer = { reps:reps,
-                 work:clamp(parseInt(stt.querySelector("#stt-work").value)||40, 5, 600),
-                 rest:clamp(parseInt(stt.querySelector("#stt-rest").value)||0, 0, 600) };
+  zeitKastenBinden(stt.querySelector(".zk"), function(w){
+    var reps = w.reps, en = eintrag();
+    en.timer = { reps:reps, work:w.work, n:w.n, np:w.np };
+    en.pause = w.rest;   // eine Pause für Karte, BLOC und Satz-Training
     // Runden = Sätze des Ziels: dieselbe Zahl wie im Plan und im Satz-Modus
     en.ziel = en.ziel || {}; en.ziel.saetze = reps; en.manuell = Date.now();
     // gehört die Übung im geöffneten Plan zu einem Supersatz oder Zirkel, gehen alle Übungen des Blocks dieselben Runden
@@ -938,7 +944,7 @@ function renderStudioKarte(id){
   var e = studioEintrag(id) || {}, z = studioZiel(id), bereich = studioBereich(id);
   var h = studioOffen(e);   // die offene Runde von heute (nach „Training speichern“ beginnt eine neue)
   var leicht = planLeichtHeute(stPlanAktiv);
-  var v = studioVorschlag(id), stg = h && h.s.length ? null : studioTipps([id], leicht)[id], pause = e.pause || 60;
+  var v = studioVorschlag(id), stg = h && h.s.length ? null : studioTipps([id], leicht)[id], pause = satzPauseSek(id);
   if(e.kg != null && !h) v.kg = e.kg;
   var letzte = studioLetzte(id, false);   // die Einheit davor: so sieht man vor Ort, was beim letzten Mal ging
   var timerModus = studioModus(id) === "timer";   // vor Ort umschaltbar: Satz für Satz eintragen oder den Timer durchlaufen lassen (Übungen ohne Gewicht starten mit dem Timer)
@@ -1034,6 +1040,7 @@ function renderStudioKarte(id){
   function eintrag(){ return studioSchreib(id); }
   var kgIn = app.querySelector("#st-kg"), wIn = app.querySelector("#st-w");   // im Timer-Modus gibt es keine Eingabe, ohne Gewicht kein kg-Feld
   function kgWert(){ if(!kgIn) return 0; var x = parseFloat(String(kgIn.value).replace(",", ".")); return isFinite(x) && x >= 0 ? Math.min(500, x) : 0; }
+  ganzZahlFeld(wIn);
   function an(sel, fn){ var el = app.querySelector(sel); if(el) el.addEventListener("click", fn); }
   app.querySelectorAll("[data-stmodus]").forEach(function(b){
     b.addEventListener("click", function(){
@@ -1137,7 +1144,7 @@ function renderStudioKarte(id){
   an("[data-ststats]", function(){ openStudioStats(id); });
   an(".topbar [data-exfav]", function(){ toggleExFav(id); neu(); });
   studioTimerBinden(id, eintrag, neu);
-  app.querySelectorAll("[data-stpause]").forEach(function(b){ b.addEventListener("click", function(){ eintrag().pause = +b.getAttribute("data-stpause"); studioSpiegeln(id); save(); neu(); }); });
+  app.querySelectorAll("[data-stpause]").forEach(function(b){ b.addEventListener("click", function(){ var en = eintrag(); en.pause = +b.getAttribute("data-stpause"); if(en.timer) delete en.timer.rest; studioSpiegeln(id); save(); neu(); }); });
   var notiz = app.querySelector("#st-notiz");
   notiz.addEventListener("input", function(){ eintrag().notiz = notiz.value; save(); });
   if(trKontext.ids.length) trainingLeisteBinden(trKontext, neu);
@@ -1146,8 +1153,13 @@ function renderStudioKarte(id){
 }
 /* Pause nach einem Satz: Countdown auf der Karte, Signalton über den Audio-Takt (klingt auch bei aus-
    geschaltetem Bildschirm), Countdown-Töne 3-2-1 wie im Timer */
+/* Test 30, 13: Wiederholungen und Sekunden nur ganzzahlig – „7,5“ wird beim Verlassen des Feldes zu 8 */
+function ganzZahlFeld(el){
+  if(el) el.addEventListener("change", function(){ var x = parseFloat(String(el.value).replace(",", ".")); if(isFinite(x) && x !== Math.round(x)) el.value = Math.max(1, Math.round(x)); });
+}
 function studioPauseStart(id, sek){
   studioPauseStop();
+  if(!(sek > 0)) return;   // ohne Pause: kein Kreis, gleich weiter
   var ende = Date.now() + sek*1000;
   studioPause = { id:id, ende:ende, dauer:sek*1000, uhr:setInterval(studioPauseZeigen, 250) };   // dauer: für den Pausen-Ring im Satz-Training
   studioPauseTonPlan();
@@ -1262,7 +1274,7 @@ function satzKgStopp(id, kgIn, weiter, zurueck, typ){   // typ: gewählter Satzt
   }
   return false;
 }
-function satzFelderLeer(kgIn, wIn){
+function satzFelderLeer(kgIn, wIn, zeit){   // zeit: das zweite Feld sind Sekunden
   var leer = [];
   if(kgIn && !isFinite(parseFloat(String(kgIn.value).replace(",", ".")))) leer.push(kgIn);
   if(wIn && !isFinite(parseInt(wIn.value))) leer.push(wIn);
@@ -1272,29 +1284,37 @@ function satzFelderLeer(kgIn, wIn){
     box.classList.toggle("feld-fehlt", fehlt);
     if(fehlt) f.addEventListener("input", function weg(){ box.classList.remove("feld-fehlt"); f.removeEventListener("input", weg); });
   });
-  if(!leer.length) return satzWertFalsch(kgIn, wIn);
+  if(!leer.length) return satzWertFalsch(kgIn, wIn, zeit);
   leer[0].focus();
   showToast(t("satzFeldLeer"));
   return true;
 }
 /* Test 26, V2: nichts still korrigieren - unter 0 kg, unter 1 Wiederholung und „1.000“ (Punkt als Tausendertrenner, mehrere Trenner, drei Nachkommastellen)
    werden nicht eingetragen, sondern mit einem Hinweis wie „Höchstens 500 kg möglich“ beantwortet */
-function satzWertFalsch(kgIn, wIn){
+function satzWertFalsch(kgIn, wIn, zeit){
   function melden(f, text){ var box = f.closest(".stepper") || f; box.classList.add("feld-fehlt"); f.addEventListener("input", function weg(){ box.classList.remove("feld-fehlt"); f.removeEventListener("input", weg); }); f.focus(); showToast(text); return true; }
   if(kgIn){
     var roh = String(kgIn.value).trim();
     if(/^-/.test(roh) || parseFloat(roh.replace(",", ".")) < 0) return melden(kgIn, t("satzKgNeg"));
     if(/[.,].*[.,]/.test(roh) || /^\d+[.,]\d{3}$/.test(roh)) return melden(kgIn, t("satzKgTausend", { kg:roh.replace(/[.,]/g, "") }));
   }
-  if(wIn){ var w = String(wIn.value).trim(); if(/^-/.test(w) || parseInt(w) < 1) return melden(wIn, t("satzWdhMin")); }
+  if(wIn){ var w = String(wIn.value).trim(); if(/^-/.test(w) || parseInt(w) < 1) return melden(wIn, t(zeit ? "satzSekMin" : "satzWdhMin")); }
   return false;
 }
-function studioSatzLog(id, kg, w, zeit, rpe){   // zeit: w sind Sekunden (Satz mit Zeit statt Wiederholungen); rpe: 6–10 oder 0 (Test 4, Q3)
+function zeitSatzListe(kg, w, rpe, wert){
+  var x = [kg, w, wert && wert.typ === "x" ? "x" : "n", rpe || 0, 1], n = (wert && wert.n) || 1;
+  if(n > 1 || x[2] === "x") x.push(n);
+  if(x[2] === "x") x.push(wert.soll);
+  return x;
+}
+function studioSatzLog(id, kg, w, zeit, rpe, wert){   // zeit: w sind Sekunden (Satz mit Zeit statt Wiederholungen); rpe: 6–10 oder 0 (Test 4, Q3); wert: Ergebnis aus zeitSatzWert
   var en = studioSchreib(id), jetzt = Date.now();
   var l = studioRundeFuer(en, jetzt, id);   // nach „Training speichern“ beginnt eine neue Runde
   rpe = rpe > 0 ? rpe : 0;
-  l.s.push(zeit ? [kg, w, "n", rpe, 1] : rpe ? [kg, w, "n", rpe] : [kg, w]);
-  var ak = rundeArbeitsKg(l); en.kg = ak != null ? ak : kg; en.zuletzt = jetzt; studioSpiegeln(id);   // Arbeitsgewicht der Runde, nicht der letzte Satz
+  l.s.push(zeit ? zeitSatzListe(kg, w, rpe, wert) : rpe ? [kg, w, "n", rpe] : [kg, w]);
+  var ak = rundeArbeitsKg(l), ohneKg = zeit && !(kg > 0) && en.kg == null && !studioNurBlock(findExercise(id));   // Gewicht nie eingetragen: bleibt offen, nicht 0
+  if(!ohneKg) en.kg = ak != null ? ak : kg;
+  en.zuletzt = jetzt; studioSpiegeln(id);   // Arbeitsgewicht der Runde, nicht der letzte Satz
   studioVerlauf(id, jetzt);
   trainingNachSatz(id);
   save();

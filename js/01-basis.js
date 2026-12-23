@@ -334,7 +334,7 @@ function blocKopienZusammen(db){
 /* Eigene Werte eines BLOCs aus seinen Runden: Arbeitsgewicht und Wiederholungen der letzten Runde, die meisten Sätze der letzten drei. Passt das bisherige Ziel, bleibt es.
    w.manuell = letzte eigene Runde: bis zum nächsten Training gibt es aus den übernommenen Werten keinen Runter-Tipp. */
 function blocWerteAusLog(e, pid){
-  function arbeit(l){ return ((l && l.s) || []).filter(function(x){ return Array.isArray(x) && x[2] !== "w" && x[2] !== "d"; }); }
+  function arbeit(l){ return ((l && l.s) || []).filter(function(x){ return Array.isArray(x) && x[2] !== "w" && x[2] !== "d" && x[2] !== "x"; }); }
   var r = e.log.filter(function(l){ return l && l.b === pid && arbeit(l).length; });
   if(!r.length) return null;
   var l = r[r.length-1], a = arbeit(l);
@@ -472,7 +472,15 @@ function fmtDuration(totalSec){
   return s + " "+t("unitSec");
 }
 function blockDuration(b){
-  return b.reps * b.workSec + Math.max(0, b.reps-1) * b.restSec;
+  var n = b.reps * b.workSec;
+  for(var q = 0; q < b.reps - 1; q++) n += blockPauseNach(b, q);
+  return n;
+}
+/* Pause nach Intervall q (ab 0). Zeit-Übung im BLOC (b.je = Wiederholungen je Satz und Seite, siehe zeitBlock): im Satz die kurze Pause,
+   zwischen links und rechts der Seitenwechsel, erst nach dem ganzen Satz die Satzpause. Alle anderen Blöcke: immer restSec. */
+function blockPauseNach(b, q){
+  if(!b.je || (q + 1) % (b.je*(b.sides ? 2 : 1)) === 0) return b.restSec;
+  return (q + 1) % b.je === 0 ? b.wechsel : b.jePause;
 }
 function findBlock(id){
   for(var i=0;i<state.db.blocks.length;i++) if(state.db.blocks[i].id===id) return state.db.blocks[i];

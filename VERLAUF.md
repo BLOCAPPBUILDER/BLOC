@@ -3,6 +3,15 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-23 · Test 30: Zeit-Übungen, Timer-BLOCs, Uhren (Fassung 2026-12-23-2, Wear 0.23)
+- **Zeit-Übungen:** Eingabe wie „Neuer Timer“ (Sätze, Wiederholungen je Satz, Arbeit, Pausen); „je Seite“ heißt links ganz, kurz wechseln, rechts. Regel B: volle Zeit = bestanden, ab der Hälfte ✕ mit der echten Zeit, darunter kein Satz (`zeitSatzWert`).
+- **BLOC „Mit Timer“** trägt seine Sätze ein und speichert genau ein Training, auch abgebrochen oder nach einem Neustart. Unter der Hälfte bleibt der Termin offen und wird erfragt.
+- **Auswertung:** Sekunden sind weder Wiederholungen noch Gewicht; Rekorde und Vorschläge vergleichen Zeit mit Zeit. Pause 0 bleibt 0.
+- **BLOCs:** Gelöschter BLOC nimmt seine Timer-Kopie mit. Hauptmuskel steht nie unter „Nur am Rande“. Sätze und Wiederholungen nur ganzzahlig.
+- **Uhren (Wear 0.23, Garmin):** Übungen nach Zeit mit Countdown und Seitenwechsel, Supersatz von selbst weiter, heutiger Stand der BLOCs; Garmin bekommt Änderungen von selbst und große Workouts in Stücken (`garminWorkoutTeile`).
+- **Bedienung:** Unterbrochener Entwurf lässt sich weiterbauen (`katEntwurf`); nach dem Neuladen geht es bei der ersten offenen Übung weiter; Suche nennt den genauen Namen zuerst (`suchRang`); Cardio startet nach Zeit; beim früheren Aufhören eine statt zwei Fragen; „LOS GEHT'S!“ im Trainingsplan startet gleich.
+- **Anzeige:** Der Kreis im Satz-Training nimmt nur den freien Platz, KG und Arbeit bleiben auch auf 360 × 640 sichtbar; der Titel blendet beim Scrollen aus.
+
 ## 2026-12-23 · Plan-Assistent, Zurück-Schutz, Einheitstest wieder grün (Fassung 2026-12-23-1)
 - **Plan-Assistent:** Seit „Rumpf / Bauch“ eine Gruppe ist (12-22-1), blieb sein Rumpf-Platz leer: Übungen wiederholten sich öfter und Kreuzheben kam in den Oberkörper-Tag. Er trennt Rumpf und Bauch jetzt wieder (`mgVerteilung(ex, true)`, `MUSKEL_GRP_PLAN`); die Anzeige bleibt bei einer Gruppe. Hüft- und Kniemuster kommen nie mehr in einen Oberkörper-Tag (`paUnterMuster`).
 - **Überrasch mich › Nach Schwerpunkt:** die Startwerte ergeben wieder genau 100 % (waren 94 %).

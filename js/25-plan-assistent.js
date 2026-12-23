@@ -1256,7 +1256,11 @@ function paLaufMaxKm(p){
 }
 function paLeichtWochen(wochen){ return wochen >= 8 ? [3, 7] : wochen >= 6 ? [5] : [3]; }
 function paGruppe(gid){ return programmListe().filter(function(p){ return p.gruppe === gid; }); }
-function paBlocLoeschen(gid){ state.db.settings.stPlaene = stPlaene().filter(function(x){ return x.gen !== gid; }); }
+function paBlocLoeschen(gid){
+  var weg = stPlaene().filter(function(x){ return x.gen === gid; }).map(function(x){ return x.id; });
+  state.db.settings.stPlaene = stPlaene().filter(function(x){ return x.gen !== gid; });
+  planKopienWeg(function(pid){ return weg.indexOf(pid) > -1; });   // Test 30, 10
+}
 /* Termine eines Trainingstags (TrainingsBLOC): ab heute an p.tage für p.wochen Wochen; frühere offene Termine dieses TrainingsBLOCs werden ersetzt. Lauftage bekommen den Laufeinstieg Woche für Woche,
    Leichtwochen sind markiert, der andere Sport hängt als fester Termin am ersten Tag des Plans. Liefert die Zahl der Termine. */
 function paKalender(p){
