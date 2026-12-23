@@ -3,6 +3,16 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+## 2026-12-23 · Test 31: Restpunkte, Laufstart, Schonen (Fassung 2026-12-23-3, Wear 0.24)
+- **Suche in den Übungslisten:** wie die allgemeine Suche sortiert, bester Bereich oben, genauer Name zuerst; die Zahl neben dem Bereich zählt nur Treffer (`katSortieren`).
+- **Sicherung:** Die Timer-Kopie eines BLOCs zählt nicht mehr als zweiter BLOC (`importInhalt`).
+- **Schonen:** Ein Ersatz behält Sätze und Pause des Originals, Zeit gegen Zeit auch die Sekunden; Wiederholungen vom Ersatz, Gewicht leer (`studioErsatzWerte`). Gilt, bis er in dem BLOC eigene Werte hat.
+- **Laufstart:** nur Signalton und Vibration, kein „Los! Los!“ mehr; die Uhren ohne Handy geben jetzt auch den Ton.
+- **Einstellungen:** „App teilen“ ist weg (Kevin 23.12.); BLOCs, Trainings und die Sicherung lassen sich weiter teilen. Niveau, Ziel und „Rücksicht auf“ stehen nur noch im Fenster „Körperdaten“ (dort mit dem Hinweis zur ärztlichen Abklärung).
+- **Zurück im Browser:** Dauert das eigene `history.back()` auf einem ausgelasteten Gerät länger als 1,5 s, kam ein zweiter Sprung dazu und „Heute“ verließ die Web-App. `navWarten` prüft jetzt den Eintrag statt der Zeit.
+- **Uhren (Wear 0.24, Garmin):** Zähler in der Pause gehört zur gezeigten Übung; Zeit-BLOCs zeigen Satz und Wiederholung statt „Runde“ (`uhrSatzStand`); Abschluss „3 von 4 Sätzen“, wenn einer nicht bestanden ist.
+- „Intervalle“ in der Wochenauswertung zählen bewusst weiter nur Timer-Trainings (Kevin).
+
 ## 2026-12-23 · Test 30: Zeit-Übungen, Timer-BLOCs, Uhren (Fassung 2026-12-23-2, Wear 0.23)
 - **Zeit-Übungen:** Eingabe wie „Neuer Timer“ (Sätze, Wiederholungen je Satz, Arbeit, Pausen); „je Seite“ heißt links ganz, kurz wechseln, rechts. Regel B: volle Zeit = bestanden, ab der Hälfte ✕ mit der echten Zeit, darunter kein Satz (`zeitSatzWert`).
 - **BLOC „Mit Timer“** trägt seine Sätze ein und speichert genau ein Training, auch abgebrochen oder nach einem Neustart. Unter der Hälfte bleibt der Termin offen und wird erfragt.

@@ -122,8 +122,27 @@ function katSuche(q, standard){
   app.querySelectorAll("details.kat-gr").forEach(function(d){
     var id = d.getAttribute("data-katgr");
     d.open = !!q || katOffenStd(id, standard);
-    d.style.display = !q || Array.prototype.some.call(d.querySelectorAll("[data-q]"), function(k){ return k.style.display !== "none"; }) ? "" : "none";
+    var da = Array.prototype.filter.call(d.querySelectorAll("[data-q]"), function(k){ return k.style.display !== "none"; });
+    d.style.display = !q || da.length ? "" : "none";
+    var zahl = d.querySelector("summary > .lbl-hint");   // Test 31, 1: beim Suchen stehen neben dem Bereich nur die Treffer
+    if(zahl){ if(d._alle === undefined) d._alle = zahl.textContent; zahl.textContent = q ? da.length : d._alle; }
   });
+  katSortieren(q);
+}
+/* Test 31, 1: Treffer wie in der allgemeinen Suche (suchRang): der Bereich mit dem besten Treffer oben, darin der genaue Name zuerst. Ohne Suche wieder die gewohnte Reihenfolge. */
+function katSortieren(q){
+  function rang(el){ var n = el.querySelector(".fig-name, .name"); return n && el.style.display !== "none" ? suchRang(n.textContent, q) : 9; }
+  function ordnen(els, wert){
+    els = Array.prototype.slice.call(els);
+    els.forEach(function(el, i){ if(el._platz === undefined) el._platz = i; el._rang = q ? wert(el) : 0; });
+    var neu = els.slice().sort(function(a, b){ return a._rang - b._rang || a._platz - b._platz; });
+    if(neu.every(function(el, i){ return el === els[i]; })) return;
+    var plaetze = els.map(function(el){ var c = document.createComment(""); el.parentNode.replaceChild(c, el); return c; });
+    plaetze.forEach(function(c, i){ c.parentNode.replaceChild(neu[i], c); });
+  }
+  var gruppen = app.querySelectorAll("details.kat-gr");
+  gruppen.forEach(function(d){ ordnen(d.querySelectorAll("[data-q]"), rang); });
+  ordnen(gruppen, function(d){ var k = d.querySelector("[data-q]"); return k ? k._rang : 9; });
 }
 
 /* ---------- Kopf: Titel, Reiter, Überrasch mich ---------- */

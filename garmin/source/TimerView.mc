@@ -116,7 +116,10 @@ class TimerView extends WatchUi.View {
         }
 
         // Seiten: Runde und Puls
-        Tr.seiteMit(dc, true, x[5] + "/" + x[6], T("RUNDE", "ROUND"), :wechsel);
+        // Test 31, 4: Zeit-Übungen aus einem BLOC bringen z = [Satz, von, Wiederholung, von, Seite] mit; eigene Timer zeigen weiter die Runde
+        var sz = x.size() > 7 && x[7] instanceof Array && x[7].size() > 1 ? x[7] : null;
+        if (sz != null) { Tr.seiteMit(dc, true, sz[0] + "/" + sz[1], T("SATZ", "SET"), :hantel); }
+        else { Tr.seiteMit(dc, true, x[5] + "/" + x[6], T("RUNDE", "ROUND"), :wechsel); }
         var p = Tr.pulsJetzt();
         Tr.seiteMit(dc, false, p > 0 ? p.toString() : "--", Tr.pulsText(), :herz);
 
@@ -129,6 +132,9 @@ class TimerView extends WatchUi.View {
         // unten: als Nächstes bzw. geschafft
         if (done) {
             Tr.unten(dc, "WORKOUT", T("geschafft ✓ ", "complete ✓ ") + Tr.mmss(dauer), false);
+        } else if (sz != null && sz.size() > 4) {   // welche Wiederholung, welche Seite
+            var seite = sz[4] == 2 ? T("rechts", "right") : sz[4] == 1 ? T("links", "left") : "";
+            Tr.unten(dc, sz[3] > 1 ? T("WIEDERHOLUNG", "REP") : T("SEITE", "SIDE"), sz[3] > 1 ? sz[2] + "/" + sz[3] + ("".equals(seite) ? "" : " · " + seite) : seite, false);
         } else if (idx + 1 < s.size()) {
             var n2 = s[idx + 1], ph = n2[0];
             var was = ph.equals("done") ? T("Fertig", "Done") : ph.equals("rest") ? T("Pause", "Rest") : (mitUeb && n2[2] != null && !"".equals(n2[2]) ? n2[2] : T("Los!", "Go!"));

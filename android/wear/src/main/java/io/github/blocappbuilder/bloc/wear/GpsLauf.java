@@ -72,7 +72,7 @@ final class GpsLauf implements LocationListener {
     private int zielPace = 0, n100 = 0;
     private double t100 = 0;
     private boolean halb, schluss, ziel;
-    private final List<Abschnitt> plan = new ArrayList<>();
+    final List<Abschnitt> plan = new ArrayList<>();
     private int abI = 0, tick = 0;
     private double abD0 = 0;
     private long abT0 = 0;

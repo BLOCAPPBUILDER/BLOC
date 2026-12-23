@@ -55,13 +55,16 @@ class SatzView extends WatchUi.View {
         var id = w["id"] == null ? "" : w["id"];
         if (o instanceof Dictionary && id.equals(o["workout"]) && o["letzte"] != null && geoeffnet - o["letzte"] < 4 * 3600000l) {
             sid = o["sid"]; letzteMs = o["letzte"]; saetze = o["saetze"] instanceof Dictionary ? o["saetze"] : {};
+            verfehlt = o["verfehlt"] instanceof Dictionary ? o["verfehlt"] : {};
         } else {
-            sid = "u" + geoeffnet; saetze = {}; letzteMs = 0l;
+            sid = "u" + geoeffnet; saetze = {}; verfehlt = {}; letzteMs = 0l;
         }
     }
     hidden function sitzungSichern() {
-        try { Application.Storage.setValue("sitzung", {"workout" => w["id"], "sid" => sid, "letzte" => letzteMs, "saetze" => saetze}); } catch (e) { }
+        try { Application.Storage.setValue("sitzung", {"workout" => w["id"], "sid" => sid, "letzte" => letzteMs, "saetze" => saetze, "verfehlt" => verfehlt}); } catch (e) { }
     }
+    hidden var verfehlt = {};   // Test 31, 5: je Übung nicht bestandene Sätze, für den Abschluss „3 von 4 Sätzen“
+    hidden function verfehltPlus(id, d) { var a = verfehlt[id] == null ? 0 : verfehlt[id]; verfehlt[id] = a + d > 0 ? a + d : 0; }
     hidden function sitzungEnde() { try { Application.Storage.deleteValue("sitzung"); } catch (e) { } }
     hidden function n(id) { var x = saetze[id]; return x == null ? 0 : x; }
     hidden function gesamt() { var k = saetze.keys(), s = 0; for (var j = 0; j < k.size(); j++) { s += saetze[k[j]]; } return s; }
@@ -227,7 +230,7 @@ class SatzView extends WatchUi.View {
         x["zuletzt"] = satzText(x, anzahl, kg, verfehlt);
         merken();
         lUe = i; lSatz = satz; lWdh = anzahl; lKg = kg; lSoll = soll; lX = verfehlt; lAt = Tr.jetztMs();
-        saetze[x["id"]] = n(x["id"]) + 1; letzteMs = lAt; sitzungSichern();
+        saetze[x["id"]] = n(x["id"]) + 1; letzteMs = lAt; if (lX) { verfehltPlus(x["id"], 1); } sitzungSichern();
         Tr.vib(80);
         satzSenden(x, lSatz, lWdh, lKg, lAt);
         Hinweis.zeige(T("Satz ", "Set ") + lSatz + (lX ? " × " + lWdh + " s" : T(" eingetragen ✓", " logged ✓")));
@@ -259,7 +262,7 @@ class SatzView extends WatchUi.View {
         if (speichern) {
             if (zuSchwer(x, lKg)) { return; }
             lWdh = wdh; lKg = kg;
-            if (lX && wdh >= lSoll) { lX = false; }   // mit der vollen Zeit bestanden
+            if (lX && wdh >= lSoll) { lX = false; verfehltPlus(x["id"], -1); sitzungSichern(); }   // mit der vollen Zeit bestanden
             if (!zeit(x)) { x["wdh"] = wdh; }          // nach Zeit steht hier der ganze Satz, x["wdh"] ist eine Wiederholung
             x["kg"] = kg; x["zuletzt"] = satzText(x, wdh, kg, lX);
             satzSenden(x, lSatz, lWdh, lKg, lAt);   // gleiches at = Korrektur
@@ -464,8 +467,10 @@ class SatzView extends WatchUi.View {
         }
 
         // Seiten
-        var gez = korr ? lSatz : (satz < (soll > n(x["id"]) ? soll : n(x["id"])) ? satz : (soll > n(x["id"]) ? soll : n(x["id"])));
-        Tr.seiteMit(dc, true, gez + "/" + soll, T("SATZ", "SET"), :hantel);
+        // Test 31, 3: steht in der Pause schon die nächste Übung, gehört auch der Zähler zu ihr
+        var sSoll = ziel(zeig), sDrin = n(zeig["id"]), sMax = sSoll > sDrin ? sSoll : sDrin, gez = korr ? lSatz : zeigeI != i ? sDrin + 1 : satz;
+        if (!korr && gez > sMax) { gez = sMax; }
+        Tr.seiteMit(dc, true, gez + "/" + sSoll, T("SATZ", "SET"), :hantel);
         var p = Tr.pulsJetzt();
         Tr.seiteMit(dc, false, p > 0 ? p.toString() : "--", Tr.pulsText(), :herz);
 
@@ -510,8 +515,8 @@ class SatzView extends WatchUi.View {
 
     // Abschluss: Bogen = erledigt/geplant, Linse orange „TRAINING FERTIG?“, danach „GESPEICHERT“
     hidden function zeichneEnde(dc) {
-        var ist = 0, soll = 0;
-        for (var k = 0; k < ue.size(); k++) { var x = ue[k], z = ziel(x), m = n(x["id"]); soll += z; ist += m < z ? m : z; }
+        var ist = 0, soll = 0, nicht = 0, drin = 0;   // drin: alle gemachten Sätze, auch über den Plan hinaus
+        for (var k = 0; k < ue.size(); k++) { var x = ue[k], z = ziel(x), m = n(x["id"]); soll += z; drin += m; ist += m < z ? m : z; nicht += verfehlt[x["id"]] == null ? 0 : verfehlt[x["id"]]; }
         var alles = ist >= soll;
         R.bogen(dc, 88, -120, 120, 2.2, R.BOGEN_GRUND);
         if (soll > 0 && ist > 0) { R.bogen(dc, 88, -120, -120 + 240.0 * ist / soll, 2.8, alles ? R.WEISS : R.ORANGE); }
@@ -519,7 +524,11 @@ class SatzView extends WatchUi.View {
         Tr.linse(dc, 82, !gesendet);
         if (gesendet) {
             R.text(dc, 96, 66, R.fk, w["id"] == null || "".equals(w["id"]) ? T("FERTIG", "DONE") : T("GESPEICHERT", "SAVED"), R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER);
-            R.text(dc, 96, 85, R.schrift(15, false), ist + (ist == 1 ? T(" Satz", " set") : T(" Sätze", " sets")), R.WEISS, Graphics.TEXT_JUSTIFY_CENTER);
+            // Test 31, 5: ist ein Satz nicht bestanden, zählt ihn das Handy nicht mit – dann „3 von 4 Sätzen“
+            var ft = nicht > 0 ? (drin > nicht ? drin - nicht : 0) + T(" von ", " of ") + drin + (drin == 1 ? T(" Satz", " set") : T(" Sätzen", " sets")) : drin + (drin == 1 ? T(" Satz", " set") : T(" Sätze", " sets"));
+            var fs = R.schrift(15, false);
+            if (dc.getTextWidthInPixels(ft, fs) > 72 * R.s) { fs = R.schrift(10, false); }
+            R.text(dc, 96, 85, fs, ft, R.WEISS, Graphics.TEXT_JUSTIFY_CENTER);
             R.text(dc, 96, 103, R.fk, dauer(), R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER);
             Tr.unten(dc, w["id"] == null || "".equals(w["id"]) ? T("NUR BEISPIELDATEN", "SAMPLE DATA ONLY") : T("DAS HANDY ÜBERNIMMT ES", "YOUR PHONE TAKES OVER"), null, false);
             if (gTasten) { Tasten.marken(dc, [[:start, :haken, true]]); } else { Tr.knopfGross(dc, R.WEISS, R.TINTE, :haken); }

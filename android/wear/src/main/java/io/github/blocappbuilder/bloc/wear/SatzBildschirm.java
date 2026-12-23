@@ -68,6 +68,7 @@ class SatzBildschirm extends Bildschirm {
         if (n != null) for (Daten.Uebung x : w.uebungen) {
             int s = n.optInt(x.id, sitzung.saetze(x.id)), alt = sitzung.saetze(x.id);
             if (s > alt || (s < alt && !frisch)) sitzung.setze(x.id, s);
+            if (o.has("x") && !frisch) sitzung.setzeVerfehlt(x.id, o.optJSONObject("x") == null ? 0 : o.optJSONObject("x").optInt(x.id));
         }
         if (korr || mod > 0 || ivPh > 0) return;   // gerade wird geändert oder ein Satz nach Zeit läuft
         if (ende) return;   // Abschluss bleibt stehen
@@ -335,8 +336,9 @@ class SatzBildschirm extends Bildschirm {
         z.alpha = 1f;
 
         // Seiten
-        int sZeig = korr ? lSatz : satz;
-        z.mitte(c, (korr ? lSatz : Math.min(sZeig, Math.max(soll, sitzung.saetze(u.id)))) + "/" + soll, 35, 82, 12, z.fett, Zeichner.WEISS);
+        // Test 31, 3: steht in der Pause schon die nächste Übung, gehört auch der Zähler zu ihr
+        int sSoll = ziel(zeig), sDrin = sitzung.saetze(zeig.id), sZeig = korr ? lSatz : zeigeI != ue ? sDrin + 1 : satz;
+        z.mitte(c, (korr ? lSatz : Math.min(sZeig, Math.max(sSoll, sDrin))) + "/" + sSoll, 35, 82, 12, z.fett, Zeichner.WEISS);
         z.text(c, Texte.s("SATZ", "SET"), 35, 91, 5.4f, z.fett, 0xA6FFFFFF, 0.18f, android.graphics.Paint.Align.CENTER);
         z.mitte(c, uhr.puls > 0 ? String.valueOf(uhr.puls) : "–", 157, 82, 12, z.fett, Zeichner.WEISS);
         z.text(c, uhr.pulsText(this), 157, 91, 5.4f, z.fett, 0xA6FFFFFF, 0.18f, android.graphics.Paint.Align.CENTER);
@@ -383,8 +385,8 @@ class SatzBildschirm extends Bildschirm {
 
     /** Abschluss: Haken = fertig (ans Handy), links = weiter trainieren, rechts = letzten Satz korrigieren */
     private void zeichneEnde(Canvas c, long jetzt) {
-        int ist = 0, soll = 0;
-        for (Daten.Uebung x : w.uebungen) { soll += ziel(x); ist += Math.min(sitzung.saetze(x.id), ziel(x)); }
+        int ist = 0, soll = 0, verfehlt = 0, drin = 0;   // drin: alle gemachten Sätze, auch über den Plan hinaus
+        for (Daten.Uebung x : w.uebungen) { soll += ziel(x); drin += sitzung.saetze(x.id); ist += Math.min(sitzung.saetze(x.id), ziel(x)); verfehlt += sitzung.verfehlt(x.id); }
         boolean alles = ist >= soll;
         z.bogen(c, 88, -120, 120, 2.2f, 0x2EFFFFFF);
         if (soll > 0 && ist > 0) z.bogen(c, 88, -120, -120 + 240f * ist / soll, 2.8f, alles ? Zeichner.WEISS : Zeichner.ORANGE);
@@ -393,7 +395,12 @@ class SatzBildschirm extends Bildschirm {
         z.glasKreis(c, 96, 82, 40, gesendet ? 0x52FFFFFF : Zeichner.ORANGE);
         if (gesendet) {
             z.text(c, w.id.isEmpty() ? Texte.s("FERTIG", "DONE") : Texte.s("GESPEICHERT", "SAVED"), 96, 78, 5.4f, z.fett, 0xA6FFFFFF, 0.2f, android.graphics.Paint.Align.CENTER);
-            z.mitte(c, ist + Texte.s(ist == 1 ? " Satz" : " Sätze", ist == 1 ? " set" : " sets"), 96, 95, 15, z.fett, Zeichner.WEISS);
+            // Test 31, 5: ist ein Satz nicht bestanden (✕), zählt ihn das Handy nicht mit – dann „3 von 4 Sätzen“
+            String fertigText = verfehlt > 0 ? Math.max(0, drin - verfehlt) + Texte.s(" von ", " of ") + drin + Texte.s(drin == 1 ? " Satz" : " Sätzen", drin == 1 ? " set" : " sets")
+                    : drin + Texte.s(drin == 1 ? " Satz" : " Sätze", drin == 1 ? " set" : " sets");
+            float fg = 15, fb = z.breite(fertigText, fg, z.fett, 0);
+            if (fb > 70) fg = fg * 70 / fb;
+            z.mitte(c, fertigText, 96, 95, fg, z.fett, Zeichner.WEISS);
             z.mitte(c, dauer(), 96, 106, 8, z.halbfett, 0xD9FFFFFF);
             Daten.Workout teil = uhr.naechsterTeil(w);
             if (teil != null) {
@@ -492,7 +499,7 @@ class SatzBildschirm extends Bildschirm {
         u.zuletzt = u.zeit ? zeitText(u, anzahl, kg, verfehlt) : werte(u, anzahl, kg);
         merken();
         lUe = ue; lSatz = satz; lWdh = anzahl; lKg = kg; lSoll = soll; lX = verfehlt; lAt = System.currentTimeMillis();
-        sitzung.satz(uhr.activity, u.id, lAt);
+        sitzung.satz(uhr.activity, u.id, lAt, lX);
         uhr.activity.vibriere(80);
         uhr.activity.satzEingetragen(w, u, lSatz, lWdh, lKg, lAt, sitzung.sid, lSoll, lX);
         uhr.hinweis(Texte.s("Satz ", "Set ") + lSatz + (lX ? " ✕ " + lWdh + " s" : Texte.s(" eingetragen ✓", " logged ✓")));
@@ -527,7 +534,7 @@ class SatzBildschirm extends Bildschirm {
         if (speichern) {
             if (zuSchwer(u, lKg)) return;
             lWdh = wdh; lKg = kg;
-            if (lX && wdh >= lSoll) lX = false;   // mit der vollen Zeit bestanden
+            if (lX && wdh >= lSoll) { lX = false; sitzung.bestanden(uhr.activity, u.id); }   // mit der vollen Zeit bestanden
             if (!u.zeit) u.wdh = wdh;             // nach Zeit steht hier der ganze Satz, u.wdh ist eine Wiederholung
             u.kg = kg; u.zuletzt = u.zeit ? zeitText(u, wdh, kg, lX) : werte(u, wdh, kg);
             uhr.activity.satzEingetragen(w, u, lSatz, lWdh, lKg, lAt, sitzung.sid, lSoll, lX);

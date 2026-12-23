@@ -4573,12 +4573,98 @@
       gleich(work.length, 10, "Intervalle"); gleich(W.blockDuration(W.zeitBlock(W.findExercise("wall-sit"), 2, tm)), 170, "Dauer");
       gleich([work[0].rep, work[0].totalReps, work[0].satzNr, work[0].saetze, work[9].rep, work[9].satzNr], [1, 5, 1, 2, 5, 2], "Striche = Wiederholungen, Punkte = Sätze");
       gleich(st.filter(function (x) { return x.phase === "rest"; }).map(function (x) { return x.duration; }).join(","), "5,5,5,5,30,5,5,5,5", "Pausen");
-      wahr(/2 × 5 × 10 s · Pause 5 s · Satzpause 30 s/.test(W.planZeileHTML(p, "wall-sit", 0, null).replace(/<[^>]*>/g, " ")) || /2 × 5 × 10 s/.test(W.zeitFormel(2, tm)), "Zeile im BLOC");
+      wahr(/2 × 5 × 10\u00a0s · Pause 5\u00a0s · Satzpause 30\u00a0s/.test(W.zeitFormel(2, tm) + " · " + W.zeitPausen(tm)), "Zeile im BLOC");
       wahr(/10 Wdh\. · 2 Sätze · gesamt 2 Min 50 Sek/.test(W.zeitKastenHTML("zz", tm, false)), "Summe unter der Eingabe: " + W.zeitSummeText(tm, false));
       W.satzIntervallStart({ plan: "p30", i: 0, id: "wall-sit", kg: 0, w: 10, n: 2, fertig: 0 });
       gleich(t30Lauf(), 10, "gelaufene Intervalle");
       var l = W.studioEintrag("wall-sit").log; gleich(l.length, 1, "eine Runde"); gleich(l[0].s, [[0, 50, "n", 0, 1, 5], [0, 50, "n", 0, 1, 5]], "zwei Sätze"); gleich(W.satzText(l[0].s[0]), "5×10 s", "Text");
     });
+  });
+  test("Test 31, 1: Suche beim BLOC-Bauen – bester Treffer zuerst, Zahl = Treffer, ohne Suche wie vorher", function () {   // zeichnet nur, ohne im Verlauf zu wandern
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), app = W.document.getElementById("app");
+    function sicht(sel, el) { return Array.prototype.filter.call((el || app).querySelectorAll(sel), function (x) { return x.style.display !== "none"; }); }
+    function namen() { return Array.prototype.map.call(app.querySelectorAll("details.kat-gr [data-q]"), function (x) { return x.querySelector(".fig-name").textContent; }).join("|"); }
+    try {
+      W.state.db.settings.stPlaene = [{ id: "p31", name: "Suche", ids: ["plank"], createdAt: 1, updatedAt: 1 }]; W.state.db.settings.ruecksicht = [];
+      W.state.db.settings.katTab = "blocs"; W.stPlanAktiv = "p31"; W.stPlanBauen = true; W.stPlanQuery = "";
+      W.renderKatalog();
+      var q = app.querySelector("#pl-q"), vor = namen(); wahr(q, "Suchfeld");
+      function suche(x) { q.value = x; q.dispatchEvent(new W.Event("input", { bubbles: true })); }
+      ["Plank", "Bankdrücken", "curl", "Rücken"].forEach(function (x) {
+        suche(x); var gr = sicht("details.kat-gr"); wahr(gr.length, x + ": Bereiche");
+        gr.forEach(function (d) { var da = sicht("[data-q]", d), r = da.map(function (k) { return W.suchRang(k.querySelector(".fig-name").textContent, x); });
+          gleich(d.querySelector("summary > .lbl-hint").textContent, String(da.length), x + ": Zahl neben dem Bereich");
+          gleich(r.join(), r.slice().sort().join(), x + ": sortiert"); });
+        var erste = gr.map(function (d) { return W.suchRang(sicht("[data-q]", d)[0].querySelector(".fig-name").textContent, x); }); gleich(erste.join(), erste.slice().sort().join(), x + ": bester Bereich oben");
+      });
+      suche("Plank"); gleich(sicht("details.kat-gr [data-q]")[0].querySelector(".fig-name").textContent, "Plank", "Plank steht ganz oben");
+      suche(""); gleich(namen(), vor, "ohne Suche die alte Reihenfolge");
+      wahr(Array.prototype.every.call(app.querySelectorAll("details.kat-gr"), function (d) { return +d.querySelector("summary > .lbl-hint").textContent === d.querySelectorAll("[data-q]").length; }), "ohne Suche wieder alle gezählt");
+    } finally { W.stPlanBauen = false; W.stPlanAktiv = null; W.stPlanQuery = ""; W.state.db = dbAlt; W.save(); W.render(); }
+  });
+  test("Test 31, 2: Sicherung zählt die Timer-Kopie eines BLOCs nicht mit", function () {
+    var pl = { id: "a", name: "A", ids: ["plank"] }, kopie = { id: "m1", name: "A", fromPlan: "a", items: [] }, eigen = { id: "m2", name: "B", items: [] };
+    gleich(W.importInhalt({ myWorkouts: [kopie], settings: { stPlaene: [pl] } }).blocs, 1, "BLOC einmal „Mit Timer“ gestartet");
+    gleich(W.importInhalt({ myWorkouts: [kopie, eigen], settings: { stPlaene: [pl] } }).blocs, 2, "eigenes Workout zählt weiter");
+    gleich(W.importInhalt({ myWorkouts: [kopie], settings: { stPlaene: [] } }).blocs, 1, "ohne den BLOC dazu zählt die Kopie");
+    gleich(W.importInhalt({ myWorkouts: null, settings: {} }).blocs, 0, "leer");
+  });
+  test("Test 31, 6: kein Umbruch vor dem „s“", function () {
+    var tm = { n: 5, work: 10, np: 5, rest: 20 };
+    gleich([W.zeitFormel(2, tm), W.zeitPausen(tm)].join(" ").match(/\d s/g), null, "kein normales Leerzeichen zwischen Zahl und s");
+    gleich(W.zeitFormel(2, tm), "2 × 5 × 10\u00a0s", "Formel");
+    t30(["plank"], { plank: { einheit: "zeit", log: [], ziel: { saetze: 3, wdh: 12 }, pause: 20, timer: { work: 10, n: 5, np: 5, rest: 20 } } }, function () { gleich([W.satzKurz("plank"), /\d s/.test(W.satzZiel("plank"))], ["3×5×10\u00a0s", false], "Kacheln"); });
+  });
+  test("Schonen übernimmt Sätze, Pause und Sekunden vom Original, nie das Gewicht (Kevin 23.12.)", function () {
+    var rsAlt = W.state.db.settings.ruecksicht;
+    function ersatz(p, orig) { var it = W.stPlanSchonItems(p), x = it.filter(function (x) { return x.schonStatt === orig; })[0]; wahr(x, "Ersatz für " + orig + ": " + JSON.stringify(it)); return x.ex; }
+    try {
+      t30(["weighted-reverse-lunge", "wall-sit", "jumping-jacks"], { "weighted-reverse-lunge": { kg: 100, log: [], ziel: { saetze: 5, wdh: 5 }, pause: 120 },
+        "wall-sit": { einheit: "zeit", log: [], ziel: { saetze: 4, wdh: 12 }, pause: 45, timer: { work: 20, rest: 45 } },
+        "jumping-jacks": { einheit: "zeit", log: [], ziel: { saetze: 2, wdh: 12 }, pause: 25, timer: { work: 8, n: 3, np: 4, rest: 25 } } }, function (s, p) {
+        W.stPlanAktiv = p.id; s.ruecksicht = ["knie", "impact"];
+        var a = ersatz(p, "weighted-reverse-lunge"), b = ersatz(p, "jumping-jacks"), z = W.studioZiel(a);
+        gleich([z.saetze, z.wdh, W.satzPauseSek(a), W.studioArbeitsKg(a)], [5, 12, 120, 0], "5 Sätze und 120 s bleiben, Wiederholungen vom Ersatz, Gewicht leer (" + a + ")");
+        var it = W.stPlanSchonItems(p).filter(function (x) { return x.schonStatt === "wall-sit"; })[0]; if (it) gleich([W.studioZiel(it.ex).saetze, W.satzPauseSek(it.ex)], [4, 45], "Halten → Wiederholungen: Sätze und Pause");
+        if (W.studioNachZeit(b)) { var tm = W.studioTimer(b); gleich([tm.reps, tm.n, tm.work, tm.np, tm.rest], [2, 3, 8, 4, 25], "Zeit → Zeit: auch die Sekunden (" + b + ")"); }
+        gleich(W.uhrWorkout("plan:" + p.id, {}).uebungen.filter(function (u) { return u.id === a; }).map(function (u) { return [u.saetze, u.pause, u.kg]; })[0], [5, 120, 0], "auch auf der Uhr");
+        gleich(p.werte, undefined, "nur ansehen speichert nichts");
+        var en = W.studioSchreib(a); en.ziel = Object.assign({}, en.ziel, { saetze: 3 });
+        gleich([W.studioZiel(a).saetze, W.satzPauseSek(a)], [3, 120], "selbst eingestellt gilt, die Pause bleibt");
+        s.ruecksicht = []; gleich([W.studioZiel("weighted-reverse-lunge").saetze, W.studioZiel("weighted-reverse-lunge").wdh, W.satzPauseSek("weighted-reverse-lunge"), W.studioArbeitsKg("weighted-reverse-lunge")], [5, 5, 120, 100], "Original unverändert");
+        W.stPlanAktiv = null;
+      });
+    } finally { W.stPlanAktiv = null; if (rsAlt === undefined) delete W.state.db.settings.ruecksicht; else W.state.db.settings.ruecksicht = rsAlt; }
+  });
+  test("Test 31, 4: Uhr bekommt Satz und Wiederholung, eigene Timer behalten die Runde", function () {
+    t30(["side-plank", "plank"], { "side-plank": { einheit: "zeit", log: [], ziel: { saetze: 1, wdh: 12 }, pause: 20, timer: { work: 10, rest: 20 } },
+      plank: { einheit: "zeit", log: [], ziel: { saetze: 2, wdh: 12 }, pause: 30, timer: { work: 10, n: 2, np: 5, rest: 30 } } }, function (s, p) {
+      p.standard = "timer"; var w = W.uhrWorkout("plan:" + p.id, {}), arb = w.schritte.filter(function (x) { return x.ph === "work"; }), pl = arb.filter(function (x) { return x.fig === "plank"; });
+      gleich(w.art, "timer", "läuft als Timer"); gleich(pl.map(function (x) { return x.z.join("/"); }), ["1/2/1/2/0", "1/2/2/2/0", "2/2/1/2/0", "2/2/2/2/0"], "Plank 2 × 2");
+      gleich(arb.filter(function (x) { return x.fig === "side-plank"; }).map(function (x) { return x.z.join("/"); }), ["1/1/1/1/1", "1/1/1/1/2"], "Side Plank links, rechts");
+      var i = w.schritte.indexOf(pl[1]); gleich([w.schritte[i + 1].ph, w.schritte[i + 1].z.join("/")], ["rest", "2/2"], "Satzpause zählt schon zum nächsten Satz");
+      gleich(w.schritte.filter(function (x) { return x.ph === "done"; })[0].z, [2, 2], "Ende");
+      gleich(W.garminWorkoutGanz("plan:" + p.id).w.s.filter(function (x) { return x[0] === "work" && x[3] === "plank"; })[2][7], [2, 2, 1, 2, 0], "Garmin");
+      gleich(W.uhrSchritteAus(W.buildSteps(W.libWorkoutRun(W.findLibWorkout("bw-advanced")))).filter(function (x) { return x.z; }).length, 0, "Timer aus dem Katalog: Runde");
+    });
+  });
+  test("Langsames eigenes Zurück (ausgelastetes Gerät): kein zweiter Sprung, BLOC bleibt offen, Heute bleibt Heute", async function () {
+    var H = W.history, echt = H.back, sprung = 0, ov = W.document.getElementById("overlayRoot"), s = W.state.db.settings, intro = s.introGesehen;
+    try {
+      s.introGesehen = true; ov.innerHTML = ""; W.go("#home"); await navRuhe(); W.go("#stats"); await warte(60); ov.innerHTML = ""; var n = H.length;
+      H.back = function () { sprung++; setTimeout(function () { echt.call(H); }, 2300); };
+      W.go("#home"); W.dispatchEvent(new W.HashChangeEvent("hashchange")); gleich(W.navStack.join(), "#home", "verspätetes hashchange holt die alte Seite nicht zurück");
+      W.go("#katalog"); await warte(1750); gleich([W.navSkipPop, H.length, sprung], [1, n, 1], "nach 1,75 s: noch unterwegs, kein neuer Eintrag");
+      W.go("#home"); W.go("#stats"); gleich(sprung, 1, "kein zweiter Sprung");
+      await warte(600); await navRuhe(); gleich([W.navSkipPop, W.navGuard, !!(H.state && H.state.bloc), W.navTop(), W.location.hash], [0, true, true, "#stats", "#stats"], "angekommen: ein Wächter, richtige Seite");
+    } finally { delete H.back; if (intro === undefined) delete s.introGesehen; else s.introGesehen = intro; W.go("#home"); await navRuhe(); }
+  });
+  test("Laufstart: nur Signalton, keine Ansage (Kevin 23.12.)", function () {
+    var alt = { s: W.runSag, b: W.phaseBeep, l: W.runLosgehts, v: W.runVor, a: W.state.db.settings.runAnsage }, gesagt = [], ton = [];
+    try {
+      W.runSag = function (x) { gesagt.push(x); }; W.phaseBeep = function (x) { ton.push(x); }; W.runLosgehts = function () { }; W.state.db.settings.runAnsage = { every: 1, inhalt: ["pace"] };
+      W.runVor = { ende: Date.now(), watch: null, uhr: 0 }; W.runVorLos(); gleich([gesagt.length, ton.join()], [0, "work"], "Signalton statt „Los! Los!“");
+    } finally { W.runSag = alt.s; W.phaseBeep = alt.b; W.runLosgehts = alt.l; W.runVor = alt.v; if (alt.a === undefined) delete W.state.db.settings.runAnsage; else W.state.db.settings.runAnsage = alt.a; }
   });
   test("Test 30 A: eine Wiederholung bleibt wie bisher; Mit Timer und Los laufen gleich", function () {
     t30(["plank"], { plank: { einheit: "zeit", log: [], ziel: { saetze: 3, wdh: 12 }, pause: 60, timer: { work: 30 } } }, function (s, p) {
@@ -4701,8 +4787,8 @@
       gleich(t30Lauf(), 4, "zwei Sätze links und rechts"); gleich(W.studioEintrag("side-plank").log[0].s, [[0, 20, "n", 0, 1], [0, 20, "n", 0, 1]], "zwei Sätze");
       W.document.getElementById("playerRoot").innerHTML = ""; W.playerState = null; W.studioEintrag("side-plank").log = [];
       W.renderSatzTraining("p30", 0); var k = W.document.querySelector(".satz-karte"), f = k.querySelector(".satz-w"), z = function () { return [k.querySelector(".satz-iv .time").textContent, k.querySelector(".satz-iv-zeile").textContent]; };
-      wahr(/2 Sätze × 20 s je Seite/.test(z()[1]), "Zeile mit „je Seite“: " + z()[1]); gleich(z()[0], "0:20", "Kreis");
-      f.value = "35"; f.dispatchEvent(new W.Event("input", { bubbles: true })); gleich(z()[0], "0:35", "Kreis nach dem Tippen"); wahr(/× 35 s/.test(z()[1]), "Zeile nach dem Tippen: " + z()[1]);
+      wahr(/2 Sätze × 20\u00a0s je Seite/.test(z()[1]), "Zeile mit „je Seite“: " + z()[1]); gleich(z()[0], "0:20", "Kreis");
+      f.value = "35"; f.dispatchEvent(new W.Event("input", { bubbles: true })); gleich(z()[0], "0:35", "Kreis nach dem Tippen"); wahr(/× 35\u00a0s/.test(z()[1]), "Zeile nach dem Tippen: " + z()[1]);
       k.querySelector("[data-wplus]").click(); gleich([f.value, z()[0]], ["40", "0:40"], "Kreis nach +");
       k.querySelector("[data-satziv]").click(); gleich(W.playerState.steps.filter(function (x) { return x.phase === "work"; })[0].duration, 40, "der Timer läuft 40 s");
       t30Lauf([40, 40, 0, 0]); W.document.getElementById("playerRoot").innerHTML = ""; W.playerState = null;
@@ -4872,7 +4958,7 @@
   });
   test("Test 30/23: Cardio startet nach Zeit, vorhandene Wiederholungen bleiben", function () {
     t30(["jumping-jacks", "bench-press"], {}, function (s, p) {
-      p.startArt = "saetze"; gleich([W.studioEinheit("jumping-jacks"), W.satzKurz("jumping-jacks"), W.studioEinheit("bench-press")], ["zeit", "3×30 s", "wdh"], "neu");
+      p.startArt = "saetze"; gleich([W.studioEinheit("jumping-jacks"), W.satzKurz("jumping-jacks"), W.studioEinheit("bench-press")], ["zeit", "3×30\u00a0s", "wdh"], "neu");
       s.studio["jumping-jacks"] = { log: [], ziel: { saetze: 3, wdh: 20 } }; gleich(W.studioEinheit("jumping-jacks"), "wdh", "selbst eingestellte Wiederholungen");
       s.studio["jumping-jacks"] = { log: [{ at: 1, s: [[0, 20, "n"]] }] }; gleich(W.studioEinheit("jumping-jacks"), "wdh", "schon mit Wiederholungen trainiert");
       s.studio["jumping-jacks"] = { log: [{ at: 1, s: [[0, 30, "n", 0, 1]] }], ziel: { saetze: 4, wdh: 12 } }; gleich(W.studioEinheit("jumping-jacks"), "zeit", "nach Zeit trainiert bleibt Zeit");

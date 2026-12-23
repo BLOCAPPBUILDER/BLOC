@@ -127,6 +127,7 @@ class LaufBildschirm extends Bildschirm {
 
     private void gpsLos() {
         if (gps == null || gps.laeuft) return;
+        if (gps.plan.isEmpty()) uhr.activity.ton("work");   // Los nur mit Signalton (Kevin 2026-12-23); mit Plan meldet ihn schon der erste Abschnitt
         gps.los();
         uhr.activity.vibriere(300);
     }

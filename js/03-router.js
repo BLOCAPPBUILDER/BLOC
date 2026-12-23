@@ -16,18 +16,26 @@ function setUrl(hash){ try{ history.replaceState(history.state, "", hash); }catc
 /* Ein offenes Einblendfenster braucht den Wächter auch auf Heute: sonst verlässt Zurück im Browser die Seite, statt das Fenster zu schließen (Test 21, A) */
 function fensterOffen(){ var ov = document.getElementById("overlayRoot"); return !!(ov && ov.innerHTML); }
 /* Solange ein eigenes history.back() unterwegs ist, kommt kein neuer Eintrag in den Verlauf: Ein neuer Wächter würde von diesem Zurück gleich wieder abgeräumt, die App hielte ihn aber
-   für vorhanden - das nächste „Heute“ ging dann aus der App hinaus (Browser) oder das nächste Zurück wurde verschluckt. Nachgeholt wird im popstate, spätestens nach 1,5 s. */
-var navWarteT = null;
+   für vorhanden - das nächste „Heute“ ging dann aus der App hinaus (Browser) oder das nächste Zurück wurde verschluckt. Nachgeholt wird im popstate.
+   Bleibt das aus, zählt nicht die Zeit, sondern der Eintrag: Liegt der alte Wächter noch oben, ist das Zurück nur langsam (ausgelastetes Gerät) und ein zweites ginge aus der App hinaus (2026-12-23). */
+var navWarteT = null, navWaechter = "", navNr = 0;
+function navWarten(n){
+  navWarteT = setTimeout(function(){
+    if(!(history.state && history.state.bloc === navWaechter)) return navPopFertig();   // angekommen, nur ohne popstate
+    if(n < 7) return navWarten(n + 1);
+    navWarteT = null; navSkipPop = 0; navGuard = true; setUrl(navTop());   // nach gut 10 s: Das Zurück kam nie, der Wächter liegt also noch da
+  }, 1500);
+}
 function navPopFertig(){ clearTimeout(navWarteT); navWarteT = null; navSkipPop = 0; setUrl(navTop()); syncGuard(); }
 function syncGuard(){
   if(navSkipPop > 0){ setUrl(navTop()); return; }   // nur die Adresse stimmt schon
   var braucht = navStack.length > 1 || fensterOffen();
   if(braucht && !navGuard){
-    try{ history.pushState({ bloc:1 }, "", navTop()); navGuard = true; }catch(e){ setUrl(navTop()); }
+    try{ navWaechter = Date.now()+"-"+(++navNr); history.pushState({ bloc:navWaechter }, "", navTop()); navGuard = true; }catch(e){ setUrl(navTop()); }
   } else if(!braucht && navGuard){
     navGuard = false; navSkipPop++;
     history.back();   // Wächter entfernen - popstate setzt danach die Adresse
-    navWarteT = setTimeout(navPopFertig, 1500);
+    navWarten(1);
   } else {
     setUrl(navTop());
   }
@@ -152,7 +160,7 @@ function zurueckSchritt(){
    (z.B. ein von Hand geänderter Link). */
 window.addEventListener("hashchange", function(){
   var h = location.hash || "#home";
-  if(navTop() === h) return;
+  if(navTop() === h || navSkipPop > 0) return;   // eigenes Zurück unterwegs: Die Adresse hinkt nach und zeigt noch die verlassene Seite
   if(h === "#home") navStack = ["#home"]; else navStack.push(h);
   syncGuard();
   render();

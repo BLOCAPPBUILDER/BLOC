@@ -9,7 +9,7 @@ import java.util.List;
 /**
  * Timer-Workout und Intervall mit Übungen (Entwurf im C2-Stil).
  * Aussen der weisse Bogen = Restzeit der Phase, in der Linse Phase und Countdown (mit Übungen: Strichfigur),
- * links die Runde, rechts der Puls, unten was als Nächstes kommt.
+ * links die Runde, rechts der Puls, unten was als Nächstes kommt. Zeit-Übungen aus einem BLOC zeigen wie im Satz-Training links den Satz und unten die Wiederholung.
  * Knöpfe: X (zweimal tippen = abbrechen), Pause, überspringen. Gewischt wird hier nichts; Krone = Lautstärke.
  * Läuft der Timer auf dem Handy (handyKey), zeigt die Uhr dasselbe und steuert ihn.
  */
@@ -155,8 +155,9 @@ class TimerBildschirm extends Bildschirm {
         z.alpha = 1f;
 
         // Seiten
-        z.mitte(c, s.r + "/" + s.n, 35, 82, 12, z.fett, Zeichner.WEISS);
-        z.text(c, Texte.s("RUNDE", "ROUND"), 35, 91, 5.4f, z.fett, 0xA6FFFFFF, 0.18f, android.graphics.Paint.Align.CENTER);
+        boolean satz = s.satzN > 0;   // Test 31, 4
+        z.mitte(c, satz ? s.satz + "/" + s.satzN : s.r + "/" + s.n, 35, 82, 12, z.fett, Zeichner.WEISS);
+        z.text(c, satz ? Texte.s("SATZ", "SET") : Texte.s("RUNDE", "ROUND"), 35, 91, 5.4f, z.fett, 0xA6FFFFFF, 0.18f, android.graphics.Paint.Align.CENTER);
         z.mitte(c, uhr.puls > 0 ? String.valueOf(uhr.puls) : "–", 157, 82, 12, z.fett, Zeichner.WEISS);
         z.text(c, uhr.pulsText(this), 157, 91, 5.4f, z.fett, 0xA6FFFFFF, 0.18f, android.graphics.Paint.Align.CENTER);
 
@@ -174,6 +175,10 @@ class TimerBildschirm extends Bildschirm {
             z.text(c, "WORKOUT", 96, uy, 5.4f, z.fett, 0x99FFFFFF, 0.16f, android.graphics.Paint.Align.CENTER);
             z.mitte(c, Texte.s("geschafft ✓ ", "complete ✓ ") + mmss(dauer), 96, uy + 9, 7.2f, z.fett, Zeichner.WEISS);
             }
+        } else if (s.wdhN > 1 || s.seite > 0) {   // welche Wiederholung, welche Seite
+            String seite = s.seite == 2 ? Texte.s("rechts", "right") : s.seite == 1 ? Texte.s("links", "left") : "";
+            z.text(c, s.wdhN > 1 ? Texte.s("WIEDERHOLUNG", "REP") : Texte.s("SEITE", "SIDE"), 96, uy, 5.4f, z.fett, 0x99FFFFFF, 0.16f, android.graphics.Paint.Align.CENTER);
+            z.mitte(c, s.wdhN > 1 ? s.wdh + "/" + s.wdhN + (seite.isEmpty() ? "" : " · " + seite) : seite, 96, uy + 9, 7.2f, z.fett, Zeichner.WEISS);
         } else if (idx + 1 < w.schritte.size()) {
             Daten.Schritt n = w.schritte.get(idx + 1);
             String was = n.ph.equals("done") ? Texte.s("Fertig", "Done") : n.ph.equals("rest") ? Texte.s("Pause", "Rest") : (mitUebungen && !n.name.isEmpty() ? n.name : Texte.s("Los!", "Go!"));

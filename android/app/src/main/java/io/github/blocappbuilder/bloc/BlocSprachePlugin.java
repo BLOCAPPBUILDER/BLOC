@@ -8,7 +8,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 /**
  * Ansagen bei Lauf und Fahrt (die Arbeit macht Sprecher, den auch die Uhr über UhrTonService nutzt).
  *  - bereit(): schon beim Start wecken, damit die erste Ansage pünktlich kommt
- *  - sprechen({ text, de, anhaengen, pegel, energisch }): anhaengen = nach der laufenden Ansage, sonst wird sie abgebrochen
+ *  - sprechen({ text, de, anhaengen, pegel }): anhaengen = nach der laufenden Ansage, sonst wird sie abgebrochen
  *  - still(): sofort Ruhe
  */
 @CapacitorPlugin(name = "BlocSprache")
@@ -18,7 +18,7 @@ public class BlocSprachePlugin extends Plugin {
 
     @PluginMethod
     public void sprechen(PluginCall call) {
-        Sprecher.sag(getContext(), call.getString("text", ""), Boolean.TRUE.equals(call.getBoolean("de", true)), Boolean.TRUE.equals(call.getBoolean("anhaengen", false)), call.getFloat("pegel", 1.6f), Boolean.TRUE.equals(call.getBoolean("energisch", false)), new Sprecher.Antwort() {
+        Sprecher.sag(getContext(), call.getString("text", ""), Boolean.TRUE.equals(call.getBoolean("de", true)), Boolean.TRUE.equals(call.getBoolean("anhaengen", false)), call.getFloat("pegel", 1.6f), new Sprecher.Antwort() {
             @Override public void ok() { call.resolve(); }
             @Override public void fehler(String grund) { call.reject(grund); }
         });

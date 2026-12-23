@@ -20,10 +20,13 @@ final class Sitzung {
     final String workout, sid;
     long letzte = 0;
     private final Map<String, Integer> saetze = new HashMap<>();
+    /** Test 31, 5: davon nicht bestanden (✕), für den Abschluss „3 von 4 Sätzen“ */
+    private final Map<String, Integer> verfehlt = new HashMap<>();
 
     private Sitzung(String workout, String sid) { this.workout = workout; this.sid = sid; }
 
     int saetze(String uebung) { Integer n = saetze.get(uebung); return n == null ? 0 : n; }
+    int verfehlt(String uebung) { Integer n = verfehlt.get(uebung); return n == null ? 0 : Math.min(n, saetze(uebung)); }
     int gesamt() { int n = 0; for (int x : saetze.values()) n += x; return n; }
 
     private static SharedPreferences ablage(Context c) { return c.getSharedPreferences(ABLAGE, Context.MODE_PRIVATE); }
@@ -39,6 +42,8 @@ final class Sitzung {
                     s.letzte = o.optLong("letzte");
                     JSONObject m = o.getJSONObject("saetze");
                     for (Iterator<String> i = m.keys(); i.hasNext(); ) { String k = i.next(); s.saetze.put(k, m.getInt(k)); }
+                    JSONObject v = o.optJSONObject("verfehlt");
+                    if (v != null) for (Iterator<String> i = v.keys(); i.hasNext(); ) { String k = i.next(); s.verfehlt.put(k, v.getInt(k)); }
                     return s;
                 }
             }
@@ -48,14 +53,23 @@ final class Sitzung {
 
     /** Stand vom Handy übernehmen (dort eingetragene oder gelöschte Sätze) */
     void setze(String uebung, int n) { saetze.put(uebung, n); }
+    void setzeVerfehlt(String uebung, int n) { verfehlt.put(uebung, Math.max(0, n)); }
 
-    void satz(Context c, String uebung, long at) {
+    void satz(Context c, String uebung, long at, boolean x) {
         saetze.put(uebung, saetze(uebung) + 1);
+        if (x) setzeVerfehlt(uebung, verfehlt(uebung) + 1);
         letzte = at;
+        sichern(c);
+    }
+    /** Beim Korrigieren doch noch bestanden */
+    void bestanden(Context c, String uebung) { setzeVerfehlt(uebung, verfehlt(uebung) - 1); sichern(c); }
+
+    private void sichern(Context c) {
         try {
-            JSONObject o = new JSONObject(), m = new JSONObject();
+            JSONObject o = new JSONObject(), m = new JSONObject(), v = new JSONObject();
+            for (Map.Entry<String, Integer> e : verfehlt.entrySet()) if (e.getValue() > 0) v.put(e.getKey(), e.getValue());
             for (Map.Entry<String, Integer> e : saetze.entrySet()) m.put(e.getKey(), e.getValue());
-            o.put("workout", workout); o.put("sid", sid); o.put("letzte", letzte); o.put("saetze", m);
+            o.put("workout", workout); o.put("sid", sid); o.put("letzte", letzte); o.put("saetze", m); o.put("verfehlt", v);
             ablage(c).edit().putString("offen", o.toString()).apply();
         } catch (Exception ignored) { }
     }

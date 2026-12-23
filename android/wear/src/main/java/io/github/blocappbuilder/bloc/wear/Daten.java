@@ -41,6 +41,8 @@ final class Daten {
     static final class Schritt {
         String ph = "work", name = "", fig = "", block = "";
         int d = 30, r = 1, n = 1;
+        /** Test 31, 4: Zeit-Übung aus einem BLOC: Satz, von, Wiederholung, von, Seite (1 links, 2 rechts); satzN 0 = eigener Timer, dann zählt die Runde */
+        int satz = 0, satzN = 0, wdh = 0, wdhN = 0, seite = 0;
         Schritt(String ph, int d, String name, String fig, String block, int r, int n) {
             this.ph = ph; this.d = d; this.name = name; this.fig = fig; this.block = block; this.r = r; this.n = n;
         }
@@ -292,8 +294,11 @@ final class Daten {
         JSONArray s = o.optJSONArray("schritte");
         if (s != null) for (int i = 0; i < s.length(); i++) {
             JSONObject x = s.getJSONObject(i);
-            w.schritte.add(new Schritt(x.optString("ph", "work"), x.optInt("d", 30), x.optString("name"), x.optString("fig"),
-                    x.optString("block"), x.optInt("r", 1), x.optInt("n", 1)));
+            Schritt sc = new Schritt(x.optString("ph", "work"), x.optInt("d", 30), x.optString("name"), x.optString("fig"),
+                    x.optString("block"), x.optInt("r", 1), x.optInt("n", 1));
+            JSONArray sz = x.optJSONArray("z");
+            if (sz != null) { sc.satz = sz.optInt(0); sc.satzN = sz.optInt(1); sc.wdh = sz.optInt(2); sc.wdhN = sz.optInt(3); sc.seite = sz.optInt(4); }
+            w.schritte.add(sc);
         }
         if (w.art.equals("timer") && (w.schritte.isEmpty() || !w.schritte.get(w.schritte.size() - 1).ph.equals("done")))
             w.schritte.add(new Schritt("done", 0, "", "", "", 1, 1));

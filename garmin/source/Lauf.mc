@@ -144,6 +144,7 @@ class LaufView extends WatchUi.View {
 
     hidden function gpsLos() {
         if (gps == null || gps.laeuft) { return; }
+        if (gps.plan.size() == 0) { Tr.ton("work"); }   // Los nur mit Signalton; mit Plan meldet ihn schon der erste Abschnitt
         gps.los();
         Tr.vib(300);
         sitzungStart();

@@ -29,7 +29,8 @@ class GpsLauf {
     hidden var puffer = [], teile = 0, punkte = 0, lt = 0l, la = 0, lo = 0;
     // Ziel, Intervalle, Pace-Vorgabe, Coach
     hidden var zielM = 0.0, zielMs = 0, zielPace = 0, n100 = 0, t100 = 0.0, halb = false, schluss = false, ziel = false;
-    hidden var plan = [], abI = 0, tick = 0, abD0 = 0.0, abT0 = 0;
+    var plan = [];
+    hidden var abI = 0, tick = 0, abD0 = 0.0, abT0 = 0;
     var grenze = 0;
     hidden var ueber = 0, unter = 0, ruheBis = 0, coachN = 0, hoch = false;
     var puls = 0;

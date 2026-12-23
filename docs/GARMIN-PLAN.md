@@ -153,8 +153,8 @@ Art „saetze“ → Satz für Satz, sonst Timer. Mit Kette (Aufwärmen, Hauptte
 - **Außenbogen** = Restzeit der Phase (Arbeit voll weiß, sonst 55 %).
 - **Kopf:** Name der Übung (y 37), wenn das Workout Übungen hat; Linse dann bei y 82, sonst 78.
 - **Linse:** Arbeit mit Figur: Figur 34 oben, Zeit 21 darunter. Pause/Vorbereitung mit Figur: Figur 30 blass, Label, Zeit. Ohne Figur: Label (LOS! · PAUSE · LOS GEHT'S · FERTIG), Zeit 27, darunter „kurz erholen“ bzw. Blockname; fertig: großer Haken, „gut gemacht“.
-- **Seiten:** links Runde „2/8 RUNDE“, rechts Puls mit Zonen-Label. Übungs-Kreise rechts unten.
-- **Unten:** „ALS NÄCHSTES · Name · 0:30“; am Ende „WORKOUT · geschafft ✓ 12:30“ oder „WEITER MIT · Teil“.
+- **Seiten:** links Runde „2/8 RUNDE“, rechts Puls mit Zonen-Label. Übungs-Kreise rechts unten. **BLOC aus Zeit-Übungen** (Schritte mit `z`, Wear 0.24, Test 31): links „1/2 SATZ“; Pausen zählen schon zum nächsten Satz, im Supersatz ist jede Runde ein Satz. Eigene Timer behalten „RUNDE“.
+- **Unten:** „ALS NÄCHSTES · Name · 0:30“; während der Arbeit mit `z` „WIEDERHOLUNG · 1/2 · links“ bzw. „SEITE · links“; am Ende „WORKOUT · geschafft ✓ 12:30“ oder „WEITER MIT · Teil“.
 - **Knöpfe:** X (zweimal = abbrechen, Teilstand wird gemeldet), Mitte Pause/Play (Pause: Orange mit Play), rechts überspringen. Fertig: Haken (→ Menü) bzw. Play (nächster Teil) und X (Schluss).
 - **Regeln:** Zeit läuft nach echter Uhrzeit weiter, auch wenn die Uhr schlief; Verpasstes wird nachgeholt. Letzte 3 s: Tick und 25 ms Vibration. Wechsel: Arbeit 180 ms, sonst 90 ms, fertig 400 ms. Krone = Lautstärke. Wischen tut nichts, Zurück zeigt „X zweimal = abbrechen“.
 - **Meldung ans Handy** (nur wenn der Timer auf der Uhr lief): Dauer, Arbeitszeit, Übungen, fertig ja/nein (Abschnitt 11).
@@ -165,7 +165,7 @@ Art „saetze“ → Satz für Satz, sonst Timer. Mit Kette (Aufwärmen, Hauptte
 ## 7. Satz für Satz (`SatzBildschirm`, `Sitzung`)
 - **Außenbogen:** je Satz ein Stück (Lücke 4°): erledigt weiß, aktueller Satz orange, offen Weiß 22 %. In der Satzpause stattdessen der Restzeit-Bogen.
 - **Kopf:** Übungsname (y 37). **Linse** (96, 82): Figur 34 oben, darunter „10 × 60 kg“ (Zahl 17 fett, Einheit 7); ohne Gewicht „12 Wdh.“ bzw. „45 s“.
-- **Seiten:** links „2/3 SATZ“, rechts Puls. Übungs-Kreise rechts unten (erledigte Übungen weiß).
+- **Seiten:** links „2/3 SATZ“ (in der Pause der nächste Satz der gezeigten Übung, nach Plank 2/2 also „1/1“ bei Side Plank; Test 31), rechts Puls. Übungs-Kreise rechts unten (erledigte Übungen weiß).
 - **Unten:** „ZULETZT · 10 × 57,5 kg“; wartet auf dem Handy ein Vorschlag: „VORSCHLAG AUF DEM HANDY“ (orange).
 - **Knöpfe:** X links, Haken Mitte (Satz eintragen), Pfeil rechts (nächste Übung).
 - **Ändern:** Linse tippen → Gewicht (orange, „GEWICHT · KRONE“), nochmals → Wiederholungen („WDH. · KRONE“ bzw. „SEKUNDEN · KRONE“), nochmals → fertig. Daneben − und + (bei x 62 und 130). Gewicht in Schritten der Übung (0–500 kg), Wdh. 1–100, Sekunden 5–600 in 5ern. Krone ändert.
@@ -177,7 +177,7 @@ Art „saetze“ → Satz für Satz, sonst Timer. Mit Kette (Aufwärmen, Hauptte
 - **Vorschlag vor Satz 1** (Linse orange): „VORSCHLAG · 115 kg? · bisher 112,5 kg“, unten „✓ ja · X bleibt so“. Haken = übernehmen (Gewicht, Wdh., Sätze), X = ablehnen, Linse = später, Pfeil = nächste Übung. Antwort geht ans Handy.
 - **Leichtwoche:** an Leichtwochen-Tagen gilt die kleinere Satzzahl; Hinweis „Leichtwoche: weniger Sätze“.
 - **Wischen** wechselt die Übung (nicht in Pause, Abschluss, Korrektur).
-- **Abschluss** (alle Sätze drin, X mit Sätzen oder Zurück): Bogen = erledigt/geplant, Linse orange „TRAINING FERTIG?“ bzw. „SCHON FERTIG?“, „8/9 Sätze“, unten „HAKEN = SPEICHERN · X = ohne Speichern“. Haken = fertig (geht ans Handy, das speichert), Pfeil = weiter trainieren, X zweimal = verwerfen („Nicht gespeichert“, Sätze werden am Handy entfernt). Danach „GESPEICHERT · 9 Sätze · 42 min“ und „DAS HANDY ÜBERNIMMT ES“ bzw. „WEITER MIT · Teil“ (Play).
+- **Abschluss** (alle Sätze drin, X mit Sätzen oder Zurück): Bogen = erledigt/geplant, Linse orange „TRAINING FERTIG?“ bzw. „SCHON FERTIG?“, „8/9 Sätze“, unten „HAKEN = SPEICHERN · X = ohne Speichern“. Haken = fertig (geht ans Handy, das speichert), Pfeil = weiter trainieren, X zweimal = verwerfen („Nicht gespeichert“, Sätze werden am Handy entfernt). Danach „GESPEICHERT · 9 Sätze“ (ist ein Satz nicht bestanden: „8 von 9 Sätzen“; Test 31) „· 42 min“ und „DAS HANDY ÜBERNIMMT ES“ bzw. „WEITER MIT · Teil“ (Play).
 - **X ohne Sätze:** zweimal tippen = raus („Abgebrochen“). **Zurück:** erst der Abschluss; nochmal Zurück verlässt das Training, es bleibt offen („Offen: auf dem Handy weiter“).
 - **Sitzung:** Kennung `sid` = „u“ + Startzeit; je Übung die Satzzahl; bleibt **4 Stunden** nach dem letzten Satz offen, danach beginnt ein neues Training. Nach Unterbrechung geht es bei der ersten offenen Übung weiter („Weiter bei Satz 3“). Der Dienst ruht 45 min nach dem letzten Satz.
 - **Vom Handy:** Stand (Sätze je Übung, aktuelle Übung, Restpause) wird abgeglichen; eben auf der Uhr Eingetragenes (20 s) wird nicht überschrieben. Pause, die auf der Uhr geändert wird, geht als `s:pause:Sekunden` ans Handy. Speichert das Handy, endet es auf der Uhr („Auf dem Handy gespeichert ✓“).
@@ -258,7 +258,7 @@ Die Wear-Daten sind rund 1 MB (Schritte aller Katalog-Workouts, Figuren als SVG)
 | `laufTermine` | Lauf/Fahrt aus dem Kalender `{tag, id, rad, typ, n, u, w}` (auch aus Trainingsplan-Terminen) |
 | `figuren` | `{übungsId: [SVG Pose A, Pose B]}` |
 
-**Workout:** `id, name, info, art (timer|saetze), g (Rubrik), leicht [Tage]`; Sätze: `uebungen [{id, name, fig, saetze, saetzeLeicht, wdh, kg, zuletzt, schritt, pause, mitKg, zeit, n, np, seite, bl, ziel, tipp, tippKg, tippWdh, tippSaetze}]`; Timer: `schritte [{ph prep|work|rest|done, d, name, fig, block, r, n}]` (ohne „done“ am Ende fügt die Uhr es an).
+**Workout:** `id, name, info, art (timer|saetze), g (Rubrik), leicht [Tage]`; Sätze: `uebungen [{id, name, fig, saetze, saetzeLeicht, wdh, kg, zuletzt, schritt, pause, mitKg, zeit, n, np, seite, bl, ziel, tipp, tippKg, tippWdh, tippSaetze}]`; Timer: `schritte [{ph prep|work|rest|done, d, name, fig, block, r, n, z}]`, `z` nur bei BLOCs: `[Satz, von, Wiederholung, von, Seite (0 keine, 1 links, 2 rechts)]`, die letzten drei nur, wenn es etwas zu zeigen gibt; Garmin bekommt `z` als achtes Element der Schritt-Liste; Live-Nachricht `saetze` mit `x {Übung: nicht bestandene Sätze}` (ohne „done“ am Ende fügt die Uhr es an).
 `n` × `wdh` Sekunden je Satz mit `np` Sekunden dazwischen (nur bei `zeit`), `seite` 1 = links und rechts, `bl` = gleiche Kennung bei Übungen eines Supersatzes.
 **Garmin, große Workouts** (über 10.000 Zeichen): Stücke `{art:wt, id, i, n}`; Teil 0 mit `w` ohne Schritte und `nm` (Texte), danach `s` (Schritte mit Nummern statt Name, Figur, Block) und `fig`. Kommt eins nicht durch, schickt das Handy `{art:workout, id, fehlt:1, text}`. Geänderte BLOCs, die die Uhr schon hat, gehen beim Abgleich von selbst hin; beim Start wartet die Uhr bis 3 s auf den frischen Stand.
 **Feld:** `{k, l, f, v, lo, hi, st, o:[[Wert, Text]], w:[Schlüssel, Wert]}`.

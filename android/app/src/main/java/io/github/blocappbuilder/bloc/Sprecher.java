@@ -62,11 +62,11 @@ final class Sprecher {
     static void bereit(Context c) { haupt.post(() -> wecken(c)); }
 
     /** anhaengen = nach der laufenden Ansage, sonst wird sie abgebrochen */
-    static void sag(Context c, String text, boolean de, boolean anhaengen, Antwort a) { sag(c, text, de, anhaengen, pegelStand, false, a); }
+    static void sag(Context c, String text, boolean de, boolean anhaengen, Antwort a) { sag(c, text, de, anhaengen, pegelStand, a); }
 
-    static void sag(Context c, String text, boolean de, boolean anhaengen, float pegel, boolean energisch, Antwort a) {
-        float p = Math.max(0.6f, Math.min(2.5f, pegel)) * (energisch ? 1.5f : 1f);
-        pegelStand = Math.max(0.6f, Math.min(2.5f, pegel));
+    static void sag(Context c, String text, boolean de, boolean anhaengen, float pegel, Antwort a) {
+        float p = Math.max(0.6f, Math.min(2.5f, pegel));
+        pegelStand = p;
         haupt.post(() -> {
             wecken(c);
             Runnable los = () -> reden(text, de, anhaengen, p, a);
