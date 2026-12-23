@@ -63,23 +63,23 @@ function satzStatHTML(p, ids, d){
     var h = satzHeute(id); if(satzBasisN(id) > 0) neuStart = true;
     if(!h) return; runde.ex++; runde.saetze += arbeitsSaetze(h).length; runde.vol += studioVolumen(h, id); runde.wdh += studioWdhSumme(h);
   });
-  runde.vol = Math.round(runde.vol);
-  var key = einheitTagKey(), mitKg = d.vol > 0, wert = function(x){ return mitKg ? (x.vol || 0) : (x.wdh || 0); };
+  runde.vol = Math.round(runde.vol); runde.zeit = ids.reduce(function(a, id){ var h = satzHeute(id); return a + (h ? studioZeitSumme(h) : 0); }, 0);
+  var key = einheitTagKey(), mitKg = d.vol > 0, nurZeit = !mitKg && !d.wdh && einheitZeit(d.ex) > 0, wert = function(x){ return mitKg ? (x.vol || 0) : nurZeit ? einheitZeit(x.ex) : (x.wdh || 0); };   // nur Zeit-Übungen: Zeit unter Spannung
   var frueher = einheitenListe().filter(function(x){ return (x.plan || "") === p.id && (x.tag !== key || x.zu); }).sort(function(a, b){ return a.at - b.at; }).slice(-5).map(wert);
-  var reihe = frueher.concat([mitKg ? d.vol : d.wdh]), mx = Math.max.apply(null, reihe) || 1;
-  var zahlen = [[String(runde.ex), t("trUebungen")], [String(runde.saetze), t("stSetsAll")], [mitKg ? studioKg(runde.vol)+" kg" : String(runde.wdh), t(mitKg ? "stVolGesamt" : "stWdhGesamt")],
+  var reihe = frueher.concat([wert(d)]), mx = Math.max.apply(null, reihe) || 1;
+  var zahlen = [[String(runde.ex), t("trUebungen")], [String(runde.saetze), t("stSetsAll")], [mitKg ? studioKg(runde.vol)+" kg" : nurZeit ? zeitSummeKurz(runde.zeit) : String(runde.wdh), t(mitKg ? "stVolGesamt" : nurZeit ? "stZeitGesamt" : "stWdhGesamt")],
     [d.dauer && !neuStart ? fmtDuration(d.dauer >= 60 ? Math.round(d.dauer/60)*60 : d.dauer) : "–", t("trDauer")]];
   return '<div class="satz-stat"><div class="satz-stat-zahlen">'+zahlen.map(function(z){ return '<div><b>'+esc(z[0])+'</b><span>'+esc(z[1])+'</span></div>'; }).join("")+'</div>'+
-    '<div class="satz-stat-balken" role="img" aria-label="'+esc(t(mitKg ? "satzStatVol" : "satzStatWdh"))+'">'+reihe.map(function(v, i){
+    '<div class="satz-stat-balken" role="img" aria-label="'+esc(t(mitKg ? "satzStatVol" : nurZeit ? "satzStatZeit" : "satzStatWdh"))+'">'+reihe.map(function(v, i){
       return '<i'+(i === reihe.length-1 ? ' class="jetzt"' : '')+' style="height:'+Math.max(8, Math.round(v/mx*100))+'%"></i>'; }).join("")+'</div>'+
-    '<small class="satz-stat-text'+(saveOk ? '' : ' satz-stat-fehler')+'">'+esc(!saveOk ? t("speicherVoll") : frueher.length ? t(mitKg ? "satzStatVol" : "satzStatWdh") : t("satzStatErster"))+'</small></div>';   // Test 28, M2: keine Erfolgsformulierung, wenn nicht gespeichert
+    '<small class="satz-stat-text'+(saveOk ? '' : ' satz-stat-fehler')+'">'+esc(!saveOk ? t("speicherVoll") : frueher.length ? t(mitKg ? "satzStatVol" : nurZeit ? "satzStatZeit" : "satzStatWdh") : t("satzStatErster"))+'</small></div>';   // Test 28, M2: keine Erfolgsformulierung, wenn nicht gespeichert
 }
 /* Zusammenfassung: je Übung der beste Satz heute und der Vergleich mit der Einheit davor (Gewicht, sonst Wiederholungen) */
 function satzVergleichHTML(ids){
   if(satzKontext.leicht) return '<div class="satz-vgls"><div class="satz-vgl"><span class="satz-vgl-n">'+esc(t("leichtAuswertung"))+'</span><span class="satz-vgl-b gleich">✓</span></div></div>';   // Leichtwoche: kein Vergleich, das ist geplante Erholung (Test 2, N4)
   var zeilen = [];
   function sek1(s){ return s[4] === 1 ? satzJeWdh(s) : s[1]; }   // Zeit-Übung: gehalten wird je Wiederholung
-  function top(l){ var b = null; arbeitsSaetze(l).forEach(function(s){ if(!b || s[0] > b[0] || (s[0] === b[0] && s[1] > b[1])) b = s; }); return b; }
+  function top(l){ var b = null; arbeitsSaetze(l).forEach(function(s){ if(!b || s[0] > b[0] || (s[0] === b[0] && (sek1(s) > sek1(b) || (sek1(s) === sek1(b) && s[1] > b[1])))) b = s; }); return b; }
   function wdhSumme(l){ return arbeitsSaetze(l).reduce(function(a, s){ return a + s[1]; }, 0); }
   ids.forEach(function(id){
     var ex = findExercise(id), e = studioEintrag(id), log = (e && e.log) || [];
@@ -88,18 +88,22 @@ function satzVergleichHTML(ids){
     if(!ex || !gem.length) return;
     var quote = gut < gem.length ? '<small class="satz-vgl-q">'+esc(t("satzBestanden", { x:gut, n:gem.length }))+'</small>' : "";   // nicht bestandene Zeit-Sätze
     if(!gut){ zeilen.push('<div class="satz-vgl"><span class="satz-vgl-n">'+esc(tplText(ex.name))+'</span><span class="satz-vgl-w">'+esc(gem.map(satzText).join(" · "))+quote+'</span></div>'); return; }
-    var vor = null; for(var i = log.indexOf(h) - 1; i >= 0; i--){ if(arbeitsSaetze(log[i]).length){ vor = log[i]; break; } }
+    var vor = null; for(var i = log.indexOf(h) - 1; i >= 0; i--){ if(arbeitsSaetze(log[i]).length && rundeNachZeit(log[i]) === rundeNachZeit(h)){ vor = log[i]; break; } }   // Zeit gegen Zeit, Wiederholungen gegen Wiederholungen
     var b = top(h), sek = b[4] === 1, w = sek ? satzZeitZahl(b).replace("×", " × ")+" s" : b[1], text = b[0] > 0 ? studioKg(b[0])+" kg × "+w : sek ? w : w+" "+t("stReps"), badge = t("satzErstes"), kl = "neu";
     if(vor){
       var bv = top(vor), dKg = Math.round((b[0] - bv[0])*100)/100, dW = wdhSumme(h) - wdhSumme(vor);
       if(studioAssistiert(id)) dKg = -dKg;   // assistiert: weniger Unterstützung ist der Fortschritt
       if(b[0] > 0 && dKg !== 0){ badge = (dKg > 0 ? "▲ +" : "▼ −")+studioKg(Math.abs(dKg))+" kg"; kl = dKg > 0 ? "hoch" : "runter"; }
+      else if(sek){   // Test 30, 4: nach Zeit zählt der beste Satz, nicht die Summe aller Sätze
+        var dS = Math.round((sek1(b) - sek1(bv))*10)/10 || b[1] - bv[1];
+        badge = dS ? (dS > 0 ? "▲ " : "▼ ")+t(dS > 0 ? "satzMehrS" : "satzWenigerS", { n:studioKg(Math.abs(dS)) }) : "= "+t("satzGleich"); kl = dS > 0 ? "hoch" : dS < 0 ? "runter" : "gleich";
+      }
       else if(arbeitsSaetze(h).length !== arbeitsSaetze(vor).length){   // Test 6 P8: andere Satzzahl → je Satz vergleichen, weniger Sätze ist kein Rückschritt
         var nH = arbeitsSaetze(h).length, nV = arbeitsSaetze(vor).length, dA = Math.round(wdhSumme(h)/nH - wdhSumme(vor)/nV);
-        if(dA > 0){ badge = "▲ "+t(sek ? "satzMehrS" : "satzMehrW", { n:dA })+" / "+t("satzProSatz"); kl = "hoch"; }
+        if(dA > 0){ badge = "▲ "+t("satzMehrW", { n:dA })+" / "+t("satzProSatz"); kl = "hoch"; }
         else { badge = nH < nV ? t("satzWenigerSaetze") : "= "+t("satzGleich"); kl = "gleich"; }
       }
-      else if(dW !== 0){ badge = (dW > 0 ? "▲ " : "▼ ")+t(sek ? (dW > 0 ? "satzMehrS" : "satzWenigerS") : (dW > 0 ? "satzMehrW" : "satzWenigerW"), { n:Math.abs(dW) }); kl = dW > 0 ? "hoch" : "runter"; }
+      else if(dW !== 0){ badge = (dW > 0 ? "▲ " : "▼ ")+t(dW > 0 ? "satzMehrW" : "satzWenigerW", { n:Math.abs(dW) }); kl = dW > 0 ? "hoch" : "runter"; }
       else { badge = "= "+t("satzGleich"); kl = "gleich"; }
     }
     zeilen.push('<div class="satz-vgl"><span class="satz-vgl-n">'+esc(tplText(ex.name))+'</span><span class="satz-vgl-w">'+esc(text)+quote+'</span><span class="satz-vgl-b '+kl+'">'+esc(badge)+'</span></div>');
@@ -284,8 +288,8 @@ function satzIntervallStart(s){
    Seiten zusammen (zeitSatzWert): bestanden, nicht bestanden mit der echten Zeit oder kein Satz. Jeder Satz wird höchstens einmal eingetragen,
    auch wenn man über die Übungsleiste zurückspringt. */
 function zeitSatzSchritt(i, restMs){
-  var ps = playerState, st = ps.steps[i];
-  if(!st || !st.je || !ps.satz) return;
+  var ps = playerState, st = ps.steps[i], z = ps.satz || ps.bloc, id = ps.satz ? ps.satz.id : st && st.ex;
+  if(!st || !st.je || !z || (!ps.satz && exIsStretch(id))) return;   // Dehnen im BLOC bleibt ohne Sätze
   var g = ps.gehalten || (ps.gehalten = {}), drin = ps.satzDrin || (ps.satzDrin = {}), ist = 0, soll = 0;
   g[i] = Math.round(Math.max(0, st.duration*1000 - Math.max(0, restMs)));
   if(!st.satzEnde || drin[i]) return;
@@ -293,10 +297,46 @@ function zeitSatzSchritt(i, restMs){
   var wert = zeitSatzWert(ist, soll, st.seiten, st.je);
   if(!wert) return;
   drin[i] = 1;
-  studioSatzLog(ps.satz.id, ps.satz.kg, wert.sek, true, 0, wert);
-  if(ps.satz.leicht){ var l = studioOffen(studioEintrag(ps.satz.id)); if(l) l.leicht = true; save(); }
-  ps.satz.fertig++;
+  studioSatzLog(id, ps.satz ? ps.satz.kg : studioNurBlock(findExercise(id)) ? 0 : studioArbeitsKg(id), wert.sek, true, 0, wert);
+  if(z.leicht){ var l = studioOffen(studioEintrag(id)); if(l) l.leicht = true; save(); }
+  z.fertig++;
   if(!saveOk && !document.querySelector(".toast-knopf")) speicherVollMelden();
+}
+/* Test 30, 1: ein BLOC „Mit Timer“ trägt seine Sätze genauso ein (zeitSatzSchritt über playerState.bloc) und speichert am Ende ein Training.
+   Aufwärm- und Dehn-BLOCs bleiben reine Timer. */
+function blocTimerVon(source){
+  var mw = source && source.type === "mine" ? findMy(source.id) : null, p = mw && mw.fromPlan ? stPlanFind(mw.fromPlan) : null;
+  return p && !progTeilNeben("plan:"+p.id) ? { plan:p.id, leicht:planLeichtHeute(p.id), fertig:0 } : null;
+}
+/* Ende oder Abbruch: das Training genau einmal speichern. true = erledigt, der Timer schreibt keinen eigenen Eintrag in den Verlauf.
+   Abgebrochen unter der Hälfte bleibt der Termin im Kalender offen, und BLOC fragt nach (uhrTerminFragen) */
+function blocTimerSpeichern(partial){
+  var ps = playerState, b = ps && ps.bloc, p = b && b.fertig ? stPlanFind(b.plan) : null;
+  if(!p) return false;
+  var alt = stPlanAktiv, jetzt = Date.now(), dur = 0, soll = 0, dehn = [];
+  ps.logged = true; stPlanAktiv = p.id;
+  try{
+    var ids = planKetteIds(p), von = trainingStart(ids);
+    if(!von) return true;   // schon gespeichert (Training fortgesetzt oder nachgetragen)
+    ps.steps.forEach(function(st, i){
+      soll += st.duration || 0; if(i < ps.idx || st.phase === "done") dur += st.duration || 0;
+      if(i < ps.idx && st.phase === "work" && st.ex && exIsStretch(st.ex) && dehn.indexOf(st.ex) < 0) dehn.push(st.ex);
+    });
+    var h = (state.db.history || []).filter(function(x){ return x && x.studio; }).pop();
+    if(h && jetzt - (h.studio + (h.dur || 0)*1000) < 600000){   // die Zeit des Timers statt „erster bis letzter Satz“
+      h.studio = h.at = Math.min(h.studio, Math.max((+state.db.settings.rundeZu || 0) + 1, jetzt - dur*1000)); h.dur = Math.max(1, Math.round((jetzt - h.studio)/1000));
+      dehn.forEach(function(id){ if(h.ex.indexOf(id) < 0) h.ex.push(id); });
+    }
+    var ab = partial && soll ? Math.min(99, Math.round(100*dur/soll)) : 100, te = ab < TIMER_AB ? uhrTermin({ tag:einheitTagKey(von), plan:p.id }) : null, n = einheitenListe().length;
+    var e = trainingSpeichern({ plan:p, ids:ids }, null);
+    if(e && ab < TIMER_AB && einheitenListe().length > n){
+      if(e.termin) te = kalFinde(e.termin);
+      if(te){ delete e.termin; e.terminOffen = te.id; e.terminFrage = 1; e.anteil = ab; }
+    }
+    satzBasisSetzen(ids);
+    if(!saveOk) speicherVollMelden();
+  } finally { stPlanAktiv = alt; }
+  return true;
 }
 /* Zurück aus dem Timer: Pause und Wechsel wie beim Eintragen von Hand */
 function satzIvZurueck(s){

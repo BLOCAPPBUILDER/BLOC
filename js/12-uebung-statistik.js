@@ -150,7 +150,7 @@ function timerTerminMerken(e){
   if(k && kalTimerPasst(k, e)){ e.tm = k.id; kalTerminAktiv = null; }
 }
 function logHistory(partial){
-  if(!playerState || playerState.logged) return;
+  if(!playerState || playerState.logged || blocTimerSpeichern(partial)) return;
   var steps = playerState.steps, idx = playerState.idx, ex = [], work = 0, dur = 0, iv = 0;
   steps.slice(0, idx+1).forEach(function(st, i){
     if(i < idx || st.phase === "done") dur += st.duration || 0;
@@ -434,6 +434,8 @@ function statFortschrittHTML(){
   Object.keys(alle).forEach(function(id){
     var ex = findExercise(id), log = ((alle[id] && alle[id].log) || []).filter(function(x){ return arbeitsSaetze(x).length; });
     if(!ex || log.length < 2) return;
+    var ohneKg = !log.some(function(r){ return arbeitsSaetze(r).some(function(x){ return x[0] > 0; }); }), zeit = ohneKg && logNachZeit(log);   // Halteübung: Sekunden statt Wdh. (Test 3, P5)
+    if(ohneKg){ log = log.filter(function(r){ return rundeNachZeit(r) === zeit; }); if(log.length < 2) return; }   // nur Gleiches vergleichen
     /* Mit Gewicht zählt das geschätzte 1RM (nur Sätze ab 3 Wdh.): erste Runde gegen den Stand jetzt (beste der letzten zwei Runden).
        So gilt „schwerer, aber nur noch 1 Wiederholung“ nicht als gesteigert. */
     var erst = studioBestwerte(log.slice(0, 1)), jetzt = studioBestwerte(log.slice(-2)), best = studioBestwerte(log), mitKg = best.kg > 0;
@@ -442,16 +444,15 @@ function statFortschrittHTML(){
     // Volumen der letzten Runde gegen die davor mit demselben Arbeitsgewicht: mehr Wdh. bei gleichem Gewicht soll sichtbar sein (das 1RM ist bei 12 gedeckelt)
     var lz = log[log.length-1], lv = log[log.length-2], volP = 0;
     if(mitKg && lz && lv && rundeArbeitsKg(lz) === rundeArbeitsKg(lv) && studioVolumen(lv) > 0) volP = Math.round((studioVolumen(lz)/studioVolumen(lv) - 1)*100);
-    var zeit = !mitKg && log.some(function(r){ return r.s.some(function(x){ return x[4] === 1; }); });
     if(studioAssistiert(id)){   // assistiert: Unterstützung erste Runde → jetzt; weniger ist besser (Test 4, Q4)
       var u0 = rundeArbeitsKg(log[0]) || 0, u1 = rundeArbeitsKg(log[log.length-1]) || 0, kdA = koerperDaten();
       // mit Körpergewicht: effektive Last (Körpergewicht minus Unterstützung), sonst die Unterstützung selbst (fachliche Prüfung Test 4)
       l.push({ id:id, ex:ex, name:tplText(ex.name), gr:statFortRubrik(ex), n:log.length, mitKg:true, assist:true, von:u1, bis:u0,
         anzVon:kdA ? Math.max(0, kdA.kg - u0) : u0, anzBis:kdA ? Math.max(0, kdA.kg - u1) : u1, effektiv:!!kdA, at:log[log.length-1].at });
       return;
-    }   // Halteübung: Sekunden statt Wdh. (Test 3, P5)
-    var reihe = log.slice(-12).map(function(r){ var b = studioBestwerte([r]); return mitKg ? b.rm3 || 0 : b.wdh || 0; }).filter(function(v){ return v > 0; });   // Idee 5: Mini-Linie erste → jetzt
-    l.push({ id:id, ex:ex, name:tplText(ex.name), gr:statFortRubrik(ex), n:log.length, reihe:reihe, mitKg:mitKg, volP:volP, zeit:zeit, von:mitKg ? Math.round(erst.rm3*10)/10 : erst.wdh, bis:mitKg ? Math.round(jetzt.rm3*10)/10 : jetzt.wdh, best:mitKg ? jetzt.rm3 > erst.rm3 && jetzt.rm3 >= best.rm3 : jetzt.wdh > erst.wdh && jetzt.wdh >= best.wdh, at:log[log.length-1].at });
+    }
+    var fw = zeit ? "sek" : "wdh", reihe = log.slice(-12).map(function(r){ var b = studioBestwerte([r]); return mitKg ? b.rm3 || 0 : b[fw] || 0; }).filter(function(v){ return v > 0; });   // Idee 5: Mini-Linie erste → jetzt
+    l.push({ id:id, ex:ex, name:tplText(ex.name), gr:statFortRubrik(ex), n:log.length, reihe:reihe, mitKg:mitKg, volP:volP, zeit:zeit, von:mitKg ? Math.round(erst.rm3*10)/10 : erst[fw], bis:mitKg ? Math.round(jetzt.rm3*10)/10 : jetzt[fw], best:mitKg ? jetzt.rm3 > erst.rm3 && jetzt.rm3 >= best.rm3 : jetzt[fw] > erst[fw] && jetzt[fw] >= best[fw], at:log[log.length-1].at });
   });
   /* Vorschau im zugeklappten Logbuch (2026-12-22): die drei größten Steigerungen seit der ersten Runde, erst ab drei Runden je Übung (eine einzelne gute Runde ist noch kein Verlauf) */
   function auf(x){ return x.bis > x.von && (!x.mitKg || x.von > 0); }
@@ -1251,10 +1252,21 @@ function trainingNachSatz(id){
     if(drin) trainingSpeichern(p ? { plan:p, ids:stPlanIds(p) } : trainingFrei(), null, true);
   });
 }
+/* Test 30, 2 und 3: Volumen und Wiederholungen schon gespeicherter Trainings mit Zeit-Sätzen einmalig neu rechnen (Sekunden zählten dort mit). Die Sätze bleiben, wie sie sind. */
+function einheitenZeitNeu(){
+  var s = state.db.settings, n = 0; if(s.einheitenZeit) return 0;
+  einheitenListe().forEach(function(x){
+    if(!x || !(x.ex || []).some(function(e){ return (e.s || []).some(function(q){ return q[4] === 1; }); })) return;
+    x.vol = Math.round(x.ex.reduce(function(v, e){ return v + studioVolumen({ s:e.s || [] }, e.id); }, 0));
+    x.wdh = x.ex.reduce(function(v, e){ return v + studioWdhSumme({ s:e.s || [] }); }, 0); n++;
+  });
+  s.einheitenZeit = 1; save();
+  return n;
+}
 function trLeisteText(s, u){ return satzName(s)+" · "+planAnzahl(u); }   // „9 Sätze · 3 Übungen“
 function trainingZahlenHTML(d){
   var zahlen = [[String(d.ex.length), t("trUebungen")], [String(d.saetze), t("stSetsAll")], [studioKg(d.vol)+" kg", t("stVolGesamt")],
-    [d.dauer ? fmtDuration(d.dauer >= 60 ? Math.round(d.dauer/60)*60 : d.dauer) : "–", t("trDauer")], [String(d.rek), t("stRekord")], [String(d.wdh || 0), t("stWdhGesamt")]];
+    [d.dauer ? fmtDuration(d.dauer >= 60 ? Math.round(d.dauer/60)*60 : d.dauer) : "–", t("trDauer")], [String(d.rek), t("stRekord")], !d.wdh && einheitZeit(d.ex) ? [zeitSummeKurz(einheitZeit(d.ex)), t("stZeitGesamt")] : [String(d.wdh || 0), t("stWdhGesamt")]];
   return '<div class="st-stats-zahlen">'+zahlen.map(function(z){ return '<div><b>'+esc(z[0])+'</b><span>'+esc(z[1])+'</span></div>'; }).join("")+'</div>';
 }
 /* Name einer Übung im Logbuch; eine inzwischen gelöschte eigene Übung behält ihren alten Namen (Test 26) */

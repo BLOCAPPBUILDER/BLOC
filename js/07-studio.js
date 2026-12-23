@@ -78,7 +78,7 @@ function studioLogKuerzen(en){
   var log = en && en.log; if(!log || log.length <= 200) return;
   var weg = log.slice(0, log.length - 200);
   if(weg.some(rundeNochOffen)) return;
-  en.best = studioBestMerge(studioBestwerte(weg), en.best);
+  en.best = studioBestMerge(studioBestwerte(weg), studioBestAlt(en.best, weg.some(rundeNachZeit)));
   en.log = log.slice(-200);
 }
 function studioRundeFuer(en, jetzt, id){   // die offene Runde der Übung (im BLOC: dieses BLOCs), sonst eine neue
@@ -160,12 +160,14 @@ function wochenKurve(pts, cls){
 /* Wochenwerte je Sicht: "kg" bestes Gewicht, "rm" geschätztes 1RM, "vol" Volumen (Gewicht × Wiederholungen, alle Arbeitssätze der Woche) */
 function studioWochen(id, sicht){
   var e = studioEintragAlle(id), log = (e && e.log || []).filter(function(l){ return arbeitsSaetze(l).length; });
-  if(!sicht && studioNurBlock(findExercise(id))) sicht = "wdh";   // ohne Gewicht zählen die Wiederholungen: "wdh" beste Wiederholungen je Satz, "wsum" alle der Woche
+  if(!sicht && studioNurBlock(findExercise(id))) sicht = logNachZeit(log) ? "sek" : "wdh";   // ohne Gewicht zählen die Wiederholungen: "wdh" beste Wiederholungen je Satz, "wsum" alle der Woche; nach Zeit "sek" und "zsum"
+  if(sicht === "sek" || sicht === "zsum") log = log.filter(rundeNachZeit); else if(sicht === "wdh" || sicht === "wsum") log = log.filter(function(l){ return !rundeNachZeit(l); });
+  if(sicht === "zsum") return wochenWerte(log.map(function(l){ return [l.at, studioZeitSumme(l)]; }), false, true).slice(-16);
   if(sicht === "vol") return wochenWerte(log.map(function(l){ return [l.at, studioVolumen(l, id)]; }), false, true).slice(-16);
   if(sicht === "wsum") return wochenWerte(log.map(function(l){ return [l.at, studioWdhSumme(l)]; }), false, true).slice(-16);
   return wochenWerte(log.map(function(l){
     var a = arbeitsSaetze(l);
-    return [l.at, Math.max.apply(null, a.map(function(x){ return sicht === "rm" ? satzSchaetzung1RM(x) : sicht === "wdh" ? satzJeWdh(x) : x[0]; }))];
+    return [l.at, Math.max.apply(null, a.map(function(x){ return sicht === "rm" ? satzSchaetzung1RM(x) : sicht === "wdh" || sicht === "sek" ? satzJeWdh(x) : x[0]; }))];
   }), false).slice(-16);
 }
 /* Satz nach Zeit: [kg, Sekunden, typ, rpe, 1, Wiederholungen, Soll]. Sekunden = ganzer Satz (je Seite), Wiederholungen nur ab 2, Soll nur bei typ "x".
@@ -201,11 +203,18 @@ function satzSchaetzung1RM(x){ return x[1] <= 1 ? x[0] : x[0]*(1 + Math.min(x[1]
 function studioVolumen(l, id){
   var assist = id && typeof studioAssistiert === "function" && studioAssistiert(id), kd = assist && typeof koerperDaten === "function" ? koerperDaten() : null;
   return arbeitsSaetze(l).reduce(function(a, x){
+    if(x[4] === 1) return a;   // Sekunden sind kein Gewicht (Test 30, 3)
     if(assist) return a + (kd ? Math.max(0, kd.kg - x[0])*x[1] : 0);
     return a + x[0]*x[1];
   }, 0);
 }
-function studioWdhSumme(l){ return arbeitsSaetze(l).reduce(function(a, x){ return a + x[1]; }, 0); }
+function studioWdhSumme(l){ return arbeitsSaetze(l).reduce(function(a, x){ return a + (x[4] === 1 ? 0 : x[1]); }, 0); }   // Sekunden sind keine Wiederholungen (Test 30, 2)
+/* Zeit unter Spannung: Sekunden der bestandenen Sätze nach Zeit, wie eingetragen (bei Übungen je Seite die Zeit einer Seite) */
+function studioZeitSumme(l){ return arbeitsSaetze(l).reduce(function(a, x){ return a + (x[4] === 1 ? x[1] : 0); }, 0); }
+function einheitZeit(ex){ return (ex || []).reduce(function(a, x){ return a + studioZeitSumme({ s:x.s || [] }); }, 0); }
+function zeitSummeKurz(sek){ return sek < 120 ? Math.round(sek)+" s" : (Math.round(sek/6)/10).toLocaleString(currentLang() === "en" ? "en" : "de")+" min"; }
+function rundeNachZeit(l){ return arbeitsSaetze(l).some(function(x){ return x[4] === 1; }); }
+function logNachZeit(log){ return !!log.length && rundeNachZeit(log[log.length-1]); }   // zählt die Übung gerade nach Zeit? (letzte Runde)
 /* RPE/RIR je Satz (Einstellungen › Training, settings.anstrengung = "rpe" | "rir" | ""): der Satz trägt als vierte Stelle die RPE (6–10; RIR = 10 − RPE) */
 function anstrengungModus(){ var a = state.db.settings.anstrengung; return a === "rpe" || a === "rir" ? a : ""; }
 function anstrengungText(rpe){ return anstrengungModus() === "rir" ? "RIR "+(10 - rpe) : "RPE "+rpe; }
@@ -221,32 +230,34 @@ function satzText(x){   // „40×12“, ohne Gewicht „12 Wdh.“, bei besonde
    daran messen Rekorde und „gesteigert“, damit ein schwereres Gewicht mit 1 Wiederholung nicht als Fortschritt zählt (fachliche Prüfung 2026-11-12) */
 var REKORD_MIN_WDH = 5, REKORD_MAX_RM = 12;
 function studioBestwerte(log, bis){
-  var kg = 0, rm = 0, vol = 0, wdh = 0, wsum = 0, wBest = 0, kg3 = 0, rm3 = 0, wBest3 = 0;
+  var kg = 0, rm = 0, vol = 0, wdh = 0, wsum = 0, wBest = 0, kg3 = 0, rm3 = 0, wBest3 = 0, sek = 0, zsum = 0;
   log.forEach(function(l, i){
     if(bis != null && i >= bis) return;
     arbeitsSaetze(l).forEach(function(x){
-      if(satzReps(x) > 1) x = [x[0], satzJeWdh(x), x[2], x[3], x[4]];   // mehrere Wiederholungen nach Zeit: die einzelne Haltezeit
+      if(x[4] === 1){ kg = Math.max(kg, x[0]); sek = Math.max(sek, satzJeWdh(x)); return; }   // nach Zeit: längste Zeit je Wiederholung, getrennt von den Wiederholungen
       if(x[0] > kg){ kg = x[0]; wBest = x[1]; } else if(x[0] === kg){ wBest = Math.max(wBest, x[1]); }
       rm = Math.max(rm, satzSchaetzung1RM(x)); wdh = Math.max(wdh, x[1]);
-      if(x[1] >= REKORD_MIN_WDH && x[4] !== 1){
+      if(x[1] >= REKORD_MIN_WDH){
         if(x[0] > kg3){ kg3 = x[0]; wBest3 = x[1]; } else if(x[0] === kg3){ wBest3 = Math.max(wBest3, x[1]); }
         rm3 = Math.max(rm3, satzSchaetzung1RM([x[0], Math.min(x[1], REKORD_MAX_RM)]));   // über 12 Wdh. gedeckelt, nie weggelassen (Test 2, N2)
       }
     });
-    vol = Math.max(vol, studioVolumen(l)); wsum = Math.max(wsum, studioWdhSumme(l));
+    vol = Math.max(vol, studioVolumen(l)); wsum = Math.max(wsum, studioWdhSumme(l)); zsum = Math.max(zsum, studioZeitSumme(l));
   });
-  return { kg:kg, rm:rm, vol:vol, wdh:wdh, wsum:wsum, wBest:wBest, kg3:kg3, rm3:rm3, wBest3:wBest3 };
+  return { kg:kg, rm:rm, vol:vol, wdh:wdh, wsum:wsum, wBest:wBest, kg3:kg3, rm3:rm3, wBest3:wBest3, sek:sek, zsum:zsum };
 }
-/* Allzeit-Bestwerte (Test 11, B): e.best hält die Werte der Runden, die aus dem Log gefallen sind */
+/* Allzeit-Bestwerte (Test 11, B): e.best hält die Werte der Runden, die aus dem Log gefallen sind.
+   Vor Test 30 standen dort auch Sekunden unter „wdh“: bei Übungen nach Zeit gehören sie zu sek und zsum */
+function studioBestAlt(b, zeit){ return b && zeit && b.sek == null ? Object.assign({}, b, { sek:b.wdh || 0, zsum:b.wsum || 0, wdh:0, wsum:0 }) : b; }
 function studioBestMerge(a, b){
   if(!b) return a;
   var o = Object.assign({}, a);
   if((b.kg || 0) > (o.kg || 0)){ o.kg = b.kg; o.wBest = b.wBest || 0; } else if(b.kg === o.kg) o.wBest = Math.max(o.wBest || 0, b.wBest || 0);
   if((b.kg3 || 0) > (o.kg3 || 0)){ o.kg3 = b.kg3; o.wBest3 = b.wBest3 || 0; } else if(b.kg3 === o.kg3) o.wBest3 = Math.max(o.wBest3 || 0, b.wBest3 || 0);
-  ["rm", "vol", "wdh", "wsum", "rm3"].forEach(function(f){ o[f] = Math.max(o[f] || 0, b[f] || 0); });
+  ["rm", "vol", "wdh", "wsum", "rm3", "sek", "zsum"].forEach(function(f){ o[f] = Math.max(o[f] || 0, b[f] || 0); });
   return o;
 }
-function studioBestwerteGesamt(id, log, bis){ var e = studioEintragAlle(id); return studioBestMerge(studioBestwerte(log, bis), e && e.best); }
+function studioBestwerteGesamt(id, log, bis){ var e = studioEintragAlle(id); return studioBestMerge(studioBestwerte(log, bis), studioBestAlt(e && e.best, logNachZeit(log))); }
 /* Neuer Rekord einer Einheit gegenüber allem davor: mit Gewicht Bestgewicht, 1RM oder mehr Wiederholungen beim Bestgewicht - jeweils nur aus Sätzen
    mit mindestens 5 Wiederholungen (1RM: 5 bis 12); ohne Gewicht die meisten Wiederholungen in einem Satz */
 function studioIstRekord(jetzt, vor){
@@ -257,7 +268,7 @@ function studioIstRekord(jetzt, vor){
     // Test 6 P9: mehr Wiederholungen beim gleichen Gewicht zählen nur bis 12 (darüber wäre mehr Last der Fortschritt)
     return f(jetzt, "kg") > f(vor, "kg") || (f(vor, "kg") > 0 && f(jetzt, "kg") === f(vor, "kg") && f(jetzt, "wBest") > f(vor, "wBest") && f(vor, "wBest") < 12);
   }
-  return jetzt.wdh > vor.wdh;
+  return (jetzt.wdh > vor.wdh && (vor.wdh > 0 || !(vor.sek > 0))) || (vor.sek > 0 && jetzt.sek > vor.sek);   // Wiederholungen gegen Wiederholungen, Zeit gegen Zeit
 }
 function studioTag(ts){ var d = new Date(ts); return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate(); }
 function studioNurBlock(ex){
@@ -1276,7 +1287,8 @@ function planMitItems(p){
   return items;
 }
 function planMw(p){
-  var items = planMitItems(p);
+  var alt = stPlanAktiv, items; stPlanAktiv = p.id;   // die Werte dieses BLOCs, auch beim Start aus dem Kalender
+  try{ items = planMitItems(p); } finally { stPlanAktiv = alt; }
   var mw = (state.db.myWorkouts || []).filter(function(x){ return x.fromPlan === p.id; })[0];
   var br = p.blockRest != null ? p.blockRest : 60;   // Pause zwischen den Übungen
   if(mw){ mw.name = p.name; mw.items = items; mw.blockRest = br; mw.updatedAt = Date.now(); save(); }

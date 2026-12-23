@@ -144,7 +144,8 @@ function workoutForSource(source){
     return coverDraft && coverDraft.items.length ? draftRun(coverDraft) : null;
   }
   if(source.type==="mine"){
-    var mw = findMy(source.id);
+    var mw = findMy(source.id), pl = mw && mw.fromPlan && (mw.items || []).some(function(x){ return !x.je; }) ? stPlanFind(mw.fromPlan) : null;
+    if(pl && stPlanIds(pl).length) mw = planMw(pl);   // Kopie aus einer älteren Fassung: mit Sätzen und Wiederholungen neu anlegen
     return mw ? myRun(mw) : null;
   }
   if(source.type==="libworkout"){
@@ -191,7 +192,8 @@ function timerLaufVerbuchen(){
   timerLaufVergessen();
   if(!w || playerState) return;
   var steps = buildSteps(w);
-  playerState = { workout:w, steps:steps, idx:Math.min(l.idx, steps.length - 1), source:l.src };
+  playerState = { workout:w, steps:steps, idx:Math.min(l.idx, steps.length - 1), source:l.src, bloc:blocTimerVon(l.src) };
+  if(playerState.bloc) playerState.bloc.fertig = Object.keys(l.drin || {}).length;
   try{ logHistory(true); } finally { playerState = null; }
 }
 /* Fortsetzen: Timer an der gemerkten Stelle öffnen, angehalten - ein Tipp auf ▶ läuft weiter */
@@ -203,6 +205,7 @@ function timerLaufFortsetzen(){
   var steps = playerState.steps, idx = Math.min(l.idx, steps.length - 1), erl = playerState.erledigt = {};
   for(var q = 0; q < idx; q++) if(steps[q].phase === "work") erl[q] = true;
   playerState.idx = idx; playerState.gehalten = l.gehalten || {}; playerState.satzDrin = l.drin || {};
+  if(playerState.bloc) playerState.bloc.fertig = Object.keys(playerState.satzDrin).length;
   var dauer = (steps[idx].duration || 0)*1000, rest = Math.max(1000, Math.min(dauer, l.rest || dauer));
   enterStep(idx, { quiet:true, sprung:true, startAt:Date.now() - (dauer - rest) });
   var pb = document.getElementById("pl-playpause"); if(pb && !playerState.paused) pb.click();
@@ -228,8 +231,9 @@ function launchPlayer(w, source){
     workout: w, steps: steps, idx: 0,
     running: true, paused: false,
     endAt: 0, remainingMs: steps[0].duration*1000,
-    rafId: null, source: source
+    rafId: null, source: source, bloc: blocTimerVon(source)
   };
+  if(playerState.bloc) stPlanAktiv = playerState.bloc.plan;   // Test 10, V1: es gelten die Werte dieses BLOCs
   document.getElementById("playerRoot").innerHTML = playerTemplate();
   leistenFarbeAbgleichen();   // Statusleiste dunkel wie der Timer
   bindPlayerControls();
@@ -472,6 +476,7 @@ function enterStep(idx, opt){
       updateProgress();
       return;
     }
+    if(playerState.bloc && playerState.bloc.fertig){ var dp = doneBody.querySelector(".done-screen p"); if(dp) dp.textContent = playerState.workout.name+" · "+t("satzIvEingetragen", { n:satzName(playerState.bloc.fertig) }); }
     if(playerState.progWeiter === undefined) playerState.progWeiter = programmWeiter(programmRefAusQuelle(playerState.source));
     var pw = playerState.progWeiter, pwBtn = null;
     if(pw){

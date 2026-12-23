@@ -613,13 +613,14 @@ function uhrTerminErledigt(x){ x.termin = x.terminOffen; delete x.terminOffen; d
 /* „Training von der Uhr unvollständig: erledigt?“ – einmal je Training, nur wenn gerade kein anderes Fenster offen ist und kein Training läuft */
 function uhrTerminFragen(){
   var root = document.getElementById("overlayRoot"), seite = parseHash()[0] || "home";
-  if(!root || root.innerHTML || ["home", "kalender", "stats", "training"].indexOf(seite) < 0) return false;
+  if(!root || root.innerHTML || ["home", "kalender", "stats", "training", "koerper"].indexOf(seite) < 0) return false;
   var x = einheitenListe().filter(function(q){ return q && q.terminFrage; }).pop();
   if(!x) return false;
   if(!kalFinde(x.terminOffen)){ delete x.terminOffen; delete x.terminFrage; save(); return false; }
   var p = x.plan ? stPlanFind(x.plan) : null, z = uhrZaehlung(p, uhrRunden(x.uhr));
-  root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet" role="dialog" aria-label="'+esc(t("uhrUnvollTitel"))+'"><h3>'+esc(t("uhrUnvollTitel"))+'</h3>'+
-    '<p>'+esc(t("uhrUnvollText", { n:z.ist, m:z.soll, b:x.name || t("trFrei"), d:kalTagText(x.tag) }))+'</p>'+
+  var titel = t(x.uhr ? "uhrUnvollTitel" : "kalTeilTitel");   // ohne Uhr: BLOC „Mit Timer“ abgebrochen (blocTimerSpeichern)
+  root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet" role="dialog" aria-label="'+esc(titel)+'"><h3>'+esc(titel)+'</h3>'+
+    '<p>'+esc(x.uhr ? t("uhrUnvollText", { n:z.ist, m:z.soll, b:x.name || t("trFrei"), d:kalTagText(x.tag) }) : t("kalTeilText", { b:x.name || t("trFrei"), p:x.anteil || 0, d:kalTagText(x.tag) }))+'</p>'+
     '<div class="btn-row"><button class="btn btn-secondary" data-uhroffen>'+esc(t("uhrUnvollNein"))+'</button><button class="btn btn-primary" data-uhrerledigt>'+esc(t("uhrUnvollJa"))+'</button></div></div></div>';
   function zu(ja){
     root.innerHTML = "";

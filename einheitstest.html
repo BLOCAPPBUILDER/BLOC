@@ -3755,16 +3755,16 @@
 
   test("Test 26, F3: unterbrochener Timer übersteht zweimaliges Neuladen (Katalog und eigener Timer), Heute zeigt „Fortsetzen“", async function () {
     var dbAlt = dbSichern(), D = W.document, fr = null; syncAus();
-    async function geladen(f) { for (var i = 0; i < 80; i++) { await warte(100); try { if (f.contentWindow.state && f.contentWindow.document.getElementById("app").innerHTML) return; } catch (e) {} } }
+    async function geladen(f) { for (var i = 0; i < 80; i++) { await warte(100); try { if (!f.contentWindow.vorNeuladen && f.contentWindow.state && f.contentWindow.document.getElementById("app").innerHTML) return; } catch (e) {} } }   // vorNeuladen: noch die alte Seite
     async function pruefen(start, was) {
       fr = D.createElement("iframe"); fr.style.cssText = "width:375px;height:700px;position:fixed;left:-2000px;top:0"; fr.src = "index.html#home"; D.body.appendChild(fr);
       await geladen(fr); var F = fr.contentWindow;
       F.state.db.settings.introGesehen = true; await start(F); await warte(2500);
       wahr(F.document.getElementById("playerRoot").innerHTML !== "" && F.state.db.settings.timerLauf, was + ": Timer läuft und ist gemerkt");
       for (var mal = 1; mal <= 2; mal++) {
-        F.location.reload(); await warte(300); await geladen(fr); await warte(800); F = fr.contentWindow;
+        F.vorNeuladen = true; F.location.reload(); await warte(300); await geladen(fr); await warte(800); F = fr.contentWindow;
         gleich([F.document.getElementById("playerRoot").innerHTML === "", F.location.hash], [true, "#intervall"], was + ", " + mal + ". Neuladen: kein Selbststart, Timer-Liste");
-        wahr(/Timer wurde unterbrochen/.test(F.document.getElementById("app").textContent) && F.document.querySelector("[data-tuweiter]"), was + ", " + mal + ". Neuladen: Hinweis mit „Fortsetzen“");
+        wahr(/Timer wurde unterbrochen/.test(F.document.getElementById("app").textContent) && F.document.querySelector("[data-tuweiter]"), was + ", " + mal + ". Neuladen: Hinweis mit „Fortsetzen“ (gemerkt: " + JSON.stringify(F.state.db.settings.timerLauf || null).slice(0, 90) + ", neue Seite: " + !F.vorNeuladen + ")");
       }
       F.go("#home"); await warte(100);
       var h = F.document.querySelector("#app [data-tufort]");
@@ -4594,7 +4594,7 @@
     t30(["plank"], { plank: { einheit: "zeit", log: [], ziel: { saetze: 4, wdh: 12 }, pause: 60, timer: { work: 10 } } }, function () {
       W.satzIntervallStart({ plan: "p30", i: 0, id: "plank", kg: 0, w: 10, n: 4, fertig: 0 }); t30Lauf([10, 6, 3, 10]);
       var l = W.studioEintrag("plank").log[0]; gleich(l.s, [[0, 10, "n", 0, 1], [0, 6, "x", 0, 1, 1, 10], [0, 10, "n", 0, 1]], "Sätze"); gleich(W.studioLetzteText(l), "10 s · ✕ 6 s · 10 s", "Anzeige");
-      gleich([W.arbeitsSaetze(l).length, W.gemachteSaetze(l).length, W.studioBestwerte([l]).wdh], [2, 3, 10], "✕ zählt nicht als Arbeitssatz, gilt aber als gemacht");
+      gleich([W.arbeitsSaetze(l).length, W.gemachteSaetze(l).length, W.studioBestwerte([l]).sek], [2, 3, 10], "✕ zählt nicht als Arbeitssatz, gilt aber als gemacht");
       wahr(/2 von 3 Sätzen bestanden/.test((W.satzKontext = { leicht: false, tipps: {}, plan: null, rpe: {} }, W.satzVergleichHTML(["plank"]))), "Auswertung");
       wahr(W.satzAendern("plank", 1, 0, 10), "ändern"); gleich(l.s[1], [0, 10, "n", 0, 1], "volle Zeit: bestanden");
     });
@@ -4604,6 +4604,82 @@
     function vor(a, b) { var o = { plank: { einheit: "zeit", ziel: { saetze: 2, wdh: 12 }, timer: { work: 30 }, log: [{ at: n - 4 * tag, letzte: n - 4 * tag, zu: true, s: a }, { at: n - tag, letzte: n - tag, zu: true, s: b }] } }, tp; t30(["plank"], o, function () { tp = W.studioProg("plank"); }); return tp; }
     var ok = [0, 30, "n", 0, 1], x = [0, 16, "x", 0, 1, 1, 30];
     gleich(vor([ok, ok], [ok, ok]).sek, 35, "zweimal ganz: +5 s"); gleich(vor([ok, ok], [ok, x]), null, "ein ✕: keine Steigerung"); gleich(vor([x, x], [x, x]).art, "zeitRunter", "zweimal unter 75 %: kürzer");
+  });
+  var T30_ZEIT = function (id, w, saetze) { var o = {}; o[id] = { einheit: "zeit", log: [], ziel: { saetze: saetze || 2, wdh: 12 }, pause: 5, timer: { work: w } }; return o; };
+  test("Test 30/1: BLOC „Mit Timer“ trägt seine Sätze ein und speichert genau ein Training", function () {
+    t30(["plank", "wall-sit"], Object.assign(T30_ZEIT("plank", 10), T30_ZEIT("wall-sit", 10)), function (s, p) {
+      p.startArt = "timer"; W.stPlanAktiv = null;   // wie aus dem Kalender gestartet
+      W.launchFromSource({ type: "mine", id: W.planMw(p).id }); t30Lauf(); W.logHistory(false);
+      W.stPlanAktiv = "p30";
+      var l = W.einheitenListe(); gleich(l.length, 1, "gespeicherte Trainings"); gleich([l[0].saetze, l[0].plan, l[0].wdh, l[0].vol], [4, "p30", 0, 0], "Training");
+      gleich(l[0].ex.map(function (x) { return x.s.map(W.satzText).join(" · "); }), ["10 s · 10 s", "10 s · 10 s"], "Sätze");
+      gleich(W.studioLetzte("plank", false).s.map(W.satzText).join(" · "), "10 s · 10 s", "Letztes Mal");
+      gleich([W.state.db.history.length, W.verlaufGezaehlt().length], [1, 1], "ein Eintrag im Verlauf"); wahr(W.state.db.history[0].dur >= 55, "Dauer des Timers: " + W.state.db.history[0].dur);
+      wahr(/4 Sätze eingetragen/.test(W.document.querySelector(".done-screen p").textContent), "Schlusskarte: " + W.document.querySelector(".done-screen p").textContent);
+      W.exitPlayer(); gleich([W.einheitenListe().length, W.state.db.history.length], [1, 1], "nach dem Schließen");
+    });
+  });
+  test("Test 30/1: abgebrochen – geschaffte Sätze bleiben, der Termin bleibt unter der Hälfte offen und wird erfragt", function () {
+    t30(["plank", "wall-sit"], Object.assign(T30_ZEIT("plank", 30, 3), T30_ZEIT("wall-sit", 30, 3)), function (s, p) {
+      p.startArt = "timer"; var tag = W.kalTagKey(Date.now()); s.kalender = { e: [{ id: "k30", tag: tag, art: "plan", ref: "p30", at: 1 }] };
+      function bis(n) { W.launchFromSource({ type: "mine", id: W.planMw(p).id }); var w = 0; while (w < n) { var st = W.playerState.steps[W.playerState.idx]; if (st.phase === "work") w++; W.playerState.paused = true; W.playerState.remainingMs = 0; W.enterStep(W.playerState.idx + 1, { manual: true, quiet: true }); } W.exitPlayer(); }
+      bis(2); var l = W.einheitenListe(); gleich([l.length, l[0].saetze, l[0].terminOffen, l[0].terminFrage, l[0].termin === undefined], [1, 2, "k30", 1, true], "Termin offen");
+      wahr(!W.kalStatus(tag).k30, "Termin gilt nicht als erledigt"); W.document.getElementById("overlayRoot").innerHTML = "";
+      wahr(W.uhrTerminFragen() && /Workout abgebrochen: erledigt\?/.test(W.document.getElementById("overlayRoot").textContent) && /3\d %|2\d %/.test(W.document.getElementById("overlayRoot").textContent), "Frage: " + W.document.getElementById("overlayRoot").textContent);
+      W.document.querySelector("[data-uhrerledigt]").click(); wahr(W.kalStatus(tag).k30, "auf Wunsch erledigt");
+      s.einheiten = []; W.state.db.history = []; s.studio = Object.assign(T30_ZEIT("plank", 30, 3), T30_ZEIT("wall-sit", 30, 3)); delete s.rundeZu;
+      bis(5); gleich([W.einheitenListe().length, W.einheitenListe()[0].saetze, W.einheitenListe()[0].terminOffen === undefined], [1, 5, true], "über der Hälfte"); wahr(W.kalStatus(tag).k30, "Termin erledigt");
+    });
+  });
+  test("Test 30/1: nach einem Neustart zählt der unterbrochene Timer nichts doppelt", function () {
+    t30(["plank"], T30_ZEIT("plank", 30, 3), function (s, p) {
+      p.startArt = "timer"; W.launchFromSource({ type: "mine", id: W.planMw(p).id });
+      while (W.studioEintrag("plank").log.length === 0) { W.playerState.paused = true; W.playerState.remainingMs = 0; W.enterStep(W.playerState.idx + 1, { manual: true, quiet: true }); }
+      W.timerLaufMerken(); W.playerState = null; W.stPlanAktiv = null;
+      wahr(s.timerLauf && s.timerLauf.drin, "Stand gesichert"); W.timerLaufVerbuchen(); W.timerLaufVerbuchen();
+      gleich([W.einheitenListe().length, W.einheitenListe()[0].saetze, W.state.db.history.length], [1, 1, 1], "Training, Satz, Verlauf");
+    });
+  });
+  test("Test 30/2 und 3: Sekunden sind keine Wiederholungen und kein Gewicht, auch in gespeicherten Trainings", function () {
+    var st = { "farmer-carry": { einheit: "zeit", kg: 24, log: [], ziel: { saetze: 2, wdh: 12 } }, "goblet-squat": { kg: 20, log: [], ziel: { saetze: 2, wdh: 10 } } };
+    t30(["farmer-carry", "goblet-squat"], st, function (s, p) {
+      W.studioSatzLog("farmer-carry", 24, 25, true); W.studioSatzLog("farmer-carry", 24, 10, true); W.studioSatzLog("goblet-squat", 20, 10); W.studioSatzLog("goblet-squat", 20, 10);
+      var e = W.trainingSpeichern({ plan: p, ids: p.ids }, null); gleich([e.vol, e.wdh, e.saetze], [400, 20, 4], "kg, Wdh., Sätze");
+      var saetze = JSON.stringify(e.ex); e.vol = 1240; e.wdh = 55; delete s.einheitenZeit;
+      gleich(W.einheitenZeitNeu(), 1, "neu gerechnet"); gleich([e.vol, e.wdh], [400, 20], "alte Summen berichtigt"); gleich(JSON.stringify(e.ex), saetze, "Sätze unverändert");
+      e.vol = 7; gleich([W.einheitenZeitNeu(), e.vol], [0, 7], "nur einmal"); e.vol = 400;
+      W.satzBasisSetzen(p.ids); W.studioSatzLog("farmer-carry", 24, 30, true);
+      var d = W.trainingHeute(["farmer-carry"]), h = W.satzStatHTML(Object.assign({}, p, { id: "andere" }), ["farmer-carry"], d); wahr(/30 s<\/b><span>Zeit unter Spannung/.test(h) && !/Wdh\. gesamt/.test(h), "Auswertung: " + h.replace(/<[^>]*>/g, " "));
+      gleich([W.zeitSummeKurz(90), W.zeitSummeKurz(170)], ["90 s", "2,8 min"], "Sekunden oder Minuten");
+    });
+  });
+  test("Test 30/2: Rekorde und Verlauf vergleichen Zeit mit Zeit und Wiederholungen mit Wiederholungen", function () {
+    var tag = 864e5, n = Date.now(), log = [{ at: n - 21 * tag, zu: true, s: [[0, 12], [0, 10]] }, { at: n - 14 * tag, zu: true, s: [[0, 30, "n", 0, 1]] }, { at: n - 7 * tag, zu: true, s: [[0, 60, "n", 0, 1, 5], [0, 35, "n", 0, 1]] }, { at: n - tag, zu: true, s: [[0, 14]] }];
+    var b = log.map(function (l) { return W.studioBestwerte([l]); });
+    gleich([b[0].wdh, b[0].wsum, b[0].sek, b[1].wdh, b[1].sek, b[2].sek, b[2].zsum], [12, 22, 0, 0, 30, 35, 95], "Bestwerte");
+    gleich([W.studioIstRekord(b[1], b[0]), W.studioIstRekord(b[2], W.studioBestwerte(log, 2)), W.studioIstRekord(b[3], W.studioBestwerte(log, 3)), W.studioIstRekord(b[0], b[1])], [false, true, true, false], "Rekorde");
+    gleich(W.studioBestAlt({ wdh: 90, wsum: 200, kg: 0 }, true).sek, 90, "ältere Allzeit-Werte");
+    t30(["push-ups"], { "push-ups": { log: log.slice(0, 3) } }, function () {
+      gleich(W.studioWochen("push-ups", "sek").map(function (x) { return x.v; }), [30, 35], "Wochen nach Zeit"); gleich(W.studioWochen("push-ups", "wdh").map(function (x) { return x.v; }), [12], "Wochen nach Wiederholungen");
+      W.openStudioStats("push-ups"); var o = W.document.getElementById("overlayRoot").textContent; wahr(/35 sLängste Zeit/.test(o) && /Zeit unter Spannung/.test(o) && !/Wdh\. gesamt/.test(o), "Statistik: " + o.slice(0, 200));
+    });
+  });
+  test("Test 30/4 und 5: Auswertung nimmt den besten Satz, der Vorschlag liegt nie unter dem Geschafften", function () {
+    var tag = 864e5, n = Date.now(); function r(t, w) { return { at: n - t * tag, letzte: n - t * tag, zu: true, s: [[0, w, "n", 0, 1], [0, w, "n", 0, 1]] }; }
+    var st = T30_ZEIT("side-plank", 10); st["side-plank"].log = [r(3, 10)];
+    t30(["side-plank"], st, function (s) {
+      W.studioSatzLog("side-plank", 0, 15, true); W.studioSatzLog("side-plank", 0, 15, true);
+      wahr(/▲ 5 s mehr/.test(W.satzVergleichHTML(["side-plank"])), "Vergleich: " + W.satzVergleichHTML(["side-plank"]).replace(/<[^>]*>/g, " "));
+      var e = s.studio["side-plank"]; e.log = [r(6, 20), r(3, 20)]; gleich(W.studioProgZeit("side-plank").sek, 20, "20 s geschafft, Ziel 10");
+      e.log = [r(6, 10), r(3, 10)]; gleich(W.studioProgZeit("side-plank").sek, 15, "genau das Ziel geschafft"); e.log = [r(6, 12), r(3, 33)]; gleich(W.studioProgZeit("side-plank").sek, 33, "33 s geschafft");
+    });
+  });
+  test("Test 30/1: Übung mit Gewicht nach Zeit – das Startgewicht bleibt offen", function () {
+    t30(["bench-press"], {}, function (s, p) {
+      p.startArt = "timer"; W.launchFromSource({ type: "mine", id: W.planMw(p).id }); t30Lauf(); W.exitPlayer(); W.stPlanAktiv = "p30";
+      var e = W.studioEintrag("bench-press"); wahr(e.log.length === 1 && e.log[0].s.length === 3 && e.kg == null, "Sätze ohne Gewicht: " + JSON.stringify([e.log.length, e.kg]));
+      p.startArt = "saetze"; s.studio["bench-press"].einheit = "wdh"; if (p.werte && p.werte["bench-press"]) p.werte["bench-press"].einheit = "wdh"; wahr(W.studioVorschlag("bench-press").erstes, "mit Gewicht noch das erste Mal");
+    });
   });
   test("Test 30 C: der Timer läuft so oft, wie es im BLOC steht", function () {
     t30(["air-squats", "wall-sit", "farmer-carry"], { "farmer-carry": { einheit: "zeit", kg: 24, log: [], timer: { reps: 5, work: 20 } }, "wall-sit": { einheit: "zeit", log: [] } }, function (s, p) {

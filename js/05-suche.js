@@ -212,6 +212,7 @@ function renderSearch(){
 function heuteSicher(fn, leer){ try{ return fn(); }catch(e){ try{ console.error(e); }catch(e2){} return leer === undefined ? "" : leer; } }
 function renderHome(){
   heuteSicher(function(){ if(typeof trainingsNachtragen === "function") trainingsNachtragen(); });   // Test 11, D
+  heuteSicher(function(){ if(typeof einheitenZeitNeu === "function") einheitenZeitNeu(); });   // Test 30, 3
   var favHTML = heuteSicher(favItemsHTML);
   var nFav = heuteSicher(function(){ return favEntries().length; }, 0);
   app.innerHTML =
