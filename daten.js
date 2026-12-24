@@ -84,7 +84,7 @@ var EXERCISE_ROWS = [
   ["pull-ups","Pull-ups","Pull-ups","back calis",5,15,0,"Nur saubere Wiederholungen","Clean reps only",20],
   ["negative-pull-ups","Negative Pull-ups","Negative Pull-ups","back",5,20,0,"Langsam absenken","Lower slowly"],
   ["inverted-rows","Inverted Rows","Inverted Rows","back calis",6,20,0,"Nur an sicherer Stange","Only on a secure bar",15],
-  ["superman-hold","Superman Hold","Superman Hold","back",6,20,0,"Kleine kontrollierte Hebung","Small, controlled lift"],
+  ["superman-hold","Rückenhalten in Bauchlage","Prone Back Hold","back",6,20,0,"Kleine kontrollierte Hebung","Small, controlled lift"],
   ["reverse-snow-angels","Reverse Snow Angels","Reverse Snow Angels","back",6,30,0,"Bauchlage, Arme führen","Lying face down, guide the arms"],
   ["bird-dog","Bird Dog","Bird Dog","back",6,30,0,"Diagonal, langsam","Diagonal, slow"],
   ["prone-y-raise","Prone Y-Raise","Prone Y-Raise","back",6,20,0,"Daumen nach oben","Thumbs up"],
@@ -3665,14 +3665,14 @@ G("shoulder-tap-push-up", "Liegestütz mit Schulterberührung", "Shoulder-Tap Pu
   "Hüfte ruhig, Füße etwas breiter für mehr Stabilität.", "Hektisch ausführen oder die Körperspannung verlieren.",
   "Keep your hips still, feet a little wider for more stability.", "Rushing the movement or losing body tension.",
   "brust", null, "shoulder-tap push-up shoulder tap push up");
-G("spiderman-push-up", "Spiderman Push-up", "Spiderman Push-up", "bw", 3, 30, 0,
+G("spiderman-push-up", "Liegestütz mit Knie zum Ellbogen", "Knee-to-Elbow Push-up", "bw", 3, 30, 0,
   "Hüfte ruhig, Knie nicht auf den Boden schlagen lassen", "Keep your hips still, don't let the knee slam the floor", 45, 2, 2, "none",
   ["Brust, Trizeps", "Schräge Bauchmuskeln, Hüftbeuger", "Chest, Triceps", "Obliques, Hip flexors"],
   "Ausgangsposition: Hochstütz, Hände schulterbreit, Körper gerade.|Endposition: Unten ein Knie seitlich zum Ellbogen geführt, Brust nah am Boden.|Kontrolliert zurück in die Ausgangsposition und ohne Schwung wiederholen.",
   "Starting position: High plank, hands shoulder-width, body straight.|End position: At the bottom one knee drawn out to the elbow, chest close to the floor.|Return to the starting position under control and repeat without momentum.",
   "Hüfte ruhig, Knie nicht auf den Boden schlagen lassen.", "Hektisch ausführen oder die Körperspannung verlieren.",
   "Keep your hips still, don't let the knee slam the floor.", "Rushing the movement or losing body tension.",
-  "brust", null, "spiderman push-up spiderman push up");
+  "brust", null, "liegestuetz knie ellbogen knee to elbow push up pushup");
 G("decline-db-fly", "Negativ-Fliegende (Kurzhantel)", "Decline Dumbbell Fly", "weight", 3, 40, 0,
   "Ellbogen nicht tiefer als die Schulter sinken lassen", "Don't let your elbows sink below shoulder level", 60, 2, 2, "db",
   ["Untere Brust", "Vordere Schulter", "Lower chest", "Front delts"],
@@ -5305,14 +5305,14 @@ G("hang-clean", "Umsetzen aus dem Hang", "Hang Clean", "weight", 3, 40, 0,
   "Technikintensiv: mit leichtem Gewicht oder leerer Stange lernen, Anleitung durch Trainer empfohlen.", "Mit den Armen ziehen, den Rücken runden oder die Stange vom Körper wegschwingen lassen.",
   "Learn it with light weight or an empty bar, ideally with coaching.", "Pulling with your arms, rounding your back or letting the bar swing away from your body.",
   "beine", null, "hang clean hang clean");
-G("barbell-jammer", "Barbell Jammer", "Barbell Jammer", "weight", 3, 40, 0,
+G("barbell-jammer", "Stoßdrücken mit verankerter Stange", "Anchored-Bar Push Press", "weight", 3, 40, 0,
   "Kraft aus den Beinen, Stange nur mit fester Verankerung", "Power from your legs, only with a securely anchored bar", 60, 2, 2, "gym",
   ["Schultern, Oberschenkel vorn, Gesäß", "Trizeps, Rumpf", "Shoulders, Quads, Glutes", "Triceps, Core"],
   "Ein Stangenende ist am Boden fest verankert. Das andere Ende mit beiden Händen vor der Schulter halten, leicht nach vorn lehnen, Knie leicht gebeugt.|Beine und Hüfte kräftig strecken und die Stange nach vorn oben stoßen, bis die Arme gestreckt sind.|Die Stange kontrolliert zur Schulter zurückführen und neu ansetzen.",
   "One end of the bar is firmly anchored on the floor. Hold the other end in front of your shoulder with both hands, lean slightly forward, knees slightly bent.|Extend legs and hips powerfully and punch the bar forward and up until your arms are straight.|Guide the bar back to your shoulder under control and set up again.",
   "Explosiv, aber leicht: Rumpf stabil halten.|Nur mit fest verankerter Stange.", "Nur mit den Armen drücken, ins Hohlkreuz fallen oder die Stange zurückfallen lassen.",
   "Explosive but light: keep your torso stable.|Only with a securely anchored bar.", "Pressing with your arms only, arching your lower back or letting the bar drop back.",
-  "schulter", null, "barbell jammer barbell jammer");
+  "schulter", null, "stossdruecken langhantel anchored bar push press");
 G("seated-cable-chest-press", "Brustdrücken sitzend (Kabelzug)", "Seated Cable Chest Press", "weight", 3, 40, 0,
   "Aufrecht sitzen, Schultern hinten, kein Schwung", "Sit tall, shoulders back, no momentum", 60, 1, 2, "gym",
   ["Brust", "Trizeps, Vordere Schulter", "Chest", "Triceps, Front delts"],

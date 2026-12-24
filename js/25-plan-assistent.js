@@ -555,7 +555,7 @@ var PA_POWER = /uppercut|punch|jab|hook-punch|boxing|shadow-box|judo-flip|rotati
 var PA_TECHNIK = /^(turkish-get-up|kb-half-turkish-get-up|kb-windmill|kb-figure-8|kb-halo|kb-bottoms-up-press|kb-overhead-squat|kb-sumo-high-pull)$/;
 var PA_KRAFT_NIE = /uppercut|punch|(^|-)jab(-|$)|boxing|shadow-box|judo-flip|rotational-overhead-press|(^|-)cleans?(-|$)|snatch|jerk|thruster/;
 var PA_ZEIT = /carry|farmer|plate-pinch-hold|boat-hold|bridge-hold|active-hang|dead-hang|(^|-)plank$|hollow-hold|superman-hold|squat-hold|wall-sit|support-hold|^l-sit$|^single-leg-stand$/;   // Test 27, G3: Einbeinstand hält nach Zeit
-var PA_ZEIT_SEK = 35, PA_ZEIT_SEK_JE = { "superman-hold":30, "single-leg-stand":20 };   // Startzeit; Superman Hold für Einsteiger kürzer
+var PA_ZEIT_SEK = 35, PA_ZEIT_SEK_JE = { "superman-hold":30, "single-leg-stand":20 };   // Startzeit; Rückenhalten für Einsteiger kürzer
 /* Echte Zugübung (Rudern, Latzug, Klimmzug) - nicht Tragen, aufrechtes Rudern oder Rückenstrecker */
 var PA_ZUG = /(^|-)rows?(-|$)|pull-?downs?(-|$)|chin-ups?|pull-ups?/, PA_ZUG_NICHT = /upright|stretch|scapular|pull-apart|rear-delt|biceps|twist|renegade|weighted-pull/;
 function paIstZug(ex){ return !!ex && PA_ZUG.test(ex.id) && !PA_ZUG_NICHT.test(ex.id) && !PA_ZEIT.test(ex.id); }

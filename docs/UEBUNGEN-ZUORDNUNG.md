@@ -40,7 +40,7 @@ Regel: Gerät, Hantel, Kettlebell oder Widerstandsband → **Fitnessstudio**; nu
 | wall-sit | Wall Sit | none | – | Oberschenkel vorn |
 | calf-raises | Calf Raises | none | – | Waden |
 | glute-bridge | Glute Bridge | none | – | Gesäß |
-| superman-hold | Superman Hold | none | – | Rückenstrecker, Gesäß |
+| superman-hold | Rückenhalten in Bauchlage | none | – | Rückenstrecker, Gesäß |
 | reverse-snow-angels | Reverse Snow Angels | none | – | Oberer Rücken, hintere Schulter |
 | bird-dog | Bird Dog | none | – | Rückenstrecker, Gesäß, tiefe Bauchmuskeln |
 | prone-y-raise | Prone Y-Raise | none | – | Unterer Trapez, hintere Schulter |
@@ -464,7 +464,7 @@ Eigene Namen, Muskeln und Posen; Figuren im BLOC-Stil neu gezeichnet. Trainingsa
 | kroc-row | Kroc-Rudern | Kurzhantel, Bank | schwer | Breiter Rückenmuskel, Oberer Rücken | Bizeps, Rückenstrecker |
 | barbell-thruster | Thruster (Langhantel) | Langhantel | schwer | Oberschenkel vorn, Gesäß, Schultern | Trizeps, Rumpf |
 | hang-clean | Umsetzen aus dem Hang | Langhantel | schwer | Gesäß, Oberschenkel hinten, Oberer Trapez | Rückenstrecker, Schultern, Unterarme |
-| barbell-jammer | Barbell Jammer | Langhantel (Landmine) | mittel | Schultern | Beine, Rumpf |
+| barbell-jammer | Stoßdrücken mit verankerter Stange | Langhantel (Landmine) | mittel | Schultern | Beine, Rumpf |
 | seated-cable-chest-press | Brustdrücken sitzend (Kabelzug) | Kabelzug, Bank | leicht | Brust | Trizeps |
 | rotational-uppercut | Drehender Aufwärtshaken | Kurzhantel | mittel | Rumpf | Schultern |
 | rotational-overhead-press | Drehendes Schulterdrücken | Kurzhantel | mittel | Schultern | Rumpf |
@@ -513,7 +513,7 @@ Eigene Namen, Muskeln und Posen; Figuren im BLOC-Stil neu gezeichnet. Trainingsa
 | decline-push-up | Liegestütz (Füße erhöht) | Ohne Geräte (Stufe oder Bank) | mittel | Obere Brust, Brust | Vordere Schulter, Trizeps, Rumpf |
 | single-arm-push-up | Einarmiger Liegestütz | Ohne Geräte | schwer | Brust | Trizeps, Rumpf, Schräge Bauchmuskeln |
 | shoulder-tap-push-up | Liegestütz mit Schulterberührung | Ohne Geräte | mittel | Brust | Rumpf, Schultern, Trizeps |
-| spiderman-push-up | Spiderman Push-up | Ohne Geräte | mittel | Brust | Schräge Bauchmuskeln, Hüftbeuger |
+| spiderman-push-up | Liegestütz mit Knie zum Ellbogen | Ohne Geräte | mittel | Brust | Schräge Bauchmuskeln, Hüftbeuger |
 | handstand-push-up | Handstand Push-up | Ohne Geräte (Wand) | schwer | Schultern, Trizeps | Rumpf |
 | flutter-kicks | Flutter Kicks | Ohne Geräte | mittel | Gerader Bauch, Hüftbeuger | Schräge Bauchmuskeln |
 | scissor-kicks | Scissor Kicks | Ohne Geräte | mittel | Gerader Bauch, Hüftbeuger | Adduktoren |

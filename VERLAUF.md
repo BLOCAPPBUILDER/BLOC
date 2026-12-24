@@ -5,6 +5,11 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-24 · Drei Übungen mit neutralem Namen (Fassung 2026-12-24-4)
+Kevin 24.12.: Namen, die fremde Marken berühren, ersetzen.
+- „Liegestütz mit Knie zum Ellbogen“ (Knee-to-Elbow Push-up), „Rückenhalten in Bauchlage“ (Prone Back Hold) und „Stoßdrücken mit verankerter Stange“ (Anchored-Bar Push Press), auch in den Suchwörtern.
+- Die internen Kennungen (`spiderman-push-up`, `superman-hold`, `barbell-jammer`) bleiben, damit gespeicherte BLOCs, Pläne und Gewichte weiter passen; sie sind in der App nicht zu sehen.
+
 ## 2026-12-24 · Alle Übungen durchgesehen: Texte, Figuren, Bilder (Fassung 2026-12-24-3)
 Kevin 24.12.: Beschreibungen, Bilder und Figuren aller Übungen prüfen und Falsches ändern.
 - **Texte:** alle 607 Übungen (DE und EN) gelesen, 279 berichtigt: Ablauf, Haltung, Muskeln, Stufe, fehlender Seitenwechsel. Danach Soll und Ist verglichen.
@@ -13,7 +18,7 @@ Kevin 24.12.: Beschreibungen, Bilder und Figuren aller Übungen prüfen und Fals
 - **Hintergrund:** Kein Bild hat mehr einen weißen Kasten; alle sind freigestellt und haben einen schmalen weißen Rand für dunkle Karten.
 - **Muskelkarte:** Innendreher und „Hüfte außen“ werden eingefärbt (`js/08-koerperkarte.js`).
 - **Planassistent:** Tauscht er an einem Tag zwei Übungen aus, zählt die erste Ersatzübung jetzt für „höchstens eine Isolation je Muskel und Tag“ mit (vorher zwei Abduktor-Übungen möglich).
-- Offen: Namen „Spiderman“, „Superman“ und „Barbell Jammer“ berühren fremde Marken; Kevin entscheidet über neutrale Namen.
+- Drei Übungsnamen berührten fremde Marken: neutrale Namen seit Fassung 2026-12-24-4 (Eintrag darüber).
 
 ## 2026-12-24 · Wissensaustausch neu gegliedert, amtliche Nährwerte (Fassung 2026-12-24-2)
 Kevin 24.12.: Vorschlagsliste umsetzen, KI ausdrücklich nicht (weder Funktion noch Versprechen).
