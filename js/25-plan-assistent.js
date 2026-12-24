@@ -176,7 +176,7 @@ var PA_REGELN = {
   allgemein: { anfaenger:[2, 10, 75], leicht:[2, 10, 60], mittel:[3, 10, 60], schwer:[3, 8, 75]  },
   beweglich: { anfaenger:[2, 8, 60],  leicht:[2, 8, 45],  mittel:[2, 10, 45], schwer:[3, 10, 45] }
 };
-/* Test 17, G (Sportwissenschaftler 2026-11-28): Ausdauer als Hauptziel - Kraftteil je Rolle [Sätze, Wdh., Pause s] statt überall 15 Wdh. mit 35 s.
+/* Test 17, G (Fachregel 2026-11-28): Ausdauer als Hauptziel - Kraftteil je Rolle [Sätze, Wdh., Pause s] statt überall 15 Wdh. mit 35 s.
    lauf (Run im Plan): schwerer mit längeren Pausen (PA16, PA17: hohe Lasten verbessern Laufökonomie und Laufleistung); plain (ohne Run): milder Mittelweg. Einzelwerte Praxis. */
 var PA_AUSDAUER = {
   lauf:  { anfaenger:{ haupt:[2, 10, 75], neben:[2, 12, 60], iso:[2, 12, 45] }, leicht:{ haupt:[2, 8, 90], neben:[2, 10, 75], iso:[2, 12, 45] },
@@ -191,7 +191,7 @@ var PA_RIR = { anfaenger:"4", leicht:"3 bis 4", mittel:"2 bis 3", schwer:"1 bis 
    Ringe, einarmige und Archer-Liegestütze, Pike/Handstand, Körpergewichts-Curl, High Pull, Dragon Flag (Ellbogen), Windmill, Untergriff- und Sphinx-Liegestütz,
    Long-Arm, Dragon Flag (Schulter), High Pull und Push Press (Handgelenk), Abdruck von der Stufe (Sprunggelenk), Sprint, Fast Feet, Butt Kicks (Knie).
    Zu Unrecht gesperrt und freigegeben: Brücke mit Fersengang (Handgelenk), Mountain Climbers (Keine Sprünge), Schattenboxen (Sprunggelenk), Plank Burpees ohne Sprung.
-   Test 25b (Sportwissenschaftler 17.12.): Seitlicher Shuffle ist bei „Keine Sprünge“ frei (Seitschritte ohne Flugphase, stehender Cardio-Ersatz statt nur Stützübungen);
+   Test 25b (Fachregel 17.12.): Seitlicher Shuffle ist bei „Keine Sprünge“ frei (Seitschritte ohne Flugphase, stehender Cardio-Ersatz statt nur Stützübungen);
    Knie sperrt High Knees wie Butt Kicks und Fast Feet (wiederholte Bodenkontakte) und Nordic Curl (kniend, sehr hohe exzentrische Last).
    Alle Listen sind Praxisregeln, keine Studienaussage (Leitlinien raten zu angepasstem Training, nicht zu einer Meid-Liste). */
 var PA_AUS = {
@@ -259,7 +259,7 @@ function ruecksichtSetzen(e, an){
 function schonArtPasst(alt, ex){ return ex.main === alt.main || (alt.main === "stange" && (ex.main === "kraft" || ex.main === "rumpf")); }
 /* Test 25, G: Stufe, Kasten, Bank und Treppe zählen im Ausrüstungsmodell nicht - als Ersatz nur, wenn das Original selbst eine braucht */
 var SCHON_STUFE = /(^|-)(box|step|steps|stair|stairs|bench|stufe)(-|$)|step-up|push-off|Stufe|Kasten|Treppe|Bank\b/;
-/* Kevin 17.12. (Sportwissenschaftler, Test 25b): bei „Keine Sprünge“ darf Treppensteigen leichtes Cardio ersetzen, obwohl die Treppe sonst nicht als Ausrüstung zählt -
+/* Kevin 17.12. (Fachregel, Test 25b): bei „Keine Sprünge“ darf Treppensteigen leichtes Cardio ersetzen, obwohl die Treppe sonst nicht als Ausrüstung zählt -
    sonst bliebe für Jumping Jacks, High Knees & Co. (Stufe 1) kaum ein stehender Ersatz ohne Sprung */
 function schonTreppeOk(ex, liste){ return ex.id === "stair-climbing" && liste.indexOf("impact") > -1; }
 function schonBrauchtStufe(ex){ return SCHON_STUFE.test(ex.id + " " + JSON.stringify(ex.name)); }   // Name auf Deutsch und Englisch mitprüfen
@@ -320,7 +320,7 @@ function schonErsatz(alt, liste, belegt){
     if(p > bestP || (p === bestP && ex.id < best.id)){ best = ex; bestP = p; }
   });
   if(!best && alt.main === "ausdauer" && (liste.indexOf("sprung") > -1 || liste.indexOf("impact") > -1)) best = SCHON_CARDIO_ERSATZ.map(findExercise).filter(function(ex){
-    return ex && (ex.level || 2) <= stufe && !belegt[ex.id]   /* Test 25b, N5 (Sportwissenschaftler): auch der Notersatz ist nie schwerer - Stufe-1-Cardio fällt sonst weg */ && !ruecksichtAus(ex, liste) && !libHidden("ex:"+ex.id) && !exAusr(ex).some(function(g){ return ausr.indexOf(g) < 0; });
+    return ex && (ex.level || 2) <= stufe && !belegt[ex.id]   /* Test 25b, N5 (Fachregel): auch der Notersatz ist nie schwerer - Stufe-1-Cardio fällt sonst weg */ && !ruecksichtAus(ex, liste) && !libHidden("ex:"+ex.id) && !exAusr(ex).some(function(g){ return ausr.indexOf(g) < 0; });
   })[0] || null;
   return best;
 }
@@ -541,7 +541,7 @@ function ruecksichtKarteBinden(wurzel){
   zeichnen();
 }
 function ruecksichtText(){ var l = ruecksichtListe(); return l.length ? t("ruecksichtKurz", { l:l.map(function(e){ return t("rs_" + e); }).join(", ") }) : ""; }
-/* Test 9 U4a (Sportwissenschaftler): bei Kraft/Muskelaufbau kein springender Rumpf (Plank Jacks, Mountain Climber) auf Krafttagen, sondern ruhige Rumpfübungen */
+/* Test 9 U4a (Fachregel): bei Kraft/Muskelaufbau kein springender Rumpf (Plank Jacks, Mountain Climber) auf Krafttagen, sondern ruhige Rumpfübungen */
 var PA_RUECKEN_DREH = /lunge-with-rotation|push-up-rotation|high-plank-thoracic-rotation|seated-trunk-rotation|rotational|shadow-box/;
 var PA_KRAFT_RUHIG = /(^|-)jacks?($|-)|mountain-climb|climbers?($|-)|plank-jump|plank-hop/;
 /* Hochleistungs-Fertigkeiten kommen in automatischen Plänen nie vor */
@@ -551,7 +551,7 @@ var PA_NIE = /planche|front-lever|back-lever|human-flag|one-arm|muscle-up|skin-t
 var PA_SPEZIAL = /trap-bar|hex-bar|safety-bar|swiss-bar|cambered|landmine|meadows-row|jammer|deficit-deadlift|box-squat/;
 var PA_POWER = /uppercut|punch|jab|hook-punch|boxing|shadow-box|judo-flip|rotational-overhead-press|woodchop|clean|snatch|jerk|thruster|(kettlebell|kb|db|dumbbell|russian|american|single-arm|one-arm)-swing/;
 /* Test 17, G: olympische und Schlag-Übungen sowie Thruster nie im Kraft-BLOC, bei keinem Ziel (ACSM 2026: Schnellkraft mit höchstens 24 Wdh. gesamt); im Cardio-Zirkel bleiben sie möglich */
-/* Test 27, G9 (Sportwissenschaftler): Technik- und Stabilitätsübungen – das Limit ist die Technik, nicht der Muskel; nicht als Muskel-/Kraftübung, nie für Einsteiger und ab 65 */
+/* Test 27, G9 (Fachregel): Technik- und Stabilitätsübungen – das Limit ist die Technik, nicht der Muskel; nicht als Muskel-/Kraftübung, nie für Einsteiger und ab 65 */
 var PA_TECHNIK = /^(turkish-get-up|kb-half-turkish-get-up|kb-windmill|kb-figure-8|kb-halo|kb-bottoms-up-press|kb-overhead-squat|kb-sumo-high-pull)$/;
 var PA_KRAFT_NIE = /uppercut|punch|(^|-)jab(-|$)|boxing|shadow-box|judo-flip|rotational-overhead-press|(^|-)cleans?(-|$)|snatch|jerk|thruster/;
 var PA_ZEIT = /carry|farmer|plate-pinch-hold|boat-hold|bridge-hold|active-hang|dead-hang|(^|-)plank$|hollow-hold|superman-hold|squat-hold|wall-sit|support-hold|^l-sit$|^single-leg-stand$/;   // Test 27, G3: Einbeinstand hält nach Zeit
@@ -574,7 +574,7 @@ function paDrueckt(ex){ return !!ex && exProfile(ex).pattern === "push"; }
 var PA_DRUCK_ISO = /fly|butterfly|raise|pec-deck|crossover|pullover|kickback|extension|pushdown|skull|curl|shrug|pallof|rotation|stretch|walk|hold|carry|get-up|crawl|plank|lift$/;
 var PA_VARIANTE = /close-grip|narrow|diamond|single-leg|one-leg|one-arm|bulgarian|goblet|sissy|pistol/;   // Varianten stehen hinter der Grundübung
 function paDruckHaupt(ex){ return paDrueckt(ex) && paMehrgelenk(ex) && !PA_DRUCK_ISO.test(ex.id) && /brust|schulter/.test(paTopGruppe(ex)); }   // Beinpresse ist „Drücken“, aber nicht für den Oberkörper
-/* Test 7 (Sportwissenschaftler): höchstens eine Isolationsübung je Muskel und Tag. Gezählt wird der erste Hauptmuskel (EX_MUSCLES); seitliche, hintere und vordere Schulter
+/* Test 7 (Fachregel): höchstens eine Isolationsübung je Muskel und Tag. Gezählt wird der erste Hauptmuskel (EX_MUSCLES); seitliche, hintere und vordere Schulter
    sowie Bizeps und Trizeps zählen getrennt. Rumpf und Bauch sind ausgenommen. Mehr Volumen kommt über Sätze oder Mehrgelenkübungen, nicht über eine zweite Isolation. */
 var PA_ISO_NAME = /fly|raise|curl|kickback|pushdown|skull|pullover|crossover|pec-deck|shrug|abductor|adductor|calf|leg-extension|triceps-extension|overhead-cable-triceps|triceps-machine/;   // eingelenkig, auch wenn die Daten zwei Gruppen nennen (Reverse Fly: Schulter + Rücken)
 function paIsoMuskel(ex){
@@ -586,14 +586,14 @@ function paIsoMuskel(ex){
   for(var i = 0; i < l.length; i++) if(l[i][0].test(m)) return l[i][1];
   return "";
 }
-/* Test 7 S2 (Sportwissenschaftler): Kraft/Muskelaufbau ab „mittel“ mit Langhantel und ohne Rücken-/Knie-Einschränkung: je Unterkörpertag eine Hüftstreckung mit
+/* Test 7 S2 (Fachregel): Kraft/Muskelaufbau ab „mittel“ mit Langhantel und ohne Rücken-/Knie-Einschränkung: je Unterkörpertag eine Hüftstreckung mit
    Langhantel als Hauptübung (RDL vor Hip Thrust vor Kreuzheben, Kreuzheben höchstens einmal pro Woche); einbeinige Varianten danach. Einsteiger nicht. */
 var PA_LH_HUEFTE = ["barbell-rdl", "hip-thrust", "barbell-deadlift"];
 function paLhHuefteRegel(a, sw, haupt){
   var ziel = haupt === "kraft" || haupt === "muskel" || a.ziele.indexOf("kraft") > -1 || a.ziele.indexOf("muskel") > -1;
   return ziel && (sw === "mittel" || sw === "schwer") && a.ausr.indexOf("lh") > -1 && a.niveau !== "gar" && a.einschr.indexOf("ruecken") < 0 && a.einschr.indexOf("knie") < 0;
 }
-/* Test 8 T1 (Sportwissenschaftler): die Rolle kommt aus der Übung, nicht aus der Stelle im Tag.
+/* Test 8 T1 (Fachregel): die Rolle kommt aus der Übung, nicht aus der Stelle im Tag.
    3 = Langhantel-Mehrgelenk, Klimmzug/Dip mit Gewicht · 2 = Kurzhantel-/Maschinen-Mehrgelenk (beidseitig) · 1 = Kabel, einarmig, einbeinig, Varianten (nur Neben) · 0 = Isolation/Rumpf */
 var PA_NIE_HAUPT = /single-arm|one-arm|single-leg|one-leg|cable|band|landmine|windmill|renegade|high-pull|figure-8|lunge|step-up|split-squat|bulgarian|sissy|pistol|goblet|kettlebell|(^|-)kb-|plank|carry|walk/;
 function paRang(ex){
@@ -1026,7 +1026,7 @@ function paErzeuge(a0){
         }
       }
       var balance = a.alter === "65" && findExercise("single-leg-stand") && !benutzt["single-leg-stand"] ? ["single-leg-stand"] : [];   // ab 65: Gleichgewicht (WHO 2020, ICFSR 2021)
-      var modus = {}; balance.forEach(function(id){ modus[id] = "timer"; ziele[id] = { s:2, w:1, p:45 }; });   // Test 27, G3 (Sportwissenschaftler): 2 × 20 s je Bein an Wand oder Stuhl, Steigerung bis 3 × 30 s
+      var modus = {}; balance.forEach(function(id){ modus[id] = "timer"; ziele[id] = { s:2, w:1, p:45 }; });   // Test 27, G3 (Fachregel): 2 × 20 s je Bein an Wand oder Stuhl, Steigerung bis 3 × 30 s
       /* Test 8 T1 (Entscheidung Kevin): bei „Kraft“ mit Langhantel ist Bankdrücken die Hauptübung des Drucktags (Oberkörper-/Ganzkörpertag), höchstens zweimal pro Woche */
       if((typ === "ok" || typ === "gk") && kraftZiel && a.ausr.indexOf("lh") > -1 && a.einschr.indexOf("schulter") < 0 && nBank < 2 && mainIds.indexOf("bench-press") < 0){
         var bank = findExercise("bench-press");
@@ -1064,7 +1064,7 @@ function paErzeuge(a0){
         var rollen = info.map(function(x){ return x.rolle; });
         var z0 = mainIds.map(function(id, k){ return paZielFuer(rollen[k], findExercise(id)); });
         var max = PA_SAETZE_MAX[a.dauer] || 20, summe = function(){ return z0.reduce(function(x, q){ return x + q.s; }, 0) + balance.length*2; };
-        /* Test 9 U4b (Sportwissenschaftler): Hauptübungen behalten mindestens 3 Sätze; gekürzt wird zuerst bei Isolation und Neben, dann wird Isolation gestrichen */
+        /* Test 9 U4b (Fachregel): Hauptübungen behalten mindestens 3 Sätze; gekürzt wird zuerst bei Isolation und Neben, dann wird Isolation gestrichen */
         ["iso", "neben"].forEach(function(r){ for(var k = z0.length - 1; k >= 0 && summe() > max; k--) if(rollen[k] === r && z0[k].s > 2) z0[k].s--; });
         for(var kh = z0.length - 1; kh >= 0 && summe() > max; kh--) if(rollen[kh] === "haupt" && z0[kh].s > 3) z0[kh].s--;
         for(var k2 = z0.length - 1; k2 >= 0 && summe() > max; k2--) if(rollen[k2] === "iso"){ mainIds.splice(k2, 1); gruppen.splice(k2, 1); rollen.splice(k2, 1); z0.splice(k2, 1); }
@@ -1211,7 +1211,7 @@ function paErzeuge(a0){
   if(a.sport) info.push(pt("info6", { s:a.sport.name }));
   if(a.alter === "65") info.push(pt("info5"));
   if(tageSpecs.some(function(t0){ return t0.typ === "geh"; })) info.push(pt("infoGehen"));
-  if(a.einschr.indexOf("knie") > -1 && hatW) info.push(pt("info7"));   // Test 8 (Sportwissenschaftler): Kniebeugen-Muster als Option mit Hinweis, nicht automatisch eingeplant
+  if(a.einschr.indexOf("knie") > -1 && hatW) info.push(pt("info7"));   // Test 8 (Fachregel): Kniebeugen-Muster als Option mit Hinweis, nicht automatisch eingeplant
   if(ohneZug) info.push(pt("ohneZug"));
   if(nTage === 1 && haupt !== "beweglich" && haupt !== "ausdauer") info.push(pt("einEinheit"));
   info.push(pt("info4")); info.push(pt("quelle"));

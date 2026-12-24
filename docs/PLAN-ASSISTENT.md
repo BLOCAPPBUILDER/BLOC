@@ -1,5 +1,7 @@
 # Plan-Assistent: Regeln und Quellen (Stand 2026-11-09)
 
+„Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](FACHPRUEFUNG.md)).
+
 Der Assistent (`js/25-plan-assistent.js`, Workout-Builder › „Trainingsplan erstellen lassen“) baut aus den Antworten eigene BLOCs und je Trainingstag einen editierbaren TrainingsBLOC und legt alles in den Kalender. Dehnen wird nicht automatisch eingebaut (nur als eigener Mobility-Tag, wenn der Bereich gewählt ist). Die Zahlen stehen in `PA_REGELN`, `PA_CARDIO`, `PA_RIR`; die Ausschlüsse in `PA_AUS`/`PA_NIE`; die Wochenstruktur in `PA_TAGE` und `PA_SLOTS`. Die Literaturliste steht auch in `quellen.html` (Abschnitt „Quellen zum Plan-Assistenten“). **Praxis** = Festlegung von BLOC im Einklang mit den Quellen, keine Studienzahl.
 
 | Regel im Code | Quelle | Status |

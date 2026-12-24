@@ -837,7 +837,8 @@
       s.koerper = { kg: 80, cm: 180, alter: 30, sex: "m", pal: 1.65 };
       s.protein.ziel = "ab";
       gleich(W.protKcalZiel(), 2500, "Abnehmen: 15 % unter der Erhaltung, auf 100 gerundet");
-      gleich(W.protZiel(), 160, "Abnehmen: mindestens 2,0 g/kg");
+      gleich(W.protZiel(), 160, "Abnehmen mit Training: mindestens 2,0 g/kg");
+      s.protein.stufe = 0.83; gleich(W.protStufe(), 1, "Abnehmen mit Basis: 1,0 g/kg, nicht die Werte für Krafttrainierte"); s.protein.stufe = 1.6;
       s.protein.ziel = "auf";
       gleich(W.protKcalZiel(), 3100, "Aufbauen: etwa 8 % mehr");
       s.protein.ziel = "halten";
@@ -851,6 +852,37 @@
       s.protein.stufe = 1.6;
       s.protein.kg = 0; s.koerper = {};
       gleich(W.protZiel(), 0, "ohne Gewicht kein Ziel");
+    } finally { s.protein = alt; s.koerper = altK; }
+  });
+  test("Protein: kein Abnehmziel bei Untergewicht und unter 18, Untergrenze nie unter dem Grundumsatz, Hinweise passen zur Rechnung (Test 24.12.)", function () {
+    var s = W.state.db.settings, alt = s.protein, altK = s.koerper;
+    try {
+      s.protein = { v: 1, stufe: 1.6, kg: 0, knoepfe: [], favs: [], tage: {}, ziel: "ab" };
+      s.koerper = { kg: 48, cm: 172, alter: 22, sex: "w", pal: 1.55 };
+      gleich(W.protKcalZiel(), W.protKcal(), "BMI 16 + Abnehmen: Erhaltung statt Defizit");
+      gleich(W.protZiel(), 77, "BMI 16 + Abnehmen: 48 × 1,6, kein Abnehm-Zuschlag");
+      wahr(W.protKopfHTML(0).indexOf(W.protT("kcalLeicht")) > -1, "der Kopf sagt, warum kein Defizit gerechnet wird");
+      s.koerper = { kg: 60, cm: 170, alter: 16, sex: "m", pal: 1.55 };
+      gleich(W.protZiel(), 54, "16 J. männlich: DGE 0,9 g/kg statt 2,0");
+      s.koerper.sex = "w"; gleich(W.protZiel(), 48, "16 J. weiblich: DGE 0,8 g/kg");
+      s.koerper.alter = 14; gleich(W.protZiel(), 54, "14 J.: DGE 0,9 g/kg");
+      gleich(W.protStufenHTML(), "", "unter 18 keine Stufen zum Wählen"); wahr(W.protWeg().length > 0, "unter 18 steht der Grund da");
+      s.koerper.alter = 18; wahr(W.protStufenHTML().length > 0, "ab 18 gibt es die Stufen");
+      var schlecht = [];
+      ["m", "w", ""].forEach(function (sx) { for (var kg = 50; kg <= 160; kg += 3) for (var cm = 150; cm <= 200; cm += 5) [1.2, 1.4, 1.55, 1.75].forEach(function (pal) {
+        s.koerper = { kg: kg, cm: cm, alter: 40, sex: sx, pal: pal };
+        var z = W.protKcalZiel(), e = W.protKcal(), g = W.protGrundumsatz(s.koerper);
+        if (z > e || (z < g && z < e) || (z < (sx === "m" ? 1500 : sx === "w" ? 1200 : 1350) && z < e)) schlecht.push([sx, kg, cm, pal, z, g]);
+      }); });
+      gleich(schlecht.slice(0, 3), [], "Abnehmen: nie unter Grundumsatz oder Untergrenze, nie über der Erhaltung");
+      s.koerper = { kg: 80, cm: 180, alter: 30, sex: "m", pal: 1.55 };
+      var an = W.protStufenHTML().match(/prot-stufe an" data-pstufe="([\d.]+)"/);
+      gleich(an && an[1], "1.6", "beim Abnehmen leuchtet die gewählte Stufe, nicht die gerechnete"); wahr(/2[.,]0/.test(W.protWeg()), "und die Zeile nennt 2,0 g/kg: " + W.protWeg());
+      s.protein.ziel = "halten"; gleich(W.protWeg(), "", "ohne Abweichung kein zusätzlicher Satz");
+      s.koerper = { kg: 70, cm: 170, alter: 70, sex: "w" }; s.protein.stufe = 0.83;
+      an = W.protStufenHTML().match(/prot-stufe an" data-pstufe="([\d.]+)"/); gleich(an && an[1], "0.83", "ab 65 bleibt „Basis“ sichtbar gewählt"); wahr(/1[.,]0/.test(W.protWeg()), "mit Grund");
+      wahr(W.protLuecke(9).indexOf("9 g") > -1 && !/25 g/.test(W.protLuecke(9)), "9 g: knapp am Ziel, keine Portion"); wahr(/\b3 (Portionen|portions)/.test(W.protLuecke(74)), "74 g: 3 Portionen: " + W.protLuecke(74)); wahr(!/\b\d+ (Portionen|portions)/.test(W.protLuecke(20)), "20 g: eine Portion");
+      Object.keys(W.PROT_T.de).forEach(function (k) { wahr(W.PROT_T.en[k] !== undefined, "englischer Text für " + k); }); gleich(W.PROT_T.en.infoListe.length, W.PROT_T.de.infoListe.length, "Info gleich lang"); gleich(W.PROT_T.en.quellen.length, W.PROT_T.de.quellen.length, "Quellen gleich lang");
     } finally { s.protein = alt; s.koerper = altK; }
   });
   test("Statistik: Logbuch / Fortschritt je Übung (geschätztes 1RM erste Runde gegen jetzt, ohne Gewicht Wiederholungen, nur ab zwei Einheiten)", function () {
@@ -957,6 +989,11 @@
         wahr(f.q && f.q.length >= 1 && f.q.every(function (n) { return F.quellen[n] && F.quellen[n].de && F.quellen[n].en; }), "Frage " + (i + 1) + ": Quellen im Verzeichnis");
       });
     });
+    /* Jede im Text genannte Nummer steht in der Quellenliste der Frage und umgekehrt genannt wird nichts, was es nicht gibt */
+    F.fragen.forEach(function (f, i) { ["de", "en"].forEach(function (sp) {
+      var genannt = (JSON.stringify(f[sp]).match(/\[F(\d+)\]/g) || []).map(function (x) { return +x.slice(2, -1); });
+      gleich(genannt.filter(function (n) { return f.q.indexOf(n) < 0; }), [], "Frage " + (i + 1) + " " + sp + ": genannte Quellen stehen in der Liste");
+    }); });
     F.fragen.forEach(function (f, i) { wahr(!!f.de.b === !!f.en.b, "Frage " + (i + 1) + ": Begriffe in beiden Sprachen oder in keiner"); });
     wahr(Object.keys(F.quellen).length >= 10, "Quellenverzeichnis vorhanden: " + Object.keys(F.quellen).length);
   });

@@ -3,6 +3,15 @@
 Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fassung. Ältere Einträge stehen im
 [Archiv](docs/VERLAUF-Archiv.md). Den **aktuellen** Stand beschreibt die [README](README.md).
 
+„Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
+
+## 2026-12-24 · Protein-Tracker und Wissensaustausch an die Quellen angepasst (Fassung 2026-12-24-1)
+Kevin 24.12.: nicht Haltbares ersetzen. Alle 40 Beiträge mit den Zusammenfassungen ihrer Quellen verglichen (einzelne ältere Quellen sind dort nicht frei abrufbar).
+- **Protein:** Kein Abnehmziel unter BMI 18,5 und unter 18; unter 18 gilt der DGE-Referenzwert. „Basis“ springt beim Abnehmen nur noch auf 1,0 statt 2,0 g/kg. Untergrenze der Kalorien wird aufgerundet, liegt also nie unter dem Grundumsatz (`protAbSperre`, `protStufe`, `protKcalZiel`).
+- **Protein:** Der Wochenhinweis nennt je nach Lücke „knapp am Ziel“ oder Portionen zu 25 g. Die Knöpfe zeigen die gewählte Stufe, ein Satz erklärt Abweichungen. Eigene Festlegungen sind als solche benannt.
+- **Wissen:** korrigiert sind Leichtwoche, Dehnen (zwei Beiträge), leichte Gewichte, Eiweiß und Nieren, anaboles Fenster, Muskelfasern, Supersatz, Maximalpuls und Eiweißbedarf; neue Quellen F63–F66. Vier Quellenlisten waren unvollständig, eine Prüfung gleicht sie jetzt mit dem Text ab.
+- Rollenvermerke „Sportwissenschaftler“ im Code neutral; Store-Entwurf nennt „kein Medizinprodukt“.
+
 ## 2026-12-23 · Test 31: Restpunkte, Laufstart, Schonen (Fassung 2026-12-23-3, Wear 0.24)
 - **Suche in den Übungslisten:** wie die allgemeine Suche sortiert, bester Bereich oben, genauer Name zuerst; die Zahl neben dem Bereich zählt nur Treffer (`katSortieren`).
 - **Sicherung:** Die Timer-Kopie eines BLOCs zählt nicht mehr als zweiter BLOC (`importInhalt`).

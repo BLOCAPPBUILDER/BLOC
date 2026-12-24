@@ -1,5 +1,7 @@
 # Zuordnung der Übungen: Trainingsart und Ausrüstung (erzeugt 2026-10-29)
 
+„Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](FACHPRUEFUNG.md)).
+
 Regel: Gerät, Hantel, Kettlebell oder Widerstandsband → **Fitnessstudio**; nur Stange/Barren → **Calisthenic-Park**; keinerlei Ausrüstung → **Körpergewicht**. Ausrüstungsspalte = was der Filter „Ausrüstung“ anbietet. Dehnübungen sind nicht aufgeführt.
 
 ## Körpergewicht (83)
