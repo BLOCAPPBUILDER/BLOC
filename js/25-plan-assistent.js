@@ -1049,7 +1049,7 @@ function paErzeuge(a0){
           var alt0 = mainIds[q]; delete benutzt[alt0];
           var ers0 = paWaehle(pool0, benutzt, seed + "muster" + q, planBenutzt);
           zahl[m0]--;
-          if(ers0){ mainIds[q] = ers0.id; benutzt[ers0.id] = 1; planBenutzt[ers0.id] = 1; var m2 = paMuster(ers0.id); if(m2) zahl[m2] = (zahl[m2] || 0) + 1; }
+          if(ers0){ mainIds[q] = ers0.id; benutzt[ers0.id] = 1; planBenutzt[ers0.id] = 1; var mu2 = paIsoMuskel(ers0); if(mu2) benutzt.__iso[mu2] = 1; var m2 = paMuster(ers0.id); if(m2) zahl[m2] = (zahl[m2] || 0) + 1; }
           else { mainIds.splice(q, 1); gruppen.splice(q, 1); q--; }
         }
       })();

@@ -3548,8 +3548,8 @@ G("reverse-hyperextension", "Reverse Hyperextension", "Reverse Hyperextension", 
 G("side-lying-leg-raise", "Seitliches Beinheben", "Side-Lying Leg Raise", "bw legs", 3, 30, 1,
   "Becken nicht nach hinten kippen, Bewegung aus der Hüfte", "Don't tip the pelvis back, move from the hip", 45, 1, 2, "none",
   ["Seitliches Gesäß", "Gesäß", "Side glutes", "Glutes"],
-  "Ausgangsposition: Seitenlage, Körper gerade, Beine übereinander.|Endposition: Oberes Bein gestreckt seitlich angehoben, Hüfte bleibt gestapelt.|Kontrolliert zurück in die Ausgangsposition und ohne Schwung wiederholen.",
-  "Starting position: Lying on your side, body straight, legs stacked.|End position: Top leg raised out to the side, hips stay stacked.|Return to the starting position under control and repeat without momentum.",
+  "Ausgangsposition: Seitenlage, Körper gerade, Beine übereinander.|Endposition: Oberes Bein gestreckt seitlich angehoben, Hüfte bleibt gestapelt.|Kontrolliert zurück in die Ausgangsposition und ohne Schwung wiederholen. Danach die Seite wechseln.",
+  "Starting position: Lying on your side, body straight, legs stacked.|End position: Top leg raised out to the side, hips stay stacked.|Return to the starting position under control and repeat without momentum. Then switch sides.",
   "Becken nicht nach hinten kippen, Bewegung aus der Hüfte.", "Hektisch ausführen oder die Körperspannung verlieren.",
   "Don't tip the pelvis back, move from the hip.", "Rushing the movement or losing body tension.",
   "beine", null, "side-lying leg raise side lying leg raise");
@@ -3708,8 +3708,8 @@ G("rear-delt-row", "Rudern zur hinteren Schulter", "Rear Delt Row", "weight", 3,
 G("side-lying-external-rotation", "Außenrotation in Seitenlage", "Side-Lying External Rotation", "weight", 3, 40, 1,
   "Sehr leichtes Gewicht", "Very light weight", 60, 1, 2, "db",
   ["Rotatorenmanschette", "Hintere Schulter", "Rotator cuff", "Rear delts"],
-  "Ausgangsposition: Seitenlage, oberer Oberarm am Körper (Handtuch zwischen Ellbogen und Rumpf), Ellbogen 90°, Unterarm vor dem Bauch.|Endposition: Unterarm nach oben gedreht, Ellbogen bleibt am Körper.|Kontrolliert zurück in die Ausgangsposition und ohne Schwung wiederholen.",
-  "Starting position: Lying on your side, top arm at your body (towel between elbow and torso), elbow 90°, forearm in front of your belly.|End position: Forearm rotated upward, elbow stays at your body.|Return to the starting position under control and repeat without momentum.",
+  "Ausgangsposition: Seitenlage, oberer Oberarm am Körper (Handtuch zwischen Ellbogen und Rumpf), Ellbogen 90°, Unterarm vor dem Bauch.|Endposition: Unterarm nach oben gedreht, Ellbogen bleibt am Körper.|Kontrolliert zurück in die Ausgangsposition und ohne Schwung wiederholen. Danach die Seite wechseln.",
+  "Starting position: Lying on your side, top arm at your body (towel between elbow and torso), elbow 90°, forearm in front of your belly.|End position: Forearm rotated upward, elbow stays at your body.|Return to the starting position under control and repeat without momentum. Then switch sides.",
   "Sehr leichtes Gewicht.", "Mit Schwung arbeiten, ein zu schweres Gewicht wählen oder die Rumpfspannung verlieren.",
   "Very light weight.", "Using momentum, picking a weight that is too heavy or losing core tension.",
   "schulter", null, "side-lying external rotation side lying external rotation");
@@ -3748,8 +3748,8 @@ G("wide-grip-pull-up", "Klimmzug weit", "Wide-Grip Pull-up", "calis back", 3, 30
 G("single-arm-lat-pulldown", "Einarmiges Latziehen", "Single-Arm Lat Pulldown", "weight back", 3, 40, 1,
   "Schulter nicht hochziehen, Oberkörper nicht verdrehen", "Don't shrug, don't twist your torso", 60, 1, 2, "gym",
   ["Breiter Rückenmuskel", "Bizeps", "Lats", "Biceps"],
-  "Ausgangsposition: Sitzend vor dem Kabel, ein Arm gestreckt nach oben greifend.|Endposition: Ellbogen zur Seite des Rumpfs gezogen, Hand auf Schulterhöhe.|Kontrolliert zurück in die Ausgangsposition und ohne Schwung wiederholen.",
-  "Starting position: Seated at the cable, one arm reaching up straight.|End position: Elbow pulled to the side of your torso, hand at shoulder height.|Return to the starting position under control and repeat without momentum.",
+  "Ausgangsposition: Sitzend vor dem Kabel, ein Arm gestreckt nach oben greifend.|Endposition: Ellbogen zur Seite des Rumpfs gezogen, Hand auf Schulterhöhe.|Kontrolliert zurück in die Ausgangsposition und ohne Schwung wiederholen. Danach die Seite wechseln.",
+  "Starting position: Seated at the cable, one arm reaching up straight.|End position: Elbow pulled to the side of your torso, hand at shoulder height.|Return to the starting position under control and repeat without momentum. Then switch sides.",
   "Schulter nicht hochziehen, Oberkörper nicht verdrehen.", "Mit Schwung arbeiten, ein zu schweres Gewicht wählen oder die Rumpfspannung verlieren.",
   "Don't shrug, don't twist your torso.", "Using momentum, picking a weight that is too heavy or losing core tension.",
   "ruecken", null, "single-arm lat pulldown single arm lat pulldown");
@@ -3852,8 +3852,8 @@ G("plank-hip-dips", "Plank Hip Dips", "Plank Hip Dips", "bw core", 3, 30, 0,
 G("db-side-bend", "Seitbeugen (Kurzhantel)", "Dumbbell Side Bend", "weight core", 3, 40, 1,
   "Kein schweres Gewicht", "No heavy weight", 60, 1, 2, "db",
   ["Schräge Bauchmuskeln", "Unterer Rücken", "Obliques", "Lower back"],
-  "Ausgangsposition: Aufrecht, Hantel in einer Hand seitlich am Körper.|Endposition: Oberkörper seitlich zur Hantelseite geneigt.|Kontrolliert zurück in die Ausgangsposition und ohne Schwung wiederholen.",
-  "Starting position: Standing tall, dumbbell in one hand at your side.|End position: Torso bent sideways towards the dumbbell.|Return to the starting position under control and repeat without momentum.",
+  "Ausgangsposition: Aufrecht, Hantel in einer Hand seitlich am Körper.|Endposition: Oberkörper seitlich zur Hantelseite geneigt.|Kontrolliert zurück in die Ausgangsposition und ohne Schwung wiederholen. Danach die Seite wechseln.",
+  "Starting position: Standing tall, dumbbell in one hand at your side.|End position: Torso bent sideways towards the dumbbell.|Return to the starting position under control and repeat without momentum. Then switch sides.",
   "Kein schweres Gewicht.", "Mit Schwung arbeiten, ein zu schweres Gewicht wählen oder die Rumpfspannung verlieren.",
   "No heavy weight.", "Using momentum, picking a weight that is too heavy or losing core tension.",
   "bauch", null, "dumbbell side bend db side bend");
@@ -4732,8 +4732,8 @@ G("boat-hold", "Boot-Haltung", "Boat Hold", "bw core", 3, 30, 0,
 G("lunge-with-rotation", "Ausfallschritt mit Rumpfdrehung", "Lunge with Rotation", "bw", 3, 30, 1,
   "Knie über dem Fuß, nicht ruckartig; bei Knieproblemen auslassen", "Knee over your foot, not jerky; skip with knee problems", 45, 1, 2, "none",
   ["Oberschenkel vorn, Gesäß", "Schräge Bauchmuskeln", "Quads, Glutes", "Obliques"],
-  "Ausgangsposition: Aufrecht, Hände vor der Brust.|Endposition: Schritt nach vorn, Oberkörper zur Seite des vorderen Beins gedreht.|Kontrolliert zurück in die Ausgangsposition und ohne Schwung wiederholen.",
-  "Starting position: Standing tall, hands in front of your chest.|End position: Step forward, torso rotated towards the side of the front leg.|Return to the starting position under control and repeat without momentum.",
+  "Ausgangsposition: Aufrecht, Hände vor der Brust.|Endposition: Schritt nach vorn, Oberkörper zur Seite des vorderen Beins gedreht.|Kontrolliert zurück in die Ausgangsposition und ohne Schwung wiederholen. Danach die Seite wechseln.",
+  "Starting position: Standing tall, hands in front of your chest.|End position: Step forward, torso rotated towards the side of the front leg.|Return to the starting position under control and repeat without momentum. Then switch sides.",
   "Knie über dem Fuß, nicht ruckartig; bei Knieproblemen auslassen.", "Hektisch ausführen oder die Körperspannung verlieren.",
   "Knee over your foot, not jerky; skip with knee problems.", "Rushing the movement or losing body tension.",
   "beine", null, "lunge with rotation lunge with rotation");
@@ -7263,6 +7263,40 @@ Object.keys(GERAET_NEU).forEach(function(id){ STUDIO_GERAET[id] = GERAET_NEU[id]
     frei("band-prone-leg-curl", null, [[70,86,88,87,92,89], [70,86,88,87,92,89]]);
     frei("donkey-calf-raise", null, [[41,64,22,66,20,73], [41,58,22,60,20,67]]);
   })();
+})();
+
+/* ── Figuren zur Textdurchsicht (2026-12-24) ──
+   Zehn Figuren zeigten etwas anderes als die Beschreibung: Seitbeuge zur falschen Seite, Band beim Beinbeugen von vorn statt von hinter
+   den Füßen, Zug nach unten mit Händen am Kinn, Latissimus-Dehnung kniend statt am Pfosten, Innenrotation mit dem oberen statt dem unteren
+   Arm, Gesäß-Beinbeuger-Heben als Rumpfsenken, Landmine- und T-Bar-Rudern ohne Verbindung zur Stange, Seitheben mit Zurücklehnen mit Hantel
+   statt Griff, Außenrotation auf 90° mit seitlichem Band. */
+(function(){
+  var P = ILLU_POSES;
+  function bd(ax, ay, marke, x, y){ return '<path class="ip gb" d="M'+ax+' '+ay+'L'+x+' '+y+'" data-bd="'+ax+','+ay+'|'+marke+'"/>'; }
+  function db(x, y){ return '<g class="gh" data-at="'+x+','+y+'"><path class="ip gm" d="M'+(x-5)+' '+y+'h10M'+(x-5)+' '+(y-3.5)+'v7M'+(x+5)+' '+(y-3.5)+'v7"/></g>'; }
+  P["band-side-bend"][1] = qWith(P["band-side-bend"][1], { n:[61,23], p:[47,52], a:[[70,23.6,61.5,14.6],[49.6,34.4,43.6,46]], x:bd(42.5, 89, "h1", 43.6, 46) });
+  var pfosten = '<path class="ip gm" d="M96 72V89"/><circle class="ip gm" cx="96" cy="86" r="2.2"/>', lieg = { n:[18,83], p:[46,84], a:[[11,86,22,88.5]] };
+  P["band-prone-leg-curl"] = [qWith(P["band-prone-leg-curl"][0], Object.assign({ l:[[64,86,82,87,86,89],[64,86,82,87,86,89]], x:pfosten+bd(96, 86, "f0", 82, 87) }, lieg)),
+    qWith(P["band-prone-leg-curl"][1], Object.assign({ l:[[64,86,56,67,57,61],[64,86,82,87,86,89]], x:pfosten+bd(96, 86, "f0", 56, 67) }, lieg))];
+  P["band-pull-down"][1] = qWith(P["band-pull-down"][1], { a:[[53.4,35,56.8,47]], x:'<circle class="ip" cx="78" cy="2" r="2.4"/>'+bd(78, 2, "h0", 56.8, 47) });
+  var kante = '<path class="ip" d="M84 14V89"/>';
+  P["lat-stretch"] = [Q(null, [61.5,21.6], [53,50.5], [[54.5,70,52,89,60,89]], [[70.6,32.4,82,36]], kante, false, 1),
+    Q([75.5,47], [66.2,44.7], [38,55], [[51.5,69.5,52,89,60,89]], [[72.2,42.6,82,36]], kante, false, 1)];
+  P["side-lying-internal-rotation"] = [qWith(P["side-lying-internal-rotation"][0], { a:[[37,86,47.5,90.5],[37,77,49,79.5]], x:db(47.5, 90.5) }),
+    qWith(P["side-lying-internal-rotation"][1], { a:[[37,86,43,75],[37,77,49,79.5]], x:db(43, 75) })];
+  var ghr = '<rect class="ipf gm" x="31" y="60" width="22" height="7" rx="3"/><path class="ip gm" d="M42 67V89M10 89H60M14 64V89M6 64H24"/><circle class="ipf gm" cx="13" cy="54" r="3.5"/>';
+  /* Rudern an der verankerten Stange: Verankerung hinter dem Körper, das beladene Ende liegt in den Händen und geht mit nach oben */
+  function lm(ax, ay, x, y, griff){ return '<path class="ip gm gb gk" d="M'+ax+' '+ay+'L'+x+' '+y+'" data-bd="'+ax+','+ay+'|h0"/><g class="gh" data-at="'+x+','+y+'"><circle class="ipf gm" cx="'+(x+7)+'" cy="'+(y-2)+'" r="6"/>'+(griff ? '<path class="ip gm" d="M'+(x-4)+' '+y+'h8"/>' : '')+'</g>'; }
+  P["landmine-row"] = [qWith(P["landmine-row"][0], { a:[[62,53,62,65]], x:lm(8, 88, 62, 65) }), qWith(P["landmine-row"][1], { a:[[52,51,56,57]], x:lm(8, 88, 56, 57) })];
+  P["t-bar-row"] = [qWith(P["t-bar-row"][0], { x:lm(8, 88, 61, 66, 1) }), qWith(P["t-bar-row"][1], { x:lm(8, 88, 56, 49, 1) })];
+  /* Seitheben mit Zurücklehnen: Griff am Kabel, keine Hantel */
+  P["lean-away-lateral-raise"] = P["lean-away-lateral-raise"].map(function(q){ var x = q.a[0][2], y = q.a[0][3];
+    return qWith(q, { x:'<path class="ip gm" d="M34 4V89"/><circle class="ip gm" cx="34" cy="84" r="2.4"/><g class="gh" data-at="'+x+','+y+'"><path class="ip gm" d="M'+x+' '+(y-3)+'v6"/></g><path class="ip gb gk" d="M34 84L'+x+' '+y+'" data-bd="34,84|h0"/>' }); });
+  /* Außenrotation auf 90°: das Band ist vor dem Körper befestigt, der Unterarm zeigt erst nach vorn (verkürzt gezeichnet), dann nach oben */
+  P["band-external-rotation-90"] = [[30.5, 31], [31.5, 12.5]].map(function(h, i){ var q = P["band-external-rotation-90"][i];
+    return qWith(q, { a:[[34,26,h[0],h[1]], q.a[1]], x:'<path class="ip" d="M18 64V92"/><circle class="ip" cx="18" cy="61" r="2.4"/>'+bd(18, 61, "h0", h[0], h[1]) }); });
+  P["glute-ham-raise"] = [qWith(P["glute-ham-raise"][0], { x:ghr }),
+    qWith(P["glute-ham-raise"][1], { n:[61.2,15.8], p:[44,40.4], l:[[33,56,14,58]], a:[[64.5,26.4,68.3,17.3],[62.4,28.5,68.2,21.6]], x:ghr })];
 })();
 
 window.BLOC_DATEN = {

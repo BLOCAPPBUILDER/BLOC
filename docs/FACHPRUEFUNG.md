@@ -88,3 +88,10 @@ Probelauf des Agenten über die 38 Band-Übungen und 4 Workouts; umgesetzt in Fa
 **Keine belastbare Studienlage gefunden:** Muskelwachstum mit Bändern, eine Progressionsregel für Bänder, Pausenlänge für Einsteiger mit Band, Befestigungshöhe und Griffbreite, Dehnungsgrenze „zwei- bis dreifache Ruhelänge“ (Herstellerangabe nicht verifiziert).
 
 **Nicht geprüft:** Muskelzuordnung der übrigen Band-Übungen, Sicherheit der Rumpfdrehungen bei Rückenbeschwerden, Aufwärmhinweise vor Band-Workouts.
+
+## Stand 2026-12-24: alle Übungstexte durchgesehen (keine Fachprüfung)
+
+Alle 607 Übungen wurden auf Ablauf, Haltung, typische Fehler, Muskeln und Stufe gelesen, dazu Figur und Bild verglichen; 279 Einträge sind berichtigt (Fassung 2026-12-24-3).
+
+- Maßstab waren die übliche Ausführung und die Übereinstimmung von Text, Figur und Bild, nicht eine eigene Quelle je Übung.
+- Eine Durchsicht durch eine Fachperson steht weiter aus, vor allem für Schulter-Übungen (Innen- und Außenrotation, Sleeper-Stretch) und freie Übungen mit hoher Last.
