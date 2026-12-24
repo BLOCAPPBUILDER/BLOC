@@ -5,6 +5,16 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-24 · Alle Übungen durchgesehen: Texte, Figuren, Bilder (Fassung 2026-12-24-3)
+Kevin 24.12.: Beschreibungen, Bilder und Figuren aller Übungen prüfen und Falsches ändern.
+- **Texte:** alle 607 Übungen (DE und EN) gelesen, 279 berichtigt: Ablauf, Haltung, Muskeln, Stufe, fehlender Seitenwechsel. Danach Soll und Ist verglichen.
+- **Figuren:** zehn neu gestellt, weil sie etwas anderes zeigten als der Text (Block „Figuren zur Textdurchsicht“ in `daten.js`), z. B. Seitbeuge mit Band, Latissimus-Dehnung, Landmine-Rudern.
+- **Bilder:** alle 604 groß angesehen, 61 nachgebessert oder aus vorhandenen Bildern neu zusammengesetzt (fehlende Kabel, falsche Arme und Beine, abgeschnittene Füße, Hanteln bei Übungen ohne Gerät). Örtlich bearbeitet, kein neuer Bildgenerator; die Kennzeichnung „mit KI erstellt“ bleibt.
+- **Hintergrund:** Kein Bild hat mehr einen weißen Kasten; alle sind freigestellt und haben einen schmalen weißen Rand für dunkle Karten.
+- **Muskelkarte:** Innendreher und „Hüfte außen“ werden eingefärbt (`js/08-koerperkarte.js`).
+- **Planassistent:** Tauscht er an einem Tag zwei Übungen aus, zählt die erste Ersatzübung jetzt für „höchstens eine Isolation je Muskel und Tag“ mit (vorher zwei Abduktor-Übungen möglich).
+- Offen: Namen „Spiderman“, „Superman“ und „Barbell Jammer“ berühren fremde Marken; Kevin entscheidet über neutrale Namen.
+
 ## 2026-12-24 · Wissensaustausch neu gegliedert, amtliche Nährwerte (Fassung 2026-12-24-2)
 Kevin 24.12.: Vorschlagsliste umsetzen, KI ausdrücklich nicht (weder Funktion noch Versprechen).
 - **Wissen:** Suche oben (Titel zuerst, Wörter gleicher Bedeutung in `FAQ_GLEICH`), sechs Themen zum Aufklappen statt acht Rubriken, Mythen mit Schildchen beim passenden Thema (`m: 1`). Der Hinweis „keine medizinische Beratung“ steht weiter über den Fragen.

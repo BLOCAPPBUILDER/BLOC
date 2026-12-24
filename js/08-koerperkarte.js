@@ -114,9 +114,10 @@ var KK_REGELN = [
   [/tiefe und schräge bauch/, ["bauch", "schraeg"]],
   [/schräg|sägemuskel/, ["schraeg"]],
   [/seitliche und hintere schulter/, ["schulter_s", "schulter_h"]],
+  [/innendreher/, ["schulter_v"]],   // Unterschulterblattmuskel: liegt vorn am Schulterblatt
   [/rotatorenmanschette/, ["schulter_h"]],
   [/hüftrotatoren|piriformis/, ["gesaess"]],
-  [/hüftstabilisatoren|seitliche[rs]? gesäß|abduktoren|oberschenkel außen/, ["abduktor"]],
+  [/hüftstabilisatoren|hüfte außen|seitliche[rs]? gesäß|abduktoren|oberschenkel außen/, ["abduktor"]],
   [/adduktoren|innenschenkel/, ["adduktor"]],
   [/gesäß/, ["gesaess"]],
   [/hüftbeuger|^hüfte$/, ["huefte"]],

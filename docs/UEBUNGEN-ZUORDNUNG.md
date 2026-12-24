@@ -102,7 +102,7 @@ Regel: Gerät, Hantel, Kettlebell oder Widerstandsband → **Fitnessstudio**; nu
 | scapular-pull-ups | Scapular Pull-ups | bar | – | Breiter Rückenmuskel, unterer Trapez |
 | dead-hang | Dead Hang | bar | – | Unterarme (Griff), breiter Rückenmuskel |
 | toes-to-bar | Toes-to-Bar | bar | – | Hüftbeuger, gerader Bauch |
-| captains-chair | Knieheben am Gerät | dip | – | Gerader Bauch, Hüftbeuger |
+| captains-chair | Beinheben im Stütz (Captain's Chair) | dip | – | Gerader Bauch, Hüftbeuger |
 | negative-dips | Negative Dips | dip | – | Trizeps, Brust |
 | chin-ups | Chin-Up | bar | – | Bizeps, breiter Rückenmuskel |
 | commando-pull-ups | Commando Pull-Up | bar | – | Breiter Rückenmuskel, Bizeps |
@@ -363,7 +363,7 @@ Eigene Namen, Muskeln und Posen; Figuren im BLOC-Stil neu gezeichnet. Trainingsa
 | kb-windmill | Kettlebell Windmill | Kettlebell | schwer | Schräge Bauchmuskeln, Oberschenkel hinten, Gesäß | Schultern |
 | kb-snatch | Kettlebell Snatch | Kettlebell | schwer | Gesäß, Oberschenkel hinten, Schultern | Rückenstrecker, Oberer Trapez, Unterarme, Rumpf |
 | kb-press | Einarmiges Kettlebell-Drücken | Kettlebell | leicht | Schultern, Trizeps | Rumpf |
-| kb-sumo-high-pull | Sumo-Kreuzheben mit Zug zum Kinn (Kettlebell) | Kettlebell | mittel | Gesäß, Oberer Trapez, Seitliche Schulter | Oberschenkel vorn, Bizeps |
+| kb-sumo-high-pull | Sumo-Kreuzheben mit hohem Zug (Kettlebell) | Kettlebell | mittel | Gesäß, Oberer Trapez, Seitliche Schulter | Oberschenkel vorn, Bizeps |
 | kb-figure-8 | Kettlebell Figure 8 | Kettlebell | mittel | Rumpf | Gesäß, Unterarme |
 | kb-halo | Kettlebell Halo | Kettlebell | leicht | Schultern, Hintere Schulter | Rumpf, Trizeps |
 | incline-db-fly | Schrägbank-Fliegende (Kurzhantel) | Kurzhantel | mittel | Obere Brust | Vordere Schulter |
@@ -478,7 +478,7 @@ Eigene Namen, Muskeln und Posen; Figuren im BLOC-Stil neu gezeichnet. Trainingsa
 | band-external-rotation | Außenrotation (Band) | Band | leicht | Rotatorenmanschette | Hintere Schulter |
 | band-internal-rotation | Innenrotation (Band) | Band | leicht | Vordere Schulter | Brust |
 | band-external-rotation-90 | Außenrotation mit Band, Arm 90° | Band | mittel | Rotatorenmanschette | Hintere Schulter |
-| side-lying-internal-rotation | Innenrotation in Seitenlage | Kurzhantel (leicht) | leicht | Vordere Schulter | Brust |
+| side-lying-internal-rotation | Innenrotation in Seitenlage | Kurzhantel (leicht) | leicht | Rotatorenmanschette (Innendreher) | Brust, Breiter Rückenmuskel, Vordere Schulter |
 | scaption-raise | Heben in der Schulterblattebene | Kurzhantel (leicht) | leicht | Schultern | Rotatorenmanschette |
 | band-ankle-dorsiflexion | Fußheben (Band) | Band | leicht | – | – |
 
@@ -555,7 +555,7 @@ Eigene Namen, Muskeln und Posen; Figuren im BLOC-Stil neu gezeichnet. Trainingsa
 | wall-push-up | Wand-Liegestütz | Ohne Geräte (Wand) | leicht | Brust | Trizeps |
 | single-leg-push-up | Liegestütz mit Beinheben | Ohne Geräte | mittel | Brust | Gesäß, Rumpf |
 | staggered-hands-push-up | Liegestütz mit versetzten Händen | Ohne Geräte | mittel | Brust | Trizeps |
-| bridge-hold | Brücke (Rückbeuge) halten | Ohne Geräte | schwer | Rückenstrecker | Gesäß, Schultern |
+| bridge-hold | Schulterbrücke halten | Ohne Geräte | leicht | Gesäß | Oberschenkel hinten, Rückenstrecker |
 | wall-walk | Wandlauf | Ohne Geräte (Wand) | schwer | Schultern | Rumpf |
 | crow-pose | Krähe | Ohne Geräte | schwer | Rumpf, Trizeps | Unterarme, Schultern |
 | frog-stand | Froschstand | Ohne Geräte | mittel | Rumpf, Schultern | Trizeps, Unterarme |
