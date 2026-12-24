@@ -1872,12 +1872,24 @@
       klick(await bis(function () { return $("#overlayRoot [data-act]"); }, 2000, "Wahl noch einmal"));
       await bis(function () { return daten().settings.kalender.e.length < n0; }, 2000, "Einträge der Woche gelöscht");
     }],
-    ["Wissensaustausch: acht Rubriken, jede Überschrift genau einmal", async function () {
+    ["Wissensaustausch: sechs Themen, Suche, direkter Sprung vom Proteinziel und zurück", async function () {
       await heim();
       W.go("#faq");
-      await bis(function () { return $$(".faq-gruppe").length === 8; }, 3000, "Wissensaustausch mit acht Rubriken");
-      var namen = $$(".faq-gruppe").map(function (e) { return e.textContent; });
-      pruefe(namen.filter(function (n, i) { return namen.indexOf(n) === i; }).length === 8, "Jede Rubrik steht genau einmal: " + namen.join(" | "));
+      await bis(function () { return $$(".wt-thema").length === 6; }, 3000, "Wissensaustausch mit sechs Themen");
+      var namen = $$(".wt-thema > summary b").map(function (e) { return e.textContent; });
+      pruefe(namen.filter(function (n, i) { return namen.indexOf(n) === i; }).length === 6, "Jedes Thema steht genau einmal: " + namen.join(" | "));
+      var feld = $("#wt-q"); feld.value = "Koffein"; feld.dispatchEvent(new W.Event("input"));
+      pruefe(!$("#wt-treffer").hidden && $("#wt-themen").hidden && /Hilft Kaffee/.test($("#wt-treffer .faq-q .faq-t").textContent), "Suche zeigt zuerst den Beitrag zu Kaffee");
+      klick($("#wt-treffer .faq-q > summary")); pruefe($("#wt-treffer .faq-q").open, "Treffer lässt sich aufklappen");
+      feld.value = "xyzxyz"; feld.dispatchEvent(new W.Event("input")); pruefe($("#wt-treffer").textContent === W.t("faqLeer"), "Ohne Treffer steht ein Hinweis");
+      feld.value = ""; feld.dispatchEvent(new W.Event("input")); pruefe($("#wt-treffer").hidden && !$("#wt-themen").hidden, "Leere Suche zeigt wieder die Themen");
+      W.protDaten().spaeter = true;   // Einrichtung abgeschlossen: solange sie offen ist, beginnt der Tracker immer bei „Heute“
+      W.go("#protein");
+      var b = await bis(function () { return $('[data-faqauf="eiweiss"]'); }, 3000, "Knopf beim Proteinziel");
+      klick($('[data-ptab="bedarf"]')); klick(b);
+      var d = await bis(function () { return $('#wt-themen [data-faq="eiweiss"]'); }, 3000, "Beitrag „Wie viel Eiweiß brauche ich?“");
+      pruefe(d.open && d.closest(".wt-thema").open && $$(".wt-thema[open]").length === 1, "Thema und Beitrag sind aufgeklappt, die anderen zu");
+      klick($(".topbar .back")); await bis(function () { return $('[data-ptab="bedarf"].active'); }, 3000, "Zurück führt zum Bedarf im Protein-Tracker");
     }],
     ["Summit entfernt: alle Daten dazu werden beim Laden gelöscht", async function () {
       await heim();

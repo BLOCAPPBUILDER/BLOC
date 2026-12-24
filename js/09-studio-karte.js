@@ -996,7 +996,7 @@ function renderStudioKarte(id){
       '<details class="st-typ-box"'+(studioTypenOffen ? ' open' : '')+'><summary><span>'+esc(t("satzTypTitel"))+'</span><b data-sttypnow>'+esc(t("satzTypLang_"+studioSatzTypWahl))+'</b><span class="tpl-chev" aria-hidden="true">&#9662;</span></summary>'+
       '<div class="st-typen" role="group" aria-label="'+esc(t("satzTypTitel"))+'">'+SATZ_TYPEN.map(function(ty){
         return '<button type="button" class="fc-chip'+(studioSatzTypWahl === ty ? ' on' : '')+'" data-sttyp="'+ty+'" aria-pressed="'+(studioSatzTypWahl === ty)+'">'+esc(t("satzTypLang_"+ty))+'</button>'; }).join("")+'</div>'+
-      '<button type="button" class="st-typ-faq" data-stfaq>'+esc(t("satzTypFaq"))+' ›</button></details>'+
+      '<button type="button" class="st-typ-faq" data-faqauf="satzarten">'+esc(t("satzTypFaq"))+' ›</button></details>'+
       // Anstrengung des nächsten Satzes (RPE oder RIR, in den Einstellungen einschaltbar); nochmal antippen nimmt die Angabe zurück
       (anstrengungModus() ? '<div class="st-typen st-rpe" role="group" aria-label="'+esc(t("rpeTitel"))+'"><span>'+esc(anstrengungModus() === "rir" ? "RIR" : "RPE")+'</span>'+
         [6, 7, 8, 9, 10].map(function(r){
@@ -1071,8 +1071,6 @@ function renderStudioKarte(id){
     });
     var typSum = app.querySelector(".st-typ-box > summary");
     if(typSum) typSum.addEventListener("click", function(e){ e.preventDefault(); var d = typSum.parentNode; d.open = !d.open; studioTypenOffen = d.open; });
-    var typFaq = app.querySelector("[data-stfaq]");
-    if(typFaq) typFaq.addEventListener("click", function(){ go("#faq"); });
     app.querySelectorAll("[data-strpe]").forEach(function(b){
       b.addEventListener("click", function(){
         var r = +b.getAttribute("data-strpe");

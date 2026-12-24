@@ -358,7 +358,7 @@ function renderSettings(){
       toggleRow("f-voice",t("voice"), "", s.voice !== false)+
       toggleRow("f-rpe", t("rpeSetting"), "", !!anstrengungModus())+
       (anstrengungModus() ? '<div class="seg-row rpe-wahl" role="group">'+["rpe", "rir"].map(function(m){
-        return '<button type="button" data-rpemodus="'+m+'" class="'+(anstrengungModus() === m ? "active" : "")+'">'+(m === "rpe" ? t("rpeName") : t("rirName"))+'</button>'; }).join("")+'</div>' : "")+
+        return '<button type="button" data-rpemodus="'+m+'" class="'+(anstrengungModus() === m ? "active" : "")+'">'+(m === "rpe" ? t("rpeName") : t("rirName"))+'</button>'; }).join("")+'</div>'+faqLinkHTML("rpe") : "")+
     '</div>'+
     '<div class="card">'+einstKopf(EINST_ICON.daten, t("data"))+
       '<div class="snap-zeile" id="snap-zeile">'+snapZeileHTML()+'</div>'+

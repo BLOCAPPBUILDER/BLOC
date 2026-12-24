@@ -331,7 +331,7 @@ function bindBuilderKarte(){
     b.addEventListener("click", function(){ if(b.getAttribute("data-builderplan") === "assi") paOeffnen(null, null); else go("#koerper"); });
   });
 }
-/* Fragen & Antworten am Ende der Seite „Training“ (Inhalt: faq.js, erzeugt aus docs/FAQ-ENTWURF.md). Reine Anzeige, nichts wird gespeichert oder geladen.
+/* Wissensaustausch (Inhalt: faq.js). Reine Anzeige, nichts wird gespeichert oder geladen.
    Aufklappbar mit <details>/<summary> (Tastatur und Screenreader ohne eigenes Skript); der Hinweis „keine Beratung“ steht immer sichtbar darüber.
    Die Texte in faq.js sind festes Material mit <b>/<i>/<a>, kein Nutzereingabe-Text - deshalb ohne esc(). Die Quellen heißen hier F1, F2 …, weil quellen.html eigene Nummern hat. */
 /* Kleine Schaubilder in einzelnen Antworten (Feld v in faq.js): reines HTML/CSS ohne Bilddatei, jedes mit Beschriftung (nicht nur Farbe) und Beispielhinweis.
@@ -382,36 +382,78 @@ function faqVisualHTML(key){
   }
   return h ? '<div class="faq-vis"><p class="fv-titel">'+esc(d.titel[key])+'</p>'+h+'</div>' : "";
 }
+/* Ein Beitrag. Felder: t Titel · k Kurzantwort (optional; mit k stehen die Absätze p als Stichpunkte, ohne k als Fließtext) · p Absätze · s „Wie sicher ist das?“ (optional) ·
+   b Begriffe [[Begriff, Erklärung], …] (optional) · q Quellen-Nummern · m Mythos (Schildchen) · id Ziel für direkte Sprünge */
+function faqFrageHTML(f){
+  var x = f[currentLang() === "en" ? "en" : "de"];
+  return '<details class="faq-q"'+(f.id ? ' data-faq="'+esc(f.id)+'"' : '')+'><summary><span class="faq-t">'+x.t+(f.m ? ' <span class="wt-mythos">'+esc(t("faqMythos"))+'</span>' : '')+'</span></summary>'+
+    '<div class="faq-a">'+
+    (x.k ? '<p><b>'+esc(t("faqKurz"))+':</b> '+x.k+'</p>'+(f.v ? faqVisualHTML(f.v) : "")+'<ul>'+(x.p || []).map(function(p){ return '<li>'+p+'</li>'; }).join("")+'</ul>'
+         : (x.p || []).map(function(p){ return '<p>'+p+'</p>'; }).join(""))+
+    (x.s ? '<p><b>'+esc(t("faqStudie"))+'</b> '+x.s+'</p>' : '')+
+    (x.b && x.b.length ? '<div class="faq-begriffe"><p><b>'+esc(t("faqBegriffe"))+'</b></p><dl>'+x.b.map(function(b){ return '<dt>'+b[0]+'</dt><dd>'+b[1]+'</dd>'; }).join("")+'</dl></div>' : '')+
+    (f.q && f.q.length ? '<p class="faq-quellen"><b>'+esc(t("faqQuellen"))+':</b> '+f.q.map(function(n){ return '[F'+n+']'; }).join(" ")+'</p>' : '')+
+    '</div></details>';
+}
+/* Aufbau (seit 2026-12-24): Suche, Hinweis, Themen zum Aufklappen mit ihren Beiträgen, Quellenverzeichnis */
 function faqHTML(){
   var F = window.BLOC_FAQ;
   if(!F) return "";
-  var sp = currentLang() === "en" ? "en" : "de", h = '<section class="faq faq-bereich" aria-labelledby="faq-titel"><button type="button" class="sec-head faq-kopf" data-faqtoggle aria-expanded="false"><span class="section-title" id="faq-titel">'+esc(t("faqTitel"))+'</span></button>'+
-    '<details class="faq-hinweis" role="note"><summary>'+esc(t("faqHinweisKurz"))+'</summary><p>'+F.hinweis[sp]+'</p></details><div class="faq-inhalt" hidden>', gruppe = -1;
-  F.fragen.forEach(function(f, i){
-    var x = f[sp];
-    if(f.g !== gruppe){
-      if(gruppe >= 0) h += '</div>';
-      gruppe = f.g;
-      h += '<h3 class="faq-gruppe">'+F.gruppen[sp][gruppe]+'</h3>'+(F.gruppenHinweis && F.gruppenHinweis[gruppe] ? '<p class="dim faq-gruppen-hinweis">'+F.gruppenHinweis[gruppe][sp]+'</p>' : '')+'<div class="faq-liste">';
-    }
-    /* Felder: t Titel · k Kurzantwort (optional; mit k stehen die Absätze p als Stichpunkte, ohne k als Fließtext) · p Absätze · s „Wie sicher ist das?“ (optional) ·
-       b Begriffe [[Begriff, Erklärung], …] (optional) · q Quellen-Nummern */
-    h += '<details class="faq-q"><summary><span class="faq-nr" aria-hidden="true">'+(i+1)+'</span><span class="faq-t">'+x.t+'</span></summary>'+
-      '<div class="faq-a">'+
-      (x.k ? '<p><b>'+esc(t("faqKurz"))+':</b> '+x.k+'</p>'+(f.v ? faqVisualHTML(f.v) : "")+'<ul>'+(x.p || []).map(function(p){ return '<li>'+p+'</li>'; }).join("")+'</ul>'
-           : (x.p || []).map(function(p){ return '<p>'+p+'</p>'; }).join(""))+
-      (x.s ? '<p><b>'+esc(t("faqStudie"))+':</b> '+x.s+'</p>' : '')+
-      (x.b && x.b.length ? '<div class="faq-begriffe"><p><b>'+esc(t("faqBegriffe"))+'</b></p><dl>'+x.b.map(function(b){ return '<dt>'+b[0]+'</dt><dd>'+b[1]+'</dd>'; }).join("")+'</dl></div>' : '')+
-      (f.q && f.q.length ? '<p class="faq-quellen"><b>'+esc(t("faqQuellen"))+':</b> '+f.q.map(function(n){ return '[F'+n+']'; }).join(" ")+'</p>' : '')+
-      '</div></details>';
-  });
-  if(gruppe >= 0) h += '</div>';
-  h += '<details class="faq-q faq-verz"><summary><span class="faq-t">'+esc(t("faqVerz"))+'</span></summary><div class="faq-a">'+
+  var sp = currentLang() === "en" ? "en" : "de";
+  return '<section class="faq" aria-label="'+esc(t("faqTitel"))+'"><div class="wt-suche">'+searchHTML("", "wt", t("faqSuche"))+'</div>'+
+    '<details class="faq-hinweis" role="note"><summary>'+esc(t("faqHinweisKurz"))+'</summary><p>'+F.hinweis[sp]+'</p></details>'+
+    '<div id="wt-treffer" hidden></div><div id="wt-themen">'+
+    F.gruppen[sp].map(function(name, g){
+      var l = F.fragen.filter(function(f){ return f.g === g; });
+      return '<details class="wt-thema"><summary><span><b>'+name+'</b><small>'+esc(t("faqAnzahl", { n:l.length }))+'</small></span></summary><div class="wt-liste">'+l.map(faqFrageHTML).join("")+'</div></details>';
+    }).join("")+
+    '<details class="faq-q faq-verz"><summary><span class="faq-t">'+esc(t("faqVerz"))+'</span></summary><div class="faq-a">'+
     '<p class="dim">'+esc(t("faqVerzSub"))+'</p><ol class="faq-refs">'+
     Object.keys(F.quellen).map(function(n){ return '<li value="'+n+'"><span class="faq-refnr">[F'+n+']</span> '+F.quellen[n][sp]+'</li>'; }).join("")+
     '</ol></div></details></div></section>';
-  return h;
 }
+/* Suche im Wissensaustausch: jedes Wort muss vorkommen (Titel, Kurzantwort, Text oder Begriffe); Wörter mit gleicher Bedeutung zählen mit, damit „Protein“ auch „Eiweiß“ findet.
+   Reihenfolge: Treffer im Titel, dann in der Kurzantwort, dann im Text. */
+var FAQ_GLEICH = {
+  de: [["eiweiss", "protein"], ["kaffee", "koffein"], ["trinken", "wasser", "flussigkeit", "durst"], ["puls", "herzfrequenz"], ["abnehmen", "fettverbrennung", "bauchfett", "dick"], ["pause", "urlaub", "trainingspause"],
+       ["senioren", "alter", "altere", "ab 65"], ["warmup", "aufwarmen"], ["dehnen", "stretching", "beweglichkeit"], ["vegan", "vegetarisch", "pflanzlich"], ["joggen", "laufen", "ausdauer", "cardio"], ["deload", "leichtwoche"], ["creatin", "kreatin"]],
+  en: [["coffee", "caffeine"], ["drink", "water", "hydration", "fluid", "thirst"], ["pulse", "heart rate"], ["lose weight", "weight loss", "fat burning", "belly fat", "fat"], ["break", "holiday", "time off"],
+       ["seniors", "older", "from 65"], ["warmup", "warm up"], ["vegan", "vegetarian", "plant"], ["jogging", "running", "endurance", "cardio"], ["muscle ache", "soreness"], ["deload", "easier week"], ["fibre", "fiber"]]
+};
+function faqWortPasst(text, wort){
+  if(wort.length < 4) return (" "+text).indexOf(" "+wort) > -1;   // kurze Wörter (RIR, RPE, „ei“) nur am Wortanfang
+  if(suchPasst(text, wort)) return true;
+  return FAQ_GLEICH[currentLang() === "en" ? "en" : "de"].some(function(l){
+    return l.some(function(w){ return w.indexOf(wort) === 0 || wort.indexOf(w) === 0; }) && l.some(function(w){ return text.indexOf(w) > -1; });
+  });
+}
+function faqTreffer(q){
+  var F = window.BLOC_FAQ, sp = currentLang() === "en" ? "en" : "de", w = suchNorm(q).split(" ").filter(Boolean);
+  if(!F || !w.length) return [];
+  function nackt(x){ return suchNorm(String(x || "").replace(/<[^>]+>|\[F\d+\]/g, " ")); }
+  return F.fragen.map(function(f, i){
+    var x = f[sp], titel = nackt(x.t), kurz = titel+" "+nackt(x.k), alles = kurz+" "+nackt([].concat(x.p || [], x.s || "", (x.b || []).map(function(b){ return b.join(" "); })).join(" "));
+    function passt(text){ return w.every(function(y){ return faqWortPasst(text, y); }); }
+    return { f:f, i:i, r:passt(titel) ? 0 : passt(kurz) ? 1 : passt(alles) ? 2 : 9 };
+  }).filter(function(x){ return x.r < 9; }).sort(function(x, y){ return x.r - y.r || x.i - y.i; }).map(function(x){ return x.f; });
+}
+/* Direkter Sprung aus der App zu einem Beitrag: Wissensaustausch öffnen, Thema und Beitrag aufklappen */
+function faqOeffnen(id){
+  go("#faq");
+  var d = app.querySelector('[data-faq="'+id+'"]');
+  if(!d) return;
+  for(var p = d; p && p !== app; p = p.parentNode) if(p.tagName === "DETAILS") p.open = true;
+  d.scrollIntoView({ block:"start" });
+}
+/* Knopf dafür: heißt wie der Beitrag; ohne passenden Beitrag bleibt er weg */
+function faqLinkHTML(id){
+  var f = ((window.BLOC_FAQ || {}).fragen || []).filter(function(x){ return x.id === id; })[0];
+  return f ? '<button type="button" class="wt-link" data-faqauf="'+esc(id)+'">'+f[currentLang() === "en" ? "en" : "de"].t+' ›</button>' : "";
+}
+document.addEventListener("click", function(e){
+  var b = e.target.closest ? e.target.closest("[data-faqauf]") : null;
+  if(b) faqOeffnen(b.getAttribute("data-faqauf"));
+});
 /* Aussehen „New“: Seite „Tools“ - die oberste Kachel steht groß (Standard: Workout-Builder), die übrigen versetzt in zwei Spalten (bei ungerader Zahl steht die letzte klein links).
    Reihenfolge in settings.toolsReihe; Kachel lange drücken (0,5 s) und ziehen verschiebt sie. */
 /* Farbstärke je Foto auf Tools: aus der Sättigung der kräftigsten Bildanteile (90. Perzentil) gemessen, damit alle Kacheln nach dem Angleichen gleich kräftig wirken (Ziel 0,36) */
@@ -598,14 +640,17 @@ function renderTraining(){
   toolsKlassen(raster);
   toolsZiehenBinden(raster);
 }
-/* Fragen & Antworten: eigene Seite (Kachel unter Run auf Training), alles aufgeklappt wie ein kleines Nachschlagewerk */
+/* Wissensaustausch: eigene Seite (Kachel auf Tools) */
 function renderFaq(){
   app.innerHTML = topbar(t("faqTitel"), { back:"#training", right:kopfSymboleNeu("training") })+faqHTML();
   var bkF = app.querySelector(".topbar .back"); if(bkF) bkF.classList.add("zeigen");   // Zurück-Pfeil oben links auch auf Wissensaustausch (im Tab-Layout sonst ausgeblendet)
   bindCommon();
-  var kopf = app.querySelector(".faq-kopf"), inh = app.querySelector(".faq-inhalt");
-  if(kopf) kopf.style.display = "none";
-  if(inh) inh.removeAttribute("hidden");
+  var feld = document.getElementById("wt-q"), tr = document.getElementById("wt-treffer"), th = document.getElementById("wt-themen");
+  if(feld) feld.addEventListener("input", function(){
+    var an = suchNorm(feld.value).length > 1, l = an ? faqTreffer(feld.value) : [];
+    tr.hidden = !an; th.hidden = an;
+    tr.innerHTML = an ? '<p class="wt-zahl" role="status">'+esc(t(l.length === 1 ? "faqTreffer1" : l.length ? "faqTreffer" : "faqLeer", { n:l.length }))+'</p>'+l.map(faqFrageHTML).join("") : "";
+  });
 }
 /* „Was ist was?“: fünf Zeilen Klartext zu den Bereichen (nur Lesen, nichts wird geändert) */
 function openWasIstWas(){
