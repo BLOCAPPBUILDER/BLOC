@@ -341,7 +341,7 @@ function studioPlateau(id){
   if(seitAenderung && seitAenderung >= letzte[0].at) return null;
   if(studioTippRuht(id)) return null;
   var koerper = studioNurBlock(ex), z = studioZiel(id), kg = koerper ? 0 : studioArbeitsKg(id);
-  /* Test 8 T2 (Sportwissenschaftler): Fortschritt = mindestens eine Gewichtsstufe mehr ODER am gleichen Gewicht zusammen mindestens 2 Wdh. (bzw. 10 %) mehr.
+  /* Test 8 T2 (Fachregel): Fortschritt = mindestens eine Gewichtsstufe mehr ODER am gleichen Gewicht zusammen mindestens 2 Wdh. (bzw. 10 %) mehr.
      Eine einzelne Wiederholung mehr ist Rauschen und startet die Frist nicht neu. */
   function stand(x){
     var a = arbeitsSaetze(x).filter(function(q){ return satzTyp(q) !== "d"; }), top = koerper ? 0 : Math.max.apply(null, a.map(function(q){ return q[0] || 0; }));
@@ -414,7 +414,7 @@ function koerperInfoBinden(wurzel){
 function tippsAn(){ return state.db.settings.tippsAus !== true; }
 /* Vorrang im Training: Grundübungen (0) vor Neben und Isolation (1) - nach der Rolle der Übung wie im Plan-Assistenten (paRang, Test 8 T1), sonst nach der Muskelverteilung */
 function studioTippRang(ex){ if(!ex) return 1; if(typeof paRang === "function") return paRang(ex) >= 2 ? 0 : 1; return studioWdhGrenze(ex) === 15 ? 0 : 1; }
-var TIPP_KAESTEN_MAX = 3;   // Test 9 U1 (Sportwissenschaftler): höchstens 3 Tipp-Kästen je Training (Pausen-Tipps nach einer Trainingspause ausgenommen)
+var TIPP_KAESTEN_MAX = 3;   // Test 9 U1 (Fachregel): höchstens 3 Tipp-Kästen je Training (Pausen-Tipps nach einer Trainingspause ausgenommen)
 function studioTipps(ids, leicht, mitOffen){
   var o = {}, steig = [], sicher = [];
   studioTippsWartend = [];
@@ -443,7 +443,7 @@ function studioTipps(ids, leicht, mitOffen){
 }
 /* Kalibrieren (Test 4, Q5): in den ersten zwei Runden einer Übung mit Gewicht, wenn alle Ziel-Sätze heute am oberen Rand lagen, fragt die Satzkarte
    „Wie schwer war das?“. „Leicht“ → bis zu zwei Stufen mehr, höchstens +20 % (Einsteiger, Kniebeuge und Kreuzheben +10 %), danach nicht mehr fragen.
-   Test 8 T3 (Entscheidung Kevin, Sportwissenschaftler): eine Stufe gibt es immer, solange sie höchstens +35 % ist (Beinpresse 15 → 20 kg); zwei Stufen nur innerhalb der Grenze.
+   Test 8 T3 (Entscheidung Kevin, Fachregel): eine Stufe gibt es immer, solange sie höchstens +35 % ist (Beinpresse 15 → 20 kg); zwei Stufen nur innerhalb der Grenze.
    Wäre schon eine Stufe mehr als +35 % (z. B. 5 → 7,5 kg), bleibt das Gewicht und das Wiederholungsziel steigt um 2 (bis zum oberen Rand 15 bzw. 20).
    Rückgabe: neues Gewicht (Zahl), { wdh } beim höheren Wdh.-Ziel oder null. */
 function studioKalibrierFrage(id, h){
@@ -451,7 +451,7 @@ function studioKalibrierFrage(id, h){
   if(!e || !h || !ex || !tippsAn() || studioNurBlock(ex) || studioAssistiert(id) || studioNachZeit(id)) return false;
   var runden = (e.log || []).filter(function(l){ return arbeitsSaetze(l).length; }).length;
   var einst = trainerNiveau() === "einsteiger";   // Einsteiger: die Frage „Wie schwer war das?“ kehrt wieder (Test 6 P2), sonst nur in den ersten zwei Runden
-  /* Test 9 U5 (Sportwissenschaftler): Einsteiger in den ersten 4 Runden jedes Mal, danach etwa alle 6 Runden (≈ alle 2 Wochen), ab Runde 30 nur noch alle 10 */
+  /* Test 9 U5 (Fachregel): Einsteiger in den ersten 4 Runden jedes Mal, danach etwa alle 6 Runden (≈ alle 2 Wochen), ab Runde 30 nur noch alle 10 */
   if(e.kalibriert && !(einst && runden - (e.kalibriertRunde || 0) >= (runden <= 4 ? 1 : runden <= 30 ? 6 : 10))) return false;
   if(!einst && runden > 2) return false;
   if(e.rm1 && e.rm1.art === "eingabe" && runden <= 2) return false;   // Startgewicht selbst eingetragen: nicht gleich noch einmal fragen (Produktprüfung 17.12.)
@@ -486,7 +486,7 @@ function studioKalibrieren(id, leicht){
    Nicht bei Übungen ohne Gewicht, nach Zeit oder mit Unterstützung (dort ergibt ein Maximum keinen Sinn). */
 var SG_MAX_WDH = 12;
 var SG_HALTEN_WDH = 6;   // Kevin 18.12.: reduziert wird nur bei 1–5 Wiederholungen (nah am Maximum); ab 6 bleibt das Gewicht stehen
-/* Test 27, G7 (Sportwissenschaftler): Schwung-, Technik- und Ganzkörperübungen - dort setzt die Technik das Limit, nicht die Kraft; ein Maximum nach Epley passt nicht.
+/* Test 27, G7 (Fachregel): Schwung-, Technik- und Ganzkörperübungen - dort setzt die Technik das Limit, nicht die Kraft; ein Maximum nach Epley passt nicht.
    Push Press bleibt erlaubt (Startgewicht rechnet ohnehin mit 2 Wdh. Reserve). */
 var SG_NEIN = ["kb-swing", "kb-one-arm-swing", "kb-snatch", "single-arm-db-snatch", "kb-clean", "db-clean", "power-clean", "hang-clean", "clean-and-press", "kb-sumo-high-pull",
   "turkish-get-up", "kb-half-turkish-get-up", "kb-windmill", "kb-figure-8", "kb-halo", "kb-bottoms-up-press", "kb-overhead-squat", "sled-push",

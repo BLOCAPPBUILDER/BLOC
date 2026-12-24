@@ -432,7 +432,7 @@ function satzKarteHTML(id, i, n){
           : '<button type="button" class="satz-los'+(fertig ? ' zusatz' : '')+'" data-satzset>'+(fertig ? '+ ' : '')+esc(t("satzEintragenN", { n:(h ? h.s.length : 0)+1 }))+'</button>')+
     '</div></section>';
 }
-/* Kalibrieren am Ende (Test 8, Sportwissenschaftler): Lagen alle Übungen mit Gewicht heute am oberen Rand (mindestens zwei), gibt es eine gemeinsame Frage
+/* Kalibrieren am Ende (Test 8, Fachregel): Lagen alle Übungen mit Gewicht heute am oberen Rand (mindestens zwei), gibt es eine gemeinsame Frage
    „Wie schwer war das insgesamt?“; sonst je Übung eine kurze Zeile. ids: die Übungen des Trainings. */
 function satzKalibrierIds(ids){
   var kal = [], gew = [];

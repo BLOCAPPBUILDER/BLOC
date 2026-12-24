@@ -16,6 +16,7 @@ var PROT_T = {
     kcal:"Kalorienbedarf", kcalWert:"Bedarf ca. {k} kcal pro Tag", kcalHint:"Schätzung, 10–20 % Abweichung möglich.",
     kcalZiel:"Ziel ca. {k} kcal pro Tag", kcalErhalt:"Erhaltung ca. {k} kcal · Schätzung, 10–20 % Abweichung möglich.",
     kcalMinder:"Unter 18: keine Kalorienschätzung. Bitte mit Ärztin oder Arzt besprechen.",
+    kcalLeicht:"Unter BMI 18,5 rechnet BLOC kein Kaloriendefizit. Abnehmen bitte mit Ärztin oder Arzt besprechen.",
     zielTitel:"Ziel", zielAb:"Abnehmen", zielHalten:"Halten", zielAuf:"Aufbauen",
     sonder:"Schwangerschaft, Stillzeit, Nierenerkrankung oder Essstörung: Ziele bitte mit Ärztin oder Arzt klären.",
     kcalOffen:"Für den Kalorienbedarf fehlen Größe und Alter.", kcalOffenAlter:"Für den Kalorienbedarf fehlt noch dein Alter (Körperdaten).", kcalOffenGroesse:"Für den Kalorienbedarf fehlt noch deine Größe (Körperdaten).",
@@ -31,21 +32,25 @@ var PROT_T = {
     kombi:"Kombi-Button", kombiHint:"", kombiWahl:"Buttons wählen",
     kombiAnlegen:"Kombi anlegen", kombiFehl:"Name und mindestens zwei Buttons wählen.",
     wocheDetails:"Woche und Verteilung", verteilung:"Verteilung heute", morgens:"Morgens", mittags:"Mittags", abends:"Abends",
-    woche:"Letzte 7 Tage", schnitt:"Schnitt an erfassten Tagen", gkg:"in g/kg",
-    fehlt:"Im Schnitt fehlen {g} g pro Tag, etwa ein Skyr oder Shake.", ok:"Ziel im Wochenschnitt erreicht.",
-    viel:"Über 2,2 g/kg im Schnitt: mehr bringt kaum zusätzlichen Nutzen.",
+    woche:"Letzte 7 Tage", schnitt:"Schnitt an erfassten Tagen", gkg:"g/kg",
+    knapp:"Im Schnitt fehlen {g} g pro Tag. Das ist knapp am Ziel.", fehlt1:"Im Schnitt fehlen {g} g pro Tag, etwa eine Portion mit 25 g Eiweiß (z. B. 200 g Magerquark).", fehlt:"Im Schnitt fehlen {g} g pro Tag, etwa {n} Portionen mit je 25 g Eiweiß (z. B. 200 g Magerquark).",
+     ok:"Ziel im Wochenschnitt erreicht.",
+    viel:"Über 2,2 g/kg im Schnitt: Mehr bringt für den Muskelaufbau kaum etwas.",
     basis:"Basis", training:"Training", intensiv:"Intensiv", basisS:"0,83 g/kg · WHO/EFSA", trainS:"1,6 g/kg", intensivS:"2,0 g/kg",
     proMahl:"pro Mahlzeit (0,25–0,4 g/kg)",
+    wegJung:"Unter 18 gilt der Referenzwert der DGE: {s} g/kg, ohne Zuschlag und ohne Abnehmziel.", wegAb:"Beim Abnehmen gerechnet mit {s} g/kg: Mehr Eiweiß kann helfen, Muskeln zu halten.", wegAlter:"Ab 65 gerechnet mit {s} g/kg.", wegBmi:"Ab BMI 30 zählen {k} kg statt deines vollen Gewichts.",
     quelle:"",
     info:"So rechnet die Seite",
     quellenTitel:"Quellen",
     infoListe:[
-      "Die Tagessumme zählt am meisten. Die Stufen 1,6 und 2,0 g/kg sind eine eigene Wahl innerhalb der Spannen der Quellen.",
-      "Kalorien: Grundumsatz (Mifflin-St-Jeor, erst ab 18) mal Aktivität. Das ist der Erhaltungsbedarf; bei einem einzelnen Menschen sind 10 bis 20 % Abweichung möglich. Abnehmen rechnet etwa 15 % weniger, nie unter dem Grundumsatz und nie unter 1.500 (Männer), 1.200 (Frauen) bzw. 1.350 kcal; Aufbauen etwa 8 % mehr. Ohne Angabe zum Geschlecht rechnet die Seite mit dem Mittelwert beider Formeln, die Aktivitätsfaktoren sind an FAO/WHO/UNU 2004 angelehnt.",
+      "Die Tagessumme zählt am meisten. Für gesunde Erwachsene nennt die Deutsche Gesellschaft für Ernährung (DGE) 0,8 g/kg, ab 65 Jahren 1,0 g/kg; im Breitensport hält sie keinen Zuschlag für nötig.",
+      "1,6 und 2,0 g/kg sind für regelmäßiges Krafttraining gedacht. Die Werte hat BLOC innerhalb der Spannen der Sportquellen gewählt (etwa 1,2 bis 2,0 g/kg).",
+      "Kalorien: Grundumsatz (Mifflin-St-Jeor, erst ab 18) mal Aktivität. Das ist der Erhaltungsbedarf; bei einem einzelnen Menschen sind 10 bis 20 % Abweichung möglich. Abnehmen rechnet etwa 15 % weniger, aber nicht unter dem Grundumsatz und nicht unter 1.500 (Männer), 1.200 (Frauen) bzw. 1.350 kcal; liegt die Erhaltung schon darunter, bleibt es bei ihr. Aufbauen rechnet etwa 8 % mehr. Diese Zu- und Abschläge und Untergrenzen sind vorsichtige Festlegungen von BLOC. Ohne Angabe zum Geschlecht rechnet die Seite mit dem Mittelwert beider Formeln, die Aktivitätsfaktoren sind an FAO/WHO/UNU 2004 angelehnt.",
       "Verteilung: 3 bis 5 Mahlzeiten mit je etwa 0,25 bis 0,4 g/kg gelten als sinnvoll, die Belege dafür sind schwach.",
       "Timing: Ein enges Zeitfenster nach dem Training ist nicht nötig, die Tagessumme zählt am meisten.",
-      "Beim Abnehmen steigt die Stufe auf mindestens 2,0 g/kg, weil im Defizit mehr Eiweiß hilft, Muskeln zu halten. Ab 65 Jahren gilt mindestens 1,0 g/kg. Ab BMI 30 rechnet die Seite mit dem Gewicht bei BMI 25.",
-      "Über etwa 2,2 g/kg im Wochenschnitt zeigt die Studienlage kaum zusätzlichen Muskelzuwachs. Das ist die obere Grenze, kein fester Schwellenwert.",
+      "Beim Abnehmen kann mehr Eiweiß helfen, Muskeln zu halten: Training und Intensiv rechnen dann mit mindestens 2,0 g/kg, Basis mit mindestens 1,0 g/kg. Ab 65 Jahren gilt mindestens 1,0 g/kg. Ab BMI 30 rechnet die Seite mit dem Gewicht bei BMI 25.",
+      "Kein Abnehmziel gibt es unter BMI 18,5 und unter 18 Jahren. Unter 18 gilt der Referenzwert der DGE (0,8 bis 0,9 g/kg).",
+      "Über etwa 2,2 g/kg im Wochenschnitt zeigt die Studienlage kaum zusätzlichen Muskelzuwachs. Das ist das obere Ende der statistischen Spanne, kein fester Schwellenwert.",
       "Nieren, Schwangerschaft, Stillzeit, Essstörung und unter 18: Menge und Kalorien mit einer Ärztin oder einem Arzt klären, die Seite ist dafür nicht gedacht.",
       "Lebensmittelwerte sind grob gerundete Richtwerte, die Packungsangabe geht vor. Angaben aus Packungen und Listen sind auf etwa ±10 bis 20 % genau.",
       "Keine medizinische Beratung."
@@ -62,6 +67,9 @@ var PROT_T = {
       "Helms et al.: Evidence-based recommendations for natural bodybuilding contest preparation: nutrition and supplementation, J Int Soc Sports Nutr 11:20 (2014)",
       "Bauer et al.: Evidence-based recommendations for optimal dietary protein intake in older people (PROT-AGE), J Am Med Dir Assoc 14:542 (2013) – nur Zusammenfassung frei; frei lesbar mit derselben Aussage: Deutz et al., ESPEN, Clin Nutr 33:929 (2014)",
       "FAO/WHO/UNU: Human energy requirements, FAO Food and Nutrition Technical Report 1 (2004)",
+      "Kokura et al.: Enhanced protein intake on maintaining muscle mass, strength, and physical function in adults with overweight/obesity, meta-analysis, Clin Nutr ESPEN 63:417 (2024) – nur Zusammenfassung frei",
+      "Deutsche Gesellschaft für Ernährung: Referenzwert Protein; Fragen und Antworten zu Protein (Stand 10.09.2025), dge.de",
+      "WHO: Obesity: preventing and managing the global epidemic, WHO TRS 894 (2000) – BMI-Grenzen 18,5, 25 und 30",
       "Lebensmittelwerte: eigene Auswahl grob gerundeter Richtwerte, stichprobenartig abgeglichen mit USDA FoodData Central"
     ]
   },
@@ -76,6 +84,7 @@ var PROT_T = {
     kcal:"Calorie need", kcalWert:"Need about {k} kcal per day", kcalHint:"Estimate, 10–20 % deviation possible.",
     kcalZiel:"Goal about {k} kcal per day", kcalErhalt:"Maintenance about {k} kcal · estimate, 10–20 % deviation possible.",
     kcalMinder:"Under 18: no calorie estimate. Please talk to a doctor.",
+    kcalLeicht:"Below BMI 18.5 BLOC does not calculate a calorie deficit. Please talk to a doctor about losing weight.",
     zielTitel:"Goal", zielAb:"Lose weight", zielHalten:"Maintain", zielAuf:"Build",
     sonder:"Pregnancy, breastfeeding, kidney disease or an eating disorder: please clarify goals with a doctor.",
     kcalOffen:"Height and age are missing for the calorie need.", kcalOffenAlter:"Your age is still missing for the calorie need (body data).", kcalOffenGroesse:"Your height is still missing for the calorie need (body data).",
@@ -91,21 +100,25 @@ var PROT_T = {
     kombi:"Combo button", kombiHint:"", kombiWahl:"Choose buttons",
     kombiAnlegen:"Create combo", kombiFehl:"Enter a name and choose at least two buttons.",
     wocheDetails:"Week and spread", verteilung:"Spread today", morgens:"Morning", mittags:"Midday", abends:"Evening",
-    woche:"Last 7 days", schnitt:"Average on logged days", gkg:"in g/kg",
-    fehlt:"On average {g} g a day are missing, about one skyr or shake.", ok:"Weekly average reaches the goal.",
-    viel:"Above 2.2 g/kg on average: more brings little extra benefit.",
+    woche:"Last 7 days", schnitt:"Average on logged days", gkg:"g/kg",
+    knapp:"On average {g} g a day are missing. That is close to the goal.", fehlt1:"On average {g} g a day are missing, about one portion with 25 g protein (e.g. 200 g low-fat quark).", fehlt:"On average {g} g a day are missing, about {n} portions with 25 g protein each (e.g. 200 g low-fat quark).",
+     ok:"Weekly average reaches the goal.",
+    viel:"Above 2.2 g/kg on average: more does little for muscle growth.",
     basis:"Basic", training:"Training", intensiv:"Intensive", basisS:"0.83 g/kg · WHO/EFSA", trainS:"1.6 g/kg", intensivS:"2.0 g/kg",
     proMahl:"per meal (0.25–0.4 g/kg)",
+    wegJung:"Under 18 the DGE reference value applies: {s} g/kg, no extra and no weight-loss goal.", wegAb:"When losing weight, calculated with {s} g/kg: more protein can help keep muscle.", wegAlter:"From 65, calculated with {s} g/kg.", wegBmi:"From BMI 30, {k} kg count instead of your full weight.",
     quelle:"",
     info:"How the page calculates",
     quellenTitel:"Sources",
     infoListe:[
-      "The daily total counts most. The levels 1.6 and 2.0 g/kg are our own choice within the ranges of the sources.",
-      "Calories: basal rate (Mifflin-St Jeor, from 18) times activity. This is the maintenance need; for one person 10 to 20 % deviation is possible. Losing weight uses about 15 % less, never below the basal rate and never below 1,500 (men), 1,200 (women) or 1,350 kcal; building about 8 % more. Without a sex entry the page uses the mean of both formulas; the activity factors follow FAO/WHO/UNU 2004.",
+      "The daily total counts most. For healthy adults the German Nutrition Society (DGE) gives 0.8 g/kg, from 65 years 1.0 g/kg; for recreational sport it sees no need for extra.",
+      "1.6 and 2.0 g/kg are meant for regular strength training. BLOC chose these values within the ranges of the sports sources (about 1.2 to 2.0 g/kg).",
+      "Calories: basal rate (Mifflin-St Jeor, from 18) times activity. This is the maintenance need; for one person 10 to 20 % deviation is possible. Losing weight uses about 15 % less, but not below the basal rate and not below 1,500 (men), 1,200 (women) or 1,350 kcal; if maintenance is already lower, it stays there. Building uses about 8 % more. These steps and lower limits are cautious settings by BLOC. Without a sex entry the page uses the mean of both formulas; the activity factors follow FAO/WHO/UNU 2004.",
       "Spread: 3 to 5 meals with about 0.25 to 0.4 g/kg each are considered sensible, the evidence is weak.",
       "Timing: a narrow window after training is not necessary, the daily total counts most.",
-      "When losing weight the level rises to at least 2.0 g/kg, because in a deficit more protein helps keep muscle. From 65 the minimum is 1.0 g/kg. From BMI 30 the page uses the weight at BMI 25.",
-      "Above about 2.2 g/kg on average the studies show little extra muscle gain. That is the upper bound, not a fixed threshold.",
+      "When losing weight, more protein can help keep muscle: Training and Intensive then use at least 2.0 g/kg, Basic at least 1.0 g/kg. From 65 the minimum is 1.0 g/kg. From BMI 30 the page uses the weight at BMI 25.",
+      "There is no weight-loss goal below BMI 18.5 and under 18. Under 18 the DGE reference value applies (0.8 to 0.9 g/kg).",
+      "Above about 2.2 g/kg on average the studies show little extra muscle gain. That is the upper end of the statistical range, not a fixed threshold.",
       "Kidneys, pregnancy, breastfeeding, eating disorder and under 18: clarify amount and calories with a doctor, the page is not meant for this.",
       "Food values are roughly rounded guide values, the pack comes first. Figures from packs and lists are about ±10 to 20 % accurate.",
       "No medical advice."
@@ -122,6 +135,9 @@ var PROT_T = {
       "Helms et al.: Evidence-based recommendations for natural bodybuilding contest preparation: nutrition and supplementation, J Int Soc Sports Nutr 11:20 (2014)",
       "Bauer et al.: Evidence-based recommendations for optimal dietary protein intake in older people (PROT-AGE), J Am Med Dir Assoc 14:542 (2013) – abstract only; free to read, same finding: Deutz et al., ESPEN, Clin Nutr 33:929 (2014)",
       "FAO/WHO/UNU: Human energy requirements, FAO Food and Nutrition Technical Report 1 (2004)",
+      "Kokura et al.: Enhanced protein intake on maintaining muscle mass, strength, and physical function in adults with overweight/obesity, meta-analysis, Clin Nutr ESPEN 63:417 (2024) – abstract only",
+      "German Nutrition Society (DGE): reference value for protein; questions and answers on protein (as of 10 Sept 2025, in German), dge.de",
+      "WHO: Obesity: preventing and managing the global epidemic, WHO TRS 894 (2000) – BMI limits 18.5, 25 and 30",
       "Food values: own selection of roughly rounded guide values, spot-checked against USDA FoodData Central"
     ]
   }
@@ -184,18 +200,39 @@ function protKg(){
 }
 /* Ziel: "ab" abnehmen, "halten", "auf" aufbauen (Standard halten) */
 function protZielArt(){ var z = protDaten().ziel; return z === "ab" || z === "auf" ? z : "halten"; }
+/* Kein Abnehmziel: "jung" unter 18, "leicht" unter BMI 18,5 (WHO-Grenze für Untergewicht); sonst "". Der Wunsch bleibt gespeichert, gerechnet wird dann mit „Halten“. */
+function protAbSperre(){
+  var kd = koerperDaten();
+  if(!kd) return "";
+  if(kd.alter > 0 && kd.alter < 18) return "jung";
+  if(kd.cm >= 120 && kd.cm <= 230 && kd.kg / Math.pow(kd.cm / 100, 2) < 18.5) return "leicht";
+  return "";
+}
+function protZielGilt(){ var z = protZielArt(); return z === "ab" && protAbSperre() ? "halten" : z; }
 /* Gewicht als Bezug fürs Proteinziel: ab BMI 30 das Gewicht bei BMI 25 (sonst wird der Bedarf überschätzt) */
 function protBezugKg(){
   var kd = koerperDaten(), kg = protKg();
   if(kd && kd.cm >= 120 && kd.cm <= 230){ var m = kd.cm / 100; if(kg / (m*m) > 30) return Math.round(25 * m*m * 10) / 10; }
   return kg;
 }
-/* Gramm pro kg: gewählte Stufe; beim Abnehmen mindestens 2,0 (im Defizit höher), ab 65 mindestens 1,0 */
+/* Gramm pro kg: gewählte Stufe. Unter 18 der DGE-Referenzwert (4 bis unter 15 J. 0,9; 15 bis unter 19 J. männlich 0,9, weiblich 0,8).
+   Beim Abnehmen: Training/Intensiv mindestens 2,0 (Quellen für Krafttrainierte), Basis mindestens 1,0 (Kokura 2024: darunter geht eher Muskelmasse verloren). Ab 65 mindestens 1,0. */
 function protStufe(){
   var st = protDaten().stufe, kd = koerperDaten();
-  if(protZielArt() === "ab") st = Math.max(st, 2);
+  if(protAbSperre() === "jung") return kd.alter >= 15 && kd.sex === "w" ? 0.8 : 0.9;
+  if(protZielGilt() === "ab") st = Math.max(st, st >= 1.6 ? 2 : 1);
   if(kd && kd.alter >= 65) st = Math.max(st, 1);
   return st;
+}
+function protZahl(n){ return n.toLocaleString(currentLang() === "en" ? "en-GB" : "de-DE", { maximumFractionDigits:2 }); }
+/* Weicht die Rechnung von der gewählten Stufe oder dem Gewicht ab, sagt die Seite in einem Satz, warum */
+function protWeg(){
+  var st = protStufe(), kd = koerperDaten(), sperre = protAbSperre(), z = [], v = { s:st.toLocaleString(currentLang() === "en" ? "en-GB" : "de-DE", { minimumFractionDigits:1 }) };
+  if(sperre === "jung") z.push(protT("wegJung", v));
+  else if(st !== protDaten().stufe) z.push(protT(protZielGilt() === "ab" ? "wegAb" : "wegAlter", v));
+  if(sperre === "leicht" && protZielArt() === "ab") z.push(protT("kcalLeicht"));
+  if(kd && protBezugKg() !== protKg()) z.push(protT("wegBmi", { k:protZahl(protBezugKg()) }));
+  return z.join(" ");
 }
 function protZiel(){
   var kg = protBezugKg();
@@ -211,13 +248,13 @@ function protKcal(){
   var kd = koerperDaten(), b = protGrundumsatz(kd);
   return b > 0 ? Math.round(b * (kd.pal || 1.55) / 100) * 100 : 0;
 }
-/* Tagesziel in kcal: halten = Erhaltung, aufbauen +8 %, abnehmen −15 % (nie unter dem Grundumsatz und nie unter 1.500 / 1.200 / 1.350 kcal, nie über der Erhaltung) */
+/* Tagesziel in kcal: halten = Erhaltung, aufbauen +8 %, abnehmen −15 % (nie unter dem Grundumsatz und nie unter 1.500 / 1.200 / 1.350 kcal, nie über der Erhaltung; die Untergrenze wird aufgerundet) */
 function protKcalZiel(){
-  var e = protKcal(), art = protZielArt(), kd = koerperDaten();
+  var e = protKcal(), art = protZielGilt(), kd = koerperDaten();
   if(!e || art === "halten") return e;
   if(art === "auf") return Math.round(e * 1.08 / 100) * 100;
-  var boden = Math.max(Math.round(protGrundumsatz(kd)), kd.sex === "m" ? 1500 : kd.sex === "w" ? 1200 : 1350);
-  return Math.min(e, Math.round(Math.max(e * 0.85, boden) / 100) * 100);
+  var boden = Math.max(protGrundumsatz(kd), kd.sex === "m" ? 1500 : kd.sex === "w" ? 1200 : 1350);
+  return Math.min(e, Math.max(Math.round(e * 0.85 / 100) * 100, Math.ceil(boden / 100) * 100));
 }
 function protTag(key){ var p = protDaten(); return p.tage[key] || []; }
 function protSumme(eintraege){ return eintraege.reduce(function(a, e){ return a + e.p; }, 0); }
@@ -241,8 +278,8 @@ function protKopfHTML(summe){
   return '<div class="prot-gross"><b>'+summe+' g</b>'+(ziel ? '<span>'+esc(protT("von", { g:ziel }))+'</span>' : '')+'</div>'+
     '<div class="prot-bar"><i style="width:'+proz+'%"></i></div>'+
     '<div class="prot-zeile">'+esc(ziel ? (rest > 0 ? protT("noch", { g:rest }) : protT("erreicht")) : protT("onbOffen"))+'</div>'+
-    (kcal ? '<div class="prot-kcal"><b>'+esc(protT(protZielArt() === "halten" ? "kcalWert" : "kcalZiel", { k:zahl(kcal) }))+'</b>'+
-              '<small>'+esc(protZielArt() === "halten" ? protT("kcalHint") : protT("kcalErhalt", { k:zahl(erh) }))+'</small></div>'
+    (kcal ? '<div class="prot-kcal"><b>'+esc(protT(protZielGilt() === "halten" ? "kcalWert" : "kcalZiel", { k:zahl(kcal) }))+'</b>'+
+              '<small>'+esc(protZielArt() === "ab" && protAbSperre() === "leicht" ? protT("kcalLeicht") : protZielGilt() === "halten" ? protT("kcalHint") : protT("kcalErhalt", { k:zahl(erh) }))+'</small></div>'
           : kd ? '<div class="prot-kcal"><small>'+esc(protT(kd.alter > 0 && kd.alter < 18 ? "kcalMinder" : !(kd.cm >= 120) && !(kd.alter >= 18) ? "kcalOffen" : !(kd.alter >= 18) ? "kcalOffenAlter" : "kcalOffenGroesse"))+'</small></div>' : '');
 }
 /* Favoriten: Namen aus dem Katalog (settings.protein.favs), per Stern im Katalog gesetzt */
@@ -326,6 +363,24 @@ function protFavoritenHTML(menge){
   })).join("");
   return kacheln ? '<div class="prot-raster">'+kacheln+'</div>' : '<p class="prot-leer">'+esc(protT("favLeer"))+'</p>';
 }
+/* Lücke im Wochenschnitt: unter 15 g „knapp am Ziel“, sonst in Portionen zu je 25 g */
+function protLuecke(g){
+  var n = Math.max(1, Math.round(g / 25));
+  return protT(g < 15 ? "knapp" : n === 1 ? "fehlt1" : "fehlt", { g:g, n:n });
+}
+/* Stufenknöpfe zeigen die gewählte Stufe (nicht die gerechnete); unter 18 entfallen sie, dort gilt der Referenzwert */
+function protStufenHTML(){
+  if(protAbSperre() === "jung") return "";
+  var st = protDaten().stufe;
+  return '<h4>'+esc(protT("stufeTitel"))+'</h4><div class="prot-stufen">'+[["basis", 0.83, "basisS"], ["training", 1.6, "trainS"], ["intensiv", 2, "intensivS"]].map(function(x){
+    return '<button type="button" class="prot-stufe'+(st === x[1] ? ' an' : '')+'" data-pstufe="'+x[1]+'" aria-pressed="'+(st === x[1])+'">'+esc(protT(x[0]))+'<small>'+esc(protT(x[2]))+'</small></button>';
+  }).join("")+'</div>';
+}
+function protWegHTML(){
+  var weg = protWeg(), bezug = protBezugKg();
+  return (weg ? '<p class="prot-hint-txt" data-pweg style="margin-top:10px">'+esc(weg)+'</p>' : '')+
+    (bezug && protAbSperre() !== "jung" ? '<p class="prot-hint-txt">'+esc(protT("proMahl"))+': '+Math.round(bezug * 0.25)+'–'+Math.round(bezug * 0.4)+' g</p>' : '');
+}
 function renderProtein(){
   var p = protDaten(), heute = kalTagKey(Date.now()), eint = protTag(heute), summe = protSumme(eint);
   var kg = protKg(), lang = currentLang() === "en" ? "en-GB" : "de-DE", s = state.db.settings;
@@ -339,9 +394,9 @@ function renderProtein(){
   var max = Math.max.apply(null, [ziel, 1].concat(tage.map(function(x){ return x.sum; }))) * 1.1;
   var erfasst = tage.filter(function(x){ return x.n > 0; }), avg = erfasst.length ? Math.round(erfasst.reduce(function(a, x){ return a + x.sum; }, 0) / erfasst.length) : null;
   var bezug = protBezugKg(), avgKg = avg && bezug ? avg / bezug : null, hinweis = "";
-  if(avgKg && avgKg > (protZielArt() === "ab" ? 2.7 : 2.2)) hinweis = '<div class="prot-tip">'+esc(protT("viel"))+'</div>';
+  if(avgKg && avgKg > (protZielGilt() === "ab" ? 2.7 : 2.2)) hinweis = '<div class="prot-tip">'+esc(protT("viel"))+'</div>';
   else if(avg && ziel && avg >= ziel * 0.95) hinweis = '<div class="prot-tip">'+esc(protT("ok"))+'</div>';
-  else if(avg && ziel) hinweis = '<div class="prot-tip">'+esc(protT("fehlt", { g:ziel - avg }))+'</div>';
+  else if(avg && ziel) hinweis = '<div class="prot-tip">'+esc(protLuecke(ziel - avg))+'</div>';
   var saeulen = tage.map(function(x){
     var d = kalTagDatum(x.key);
     return '<div class="prot-saeule"><div class="prot-s-bal'+(x.n ? '' : ' leer')+'" style="height:calc((100% - 22px) * '+(x.sum / max).toFixed(3)+')"></div>'+
@@ -357,10 +412,6 @@ function renderProtein(){
     return '<div class="prot-eintrag"><div class="prot-e-links"><b>'+esc(e.n)+'</b><small>'+protZeit(e.at)+(e.a ? ' · '+e.a+' g' : '')+'</small></div>'+
       '<div class="prot-e-rechts">'+e.p+' g <button type="button" class="prot-x" data-pdel="'+esc(e.id)+'" aria-label="'+esc(protT("loeschen"))+'">×</button></div></div>';
   }).join("") : '<p class="prot-leer">'+esc(protT("leer"))+'</p>';
-  var stufen = [["basis", 0.83, "basisS"], ["training", 1.6, "trainS"], ["intensiv", 2, "intensivS"]].map(function(x){
-    return '<button type="button" class="prot-stufe'+(protStufe() === x[1] ? ' an' : '')+'" data-pstufe="'+x[1]+'" aria-pressed="'+(protStufe() === x[1])+'">'+esc(protT(x[0]))+'<small>'+esc(protT(x[2]))+'</small></button>';
-  }).join("");
-  var proMahl = bezug ? '<p class="prot-hint-txt">'+esc(protT("proMahl"))+': '+Math.round(bezug * 0.25)+'–'+Math.round(bezug * 0.4)+' g</p>' : '';
   var profilForm = koerperFormHTML(s, { ohneName:true });
   var zielChips = '<h4>'+esc(protT("zielTitel"))+'</h4><div class="prot-stufen">'+[["ab", "zielAb"], ["halten", "zielHalten"], ["auf", "zielAuf"]].map(function(x){
     return '<button type="button" class="prot-stufe'+(protZielArt() === x[0] ? ' an' : '')+'" data-pziel="'+x[0]+'" aria-pressed="'+(protZielArt() === x[0])+'">'+esc(protT(x[1]))+'</button>';
@@ -395,10 +446,10 @@ function renderProtein(){
   function panel(k){ return ' data-ppanel="'+k+'" role="tabpanel"'+(protTab === k ? '' : ' hidden'); }
   var woche = '<section class="prot-karte"><h3>'+esc(protT("woche"))+'</h3><div class="prot-wochen">'+saeulen+linie+'</div>'+
     '<div class="prot-schnitt"><span>'+esc(protT("schnitt"))+'</span>'+
-    '<div class="prot-gross"><b>'+(avg ? avg : '–')+' g</b>'+(avgKg ? '<span>'+avgKg.toFixed(2).replace('.', ',')+' '+esc(protT("gkg"))+'</span>' : '')+'</div></div>'+hinweis+'</section>'+verteil;
+    '<div class="prot-gross"><b>'+(avg ? avg : '–')+' g</b>'+(avgKg ? '<span>'+protZahl(avgKg)+' '+esc(protT("gkg"))+'</span>' : '')+'</div></div>'+hinweis+'</section>'+verteil;
   var bedarf = '<section class="prot-karte"><h3>'+esc(protT("koerper"))+'</h3>'+(onboarding ? '<p class="prot-hint-txt">'+esc(protT("bedarfOnb"))+'</p>' : profilForm)+'</section>'+
     '<section class="prot-karte">'+(onboarding ? '' : zielChips)+
-      '<h4>'+esc(protT("stufeTitel"))+'</h4><div class="prot-stufen">'+stufen+'</div>'+proMahl+sonder+'</section>'+
+      '<div id="pStufen">'+protStufenHTML()+'</div><div id="pWeg">'+protWegHTML()+'</div>'+sonder+'</section>'+
     '<details class="prot-karte prot-info" data-pdet="info"'+(protOffen.info ? ' open' : '')+'><summary>'+esc(protT("info"))+'</summary>'+
       '<ul>'+protT("infoListe").map(function(z){ return '<li>'+esc(z)+'</li>'; }).join("")+'</ul><h4>'+esc(protT("quellenTitel"))+'</h4><ul>'+protT("quellen").map(function(z){ return '<li>'+esc(z)+'</li>'; }).join("")+'</ul></details>'+
     '<p class="prot-hint-txt prot-keine-beratung">'+esc(protT("keineBeratung"))+'</p>';
@@ -460,7 +511,12 @@ function renderProtein(){
   app.querySelectorAll("[data-pdet]").forEach(function(d){ d.addEventListener("toggle", function(){ protOffen[d.getAttribute("data-pdet")] = d.open; }); });
   /* Körperdaten (Gewicht, Größe, Alter, Geschlecht, Aktivität): gemeinsam mit Fortschritt; nach jeder Änderung nur die Kopfkarte aktualisieren (Eingabe behält den Fokus) */
   koerperBinden(app);
-  function kopfAktualisieren(){ var kopf = document.getElementById("pKopf"); if(kopf) kopf.innerHTML = protKopfHTML(protSumme(protTag(kalTagKey(Date.now())))); }
+  function kopfAktualisieren(){ var kopf = document.getElementById("pKopf"); if(kopf) kopf.innerHTML = protKopfHTML(protSumme(protTag(kalTagKey(Date.now()))));
+    var w = document.getElementById("pWeg"), st = document.getElementById("pStufen");
+    if(w) w.innerHTML = protWegHTML();
+    /* Knöpfe nur neu zeichnen, wenn sie kommen oder gehen (Alter über/unter 18): sonst ginge ein Tipp verloren, der das Feld gerade verlässt */
+    if(st && !!st.firstChild !== (protAbSperre() !== "jung")){ st.innerHTML = protStufenHTML(); stufenBinden(st); }
+  }
   app.querySelectorAll(".koerper-form input, .koerper-form button").forEach(function(el){
     el.addEventListener("change", function(){ setTimeout(kopfAktualisieren, 0); });
     el.addEventListener("click", function(){ setTimeout(kopfAktualisieren, 0); });
@@ -575,7 +631,8 @@ function renderProtein(){
   app.querySelectorAll("[data-pziel]").forEach(function(b){
     b.addEventListener("click", function(){ protDaten().ziel = b.getAttribute("data-pziel"); save(); neu(); });
   });
-  app.querySelectorAll("[data-pstufe]").forEach(function(b){
+  function stufenBinden(wo){ wo.querySelectorAll("[data-pstufe]").forEach(function(b){
     b.addEventListener("click", function(){ protDaten().stufe = +b.getAttribute("data-pstufe"); save(); neu(); });
-  });
+  }); }
+  stufenBinden(app);
 }
