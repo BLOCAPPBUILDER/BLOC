@@ -817,6 +817,29 @@
       gleich(W.PROT_FOODS.length >= 200, true, "Katalog hat mindestens 200 Lebensmittel");
     } finally { s.protein = alt; }
   });
+  test("Protein: Katalog mit amtlichen Werten (BLS) und englischen Namen – Suche in beiden Sprachen, „ca.“ nur bei eigenen Richtwerten", function () {
+    var s = W.state.db.settings, alt = s.protein, altLang = s.lang, F = W.PROT_FOODS;
+    function finde(q) { var d = document.createElement("div"); d.innerHTML = W.protKatalogHTML(q); return [].map.call(d.querySelectorAll(".prot-treffer"), function (b) { return b.querySelector("b").textContent + "|" + b.querySelector("small").textContent; }); }
+    function eins(n) { return F.filter(function (f) { return f[0] === n; })[0]; }
+    try {
+      s.protein = { v: 1, stufe: 1.6, kg: 80, knoepfe: [], favs: ["Hähnchenbrust, roh"], tage: {} };
+      gleich(F.filter(function (f) { return !f[0] || !f[2] || !(f[1] >= 0 && f[1] <= 90) || !(f[3] === "" || /^[A-Z][A-Z0-9]{6}$/.test(f[3])); }), [], "jedes Lebensmittel hat Namen in beiden Sprachen, einen Wert und einen gültigen oder leeren Code");
+      [0, 2].forEach(function (i) { var n = F.map(function (f) { return f[i]; }); gleich(n.filter(function (x, k) { return n.indexOf(x) !== k; }), [], "Namen eindeutig, Spalte " + i); });
+      gleich(F.filter(function (f) { return f[3]; }).length, 200, "200 Werte aus dem BLS (so steht es in quellen.html)"); gleich(F.length, 243, "243 Lebensmittel");
+      gleich([eins("Magerquark")[1], eins("Hähnchenbrust, roh")[1], eins("Haferflocken")[1]], [11.9, 23.3, 13.2], "Stichprobe gegen den BLS");
+      var rub = Object.keys(W.PROT_RUBRIK_SATZ); gleich(rub.filter(function (n) { return !eins(n); }), [], "Rubriken nennen nur vorhandene Lebensmittel"); gleich(F.filter(function (f) { return !W.PROT_RUBRIK_SATZ[f[0]]; }).map(function (f) { return f[0]; }), [], "jedes Lebensmittel hat eine Rubrik");
+      s.lang = "de";
+      wahr(finde("chicken").indexOf("Hähnchenbrust, roh|23,3 g / 100 g") > -1, "deutsch: „chicken“ findet Hähnchen: " + finde("chicken").join(", "));
+      gleich(finde("Whey"), ["Whey-Pulver|ca. 75 g / 100 g"], "eigener Richtwert steht mit „ca.“");
+      s.lang = "en";
+      wahr(finde("chicken").indexOf("Chicken breast, raw|23.3 g / 100 g") > -1, "englisch: Name und Zahl englisch: " + finde("chicken").join(", "));
+      gleich(finde("Hähnchenbrust, roh"), ["Chicken breast, raw|23.3 g / 100 g"], "englisch: deutscher Name findet auch"); gleich(finde("Whey"), ["Whey powder|approx. 75 g / 100 g"], "eigener Richtwert englisch");
+      var r = W.protReihe().map(function (x) { return x.f[2]; }); gleich(r.slice().sort(function (a, b) { return a.localeCompare(b, "en"); }), r, "englisch alphabetisch"); gleich(W.protReihe().every(function (x) { return F[x.idx] === x.f; }), true, "Stelle im Katalog stimmt");
+      wahr(W.protFavoritenHTML(100).indexOf("Chicken breast, raw") > -1, "Favorit (deutsch gespeichert) steht englisch da");
+      W.protEintragen("Ei", 13, 100, true); W.protEintragen("Ei", 5, 0);
+      gleich(W.protTag(W.kalTagKey(Date.now())).map(W.protEintragName), ["Egg", "Ei"], "Eintrag aus dem Katalog übersetzt, eigener Name bleibt"); s.lang = "de"; gleich(W.protTag(W.kalTagKey(Date.now())).map(W.protEintragName), ["Ei", "Ei"], "deutsch unverändert");
+    } finally { s.protein = alt; s.lang = altLang; }
+  });
   test("Protein: Ziel nach Gewicht und Stufe, Tagessumme, Schnellbuttons nach Nutzung", function () {
     var s = W.state.db.settings, alt = s.protein, altK = s.koerper;
     try {
@@ -1017,6 +1040,30 @@
       wahr(/noopener/.test(links[i].getAttribute("rel") || "") && links[i].getAttribute("target") === "_blank", "Link mit noopener: " + links[i].getAttribute("href"));
     }
     wahr(!d.querySelector("img, script, iframe, link, [src]"), "nichts wird nachgeladen oder eingebettet");
+    var th = d.querySelectorAll(".wt-thema");
+    gleich(th.length, F.gruppen.de.length, "je Thema ein Bereich zum Aufklappen");
+    gleich([].reduce.call(th, function (a, x) { return a + x.querySelectorAll("details.faq-q").length; }, 0), n, "jede Frage steht in genau einem Thema");
+    [].forEach.call(th, function (x, g) { gleich(x.querySelector("summary small").textContent, W.t("faqAnzahl", { n: x.querySelectorAll("details.faq-q").length }), "Anzahl im Kopf von Thema " + (g + 1)); });
+    gleich(d.querySelectorAll(".wt-mythos").length, F.fragen.filter(function (f) { return f.m; }).length, "Schildchen „Mythos“ genau bei den Mythen");
+    gleich(d.querySelectorAll('.faq-hinweis').length && !h.closest(".wt-thema"), true, "Hinweis steht außerhalb der Themen");
+  });
+  test("FAQ: Suche findet Titel zuerst, versteht Wörter gleicher Bedeutung und beide Sprachen; jeder direkte Sprung hat sein Ziel", async function () {
+    var s = W.state.db.settings, altLang = s.lang, F = W.BLOC_FAQ;
+    function ids(q) { return W.faqTreffer(q).map(function (f) { return f.id; }); }
+    try {
+      s.lang = "de";
+      var id = F.fragen.map(function (f) { return f.id; }); gleich(id.filter(function (x, i) { return !x || id.indexOf(x) !== i; }), [], "jeder Beitrag hat eine eigene Kennung");
+      gleich(ids(""), [], "leere Suche"); gleich(ids("xyzxyz"), [], "Unsinn findet nichts");
+      gleich(ids("Kreatin")[0], "kreatin", "Titel zuerst"); gleich(ids("creatin")[0], "kreatin", "andere Schreibweise"); gleich(ids("Koffein")[0], "kaffee", "Koffein = Kaffee"); gleich(ids("wie viel eiweiß")[0], "eiweiss", "ganze Frage");
+      gleich(ids("Protein").slice().sort(), ids("Eiweiß").slice().sort(), "Protein und Eiweiß finden dasselbe"); wahr(ids("Protein").length >= 5, "mehrere Beiträge: " + ids("Protein").length);
+      gleich(ids("RIR")[0], "rpe", "Abkürzung"); wahr(ids("Schlaf").indexOf("schlaf") === 0, "Schlaf"); wahr(ids("Urlaub").indexOf("pause") > -1, "Urlaub findet die Trainingspause"); wahr(ids("F67").length === 0, "Quellennummern zählen nicht");
+      s.lang = "en"; gleich(ids("coffee")[0], "kaffee", "englisch"); gleich(ids("water")[0], "trinken", "englisch: water"); gleich(ids("How much protein")[0], "eiweiss", "englische Frage");
+      s.lang = "de";
+      var orte = await Promise.all(["09-studio-karte", "12-uebung-statistik", "16-lauf", "17-aufwaermen-einstellungen", "23-protein"].map(function (d) { return fetch("js/" + d + ".js").then(function (r) { return r.text(); }); })), ziele = [];
+      orte.forEach(function (txt) { (txt.match(/data-faqauf="[a-z0-9-]+"|faqLinkHTML\("[a-z0-9-]+"\)|runKcalHint"\), "[a-z0-9-]+"/g) || []).forEach(function (x) { ziele.push(x.match(/"([a-z0-9-]+)"\)?$/)[1]); }); });
+      gleich(ziele.slice().sort(), ["eiweiss", "kalorienanzeige", "kalorienanzeige", "puls-schwitzen", "rpe", "satzarten"], "Sprünge aus der App"); gleich(ziele.filter(function (z) { return id.indexOf(z) < 0; }), [], "jedes Ziel gibt es");
+      gleich(W.faqLinkHTML("gibt-es-nicht"), "", "ohne Beitrag kein Knopf");
+    } finally { s.lang = altLang; }
   });
 
   test("FAQ: Anzeige verträgt beide Datenformate – ohne Kurzantwort und ohne „Wie sicher ist das?“, mit Begriffen", function () {

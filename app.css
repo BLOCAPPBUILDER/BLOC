@@ -2167,32 +2167,50 @@ body.mit-tabs .fab-menu{ bottom:calc(166px + env(safe-area-inset-bottom)); }
 
 /* ---------- Fragen & Antworten (Seite Training, 2026-10-19): aufklappbare Fragen mit <details>, Hinweis immer sichtbar ---------- */
 .faq{ margin-top:8px; }
-.faq-hinweis{ background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:12px 14px; margin:0 0 6px; font-size:14px; line-height:1.5; color:var(--text); }
+/* Themen zum Aufklappen, Suche und Mythos-Schildchen (js/05-suche.js) */
+.wt-suche{ margin:4px 0 10px; }
+.wt-zahl{ margin:12px 4px 10px; font-size:13px; color:var(--text-dim); }
+.wt-thema{ background:var(--surface); border:1px solid var(--border); border-radius:18px; margin:0 0 10px; }
+.wt-thema > summary{ list-style:none; display:flex; align-items:center; min-height:64px; padding:12px 16px; cursor:pointer; }
+.wt-thema > summary::-webkit-details-marker{ display:none; }
+.wt-thema > summary span{ flex:1; }
+.wt-thema > summary b{ display:block; font-size:16.5px; line-height:1.3; }
+.wt-thema > summary small{ color:var(--text-dim); font-size:13px; }
+.wt-thema > summary::after{ content:""; flex:none; width:8px; height:8px; margin:-4px 3px 0 10px; border-right:2px solid var(--text-dim); border-bottom:2px solid var(--text-dim); transform:rotate(45deg); transition:transform .15s; }
+.wt-thema[open] > summary::after{ transform:rotate(-135deg); margin-top:4px; }
+.wt-thema > summary:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; border-radius:18px; }
+.wt-liste{ padding:0 16px 6px; }
+.wt-mythos{ display:inline-block; margin-left:4px; padding:1px 8px; border-radius:99px; font-size:11.5px; font-weight:600; vertical-align:1px; color:var(--accent); background:color-mix(in srgb, var(--accent) 14%, transparent); }
+.wt-link{ display:block; min-height:44px; padding:8px 2px; background:none; border:0; color:var(--accent); font:inherit; font-size:14px; font-weight:600; text-align:left; cursor:pointer; }
+.faq-hinweis{ background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:0 14px; margin:0 0 10px; font-size:14px; line-height:1.5; color:var(--text); }
 /* eingeklappt: nur eine Zeile, der lange Hinweis steht erst nach dem Antippen da */
 .faq-hinweis summary{ list-style:none; display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:600; font-size:13.5px; color:var(--text-dim); }
 .faq-hinweis summary::-webkit-details-marker{ display:none; }
 .faq-hinweis summary::after{ content:""; flex:none; width:7px; height:7px; margin:-3px 2px 0 auto; border-right:2px solid var(--text-dim); border-bottom:2px solid var(--text-dim); transform:rotate(45deg); transition:transform .15s; }
 .faq-hinweis[open] summary::after{ transform:rotate(-135deg); margin-top:3px; }
-.faq-hinweis p{ margin:10px 0 0; }
-.faq-gruppe{ margin:18px 4px 8px; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--text-dim); }
+.faq-hinweis p{ margin:0; padding-bottom:12px; }
 .faq-q{ background:var(--surface); border:1px solid var(--border); border-radius:14px; margin:0 0 8px; }
 .faq-q summary{ list-style:none; display:flex; align-items:flex-start; gap:12px; min-height:48px; padding:14px; cursor:pointer; font-weight:600; line-height:1.35; }
 .faq-q summary::-webkit-details-marker{ display:none; }
 .faq-q summary::after{ content:""; flex:none; width:8px; height:8px; margin:6px 2px 0 auto; border-right:2px solid var(--text-dim); border-bottom:2px solid var(--text-dim); transform:rotate(45deg); transition:transform .15s; }
 .faq-q[open] summary::after{ transform:rotate(-135deg); margin-top:10px; }
 .faq-q summary:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; border-radius:14px; }
-.faq-nr{ flex:none; min-width:22px; color:var(--text-dim); font-variant-numeric:tabular-nums; }
-.faq-a{ padding:0 14px 14px 48px; font-size:15px; line-height:1.55; }
+.faq-a{ padding:0 14px 14px; font-size:15px; line-height:1.55; }
 .faq-a p{ margin:0 0 10px; }
 .faq-a ul{ margin:0 0 10px; padding-left:18px; }
 .faq-a li{ margin-bottom:6px; }
 .faq-a .faq-quellen{ margin:0; font-size:13px; color:var(--text-dim); }
-.faq-verz .faq-a{ padding-left:14px; }
 .faq-refs{ margin:0; padding:0; list-style:none; font-size:13px; line-height:1.5; }
 .faq-refs li{ margin-bottom:10px; }
 .faq-refs a{ color:inherit; text-decoration:underline; word-break:break-all; }
 .faq-refnr{ font-weight:700; }
-@media (prefers-reduced-motion: reduce){ .faq-q summary::after{ transition:none; } }
+.faq-q{ scroll-margin-top:76px; }
+/* In einem Thema stehen die Beiträge als Zeilen, nicht als eigene Karten */
+.wt-liste .faq-q{ background:none; border:0; border-top:1px solid var(--border); border-radius:0; margin:0; }
+.wt-liste .faq-q summary{ padding:13px 0; font-weight:500; }
+.wt-liste .faq-q[open] summary{ font-weight:600; }
+.wt-liste .faq-a{ padding:0 0 12px; }
+@media (prefers-reduced-motion: reduce){ .faq-q summary::after, .wt-thema > summary::after{ transition:none; } }
 
 /* ---------- Einführung (2026-10-19): Sprache, „Über dich“, Schaubild Aufbau ---------- */
 .intro-sprache{ margin-top:18px; width:100%; max-width:280px; }

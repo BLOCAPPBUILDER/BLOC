@@ -7,7 +7,7 @@
 var PROT_T = {
   de: {
     titel:"Protein-Tracker", kachelSub:"Tagesziel und Schnellbuttons", heute:"Heute", von:"von {g} g", noch:"noch {g} g", erreicht:"Ziel erreicht",
-    rueck:"Rückgängig", schnell:"Schnellbuttons", schnellHint:"", katalog:"Katalog", favoriten:"Favoriten", favLeer:"Noch keine Favoriten. Tippe im Katalog auf ☆, dann steht das Lebensmittel hier.", favStern:"Als Favorit", katalogHint:"Ein Tipp trägt die Menge oben ein (Basis 100 g: je 100 g steht die Protein-Menge in der Zeile). ＋ speichert das Lebensmittel als eigenen Schnellbutton.",
+    rueck:"Rückgängig", schnell:"Schnellbuttons", schnellHint:"", katalog:"Katalog", favoriten:"Favoriten", favLeer:"Noch keine Favoriten. Tippe im Katalog auf ☆, dann steht das Lebensmittel hier.", favStern:"Als Favorit", katalogHint:"Ein Tipp trägt die Menge oben ein, ☆ macht das Lebensmittel zum Favoriten. Fleisch und Fisch: roh gewogen, wenn nichts anderes dabeisteht. „ca.“ heißt Richtwert, schau dort auf die Packung.",
     rub_milch:"Milch & Quark", rub_kaese:"Käse", rub_wurst:"Wurst & Aufschnitt", rub_fleisch:"Fleisch & Geflügel", rub_fisch:"Fisch", rub_eier:"Eier", rub_huelsen:"Hülsenfrüchte & vegan", rub_getreide:"Getreide & Brot", rub_nuss:"Nüsse & Samen", rub_shake:"Shakes & Riegel", rub_weitere:"Weitere", azTitel:"A–Z durchblättern",
     tabWoche:"Woche", tabBedarf:"Bedarf", koerper:"Körperdaten", eigenBtn:"＋ Eigenes", subGramm:"Gramm", subEigen:"Eigener Button", subKombi:"Kombi", kombiLeer:"Lege zuerst einen eigenen Button an.",
     bedarfOnb:"Trage deine Daten oben in der Einrichtung ein oder tippe auf „Später“.", keineBeratung:"Keine medizinische Beratung.", schliessen:"Schließen",
@@ -27,7 +27,7 @@ var PROT_T = {
     je100:"Protein je 100 g", vorschau:"ergibt {g} g Protein", anlegen:"Button anlegen", fehlEingabe:"Name, Portion und Protein eintragen.",
     liste:"Heute erfasst", leer:"Noch nichts erfasst.", loeschen:"Eintrag löschen",
     faktor:"Portion wählen", suche:"Lebensmittel suchen", sucheHint:"",
-    sucheLeer:"Nicht in der Liste: eigenen Button anlegen oder Gramm eintippen.", suchePh:"z. B. Quark, Ei, Linsen", menge:"Menge (g)", je100kurz:"{g} g / 100 g",
+    sucheLeer:"Nicht in der Liste: eigenen Button anlegen oder Gramm eintippen.", suchePh:"z. B. Quark, Ei, Linsen", menge:"Menge (g)", je100kurz:"{g} g / 100 g", je100ca:"ca. {g} g / 100 g",
     alsButton:"Als Button speichern", angelegt:"Button angelegt.",
     kombi:"Kombi-Button", kombiHint:"", kombiWahl:"Buttons wählen",
     kombiAnlegen:"Kombi anlegen", kombiFehl:"Name und mindestens zwei Buttons wählen.",
@@ -52,7 +52,7 @@ var PROT_T = {
       "Kein Abnehmziel gibt es unter BMI 18,5 und unter 18 Jahren. Unter 18 gilt der Referenzwert der DGE (0,8 bis 0,9 g/kg).",
       "Über etwa 2,2 g/kg im Wochenschnitt zeigt die Studienlage kaum zusätzlichen Muskelzuwachs. Das ist das obere Ende der statistischen Spanne, kein fester Schwellenwert.",
       "Nieren, Schwangerschaft, Stillzeit, Essstörung und unter 18: Menge und Kalorien mit einer Ärztin oder einem Arzt klären, die Seite ist dafür nicht gedacht.",
-      "Lebensmittelwerte sind grob gerundete Richtwerte, die Packungsangabe geht vor. Angaben aus Packungen und Listen sind auf etwa ±10 bis 20 % genau.",
+      "Lebensmittelwerte: Eiweiß je 100 g aus dem Bundeslebensmittelschlüssel (BLS 4.0). Werte mit „ca.“ sind eigene Richtwerte für Produkte, die dort fehlen, etwa Riegel und Pulver. Lebensmittel schwanken, die Packungsangabe geht immer vor.",
       "Keine medizinische Beratung."
     ],
     quellen:[
@@ -70,12 +70,12 @@ var PROT_T = {
       "Kokura et al.: Enhanced protein intake on maintaining muscle mass, strength, and physical function in adults with overweight/obesity, meta-analysis, Clin Nutr ESPEN 63:417 (2024) – nur Zusammenfassung frei",
       "Deutsche Gesellschaft für Ernährung: Referenzwert Protein; Fragen und Antworten zu Protein (Stand 10.09.2025), dge.de",
       "WHO: Obesity: preventing and managing the global epidemic, WHO TRS 894 (2000) – BMI-Grenzen 18,5, 25 und 30",
-      "Lebensmittelwerte: eigene Auswahl grob gerundeter Richtwerte, stichprobenartig abgeglichen mit USDA FoodData Central"
+      "Lebensmittelwerte: Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0 – Deutsche Nährstoffdatenbank, Karlsruhe, DOI 10.25826/Data20251217-134202-0, Lizenz CC BY 4.0 (creativecommons.org/licenses/by/4.0/deed.de). Auswahl von BLOC, Namen gekürzt, Werte gerundet; Werte mit „ca.“ sind eigene Richtwerte"
     ]
   },
   en: {
     titel:"Protein Tracker", kachelSub:"Daily goal and quick buttons", heute:"Today", von:"of {g} g", noch:"{g} g to go", erreicht:"Goal reached",
-    rueck:"Undo", schnell:"Quick buttons", schnellHint:"", katalog:"Catalogue", favoriten:"Favourites", favLeer:"No favourites yet. Tap ☆ in the catalogue and the food appears here.", favStern:"Mark as favourite", katalogHint:"One tap logs the amount above (base 100 g: each row shows protein per 100 g). ＋ saves the food as your own quick button.",
+    rueck:"Undo", schnell:"Quick buttons", schnellHint:"", katalog:"Catalogue", favoriten:"Favourites", favLeer:"No favourites yet. Tap ☆ in the catalogue and the food appears here.", favStern:"Mark as favourite", katalogHint:"One tap logs the amount above, ☆ makes the food a favourite. Meat and fish: raw weight unless stated otherwise. “approx.” means guide value, check the pack there.",
     rub_milch:"Milk & quark", rub_kaese:"Cheese", rub_wurst:"Sausage & cold cuts", rub_fleisch:"Meat & poultry", rub_fisch:"Fish", rub_eier:"Eggs", rub_huelsen:"Legumes & vegan", rub_getreide:"Grains & bread", rub_nuss:"Nuts & seeds", rub_shake:"Shakes & bars", rub_weitere:"Other", azTitel:"Browse A–Z",
     tabWoche:"Week", tabBedarf:"Needs", koerper:"Body data", eigenBtn:"＋ Custom", subGramm:"Grams", subEigen:"Own button", subKombi:"Combo", kombiLeer:"Create your own button first.",
     bedarfOnb:"Enter your data in the setup above or tap “Later”.", keineBeratung:"No medical advice.", schliessen:"Close",
@@ -95,7 +95,7 @@ var PROT_T = {
     je100:"Protein per 100 g", vorschau:"gives {g} g protein", anlegen:"Create button", fehlEingabe:"Enter a name, portion and protein.",
     liste:"Logged today", leer:"Nothing logged yet.", loeschen:"Delete entry",
     faktor:"Choose portion", suche:"Search foods", sucheHint:"",
-    sucheLeer:"Not in the list: create your own button or type in grams.", suchePh:"e.g. quark, egg, lentils", menge:"Amount (g)", je100kurz:"{g} g / 100 g",
+    sucheLeer:"Not in the list: create your own button or type in grams.", suchePh:"e.g. chicken, egg, lentils", menge:"Amount (g)", je100kurz:"{g} g / 100 g", je100ca:"approx. {g} g / 100 g",
     alsButton:"Save as button", angelegt:"Button created.",
     kombi:"Combo button", kombiHint:"", kombiWahl:"Choose buttons",
     kombiAnlegen:"Create combo", kombiFehl:"Enter a name and choose at least two buttons.",
@@ -120,7 +120,7 @@ var PROT_T = {
       "There is no weight-loss goal below BMI 18.5 and under 18. Under 18 the DGE reference value applies (0.8 to 0.9 g/kg).",
       "Above about 2.2 g/kg on average the studies show little extra muscle gain. That is the upper end of the statistical range, not a fixed threshold.",
       "Kidneys, pregnancy, breastfeeding, eating disorder and under 18: clarify amount and calories with a doctor, the page is not meant for this.",
-      "Food values are roughly rounded guide values, the pack comes first. Figures from packs and lists are about ±10 to 20 % accurate.",
+      "Food values: protein per 100 g from the German Nutrient Database (BLS 4.0). Values with “approx.” are our own guide values for products missing there, such as bars and powders. Foods vary, the pack always comes first.",
       "No medical advice."
     ],
     quellen:[
@@ -138,44 +138,71 @@ var PROT_T = {
       "Kokura et al.: Enhanced protein intake on maintaining muscle mass, strength, and physical function in adults with overweight/obesity, meta-analysis, Clin Nutr ESPEN 63:417 (2024) – abstract only",
       "German Nutrition Society (DGE): reference value for protein; questions and answers on protein (as of 10 Sept 2025, in German), dge.de",
       "WHO: Obesity: preventing and managing the global epidemic, WHO TRS 894 (2000) – BMI limits 18.5, 25 and 30",
-      "Food values: own selection of roughly rounded guide values, spot-checked against USDA FoodData Central"
+      "Food values: Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), version 4.0 – German Nutrient Database, Karlsruhe, DOI 10.25826/Data20251217-134202-0, licence CC BY 4.0 (creativecommons.org/licenses/by/4.0/). Selection by BLOC, names shortened, values rounded; values with “approx.” are our own guide values"
     ]
   }
 };
-/* Mitgelieferte Lebensmittel: „Name|Protein in g je 100 g“. Eigene Auswahl mit grob gerundeten Richtwerten; die Packungsangabe geht vor.
-   Neue Einträge einfach als weitere Zeile anhängen. */
-var PROT_FOODS_BASIS = ("Magerquark|12;Quark 20 % Fett|11;Skyr|11;Griechischer Joghurt 10 %|6;Naturjoghurt 3,5 %|4;Joghurt fettarm|4;Hüttenkäse|12;Frischkäse|6;Milch 1,5 %|3,4;Buttermilch|3,5;Kefir|3,5;"+
-  "Gouda|25;Emmentaler|29;Mozzarella|18;Parmesan|36;Feta|15;Harzer Käse|30;Camembert|20;Proteinpudding|10;Sojadrink|3,3;Haferdrink|1;"+
-  "Whey-Pulver|75;Casein-Pulver|80;Erbsenprotein-Pulver|78;Proteinriegel|35;Protein-Shake fertig|10;"+
-  "Ei|13;Eiklar|11;"+
-  "Hähnchenbrust, roh|23;Hähnchenschenkel|19;Putenbrust|24;Rinderhack, mager|21;Rindersteak|22;Schweinefilet|22;Schweinehack|17;Schinken, gekocht|20;"+
-  "Putenaufschnitt|17;Salami|20;Leberkäse|12;Bratwurst|13;Lammfleisch|20;"+
-  "Lachs|20;Thunfisch, abgetropft|26;Forelle|20;Kabeljau|18;Seelachs|18;Garnelen|18;Hering|17;Makrele|19;Sardinen, Dose|21;"+
-  "Tofu|14;Räuchertofu|16;Tempeh|19;Seitan|25;Sojagranulat, trocken|50;Edamame|12;Sojabohnen, gekocht|16;Quorn|14;"+
-  "Linsen, gekocht|9;Linsen, trocken|24;Kichererbsen, gekocht|9;Kidneybohnen, gekocht|8;Weiße Bohnen, gekocht|7;Erbsen|6;Hummus|8;"+
-  "Haferflocken|13;Müsli|10;Vollkornbrot|8;Weißbrot|8;Toast|8;Brötchen|9;Nudeln, trocken|12;Nudeln, gekocht|5;Reis, gekocht|3;Quinoa, gekocht|4;Couscous, gekocht|4;"+
-  "Kartoffeln|2;Brokkoli|3;Spinat|3;Mais|3;"+
-  "Erdnüsse|26;Erdnussmus|25;Mandeln|21;Walnüsse|15;Cashews|18;Haselnüsse|15;Kürbiskerne|30;Sonnenblumenkerne|21;Chiasamen|17;Leinsamen|18;Hanfsamen|32").split(";").map(function(z){
-  var x = z.split("|"); return [x[0], parseFloat(x[1].replace(",", "."))];
-});
-/* Weitere Lebensmittel: Käse, Wurst, vegane Wurst, Nudeln, Riegel, Fleisch, Fisch, Hülsenfrüchte, Brot und Getreide */
-var PROT_FOODS_MEHR = ("Appenzeller|27;Bergkäse|30;Brie|18;Butter|0,7;Butterkäse|23;Cheddar|25;Cottage Cheese|11;Edamer|25;Frischkäse light|8;Halloumi|22;Hirtenkäse|15;Mascarpone|4;Mozzarella light|20;Ricotta|9;Schafskäse|18;Schmelzkäse|15;Schweizer Käse|28;Tilsiter|27;Ziegenkäse|20;Schmand|3;Sahne|2,5;Margarine|0,3;Veganer Käse|2;"+
-  "Bierschinken|13;Bockwurst|12;Cervelatwurst|22;Chorizo|24;Corned Beef|22;Fleischkäse|14;Fleischwurst|12;Frikadelle|15;Geflügelwurst|14;Gelbwurst|12;Krakauer|14;Kochschinken mager|18;Landjäger|28;Leberwurst|12;Lyoner|11;Mettwurst|16;Mortadella|15;Putenwurst|16;Rohschinken|27;Serranoschinken|28;Teewurst|22;Wiener Würstchen|12;"+
-  "Vegane Wurst|14;Vegane Salami|15;Vegane Mortadella|13;Veggie-Aufschnitt|14;Sojawurst|13;Seitan-Aufschnitt|18;Lupinen-Aufschnitt|15;Tofu-Würstchen|13;Veggie-Frikadelle|12;Vegane Bratwurst|13;Veganes Hack|16;Sojageschnetzeltes|13;"+
-  "Dinkelnudeln, gekocht|5;Vollkornnudeln, gekocht|5;Hartweizennudeln, gekocht|5;Eiernudeln, gekocht|5;Linsennudeln, gekocht|9;Kichererbsennudeln, gekocht|8;Protein-Nudeln, gekocht|14;Reisnudeln, gekocht|2;Glasnudeln, gekocht|0,2;Spätzle, gekocht|6;Lasagneplatten, gekocht|5;"+
-  "Proteinriegel Schoko|25;Proteinriegel Erdnuss|27;Eiweißriegel|35;Protein-Waffel|20;Müsliriegel|6;Haferriegel|8;Reiswaffel|8;Beef Jerky|33;Protein-Chips|30;"+
-  "Rinderfilet|21;Rindergulasch|21;Rinderbraten|23;Kalbfleisch|20;Kalbsschnitzel|21;Hirsch|22;Wildschwein|21;Entenbrust|20;Schweinebraten|21;Schweinenacken|19;Kasseler|20;Putenhack|20;Hähnchenbrust gekocht|30;Hähnchenschnitzel|23;Hühnchenkeule ohne Haut|18;Gänsebrust|18;Hackfleisch gemischt|18;"+
-  "Hecht|19;Zander|19;Karpfen|17;Dorade|19;Pangasius|16;Shrimps gekocht|24;Lachs geräuchert|24;Heringsfilet|16;Thunfisch in Öl|23;Forelle geräuchert|23;Saibling|20;Rotbarsch|17;Scampi|20;Muscheln|12;Tintenfisch|16;Sardellen|25;"+
-  "Kidneybohnen trocken|22;Kichererbsen trocken|19;Linsen rot trocken|24;Bohnen rot gekocht|8;Schwarze Bohnen gekocht|8;Falafel|13;Tofu seidig|8;Sojajoghurt|3,5;Veganer Quark|8;Lupinenjoghurt|10;Sojaschnetzel, trocken|50;Mandelmus|21;Tahini|17;"+
-  "Ei gekocht|13;Eigelb|16;Vollmilch|3,4;Kondensmilch|7;Milchreis|3;"+
-  "Roggenbrot|8;Knäckebrot|10;Vollkornbrötchen|9;Haferkleie|17;Weizenkleie|15;Buchweizen gekocht|4;Hirse gekocht|3;Bulgur gekocht|3;Polenta|3;Haferbrei|4;"+
-  "Milch 3,5 %|3,4;Laktosefreie Milch|3,4;Joghurt 1,5 %|4;Quark 40 % Fett|10;Rührei|10;Putenschnitzel|24;Rinderleber|21;Pistazien|20;Paranüsse|14;Pinienkerne|14;Lupinen, gekocht|16;Pumpernickel|6;Protein-Brot|25").split(";").map(function(z){
-  var x = z.split("|"); return [x[0], parseFloat(x[1].replace(",", "."))];
-});
-/* Katalog: alle Lebensmittel alphabetisch (deutsche Sortierung), gleiche Namen nur einmal */
-var PROT_FOODS = PROT_FOODS_BASIS.concat(PROT_FOODS_MEHR).filter(function(f, i, all){
-  return all.findIndex(function(g){ return g[0] === f[0]; }) === i;
+/* Mitgelieferte Lebensmittel: „Name|Protein in g je 100 g|englischer Name|BLS-Code“, getrennt mit „;“.
+   Mit Code: Eiweißgehalt (Stickstoff × 6,25) aus dem Bundeslebensmittelschlüssel (BLS) 4.0, Max Rubner-Institut 2025, DOI 10.25826/Data20251217-134202-0, Lizenz CC BY 4.0;
+   Auswahl von BLOC, Namen gekürzt, Werte auf eine Nachkommastelle gerundet. Ohne Code: eigener Richtwert für Produkte, die dort fehlen (Anzeige mit „ca.“).
+   Der deutsche Name ist der Schlüssel der gespeicherten Favoriten (settings.protein.favs) und Einträge: nicht umbenennen. */
+var PROT_FOODS = [
+  "Magerquark|11,9|Low-fat quark|M713100;Quark 20 % Fett|12,2|Quark, 20% fat|M713300;Quark 40 % Fett|10,9|Quark, 40% fat|M713500;Skyr|10,4|Skyr|M710100;Griechischer Joghurt 10 %|6|Greek yogurt, 10% fat;Naturjoghurt 3,5 %|4|Plain yogurt, 3.5% fat|M141300",
+  "Joghurt fettarm|5|Low-fat yogurt|M141200;Joghurt 1,5 %|5|Yogurt, 1.5% fat|M141200;Hüttenkäse|13,3|Cottage cheese|M711300;Cottage Cheese|13,3|Cottage cheese (UK/US style)|M711300;Frischkäse|6,6|Cream cheese|M710800;Frischkäse light|8|Cream cheese, light",
+  "Milch 1,5 %|3,5|Milk, 1.5% fat|M111200;Milch 3,5 %|3,6|Milk, 3.5% fat|M111300;Vollmilch|3,6|Whole milk|M111300;Laktosefreie Milch|3,5|Lactose-free milk|M114200;Buttermilch|3,2|Buttermilk|M150000;Kefir|3,2|Kefir|M130300",
+  "Kondensmilch|6,4|Evaporated milk|M182400;Milchreis|4,9|Rice pudding|X810033;Sahne|2,3|Cream|M173800;Schmand|2,8|Sour cream (Schmand)|M172700;Butter|1,2|Butter|Q611000;Margarine|0,1|Margarine|Q400000",
+  "Gouda|22,5|Gouda|M402600;Emmentaler|27,5|Emmental|M304600;Mozzarella|17,1|Mozzarella|M032100;Mozzarella light|19,9|Mozzarella, light|M0A1000;Parmesan|35,6|Parmesan|M306400;Feta|15,7|Feta|M012200",
+  "Harzer Käse|30|Harzer (sour milk cheese)|M730100;Camembert|19,6|Camembert|M602600;Appenzeller|26,6|Appenzeller|M301700;Bergkäse|28,9|Mountain cheese (Bergkäse)|M302600;Brie|22,1|Brie|M601700;Butterkäse|23,6|Butterkäse (mild semi-soft)|M501600",
+  "Cheddar|23|Cheddar|M303700;Edamer|24,3|Edam|M401600;Halloumi|21,5|Halloumi|M524500;Hirtenkäse|16,4|Shepherd’s cheese (cow’s milk)|M052000;Mascarpone|4,5|Mascarpone|M7A6800;Ricotta|8,6|Ricotta|M741600",
+  "Schafskäse|15,4|Sheep’s cheese|M6A6800;Schmelzkäse|11,8|Processed cheese|M810600;Schweizer Käse|28|Swiss cheese;Tilsiter|25,8|Tilsit|M403600;Ziegenkäse|17,9|Goat’s cheese|M6A9600;Veganer Käse|0,2|Vegan cheese|Q590000",
+  "Proteinpudding|10|Protein pudding;Sojadrink|3,2|Soy drink|H841100;Haferdrink|0,7|Oat drink|C660000;Whey-Pulver|75|Whey powder;Casein-Pulver|80|Casein powder;Erbsenprotein-Pulver|78|Pea protein powder",
+  "Proteinriegel|35|Protein bar;Proteinriegel Schoko|25|Protein bar, chocolate;Proteinriegel Erdnuss|27|Protein bar, peanut;Eiweißriegel|35|High-protein bar;Protein-Shake fertig|10|Protein shake, ready to drink;Protein-Waffel|20|Protein waffle",
+  "Protein-Chips|30|Protein crisps;Müsliriegel|8,4|Muesli bar|S830000;Haferriegel|8|Oat bar;Reiswaffel|8|Rice cake|C532700;Beef Jerky|33|Beef jerky;Ei|13,2|Egg|E111100",
+  "Eiklar|9,9|Egg white|E113100;Eigelb|15,6|Egg yolk|E112100;Ei gekocht|14,1|Egg, boiled|E111132;Rührei|12,9|Scrambled eggs|Y720143;Hähnchenbrust, roh|23,3|Chicken breast, raw|V416100;Hähnchenbrust gekocht|26,2|Chicken breast, boiled|V416132",
+  "Hähnchenschnitzel|23,3|Chicken escalope, plain|V416100;Hähnchenschenkel|17,2|Chicken thigh with skin|V4A5100;Hühnchenkeule ohne Haut|18|Chicken leg without skin;Putenbrust|24,1|Turkey breast|V486100;Putenschnitzel|24,1|Turkey escalope, plain|V486100;Putenhack|20|Turkey mince",
+  "Rinderhack, mager|22|Beef mince, lean|U070100;Rindersteak|22,5|Beef steak|U131100;Rinderfilet|21,2|Beef fillet|U211100;Rindergulasch|20,2|Beef goulash meat|U151100;Rinderbraten|20,2|Beef roasting joint|U171100;Rinderleber|19,2|Beef liver|V531100",
+  "Schweinefilet|22,8|Pork fillet|U611100;Schweinehack|17,9|Pork mince|U020100;Schweinebraten|21,8|Pork roasting joint|U575100;Schweinenacken|19,2|Pork neck|U632100;Kasseler|22|Kasseler (smoked pork)|W510000;Hackfleisch gemischt|18,8|Mixed mince (beef and pork)|U050100",
+  "Lammfleisch|20,8|Lamb|U807000;Kalbfleisch|20,7|Veal|U402000;Kalbsschnitzel|20,7|Veal escalope, plain|U342100;Hirsch|20,6|Venison|V212100;Wildschwein|19,5|Wild boar|V250100;Entenbrust|19|Duck without skin|V463000",
+  "Gänsebrust|22,8|Goose without skin|V471100;Schinken, gekocht|19,2|Ham, cooked|W423000;Kochschinken mager|22,5|Ham, cooked, lean|W424000;Rohschinken|28,5|Cured ham|U681700;Serranoschinken|28|Serrano ham;Putenaufschnitt|23|Turkey cold cuts|W561000",
+  "Geflügelwurst|12,6|Poultry sausage|W288100;Putenwurst|12,6|Turkey sausage|W288100;Salami|23,5|Salami|W140000;Leberkäse|11,8|Leberkäse (Bavarian meat loaf)|W256100;Fleischkäse|11,8|Fleischkäse (German meat loaf)|W256100;Bratwurst|12,6|Bratwurst|Y021312",
+  "Bierschinken|16,6|Bierschinken (ham sausage)|W271000;Bockwurst|13,1|Bockwurst|W211100;Cervelatwurst|20,3|Cervelat sausage|W132000;Chorizo|24|Chorizo;Corned Beef|21,7|Corned beef|W520000;Fleischwurst|12,1|Fleischwurst (bologna style)|W234000",
+  "Frikadelle|18,7|Meatball, fried (Frikadelle)|Y036122;Gelbwurst|11,6|Gelbwurst (mild veal sausage)|W241000;Krakauer|15,8|Krakow sausage|W252100;Landjäger|22,3|Landjäger (dried sausage)|W191000;Leberwurst|12,3|Liver sausage|W310000;Lyoner|12,3|Lyoner sausage|W245000",
+  "Mettwurst|19,3|Mettwurst (cured sausage)|W114000;Mortadella|13,5|Mortadella|W231200;Teewurst|12,7|Teewurst (spreadable sausage)|W121100;Wiener Würstchen|12,9|Vienna sausages|W211200;Lachs|19,9|Salmon|T410100;Lachs geräuchert|21,3|Salmon, smoked|T410600",
+  "Thunfisch, abgetropft|22,9|Tuna, canned, drained|T121902;Thunfisch in Öl|28,3|Tuna in oil, drained|T121702;Forelle|21,6|Trout|T422100;Forelle geräuchert|21,2|Trout, smoked|T422600;Kabeljau|17,8|Cod|T204100;Seelachs|19,3|Coley (saithe)|T207100",
+  "Garnelen|18,6|Prawns|T753100;Shrimps gekocht|19,1|Shrimp, boiled|T753132;Scampi|20|Scampi;Hering|17,2|Herring|T102100;Heringsfilet|17,2|Herring fillet|T102100;Makrele|18,6|Mackerel|T107100",
+  "Sardinen, Dose|24,1|Sardines, canned|T105702;Hecht|18,4|Pike|T064100;Zander|20|Zander (pikeperch)|T603100;Karpfen|18|Carp|T501100;Dorade|19|Sea bream;Pangasius|14,9|Pangasius|T507100",
+  "Saibling|21,2|Char|T403100;Rotbarsch|15,3|Redfish|T615100;Muscheln|10,5|Mussels|T792100;Tintenfisch|16,1|Squid|T020100;Sardellen|20,1|Anchovies|T104100;Tofu|15,5|Tofu|H861000",
+  "Tofu seidig|4,6|Tofu, silken|H861100;Räuchertofu|16|Tofu, smoked;Tempeh|19|Tempeh;Seitan|28,4|Seitan|C558000;Sojagranulat, trocken|50,2|Soy granules, dry|H765000;Sojaschnetzel, trocken|50,2|Soy chunks, dry|H765000",
+  "Sojageschnetzeltes|13|Soy strips, ready to eat;Edamame|13|Edamame|G750100;Sojabohnen, gekocht|15,4|Soybeans, boiled|G750432;Quorn|14|Quorn;Linsen, gekocht|9,1|Lentils, boiled|H730132;Linsen, trocken|23,4|Lentils, dry|H725100",
+  "Linsen rot trocken|25,6|Red lentils, dry|H730000;Kichererbsen, gekocht|8,4|Chickpeas, boiled|G770432;Kichererbsen trocken|18,6|Chickpeas, dry|G770400;Kidneybohnen, gekocht|8,6|Kidney beans, boiled|H742132;Kidneybohnen trocken|22,8|Kidney beans, dry|H742100;Bohnen rot gekocht|8,6|Red beans, boiled|H742132",
+  "Weiße Bohnen, gekocht|9,1|White beans, boiled|H740132;Schwarze Bohnen gekocht|8|Black beans, boiled;Erbsen|5,9|Peas|G760100;Hummus|5,9|Hummus|H960000;Falafel|8,9|Falafel|Y9A1050;Lupinen, gekocht|16|Lupin beans, boiled",
+  "Lupinenjoghurt|10|Lupin yogurt;Lupinen-Aufschnitt|15|Lupin cold cuts;Sojajoghurt|4,2|Soy yogurt|H844000;Veganer Quark|8|Vegan quark;Vegane Wurst|16,8|Vegan sausage (cold cuts)|H930000;Veggie-Aufschnitt|16,8|Veggie cold cuts|H930000",
+  "Vegane Salami|15|Vegan salami;Vegane Mortadella|13|Vegan mortadella;Sojawurst|13|Soy sausage;Seitan-Aufschnitt|18|Seitan cold cuts;Tofu-Würstchen|13|Tofu sausages;Veggie-Frikadelle|12|Veggie patty",
+  "Vegane Bratwurst|18,4|Vegan bratwurst|H910300;Veganes Hack|16|Vegan mince;Haferflocken|13,2|Oats|C133000;Müsli|9|Muesli|C512300;Vollkornbrot|7,2|Wholemeal bread|B101000;Weißbrot|8,7|White bread|B311000",
+  "Toast|8,3|Toast bread|B314000;Brötchen|10,1|Bread roll|B511000;Vollkornbrötchen|9,9|Wholemeal roll|B401000;Roggenbrot|6|Rye bread|B221000;Knäckebrot|9,4|Crispbread|B6A2000;Pumpernickel|4,8|Pumpernickel|B780500",
+  "Protein-Brot|23,4|Protein bread|B881100;Nudeln, trocken|12,4|Pasta, dry|E401000;Nudeln, gekocht|5,4|Pasta, boiled|E401032;Vollkornnudeln, gekocht|5,4|Wholemeal pasta, boiled|E500032;Hartweizennudeln, gekocht|5,4|Durum wheat pasta, boiled|E401032;Lasagneplatten, gekocht|5,4|Lasagne sheets, boiled|E401032",
+  "Dinkelnudeln, gekocht|5,8|Spelt pasta, boiled|E632032;Eiernudeln, gekocht|5,2|Egg pasta, boiled|E432032;Linsennudeln, gekocht|9|Lentil pasta, boiled;Kichererbsennudeln, gekocht|8|Chickpea pasta, boiled;Protein-Nudeln, gekocht|14|Protein pasta, boiled;Reisnudeln, gekocht|1,9|Rice noodles, boiled|C559032",
+  "Glasnudeln, gekocht|0,1|Glass noodles, boiled|H030432;Spätzle, gekocht|6|Spaetzle, boiled;Reis, gekocht|3,3|Rice, boiled|C352032;Quinoa, gekocht|3,5|Quinoa, boiled|C118032;Couscous, gekocht|4,9|Couscous, boiled|C119232;Bulgur gekocht|5,5|Bulgur, boiled|C119132",
+  "Buchweizen gekocht|4,4|Buckwheat, boiled|C320032;Hirse gekocht|4,7|Millet, boiled|C334032;Polenta|1,7|Polenta|C526000;Haferbrei|2,7|Porridge|X9A2120;Haferbrei mit Milch|6,1|Porridge made with milk|X9A2060;Haferkleie|15,6|Oat bran|C138000",
+  "Weizenkleie|17,2|Wheat bran|C217000;Kartoffeln|1,9|Potatoes|K110100;Brokkoli|3,6|Broccoli|G312100;Spinat|2,1|Spinach|G211100;Mais|3,3|Sweetcorn|G570100;Erdnüsse|29|Peanuts|H110600",
+  "Erdnussmus|29|Peanut butter|H110800;Mandeln|22,3|Almonds|H210100;Mandelmus|25,3|Almond butter|H212800;Walnüsse|16,1|Walnuts|H120100;Cashews|21|Cashews|H170100;Haselnüsse|16,3|Hazelnuts|H130100",
+  "Kürbiskerne|35,5|Pumpkin seeds|H310100;Sonnenblumenkerne|26,1|Sunflower seeds|H430100;Chiasamen|22,1|Chia seeds|H480100;Leinsamen|22,3|Linseed (flaxseed)|H410100;Hanfsamen|32|Hemp seeds;Tahini|18|Tahini|Q901000",
+  "Pistazien|20,8|Pistachios|H250100;Paranüsse|17|Brazil nuts|H180100;Pinienkerne|16,4|Pine nuts|H320100"
+].join(";").split(";").map(function(z){
+  var x = z.split("|"); return [x[0], parseFloat(x[1].replace(",", ".")), x[2], x[3] || ""];
 }).sort(function(a, b){ return a[0].localeCompare(b[0], "de"); });
+/* Name in der Sprache der App; gespeichert wird immer der deutsche */
+function protName(f){ return currentLang() === "en" ? f[2] : f[0]; }
+/* Katalog in der Reihenfolge der angezeigten Namen: [{ f:Lebensmittel, idx:Stelle in PROT_FOODS }, …] */
+function protReihe(){
+  var en = currentLang() === "en", l = PROT_FOODS.map(function(f, idx){ return { f:f, idx:idx }; });
+  return en ? l.sort(function(a, b){ return a.f[2].localeCompare(b.f[2], "en"); }) : l;
+}
+/* Eintrag des Tages: Lebensmittel aus dem Katalog (k = 1) in der Sprache der App, eigene Namen wie eingegeben */
+function protEintragName(e){
+  var f = e.k && currentLang() === "en" ? PROT_FOODS.filter(function(x){ return x[0] === e.n; })[0] : null;
+  return f ? f[2] : e.n;
+}
 var protOffen = {};
 var protMengeMerk = 100;   // „Menge (g)“ im Katalog bleibt beim Neuzeichnen erhalten   // eingeklappte Karten, die der Nutzer geöffnet hat (bleiben beim Neuzeichnen offen)
 function protT(key, vars){
@@ -263,9 +290,11 @@ function protKnoepfe(){
   return protDaten().knoepfe.map(function(b, i){ return { b:b, i:i }; })
     .sort(function(x, y){ return (y.b.nutz || 0) - (x.b.nutz || 0) || x.i - y.i; }).map(function(x){ return x.b; });
 }
-function protEintragen(n, g, a){
+function protEintragen(n, g, a, k){   // k: Lebensmittel aus dem Katalog (Name wird in der Sprache der App angezeigt)
   var p = protDaten(), key = kalTagKey(Date.now());
-  (p.tage[key] || (p.tage[key] = [])).push({ id:uid(), n:n, p:Math.round(g), a:a || 0, at:Date.now() });
+  var e = { id:uid(), n:n, p:Math.round(g), a:a || 0, at:Date.now() };
+  if(k) e.k = 1;
+  (p.tage[key] || (p.tage[key] = [])).push(e);
   save();
 }
 function protZeit(at){
@@ -304,7 +333,7 @@ var PROT_RUBRIK_LISTEN = {
   fisch:"Lachs;Thunfisch, abgetropft;Forelle;Kabeljau;Seelachs;Garnelen;Hering;Makrele;Sardinen, Dose;Hecht;Zander;Karpfen;Dorade;Pangasius;Shrimps gekocht;Lachs geräuchert;Heringsfilet;Thunfisch in Öl;Forelle geräuchert;Saibling;Rotbarsch;Scampi;Muscheln;Tintenfisch;Sardellen",
   eier:"Ei;Eiklar;Ei gekocht;Eigelb;Rührei",
   huelsen:"Tofu;Räuchertofu;Tempeh;Seitan;Sojagranulat, trocken;Edamame;Sojabohnen, gekocht;Quorn;Linsen, gekocht;Linsen, trocken;Kichererbsen, gekocht;Kidneybohnen, gekocht;Weiße Bohnen, gekocht;Erbsen;Hummus;Kidneybohnen trocken;Kichererbsen trocken;Linsen rot trocken;Bohnen rot gekocht;Schwarze Bohnen gekocht;Falafel;Tofu seidig;Sojajoghurt;Veganer Quark;Lupinenjoghurt;Sojaschnetzel, trocken;Sojadrink;Haferdrink;Veganer Käse;Vegane Wurst;Vegane Salami;Vegane Mortadella;Veggie-Aufschnitt;Sojawurst;Seitan-Aufschnitt;Lupinen-Aufschnitt;Tofu-Würstchen;Veggie-Frikadelle;Vegane Bratwurst;Veganes Hack;Sojageschnetzeltes;Linsennudeln, gekocht;Kichererbsennudeln, gekocht;Lupinen, gekocht",
-  getreide:"Haferflocken;Müsli;Vollkornbrot;Weißbrot;Toast;Brötchen;Nudeln, trocken;Nudeln, gekocht;Reis, gekocht;Quinoa, gekocht;Couscous, gekocht;Dinkelnudeln, gekocht;Vollkornnudeln, gekocht;Hartweizennudeln, gekocht;Eiernudeln, gekocht;Linsennudeln, gekocht;Kichererbsennudeln, gekocht;Protein-Nudeln, gekocht;Reisnudeln, gekocht;Glasnudeln, gekocht;Spätzle, gekocht;Lasagneplatten, gekocht;Roggenbrot;Knäckebrot;Vollkornbrötchen;Haferkleie;Weizenkleie;Buchweizen gekocht;Hirse gekocht;Bulgur gekocht;Polenta;Haferbrei;Pumpernickel;Protein-Brot",
+  getreide:"Haferflocken;Müsli;Vollkornbrot;Weißbrot;Toast;Brötchen;Nudeln, trocken;Nudeln, gekocht;Reis, gekocht;Quinoa, gekocht;Couscous, gekocht;Dinkelnudeln, gekocht;Vollkornnudeln, gekocht;Hartweizennudeln, gekocht;Eiernudeln, gekocht;Linsennudeln, gekocht;Kichererbsennudeln, gekocht;Protein-Nudeln, gekocht;Reisnudeln, gekocht;Glasnudeln, gekocht;Spätzle, gekocht;Lasagneplatten, gekocht;Roggenbrot;Knäckebrot;Vollkornbrötchen;Haferkleie;Weizenkleie;Buchweizen gekocht;Hirse gekocht;Bulgur gekocht;Polenta;Haferbrei;Haferbrei mit Milch;Pumpernickel;Protein-Brot",
   nuss:"Erdnüsse;Erdnussmus;Mandeln;Walnüsse;Cashews;Haselnüsse;Kürbiskerne;Sonnenblumenkerne;Chiasamen;Leinsamen;Hanfsamen;Mandelmus;Tahini;Pistazien;Paranüsse;Pinienkerne",
   shake:"Whey-Pulver;Casein-Pulver;Erbsenprotein-Pulver;Proteinriegel;Protein-Shake fertig;Proteinriegel Schoko;Proteinriegel Erdnuss;Eiweißriegel;Protein-Waffel;Müsliriegel;Haferriegel;Reiswaffel;Protein-Chips;Proteinpudding",
   weitere:"Kartoffeln;Brokkoli;Spinat;Mais"
@@ -322,14 +351,14 @@ var protTab = "heute";   // sichtbarer Reiter (heute · woche · bedarf), nur im
 /* Eine Zeile im Katalog: ein Tipp trägt die Menge aus „Menge (g)“ ein (Basis 100 g); der Stern macht ein Lebensmittel zum Favoriten */
 function protKatalogZeile(f, idx){
   var an = protIstFav(f[0]);
-  return '<div class="prot-eintrag"><button type="button" class="prot-treffer" data-pfood="'+idx+'"><b>'+esc(f[0])+'</b><small>'+esc(protT("je100kurz", { g:String(f[1]).replace(".", ",") }))+'</small></button>'+
+  return '<div class="prot-eintrag"><button type="button" class="prot-treffer" data-pfood="'+idx+'"><b>'+esc(protName(f))+'</b><small>'+esc(protT(f[3] ? "je100kurz" : "je100ca", { g:protZahl(f[1]) }))+'</small></button>'+
     '<button type="button" class="prot-x prot-stern'+(an ? ' an' : '')+'" data-pstern="'+idx+'" aria-pressed="'+an+'" aria-label="'+esc(protT("favStern"))+'" title="'+esc(protT("favStern"))+'">'+(an ? '★' : '☆')+'</button></div>';
 }
 function protKatalogHTML(suche){
-  var q = protFold(String(suche || "").trim()), html = "";
+  var q = protFold(String(suche || "").trim()), html = "", reihe = protReihe();
   PROT_RUBRIKEN.forEach(function(r){
-    var rubName = protFold(protT("rub_" + r)), treffer = PROT_FOODS.map(function(f, idx){ return { f:f, idx:idx }; }).filter(function(x){
-      return protRubrik(x.f[0]).indexOf(r) > -1 && (!q || protFold(x.f[0]).indexOf(q) > -1 || rubName.indexOf(q) > -1);
+    var rubName = protFold(protT("rub_" + r)), treffer = reihe.filter(function(x){
+      return protRubrik(x.f[0]).indexOf(r) > -1 && (!q || protFold(x.f[0]).indexOf(q) > -1 || protFold(x.f[2]).indexOf(q) > -1 || rubName.indexOf(q) > -1);   // Name in beiden Sprachen
     });
     if(q && !treffer.length) return;
     var offen = q ? true : protOffen["rub_" + r] === true;
@@ -340,10 +369,10 @@ function protKatalogHTML(suche){
   var az = "";
   if(!q){
     var buch = {}, folge = [];
-    PROT_FOODS.forEach(function(f, idx){
-      var b = f[0].charAt(0).toUpperCase();
+    reihe.forEach(function(x){
+      var b = protName(x.f).charAt(0).toUpperCase();
       if(!buch[b]){ buch[b] = []; folge.push(b); }
-      buch[b].push(protKatalogZeile(f, idx));
+      buch[b].push(protKatalogZeile(x.f, x.idx));
     });
     az = '<details class="prot-karte prot-rub prot-az" data-pdet="az"'+(protOffen.az === true ? ' open' : '')+'><summary>'+esc(protT("azTitel"))+'</summary>'+
       folge.map(function(b){
@@ -357,7 +386,7 @@ function protFavoritenHTML(menge){
   var kat = protDaten().favs.map(function(n){ return PROT_FOODS.filter(function(f){ return f[0] === n; })[0]; }).filter(Boolean);
   var kacheln = kat.map(function(f){
     var idx = PROT_FOODS.indexOf(f), g = menge > 0 ? menge : 100;
-    return '<button type="button" class="prot-kn" data-pfav="'+idx+'"><b>'+esc(f[0])+'</b><small>'+g+' g</small><em>+'+Math.round(g * f[1] / 100)+' g</em></button>';
+    return '<button type="button" class="prot-kn" data-pfav="'+idx+'"><b>'+esc(protName(f))+'</b><small>'+g+' g</small><em>+'+Math.round(g * f[1] / 100)+' g</em></button>';
   }).concat(protKnoepfe().map(function(b){
     return '<button type="button" class="prot-kn" data-pbtn="'+esc(b.id)+'"><b>'+esc(b.n)+'</b><small>'+b.a+' g</small><em>+'+b.p+' g</em></button>';
   })).join("");
@@ -409,7 +438,7 @@ function renderProtein(){
     ["morgens", "mittags", "abends"].map(function(k2, i2){ return '<div><b>'+vt[i2]+' g</b><small>'+esc(protT(k2))+'</small></div>'; }).join("")+'</div></section>' : "";
   var favHTML = protFavoritenHTML(protMengeMerk), katHTML = protKatalogHTML(protSuchText);
   var liste = eint.length ? eint.slice().reverse().map(function(e){
-    return '<div class="prot-eintrag"><div class="prot-e-links"><b>'+esc(e.n)+'</b><small>'+protZeit(e.at)+(e.a ? ' · '+e.a+' g' : '')+'</small></div>'+
+    return '<div class="prot-eintrag"><div class="prot-e-links"><b>'+esc(protEintragName(e))+'</b><small>'+protZeit(e.at)+(e.a ? ' · '+e.a+' g' : '')+'</small></div>'+
       '<div class="prot-e-rechts">'+e.p+' g <button type="button" class="prot-x" data-pdel="'+esc(e.id)+'" aria-label="'+esc(protT("loeschen"))+'">×</button></div></div>';
   }).join("") : '<p class="prot-leer">'+esc(protT("leer"))+'</p>';
   var profilForm = koerperFormHTML(s, { ohneName:true });
@@ -449,7 +478,7 @@ function renderProtein(){
     '<div class="prot-gross"><b>'+(avg ? avg : '–')+' g</b>'+(avgKg ? '<span>'+protZahl(avgKg)+' '+esc(protT("gkg"))+'</span>' : '')+'</div></div>'+hinweis+'</section>'+verteil;
   var bedarf = '<section class="prot-karte"><h3>'+esc(protT("koerper"))+'</h3>'+(onboarding ? '<p class="prot-hint-txt">'+esc(protT("bedarfOnb"))+'</p>' : profilForm)+'</section>'+
     '<section class="prot-karte">'+(onboarding ? '' : zielChips)+
-      '<div id="pStufen">'+protStufenHTML()+'</div><div id="pWeg">'+protWegHTML()+'</div>'+sonder+'</section>'+
+      '<div id="pStufen">'+protStufenHTML()+'</div><div id="pWeg">'+protWegHTML()+'</div>'+faqLinkHTML("eiweiss")+sonder+'</section>'+
     '<details class="prot-karte prot-info" data-pdet="info"'+(protOffen.info ? ' open' : '')+'><summary>'+esc(protT("info"))+'</summary>'+
       '<ul>'+protT("infoListe").map(function(z){ return '<li>'+esc(z)+'</li>'; }).join("")+'</ul><h4>'+esc(protT("quellenTitel"))+'</h4><ul>'+protT("quellen").map(function(z){ return '<li>'+esc(z)+'</li>'; }).join("")+'</ul></details>'+
     '<p class="prot-hint-txt prot-keine-beratung">'+esc(protT("keineBeratung"))+'</p>';
@@ -469,7 +498,7 @@ function renderProtein(){
           '<h3>'+esc(protT("favoriten"))+'</h3>'+favHTML+'</section>'+
         '<details class="prot-karte prot-katalog" data-pdet="katalog"'+(protOffen.katalog === true ? ' open' : '')+'><summary>'+esc(protT("katalog"))+'</summary>'+
           '<p class="prot-hint-txt">'+esc(protT("katalogHint"))+'</p>'+
-          '<div class="prot-form"><div class="voll"><label for="pSuche">'+esc(protT("suche"))+'</label><input id="pSuche" type="search" maxlength="40" placeholder="'+esc(protT("suchePh"))+'" value="'+esc(protSuchText)+'"></div></div>'+
+          '<div class="prot-form"><div class="voll"><label for="pSuche">'+esc(protT("suche"))+'</label><div class="lib-search">'+svgIcon('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/>', "ico s-ico")+'<input id="pSuche" type="search" autocomplete="off" maxlength="40" placeholder="'+esc(protT("suchePh"))+'" value="'+esc(protSuchText)+'"></div></div></div>'+
           '<div id="pKat" style="margin-top:8px">'+(katHTML || '<p class="prot-leer">'+esc(protT("sucheLeer"))+'</p>')+'</div></details>'+
         '<section class="prot-karte"><h3>'+esc(protT("liste"))+'</h3>'+liste+'</section>'+
       '</div>'+
@@ -565,7 +594,7 @@ function renderProtein(){
       var f = PROT_FOODS[+b.getAttribute("data-pfood")], g = +fG.value;
       if(!f || !(g > 0 && g <= 2000)) return;
       protMengeMerk = g;
-      protEintragen(f[0], g * f[1] / 100, Math.round(g));
+      protEintragen(f[0], g * f[1] / 100, Math.round(g), true);
       neu();
     });
   });
@@ -582,7 +611,7 @@ function renderProtein(){
       var f = PROT_FOODS[+b.getAttribute("data-pfav")], g = +fG.value;
       if(!f || !(g > 0 && g <= 2000)) return;
       protMengeMerk = g;
-      protEintragen(f[0], g * f[1] / 100, Math.round(g));
+      protEintragen(f[0], g * f[1] / 100, Math.round(g), true);
       neu();
     });
   });

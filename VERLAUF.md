@@ -5,6 +5,13 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-24 · Wissensaustausch neu gegliedert, amtliche Nährwerte (Fassung 2026-12-24-2)
+Kevin 24.12.: Vorschlagsliste umsetzen, KI ausdrücklich nicht (weder Funktion noch Versprechen).
+- **Wissen:** Suche oben (Titel zuerst, Wörter gleicher Bedeutung in `FAQ_GLEICH`), sechs Themen zum Aufklappen statt acht Rubriken, Mythen mit Schildchen beim passenden Thema (`m: 1`). Der Hinweis „keine medizinische Beratung“ steht weiter über den Fragen.
+- **Sieben neue Fragen:** Kreatin, Kaffee, Trinken, pflanzliches Eiweiß, ab 65, schlechter Schlaf, Trainingspause; Quellen F67–F78 (auch in `quellen.html`).
+- **Direkte Sprünge** (`faqOeffnen`, `faqLinkHTML`, `data-faqauf`): Proteinziel, Satztypen, Puls, Kalorien, RPE/RIR. Ziel ist die Kennung `id` des Beitrags.
+- **Lebensmittel:** 200 von 243 Werten aus dem Bundeslebensmittelschlüssel 4.0 (CC BY 4.0, Nennung in Tracker, `quellen.html`, `lizenzen.html`), der Rest als „ca.“. Englische Namen; Suche in beiden Sprachen. Gespeichert wird weiter der deutsche Name.
+
 ## 2026-12-24 · Protein-Tracker und Wissensaustausch an die Quellen angepasst (Fassung 2026-12-24-1)
 Kevin 24.12.: nicht Haltbares ersetzen. Alle 40 Beiträge mit den Zusammenfassungen ihrer Quellen verglichen (einzelne ältere Quellen sind dort nicht frei abrufbar).
 - **Protein:** Kein Abnehmziel unter BMI 18,5 und unter 18; unter 18 gilt der DGE-Referenzwert. „Basis“ springt beim Abnehmen nur noch auf 1,0 statt 2,0 g/kg. Untergrenze der Kalorien wird aufgerundet, liegt also nie unter dem Grundumsatz (`protAbSperre`, `protStufe`, `protKcalZiel`).

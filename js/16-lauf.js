@@ -1491,20 +1491,8 @@ function runObenBinden(x){
     if(!auf) return;
     b.setAttribute("aria-expanded", "true");
     box.innerHTML = '<div class="card lv-text">'+(z[5] === "hm" ? runHoehenHTML(x) : '')+'<p>'+esc(z[2])+'</p><p>'+esc(z[3])+'</p>'+
-      (z[4] === "faq" ? '<button type="button" class="lv-link" data-lvfaq>'+esc(t("lvWarum"))+'</button>' : z[4] === "quelle" ? '<a class="lv-link" href="'+RUN_QUELLE_LINK+'" target="_blank" rel="noopener">'+esc(t("lvQuelle"))+'</a>' : '')+'</div>';
-    var f = box.querySelector("[data-lvfaq]"); if(f) f.addEventListener("click", runFaqPuls);
+      (z[4] === "faq" ? '<button type="button" class="lv-link" data-faqauf="puls-schwitzen">'+esc(t("lvWarum"))+'</button>' : z[4] === "quelle" ? '<a class="lv-link" href="'+RUN_QUELLE_LINK+'" target="_blank" rel="noopener">'+esc(t("lvQuelle"))+'</a>' : '')+'</div>';
   }); });
-}
-/* „Warum?“ beim Puls: Wissensaustausch öffnen und dort den Beitrag „Schwitzen und Puls“ aufklappen */
-function runFaqPuls(){
-  var f = ((window.BLOC_FAQ || {}).fragen || []).filter(function(q){ return q.id === "puls-schwitzen"; })[0], titel = f && (f[currentLang()] || f.de).t;
-  go("#faq");
-  setTimeout(function(){
-    var s = [].slice.call(app.querySelectorAll("summary")).filter(function(e){ return titel && e.textContent.indexOf(titel) > -1; })[0];
-    if(!s) return;
-    for(var d = s.parentNode; d && d !== app; d = d.parentNode) if(d.tagName === "DETAILS") d.open = true;
-    s.scrollIntoView({ block:"start" });
-  }, 150);
 }
 function renderRunDetail(id){
   runDunkelWeg();
@@ -1519,7 +1507,7 @@ function renderRunDetail(id){
     runHintergrundHTML() +
     topbar(runIstLauf(x) ? t("runDetail") : runArtText(x), { back:runSeite(x) }) +
     '<div id="run-oben" data-neu="'+(neu ? 1 : 0)+'">'+runObenHTML(x, neu, hl)+'</div>'+laeuferAngebotHTML(x, neu)+
-    (koerperDaten() ? '<div class="run-kcal-hinweis">'+infoKopf(t("runKcalInfo"), t("runKcalHint"))+'</div>' : '<button type="button" class="kh-mehr" data-koerper>'+esc(t("statKcalLink"))+' &#8250;</button>')+
+    (koerperDaten() ? '<div class="run-kcal-hinweis">'+infoKopf(t("runKcalInfo"), t("runKcalHint"), "kalorienanzeige")+'</div>' : '<button type="button" class="kh-mehr" data-koerper>'+esc(t("statKcalLink"))+' &#8250;</button>')+
     '<div class="meta-zeile">'+esc(d.toLocaleDateString(currentLang() === "en" ? "en-GB" : "de-DE", { weekday:"long", day:"numeric", month:"long", year:"numeric" }))+
       (x.iv ? SEP+esc(t("runIvMeta", { l:fmtUhr(x.iv.lauf*1000), g:fmtUhr(x.iv.geh*1000) })) : '')+(x.pause - (x.naht ? x.naht.s*1000 : 0) >= 1000 ? SEP+esc(t("runPausenMeta", { z:fmtUhr(x.pause - (x.naht ? x.naht.s*1000 : 0)) })) : '')+(x.naht ? SEP+esc(t("runNaht", { z:fmtUhr(x.naht.s*1000) })) : '')+'</div>'+
     '<div class="card run-notiz"><input type="text" id="run-name" maxlength="40" value="'+esc(x.name || "")+'" placeholder="'+esc(t("runNamePh"))+'" aria-label="'+esc(t("runNamePh"))+'">'+
@@ -1567,8 +1555,8 @@ function runAuswLaeufe(){ return (state.db.settings.runs || []).filter(function(
 function runAuswLang(){ return currentLang() === "en" ? "en-GB" : "de-DE"; }
 function runAuswDatum(ms){ return new Date(ms).toLocaleDateString(runAuswLang(), { day:"numeric", month:"short" }); }
 /* Überschrift mit ⓘ: der lange Text klappt darunter auf (2026-11-29, Kevin: lange Texte hinter ein i) */
-function infoKopf(titel, text){
-  return '<details class="ik"><summary><b>'+esc(titel)+'</b><span class="ik-i" aria-hidden="true">ⓘ</span><span class="ik-sr">'+esc(t("infoAuf"))+'</span></summary><p>'+esc(text)+'</p></details>';
+function infoKopf(titel, text, faq){   // faq: Beitrag im Wissensaustausch, der mehr dazu erklärt (Knopf unter dem Text)
+  return '<details class="ik"><summary><b>'+esc(titel)+'</b><span class="ik-i" aria-hidden="true">ⓘ</span><span class="ik-sr">'+esc(t("infoAuf"))+'</span></summary><p>'+esc(text)+'</p>'+(faq ? faqLinkHTML(faq) : '')+'</details>';
 }
 function runAuswKarte(titel, inhalt, hinweis){
   return '<div class="card stat-karte" style="--c:'+bereichDaten("run")[3]+'">'+(hinweis ? infoKopf(titel, hinweis) : '<div class="sk-kopf"><b>'+esc(titel)+'</b></div>')+inhalt+'</div>';

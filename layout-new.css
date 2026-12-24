@@ -556,9 +556,6 @@
 :root[data-layout="new"] .player[data-phase="work"] .block-label{ margin-bottom:6px; }
 :root[data-layout="new"] .player .rep-dots{ margin-top:16px; }
 /* FAQ-Bereich als Ganzes einklappbar (zu beim Öffnen der Seite) */
-:root[data-layout="new"] .faq-kopf{ cursor:pointer; display:flex; align-items:center; justify-content:space-between; width:100%; background:none; border:0; color:var(--text); font:inherit; padding:0; }
-:root[data-layout="new"] .faq-kopf::after{ content:"▾"; color:var(--text-dim); transition:transform .2s; }
-:root[data-layout="new"] .faq-kopf[aria-expanded="true"]::after{ transform:rotate(180deg); }
 
 /* ---------- Run (Modern), Aufzeichnung: schwebende Texte auf dem geblurrten Foto, Glas-Knöpfe (statt weißer Karte); weniger Text auf der Start-Seite ---------- */
 :root[data-layout="new"] .run-weiss{ background:none; padding:4px 0 8px; color:#fff; --text:#fff; --text-dim:rgba(255,255,255,.75); --surface:rgba(255,255,255,.14); --surface-2:rgba(255,255,255,.12); --border:rgba(255,255,255,.2); }
