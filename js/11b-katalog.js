@@ -160,7 +160,6 @@ var KAT_ICON_STUDIO = '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h
 var KAT_ICON_FREI = '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>';
 /* Ort eines Workouts für Farbe und Anzeige in Suche, Kalender und Heute: Fitnessstudio, sonst Freiluft */
 function katWoOrt(exs){ return exs.some(exIstStudio) ? "studio" : "frei"; }
-var KAT_FOTO = { studio:"img/ort-fitnessstudio.jpg", frei:"img/ort-freiluft.jpg" };   // Fotos für Pläne in „Meine“ (Fitnessstudio, Freiluft; Pexels, siehe quellen.html)
 /* Beim Bauen gibt es keinen Ort mehr (alles ist fließend): gewählt wird die Trainingsart im Filter (settings.stTrain, Mehrfachwahl, leer = alles).
    Schon gewählte Übungen bleiben im Plan, auch wenn sie nicht zur Wahl passen. */
 function bauTrainHTML(){ return trainFotosHTML("data-bauort", studioTrainWahl()); }   // Karten der Trainingsart außerhalb des Filters (Auswahl im Workout-Entwurf)
@@ -470,19 +469,21 @@ function planGruppen(ids){
   return MUSKEL_GRP.filter(function(g){ return (sum[g.id] || 0)/tot >= 0.1; })
     .sort(function(a, b){ return sum[b.id] - sum[a.id]; }).slice(0, 4).map(function(g){ return t(g.key); }).join(" · ");
 }
-function planOrt(ids){
-  var exs = ids.map(findExercise).filter(Boolean), s = exs.filter(exIstStudio).length;
-  return !exs.length ? "" : s === 0 ? t("katOrtFrei") : s === exs.length ? t("katOrtStudio") : t("katOrtBeide");
+/* Trainingsarten der Übungen: Körpergewicht neben Studio oder Park zählt nicht eigens (Plank im Studio bleibt Studio), Bänder nennt das Band selbst */
+function planArten(exs){
+  var da = {}; exs.forEach(function(ex){ var a = exTrainArt(ex); da[a === "studio" && !exIstStudio(ex) ? "band" : a] = 1; });
+  if(da.studio || da.cali) return ["studio", "cali"].filter(function(a){ return da[a]; });
+  return ["body", "band"].filter(function(a){ return da[a]; });
 }
+function planOrtExs(exs){ return planArten(exs).map(function(a){ return t(a === "band" ? "stGer_band" : "trArt_" + a); }).join(" + "); }
+function planOrt(ids){ return planOrtExs(ids.map(findExercise).filter(Boolean)); }
 /* ---------- Meine: Abschnitte und Orts-Fotos ----------
    Die Abschnitte (Nach Zeit · Nach Sätzen · Gespeicherte Trainings) sind aufklappbare Karten mit Symbol, Untertitel und Zahl; offen oder zu merkt sich
    katOffen für diesen Besuch. Jeder Eintrag trägt das Foto seines Ortes (Fitnessstudio, Freiluft oder beides geteilt). */
 function ortThumbHTML(ids){
-  var s = 0, f = 0;
-  (ids || []).forEach(function(id){ var ex = findExercise(id); if(!ex) return; if(exIstStudio(ex)) s++; else f++; });
-  if(!s && !f) return "";
-  function img(k){ return '<img src="'+KAT_FOTO[k]+'" alt="" draggable="false">'; }
-  return '<span class="ort-thumb'+(s && f ? ' zwei' : '')+'" aria-hidden="true">'+(s ? img("studio") : '')+(f ? img("frei") : '')+'</span>';
+  var l = planArten((ids || []).map(findExercise).filter(Boolean)).map(function(a){ return TRAIN_FOTO[a] || TRAIN_FOTO.body; }).filter(function(x, i, alle){ return alle.indexOf(x) === i; });
+  if(!l.length) return "";
+  return '<span class="ort-thumb'+(l.length > 1 ? ' zwei' : '')+'" aria-hidden="true">'+l.map(function(x){ return '<img src="'+x+'" alt="" draggable="false">'; }).join("")+'</span>';
 }
 /* farbe: Name der Akzentfarbe des Abschnitts (zeit | saetze | training) */
 function katSektionHTML(id, farbe, ikon, titel, sub, n, inhalt){

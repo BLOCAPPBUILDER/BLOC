@@ -5,6 +5,15 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-25 · Kontrollgang durch die ganze App (Fassung 2026-12-25-4)
+Kevin 25.12.: alles durchklicken, prüfen, ob alles einheitlich ist und nichts übersteht; Unpassendes ändern.
+- **Ausrüstung:** Übungsinfo, BLOC-Übersicht, Studio-Karte und Suche nennen jetzt dasselbe Gerät wie der Filter (Kabelzug, Langhantel, Maschine …) statt „Fitnessstudio“ (`exGeraete`). Eigene Übungen haben dieselben Geräte zur Auswahl (Feld `ger`), ältere mit „Fitnessstudio“ bleiben. „Bodyweight“ heißt im Deutschen überall „Körpergewicht“, „Freiluft“ ist weg: Pläne, Kalender und Suche nennen die Trainingsart (`planOrt`). SZ-Stange zählt zur Langhantel.
+- **BLOC-Namen:** Klammern einheitlich „(Fitnessstudio)“, „(Körpergewicht)“, „(Park)“ statt sieben Schreibweisen. Der Büro-BLOC enthält keine Rucksack-Übung mehr.
+- **Fehler:** Beim Teilen und Einlesen eigener Übungen gingen Art (Wiederholungen oder Zeit), Wiederholungen und Muskeln verloren (`customSauber`).
+- **Aussehen:** Einstellungen-Knopf ragte im Wissensaustausch rechts hinaus; Protein-Tracker, Trainingsplan und Wissensaustausch haben jetzt denselben Kopf wie die anderen Seiten, Mobility & Stretch auch im Baukasten. Abgeschnittene Texte brechen um (auch lange Muskelnamen im Übungskatalog bei drei Spalten), Knöpfe und Felder nutzen überall die App-Schrift, „heute 45′“ liegt nicht mehr auf der Kurve.
+- **Durchklicken:** rund 3.800 Klicks (Seite für Seite und zufällig, DE und EN, hell und dunkel, 360 und 412 px) ohne Programmfehler, dazu 24 Pläne im Planassistenten.
+- Vier neue Prüfungen „Kontrollgang“.
+
 ## 2026-12-25 · Zuhause: Bewegung und Last statt Halten (Fassung 2026-12-25-3)
 Kevin 25.12.: Ein Handtuch dehnt sich nicht, und die Übungen sollen Belastung haben und dynamisch sein.
 - **Ersetzt:** Handtuch-Rudern im Sitzen → Rucksack-Rudern einarmig, Handtuch-Zug in Bauchlage → Körperzug in Bauchlage (rutschend), Bizeps-Halten → Rucksack-Curl, Trizeps-Halten → Trizepsstrecken über Kopf mit Rucksack, Wadendrücken im Sitzen → Wadenheben mit Rucksack. Es bleiben 620 Übungen.

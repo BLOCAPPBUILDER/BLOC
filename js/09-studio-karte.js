@@ -966,6 +966,7 @@ function renderStudioKarte(id){
       (ILLU[id] ? (hatFoto(id)   // mit Bild: Umschalter Figur | Bild wie in der Info-Karte, Strichfigur oder Bild in derselben Bühne
         ? '<div class="st-figur info-fig">'+fotoUmschalterHTML(!!state.db.settings.infoBild)+'<div class="info-pane-fig"'+(state.db.settings.infoBild ? ' hidden' : '')+'>'+illuHTML(id, "st-illu", false, "wechsel")+'</div>'+fotoBuehneHTML(id, tplText(ex.name), !!state.db.settings.infoBild)+'</div>'
         : '<div class="st-figur">'+illuHTML(id, "st-illu", false, "wechsel")+'</div>') : (ex.custom ? '<div class="st-figur"><span class="ex-symbol big">'+exSymbol(ex)+'</span></div>' : ''))+
+      gearChipsHTML(ex, false)+   // Ausrüstung wie in der Info-Karte
       bandAnkerHTML(id)+   // Band-Übung: „Band befestigen“ gehört direkt unter die bewegte Figur
       griffHTML(id)+
       (e.kg != null && !koerper ? '<div class="st-ziel">'+esc(t("stWeight"))+' '+studioKg(e.kg)+' kg</div>' : '')+   // das Ziel „3 Sätze × 12“ steht nicht mehr da (zu spezifisch)
@@ -1026,7 +1027,7 @@ function renderStudioKarte(id){
       (h && h.s.length ? '<button type="button" class="st-undo" data-stundo>'+esc(t("stUndo"))+'</button>' : ''))+
     '</details></div>'+
     '<div class="section-title">'+esc(t("stNote"))+'</div>'+
-    '<div class="card"><textarea id="st-notiz" rows="2" placeholder="'+esc(t("stNotePh"))+'">'+esc(e.notiz || "")+'</textarea></div>'+
+    '<div class="card"><textarea id="st-notiz" rows="2" placeholder="'+esc(t(exIstStudio(ex) ? "stNotePh" : "stNotePhFrei"))+'">'+esc(e.notiz || "")+'</textarea></div>'+
     studioInfoHTML(id, ex)+
     gymHinweisHTML(ex)+
     '<p class="info-risk">'+esc(t("ownRisk"))+' <a href="privacy.html#haftung" target="_blank" rel="noopener">'+t("ownRiskMore")+'</a> · <a href="quellen.html" target="_blank" rel="noopener">'+t("sourcesLink")+'</a></p>'+

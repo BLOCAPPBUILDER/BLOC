@@ -5231,6 +5231,48 @@
     Object.keys(alt).forEach(function (id) { var e = W.findExercise(id); gleich(e && e.id, alt[id], id + " führt zum Ersatz"); wahr(!W.EXERCISES.some(function (x) { return x.id === id; }) && !W.EX_FOTO[id], id + " steht nicht mehr im Katalog"); W.openExInfo(id); var r = W.document.getElementById("overlayRoot"); wahr(r.innerText.indexOf(W.tplText(e.name)) > -1, id + ": Info zeigt den Ersatz"); r.innerHTML = ""; });
     ["backpack-row", "backpack-curl"].forEach(function (id) { wahr(W.studioStufeTipp(id, { saetze: 3, wdh: 12 }, 15, 0).rucksack, id + ": Tipp „Rucksack schwerer packen“"); });
   });
+  /* ---- Kontrollgang (Kevin 25.12.): Ausrüstung überall gleich, Namen der BLOCs passen, Teilen verliert nichts ---- */
+  test("Kontrollgang 1: jede Übung zeigt genau die Gerätenamen des Filters, nie nur „Fitnessstudio“", function () {
+    var alt = W.state.db.settings.lang;
+    ["de", "en"].forEach(function (l) {
+      W.state.db.settings.lang = l; var gym = W.equipName("gym");
+      W.EXERCISES.forEach(function (ex) {
+        var namen = W.exGeraete(ex).map(function (g) { return g.name; });
+        wahr(namen.length > 0 && namen.indexOf(gym) < 0, l + " " + ex.id + ": " + namen.join("/"));
+        W.exAusr(ex).forEach(function (a) { if (a !== "heim") wahr(namen.indexOf(W.t("stGer_" + a)) > -1, l + " " + ex.id + ": Filter „" + a + "“ steht nicht in " + namen.join("/")); });
+      });
+    });
+    W.state.db.settings.lang = "de";
+    gleich(W.exEquipText(W.findExercise("cable-curl")), "Kabelzug", "Kabel-Curl");
+    gleich(W.exEquipText(W.findExercise("skull-crusher")), "Langhantel / Kurzhantel", "Stirndrücken");
+    W.state.db.settings.lang = alt;
+  });
+  test("Kontrollgang 2: Klammern in BLOC-Namen – Fitnessstudio, Körpergewicht oder Park, passend zu den Geräten", function () {
+    W.LIB_WORKOUTS.forEach(function (w) {
+      wahr(!/\((Studio|Gerät|ohne Geräte|Langhantel|Kurzhantel)\)$/.test(w.name.de || w.name) && !/no equipment\)/.test(w.name.en || ""), w.id + ": alte Schreibweise");
+      var m = /\((Fitnessstudio|Körpergewicht)\)$/.exec(w.name.de || ""), studio = w.exercises.some(function (id) { return W.exIstStudio(W.findExercise(id)); });
+      if (m) gleich(studio, m[1] === "Fitnessstudio", w.id + ": " + w.name.de);
+      wahr(!w.exercises.some(function (id) { return W.findExercise(id).equip.indexOf("heim") > -1; }), w.id + ": keine Zuhause-Übung ohne Auswahl");
+    });
+  });
+  test("Kontrollgang 3: Ort heißt wie die Trainingsart, „Freiluft“ gibt es nicht mehr", function () {
+    var alt = W.state.db.settings.lang; W.state.db.settings.lang = "de";
+    gleich(W.planOrt(["push-ups", "plank"]), "Körpergewicht", "ohne Geräte"); gleich(W.planOrt(["pull-ups", "push-ups"]), "Calisthenic-Park", "Park");
+    gleich(W.planOrt(["bench-press", "plank"]), "Fitnessstudio", "Studio mit Plank"); gleich(W.planOrt(["bench-press", "pull-ups"]), "Fitnessstudio + Calisthenic-Park", "beides");
+    gleich(W.planOrt(["band-standing-row"]), "Widerstandsband", "Band"); gleich(W.planOrt([]), "", "leer");
+    wahr(!/Freiluft/.test(JSON.stringify(W.I18N ? W.I18N.de : "")), "Texte"); W.state.db.settings.lang = alt;
+  });
+  test("Kontrollgang 4: eigene Übung – Geräte wie im Filter, Teilen und Einlesen behält Art, Wiederholungen, Muskeln, Geräte", function () {
+    var d = { equip:["none"] };
+    W.exEditGeraetTipp(d, "kabel"); W.exEditGeraetTipp(d, "lh"); gleich([d.equip, d.ger], [["gym"], ["kabel", "lh"]], "zwei Geräte");
+    W.exEditGeraetTipp(d, "heim"); gleich([d.equip, d.ger], [["heim"], []], "Zuhause nur ohne Studio-Gerät");
+    W.exEditGeraetTipp(d, "kh"); gleich(d.equip, ["db"], "Kurzhantel nimmt Zuhause heraus"); W.exEditGeraetTipp(d, "kh"); gleich(d.equip, ["none"], "nichts gewählt = ohne Geräte");
+    var c = W.customSauber({ id:"my-kg4", name:"Zug", cats:["back"], equip:["gym"], ger:["kabel", "rakete", "kabel"], art:"zeit", wdh:12, muskeln:["ruecken", "quatsch"], reps:3, work:30, rest:60 });
+    gleich([c.art, c.wdh, c.muskeln, c.ger, c.equip], ["zeit", 12, ["ruecken"], ["kabel"], ["gym"]], "eingelesen und bereinigt");
+    var ex = W.customToEx(c); gleich(W.exEquipText(ex), "Kabelzug", "Anzeige"); wahr(W.exAusr(ex).indexOf("kabel") > -1 && W.exTrainArt(ex) === "studio", "Filter");
+    var a = W.customToEx({ id:"my-alt4", name:"Alt", cats:["back"], equip:["gym"], reps:3, work:30, rest:30 }); gleich(W.exEquipText(a), "Fitnessstudio", "ältere eigene Übung bleibt");
+    wahr(W.exEditGeraete({ equip:["gym"] }).some(function (g) { return g.id === "gym" && g.an; }), "alter Chip steht noch da");
+  });
 
   function eintrag(name) { var li = document.createElement("li"); li.textContent = name + " …"; liste.appendChild(li); return li; }
   document.getElementById("los").addEventListener("click", async function () {

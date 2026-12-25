@@ -1196,7 +1196,7 @@
       await bis(function () { return $('.tools-raster .tk[data-nav="#run"]'); }, 3000, "Run steht auf Training");
       klick('.tools-raster .tk[data-nav="#warmstretch"]');
       await bis(function () { return /^#warmstretch/.test(W.location.hash) && !$(".tabbar .tab"); }, 3000, "Leiste in Listen ausgeblendet");
-      klick("button.back");
+      klick("[data-back]");
       await bis(function () { return $(".training-seite"); }, 3000, "zurück auf Training");
     }],
     ["Statistik: ein Training = Timer bis 2 Stunden Abstand, Woche · Monat · Jahr, Archiv", async function () {
@@ -1766,7 +1766,7 @@
       // Meine: drei Abschnitte, Fotos, zuklappbar
       await zuMeine();
       pruefe($$("details.kat-sek").length === 0 && $(".bloc-liste .plan-item"), "BLOCs: eine Liste ohne Nach Zeit / Nach Sätzen");
-      pruefe($(".plan-item .ort-thumb img") && /freiluft/.test($(".plan-item .ort-thumb img").getAttribute("src")), "Plan mit Foto des Ortes (Freiluft) erwartet");
+      pruefe($(".plan-item .ort-thumb img") && $(".plan-item .ort-thumb img").getAttribute("src") === W.TRAIN_FOTO.body, "Plan mit Foto seiner Trainingsart (Körpergewicht, wie im Filter) erwartet");
       // Training speichern legt einen noch nicht gespeicherten Plan unter Meine ab und steht dort bei den gespeicherten Trainings
       var entw = { id: "p-entw", name: "Entwurf", ids: ["push-ups"], updatedAt: Date.now(), entwurf: true };
       W.stPlaene().push(entw); W.save();

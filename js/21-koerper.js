@@ -486,7 +486,7 @@ function progWochenHTML(){
 function renderProgramme(){
   var liste = progSortiert();
   app.innerHTML =
-    topbar(t("tabKoerper"), { back:"#training", right:kopfSymboleNeu("training") }) +
+    topbar(t("tabKoerper"), { back:"#training", right:kopfSymboleNeu() }) +
     (typeof paPlanEndeHTML === "function" ? paPlanEndeHTML() : "")+   // Test 13, E
     (liste.length ? progWochenHTML()+'<div class="pg-liste-karten">'+liste.map(progKarteHTML).join("")+'</div>' : '<div class="pg-leerseite">'+svgIcon('<circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M8.2 19h8.3a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7h8.3"/>')+'<p>'+esc(t("progLeer"))+'</p></div>')+
     '<button type="button" class="btn btn-primary pg-neu" data-pgneu>'+ICON_PLUS+' '+esc(t("progNeu"))+'</button>'+
