@@ -957,16 +957,16 @@ function spNormalize(p){
    - Gar nichts gewählt: nur Übungen ohne Gerät mit Körpergewicht, die gehen überall. */
 function spAusrOk(ex, p){
   var tr = selArr(p.train), aus = selArr(p.ausr), g = exAusr(ex);
-  if(g.length && g.some(function(x){ return aus.indexOf(x) > -1; })) return true;
+  if(g.some(function(x){ return aus.indexOf(x) > -1 && (!istSonder(x) || sonderGilt(x, tr)); })) return true;   // „Zuhause“ nur bei Körpergewicht
   if(!trainPasst(ex, tr)) return false;
   if(!g.length) return tr.length ? true : exTrainArt(ex) === "body";
-  return !aus.length && tr.indexOf("studio") > -1 && exTrainArten(ex).indexOf("studio") > -1 && !g.some(function(x){ return SP_SONDER.indexOf(x) > -1; });
+  return !aus.length && tr.indexOf("studio") > -1 && exTrainArten(ex).indexOf("studio") > -1 && !g.some(function(x){ return istSonder(x); });
 }
 /* Zahlen auf den Kacheln der Trainingsart: so viele Übungen dieser Art zieht Überrasch mich mit der gewählten Ausrüstung.
    Nur die eigenen Übungen der Art: gewählte Geräte anderer Arten zählen auf der Kachel nicht mit (sonst Park 328 statt 35 nach Fitnessstudio, 15.12.).
    Gewählte Sondertools (Band, Sprungseil) gehören zu keiner Art und kommen zu jeder dazu, also auch auf jede Kachel. */
 function spTrainZahlenFuer(ausr){
-  var n = {}, sonder = selArr(ausr).filter(istSonder);
+  var n = {}, sonder = selArr(ausr).filter(function(g){ return istSonder(g) && g !== "heim"; });   // „Zuhause“ zählt nur bei Körpergewicht
   function eigene(ex, a){ return exTrainArten(ex).indexOf(a) > -1 || exAusr(ex).some(function(g){ return sonder.indexOf(g) > -1; }); }
   TRAIN_ARTEN.forEach(function(a){
     var q = { train:[a], ausr:ausr, cats:[] };
@@ -980,11 +980,10 @@ function spGespeichert(level){
   return spNormalize(JSON.parse(JSON.stringify(s.surprise || { dur:20, mains:[], cats:[], level:level || 2, train:[], ausr:[] })));
 }
 /* Fitnessstudio antippen wählt dessen Geräte gleich mit, ohne die Sondertools Band und Sprungseil; abwählen, was fehlt. Erspart das Durchklicken (Kevin 15.12.) */
-var SP_SONDER = ["band", "rope"];
 function spStudioGeraete(trAlt, tr, ausr){
   if(trAlt.indexOf("studio") > -1 || tr.indexOf("studio") < 0) return ausr;
   var frei = ausrFrei(["studio"]), neu = selArr(ausr).slice();
-  AUSR_IDS.forEach(function(g){ if(frei[g] && SP_SONDER.indexOf(g) < 0 && neu.indexOf(g) < 0) neu.push(g); });
+  AUSR_IDS.forEach(function(g){ if(frei[g] && !istSonder(g) && neu.indexOf(g) < 0) neu.push(g); });
   return neu;
 }
 function spErlaubt(ex, p){
@@ -995,13 +994,14 @@ function spErlaubt(ex, p){
    und weiter mindestens vier der fünf Grundmuster vorkommen (bzw. so viele wie vorher). Keine Sternchen-Übung, keine doppelte Isolation. */
 function spLueckenSchliessen(picked, pool, recent, avoidRecent){
   var wichtig = kkReihe().filter(kkWichtig);
-  function luecken(ids){ var s = kkSumme(ids); return wichtig.filter(function(z){ return (s[z] || 0) < .3; }).length; }
+  function offen(ids){ var s = kkSumme(ids); return wichtig.filter(function(z){ return (s[z] || 0) < .3; }); }
   function grundZahl(exs){ var g = {}; exs.forEach(function(ex){ var m = exGrundMuster(ex); if(m) g[m] = 1; }); return Object.keys(g).length; }
-  for(var runde = 0; runde < 3; runde++){
-    var ids = picked.map(function(ex){ return ex.id; }), jetzt = luecken(ids);
+  var umweg = false;   // schließt kein einzelner Tausch die Lücke, darf sie einmal wandern: der nächste Tausch schließt sie dann meist (25.12.: ohne Handtuch und Rucksack gibt es weniger Rückenübungen)
+  for(var runde = 0; runde < 5; runde++){
+    var ids = picked.map(function(ex){ return ex.id; }), alteL = offen(ids), jetzt = alteL.length;
     if(!jetzt) return;
     var musterVorher = grundZahl(picked), musterMin = Math.min(4, musterVorher);
-    var best = null;
+    var best = null, quer = null;
     picked.forEach(function(alt, i){
       if(isExFav(alt.id) || /burpee/.test(alt.id)) return;   // Sternchen und der Burpee der Burpee-Regel bleiben
       var isoAndere = {};
@@ -1013,11 +1013,12 @@ function spLueckenSchliessen(picked, pool, recent, avoidRecent){
         var ig = exIsoGruppe(ex);
         if(ig && isoAndere[ig]) return;
         var neu = ids.slice(); neu[i] = ex.id;
-        var l = luecken(neu), sc = l + Math.random()*.5;
+        var o = offen(neu), l = o.length, sc = l + Math.random()*.5;
         if(l < jetzt && (!best || sc < best.sc)) best = { i:i, ex:ex, sc:sc };
+        else if(!umweg && !best && l === jetzt && (!quer || sc < quer.sc) && o.every(function(z){ return alteL.indexOf(z) < 0; })) quer = { i:i, ex:ex, sc:sc };
       });
     });
-    if(!best) return;
+    if(!best){ if(!quer) return; best = quer; umweg = true; }
     picked[best.i] = best.ex;
   }
 }

@@ -239,7 +239,7 @@
       gleich(W.TRAIN_ARTEN.filter(function (a) { return W.trainPasst(ex, [a]); }), W.TRAIN_ARTEN.filter(function (a) { return arten.indexOf(a) > -1; }), "trainPasst von " + ex.id);
       if (!W.libHidden("ex:" + ex.id) && !W.exAusr(ex).some(W.istSonder)) arten.forEach(function (a) { zahlKarte[a]++; });   // Kevin 15.12.: die Karten zählen ohne Sondertools (Band, Sprungseil)
       // Das Sprungseil (rope) ist nur ein Filter-Chip: Seilspringen bleibt Körpergewicht
-      if (art === "body") wahr(!(ex.equip || []).some(function (e) { return e !== "none" && e !== "rope"; }) && !W.exAusr(ex).some(function (a) { return a !== "rope"; }) && !W.STUDIO_GERAET[ex.id], ex.id + " ist Körpergewicht, hat aber Ausrüstung " + ex.equip + " oder ein Studio-Gerät");
+      if (art === "body") wahr(!(ex.equip || []).some(function (e) { return e !== "none" && e !== "rope" && e !== "heim"; }) && !W.exAusr(ex).some(function (a) { return a !== "rope" && a !== "heim"; }) && !W.STUDIO_GERAET[ex.id], ex.id + " ist Körpergewicht, hat aber Ausrüstung " + ex.equip + " oder ein Studio-Gerät");
       if (art === "cali") wahr(!(ex.equip || []).some(function (e) { return e === "gym" || e === "db" || e === "kb" || e === "band"; }), ex.id + " ist Calisthenic-Park, braucht aber Studio-Ausrüstung");
     });
     wahr(n.studio > 20 && n.cali > 5 && n.body > 20, "jede Art ist besetzt: " + JSON.stringify(n));
@@ -265,7 +265,7 @@
     wahr(W.studioFilterOk("band-squat", ["studio"], ["band"]) && !W.studioFilterOk("leg-press", [], ["band"]), "Widerstandsband");
     wahr(!W.studioFilterOk("push-ups", [], ["maschine"]), "Körpergewicht hat kein Gerät");
     wahr(!W.studioFilterOk("gibt-es-nicht", [], []), "unbekannte Übung");
-    gleich(W.AUSR_IDS, ["smith", "kabel", "lh", "kh", "maschine", "kb", "band", "rope"], "acht Ausrüstungs-Chips");
+    gleich(W.AUSR_IDS, ["smith", "kabel", "lh", "kh", "maschine", "kb", "band", "rope", "heim"], "neun Ausrüstungs-Chips");
   });
   test("Geräte-Chip im Info-Fenster: Symbol und Name je Ausrüstung, im Timer (live) keiner", function () {
     var band = W.gearChipsHTML(W.findExercise("band-standing-row"), false);
@@ -1210,7 +1210,7 @@
     cali.tage.forEach(function (t0) { t0.teile.forEach(function (tl) { if (tl.bloc && tl.bloc.main) tl.bloc.ids.forEach(function (id) { var ex = W.findExercise(id); wahr(W.exTrainArt(ex) === "body" || W.exTrainArten(ex).indexOf("cali") > -1, id + " ist keine Calisthenics-/Körpergewichtsübung"); }); }); });
     // Ohne Geräte (Studio gewählt): nur Übungen ohne Geräte, nie Hanteln oder Maschinen
     var ohne = W.paErzeuge({ ziele:["muskel"], niveau:"n12", schwer:"mittel", tage:[0, 2, 4], dauer:45, train:["studio"], ausr:["keine"], impact:"gerne", bereiche:["workout"] });
-    ohne.tage.forEach(function (t0) { t0.teile.forEach(function (tl) { if (tl.bloc && tl.bloc.main) tl.bloc.ids.forEach(function (id) { var e = W.findExercise(id); wahr(e.equip.every(function (q) { return q === "none" || q === "bar" || q === "dip"; }), id + " braucht Geräte (" + e.equip + "), obwohl keine gewählt sind"); }); }); });
+    ohne.tage.forEach(function (t0) { t0.teile.forEach(function (tl) { if (tl.bloc && tl.bloc.main) tl.bloc.ids.forEach(function (id) { var e = W.findExercise(id); wahr(e.equip.every(function (q) { return q === "none" || q === "bar" || q === "dip" || q === "heim"; }), id + " braucht Geräte (" + e.equip + "), obwohl keine gewählt sind"); }); }); });
     // Mit Kurzhantel: keine Maschinen und kein Kabelzug
     var kh = W.paErzeuge({ ziele:["muskel"], niveau:"n12", schwer:"mittel", tage:[0, 2, 4], dauer:45, train:["studio"], ausr:["kh"], impact:"gerne", bereiche:["workout"] });
     kh.tage.forEach(function (t0) { t0.teile.forEach(function (tl) { if (tl.bloc && tl.bloc.main) tl.bloc.ids.forEach(function (id) { var e = W.findExercise(id); wahr(e.equip.indexOf("gym") < 0 && (W.exAusr(e).some(function (g) { return g === "kh"; }) || !W.exAusr(e).length), id + " passt nicht zu nur Kurzhantel (" + e.equip + ")"); }); }); });
@@ -1963,7 +1963,7 @@
   test("Test 13 A/C: Plan ohne Geräte nur mit Körpergewicht; mit Band keine Übung, die eine Stange braucht", function () {
     var ohne = W.paErzeuge({ ziele:["muskel"], niveau:"n12", schwer:"mittel", tage:[0, 2, 4], dauer:45, train:["body"], ausr:["keine"], impact:"gerne", einschr:[], bereiche:["workout"] });
     var ids = t13Ids(ohne); wahr(ids.length > 0, "Plan hat Übungen");
-    ids.forEach(function (id) { gleich(W.exAusr(W.findExercise(id)).length, 0, id + ": kein Gerät"); });
+    ids.forEach(function (id) { gleich(W.exAusr(W.findExercise(id)).filter(function (g) { return g !== "heim"; }).length, 0, id + ": kein Gerät (Handtuch und Rucksack zählen im Plan nicht)"); });
     var band = W.paErzeuge({ ziele:["muskel"], niveau:"n12", schwer:"mittel", tage:[0, 2, 4], dauer:45, train:["studio", "body"], ausr:["band"], impact:"gerne", einschr:[], bereiche:["workout"] });
     t13Ids(band).forEach(function (id) { var eq = W.findExercise(id).equip; wahr(eq.indexOf("bar") < 0 && eq.indexOf("dip") < 0, id + ": braucht Stange"); });
     wahr(!W.paGeraetOk({ id:"x", equip:["band", "bar"], cats:["back"] }, W.paSauber({ train:["studio"], ausr:["band"] })), "Band + Stange ohne Park: ausgeschlossen");
@@ -2606,7 +2606,7 @@
     try { W.state.db.settings.lang = "en"; gleich(W.uhrDaten().lang, "en", "Englisch"); W.state.db.settings.lang = "de"; gleich(W.uhrDaten().lang, "de", "Deutsch"); }
     finally { if (alt === undefined) delete W.state.db.settings.lang; else W.state.db.settings.lang = alt; }
     (function () { var e = W.findExercise("long-arm-crunch"); wahr(e && W.EX_INFO[e.id] && W.ILLU[e.id] && W.exAusr(e).length === 0 && W.katGruppeVon(e) === "bauch" && e.level === 2, "long-arm-crunch vollständig, Bauch, ohne Gerät"); })();
-    ["towel-row", "prone-towel-pull"].forEach(function (id) { var e = W.findExercise(id); wahr(e && W.EX_INFO[id] && W.ILLU[id] && W.exAusr(e).length === 0 && W.paTopGruppe(e) === "ruecken", id + " vollständig, ohne Gerät"); });
+    ["towel-row", "prone-towel-pull"].forEach(function (id) { var e = W.findExercise(id); wahr(e && W.EX_INFO[id] && W.ILLU[id] && W.exAusr(e).join() === "heim" && W.paTopGruppe(e) === "ruecken", id + " vollständig, nur Handtuch"); });
     ["leicht", "mittel"].forEach(function (sw) {
       var sp = W.paErzeuge({ ziele: ["muskel"], niveau: "n12", schwer: sw, tage: [0, 2, 4], dauer: 45, train: ["body"], ausr: ["keine"], impact: "gerne", bereiche: ["workout"] }), n = 0, zug = {};
       sp.tage.forEach(function (d) { d.teile.forEach(function (x) { (x.bloc && x.bloc.ids || []).forEach(function (id) { if (W.paIstZug(W.findExercise(id))) { zug[id] = (zug[id] || 0) + 1; n++; } }); }); });
@@ -5082,6 +5082,104 @@
       p.ids.forEach(function (id) { gleich(W.studioTimer(id).reps, W.studioZiel(id).saetze, id); });
       W.planTimerItems(p).forEach(function (it) { gleich(it.reps, W.studioZiel(it.ex).saetze, it.ex + " im Ablauf"); });
     });
+  });
+
+  /* ---- Fertige Workouts (Durchsicht 2026-12-25) ---- */
+  function fwAlle() { return W.LIB_WORKOUTS.filter(function (lw) { return !W.libIstWarmDehn(lw); }); }
+  function fwUeb(lw) { return lw.exercises.map(W.findExercise).filter(Boolean); }
+  test("Fertige Workouts 1: Übungen je Seite laufen links und rechts gleich oft", function () {
+    var schief = [];
+    W.LIB_WORKOUTS.forEach(function (lw) {
+      var z = {};
+      W.buildSteps(W.libWorkoutRun(lw)).forEach(function (st) { if (st.phase === "work" && st.side) { var k = z[st.exNr] || (z[st.exNr] = { left: 0, right: 0, ex: st.ex }); k[st.side]++; } });
+      Object.keys(z).forEach(function (k) { if (z[k].left !== z[k].right) schief.push(lw.id + "/" + z[k].ex + " " + z[k].left + ":" + z[k].right); });
+      W.draftBlocks(W.draftFromLib(lw)).forEach(function (b) { if (b.sides && b.reps % 2) schief.push(lw.id + "/" + b.ex + " vom Deckblatt " + b.reps); });
+    });
+    gleich(schief.join(", "), "", "links und rechts");
+  });
+  test("Fertige Workouts 2: jedes erscheint bei mindestens einer Trainingsart, gemischte dort, wo ihre Geräte stehen", function () {
+    var weg = fwAlle().filter(function (lw) { return !W.TRAIN_ARTEN.some(function (a) { return W.katWoTrainOk(fwUeb(lw), [a]); }); }).map(function (lw) { return lw.id; });
+    gleich(weg.join(", "), "", "bei keiner Trainingsart");
+    function arten(id) { var lw = W.findLibWorkout(id); return W.TRAIN_ARTEN.filter(function (a) { return W.katWoTrainOk(fwUeb(lw), [a]); }).join("+"); }
+    gleich(arten("calis-push"), "cali", "Barren und Körpergewicht"); gleich(arten("dip-progress"), "cali", "Dips");
+    gleich(arten("metcon-db"), "studio", "Kurzhantel und Körpergewicht"); gleich(arten("full-body-60"), "studio", "Ganzkörper 60"); gleich(arten("gym-deepcore"), "studio", "Tiefe Rumpfmuskeln");
+    gleich(arten("gym-legday"), "studio", "reines Studio-Workout unverändert");
+  });
+  test("Fertige Workouts 3: jede Studio-Übung hat ein Gerät, kein Studio-Plan verschwindet bei der Geräteauswahl", function () {
+    gleich(W.EXERCISES.filter(function (ex) { return W.exTrainArt(ex) === "studio" && !W.exAusr(ex).length; }).map(function (ex) { return ex.id; }).join(", "), "", "Studio-Übung ohne Gerät");
+    var alle = ["maschine", "kabel", "lh", "kh", "kb"];
+    gleich(fwAlle().filter(function (lw) { return /^plan-studio-/.test(lw.id) && !W.katWoPasst(fwUeb(lw), [], alle, []); }).map(function (lw) { return lw.id; }).join(", "), "", "Studio-Plan fehlt ohne Band");
+  });
+  test("Fertige Workouts 4: Vorgaben der Kraft-Pläne passen zum Text und gelten nach Sätzen und mit Timer", async function () {
+    var ziele = W.BLOC_DATEN.LIB_WORKOUT_ZIEL, db = dbSichern();
+    wahr(Object.keys(ziele).filter(function (id) { return /^plan-.*-schwer$/.test(id); }).length === 18, "18 Kraft-Pläne");
+    Object.keys(ziele).forEach(function (id) {
+      var lw = W.findLibWorkout(id), info = W.LIB_WORKOUT_INFO[id], z = ziele[id], vier = false;
+      wahr(lw, "Workout fehlt: " + id);
+      Object.keys(z).forEach(function (ex) {
+        wahr(lw.exercises.indexOf(ex) > -1, id + ": " + ex + " steht nicht im Workout"); wahr(!/^burpee/.test(ex), id + ": Finisher bleibt");
+        wahr(z[ex][0] >= 3 && z[ex][0] <= 4 && z[ex][1] >= 1 && z[ex][1] <= 12 && z[ex][2] >= 45 && z[ex][2] <= 150, id + ": " + ex); if (z[ex][0] === 4) vier = true;
+      });
+      if (vier) wahr(/4 Sätze/.test(info[0]) && /4 sets/.test(info[1]), id + ": 4 Sätze auch im Text"); else wahr(!/(^|[^-])4 Sätze/.test(info[0]), id + ": Text nennt 4 Sätze, Vorgabe nicht");
+    });
+    try {
+      var a = W.studioAlle(); a["bench-press"] = { log: [], kg: 60, ziel: { saetze: 3, wdh: 12 }, pause: 45 };
+      W.katPlanAusDraft(W.draftFromLib(W.findLibWorkout("plan-studio-brust-schwer")));
+      var p = W.stPlaene().filter(function (x) { return x.fromWo === "lib:plan-studio-brust-schwer"; })[0];
+      wahr(p, "Plan angelegt"); W.stPlanAktiv = p.id;
+      gleich(W.studioZiel("bench-press").saetze + "x" + W.studioZiel("bench-press").wdh + "/" + W.satzPauseSek("bench-press"), "4x6/120", "Bankdrücken in diesem BLOC");
+      gleich(W.studioEintrag("bench-press").kg, 60, "Gewicht bleibt");
+      gleich(W.studioZiel("butterfly").saetze + "x" + W.studioZiel("butterfly").wdh, "3x12", "Aufwärmen unverändert");
+      gleich(JSON.stringify(W.studioAlle()["bench-press"].ziel) + W.studioAlle()["bench-press"].pause, '{"saetze":3,"wdh":12}45', "die Übung selbst behält ihre Werte");
+      W.studioSchreib("bench-press").ziel = { saetze: 5, wdh: 5 };
+      W.katPlanAusDraft(W.draftFromLib(W.findLibWorkout("plan-studio-brust-schwer"))); W.stPlanAktiv = p.id;
+      gleich(W.studioZiel("bench-press").saetze, 5, "eigene Änderung bleibt beim zweiten Öffnen");
+    } finally { dbZurueck(db); }
+    await navRuhe();
+    var b = W.draftBlocks(W.draftFromLib(W.findLibWorkout("plan-studio-core-schwer"))).filter(function (x) { return x.ex === "turkish-get-up"; })[0];
+    gleich(b.reps + "/" + b.restSec, (W.findExercise("turkish-get-up").perSide ? 6 : 3) + "/90", "Timer: 3 Sätze je Seite");
+    var run = {}; W.buildSteps(W.libWorkoutRun(W.findLibWorkout("plan-park-ruecken-schwer"))).forEach(function (st) { if (st.phase === "work") run[st.ex] = (run[st.ex] || 0) + 1; });
+    gleich(run["pull-ups"], 4, "Klimmzug: 4 Sätze im Timer");
+  });
+  test("Fertige Workouts 5: „ohne Geräte“ braucht keine Stange, Einsteiger ohne Dragon Flag, Texte nennen nur, was drin ist", function () {
+    gleich(fwUeb(W.findLibWorkout("bw-shoulders")).filter(function (ex) { return W.exTrainArt(ex) !== "body"; }).length, 0, "Schultern ohne Geräte");
+    ["core-burner", "core-stable", "bw-shoulders"].forEach(function (id) { wahr(!/dragon-flags|skin-the-cat/.test(W.findLibWorkout(id).exercises.join(" ")), id); });
+    wahr(!/Dragon/i.test(W.LIB_WORKOUT_INFO["core-burner"].join(" ")), "Core Burner nennt keine Dragon Flags"); wahr(!/Bauchrad|wheel/i.test(W.LIB_WORKOUT_INFO["gym-core-cable"].join(" ")), "Kabel-Rumpf ohne Bauchrad");
+    wahr(!/Liegestütz|push-up/i.test(W.LIB_WORKOUT_INFO["beginner-legs"].join(" ")), "Beine ohne Liegestütze"); wahr(/Liegestütz/.test(W.LIB_WORKOUT_INFO["beginner-upper"][0]), "Oberkörper mit Liegestützen");
+  });
+
+  /* ---- „Zuhause“ als Ausrüstung (Kevin 25.12.): wie Band und Sprungseil nur auf Wunsch, aber nur bei Körpergewicht ---- */
+  test("Zuhause 1: Filter bei BLOCs, Katalog und Suche – nie von selbst, nur bei Körpergewicht", function () {
+    var heim = W.EXERCISES.filter(function (ex) { return ex.equip.indexOf("heim") > -1; });
+    wahr(heim.length >= 3 && heim.every(function (ex) { return W.exTrainArt(ex) === "body" && W.HEIM_DING[ex.id] && ex.cats.indexOf("bw") > -1; }), "Körpergewicht mit benanntem Gegenstand");
+    heim.forEach(function (ex) {
+      wahr(!W.studioFilterOk(ex.id, ["body"], []) && W.studioFilterOk(ex.id, ["body"], ["heim"]), ex.id + ": bei Körpergewicht erst mit „Zuhause“");
+      wahr(!W.studioFilterOk(ex.id, ["studio"], ["heim"]) && !W.studioFilterOk(ex.id, ["cali"], ["heim"]) && W.studioFilterOk(ex.id, ["studio", "body"], ["heim"]), ex.id + ": nicht bei Fitnessstudio oder Park allein");
+      wahr(W.studioFilterOk(ex.id, [], []) && W.studioFilterOk(ex.id, [], ["heim"]), ex.id + ": ohne Filter dabei, „Zuhause“ allein zeigt sie");
+    });
+    wahr(W.studioFilterOk("push-ups", ["body"], ["heim"]) && !W.studioFilterOk("push-ups", [], ["heim"]), "Liegestütz bleibt bei Körpergewicht + Zuhause");
+    wahr(W.studioFilterOk("band-squat", ["studio"], ["band"]), "Band weiter bei jeder Trainingsart");
+    function grau(tr) { return /data-x="heim" data-heimat="body"/.test(W.ausrChipsHTML("data-x", [], tr)); }
+    wahr(!grau([]) && !grau(["body"]) && !grau(["body", "studio"]) && grau(["studio"]) && grau(["cali"]), "Chip grau ohne Körpergewicht");
+    var r = W.ausrTipp(["studio"], [], "heim", "body"); gleich([r.train, r.ausr], [["studio", "body"], ["heim"]], "Antippen nimmt Körpergewicht dazu");
+    gleich(W.ausrBereinigt(["studio"], ["heim", "band"]), ["band"], "Körpergewicht abgewählt: „Zuhause“ fällt heraus, das Band bleibt"); gleich(W.ausrBereinigt(["body"], ["heim"]), ["heim"], "bei Körpergewicht bleibt es");
+  });
+  test("Zuhause 2: „Überrasch mich“, Gewichtung und Tauschen ziehen Haushalts-Übungen nur mit „Zuhause“ und Körpergewicht", function () {
+    function drin(tr, au) { return W.stGenPool({ train: tr, ausr: au }).filter(function (ex) { return ex.equip.indexOf("heim") > -1; }).length; }
+    function ueb(tr, au) { return W.EXERCISES.filter(function (ex) { return ex.equip.indexOf("heim") > -1 && W.spErlaubt(ex, W.spNormalize({ train: tr, ausr: au, cats: [], dur: 20, level: 2 })); }).length; }
+    [drin, ueb].forEach(function (f, i) {
+      gleich([f([], []), f(["body"], []), f(["studio"], []), f(["studio"], ["heim"]), f(["cali"], ["heim"]), f(["body"], ["band", "rope"])], [0, 0, 0, 0, 0, 0], (i ? "Überrasch mich" : "Gewichtung") + ": nie von selbst");
+      wahr(f(["body"], ["heim"]) >= 3 && f(["body", "studio"], ["heim", "kh"]) >= 3, "mit „Zuhause“ dabei");
+    });
+    wahr(W.spStudioGeraete([], ["studio"], []).indexOf("heim") < 0, "Fitnessstudio wählt „Zuhause“ nicht mit");
+    var ohne = W.spTrainZahlenFuer([]), mit = W.spTrainZahlenFuer(["heim"]), n = W.EXERCISES.filter(function (ex) { return ex.equip.indexOf("heim") > -1 && !W.ruecksichtAus(ex); }).length;
+    gleich(mit.body - ohne.body, n, "Kachel Körpergewicht zählt sie mit"); gleich(mit.cali, W.spTrainZahlenFuer(["heim"]).cali, "Park"); wahr(mit.cali <= ohne.cali, "Park zählt sie nicht mit");
+    for (var i = 0; i < 12; i++) { var d = W.buildSurprise({ dur: 30, cats: [], level: 2, train: ["body"], ausr: [] }); wahr(d && !d.items.some(function (it) { return W.findExercise(it.ex).equip.indexOf("heim") > -1; }), "gezogenes Workout ohne Haushalts-Übung"); }
+  });
+  test("Zuhause 3: Geräte-Chip nennt den Gegenstand, der Planassistent bleibt unverändert", function () {
+    wahr(/Handtuch/.test(W.gearChipsHTML(W.findExercise("towel-row"), false)) && /Rucksack/.test(W.woEquipText([W.findExercise("backpack-row"), W.findExercise("push-ups")])), "Handtuch und Rucksack");
+    gleich(W.equipName("heim"), "Zuhause", "Name"); wahr(W.paGeraetOk(W.findExercise("towel-row"), { train: ["body"], ausr: ["keine"] }), "Assistent nutzt das Handtuch weiter als Zugübung");
+    gleich(W.paSauber({ ausr: ["heim", "kh"] }).ausr, ["kh"], "keine neue Frage im Assistenten");
   });
 
   function eintrag(name) { var li = document.createElement("li"); li.textContent = name + " …"; liste.appendChild(li); return li; }

@@ -520,6 +520,20 @@ function katPlaeneBinden(){
 }
 /* Deckblatt eines Fitnessstudio-Workouts: „Mit Gewichten trainieren“ legt einen Plan mit denselben Übungen an (einmal je Workout, danach wird er
    nur geöffnet) und zeigt ihn - dort stehen Gewicht × Wiederholungen vorn, „Mit Timer starten“ ist der optionale zweite Knopf */
+/* Fertiges Workout nach Sätzen: Sätze, Wiederholungen und Pause aus LIB_WORKOUT_ZIEL als Werte dieses BLOCs. Die Übung selbst (und andere BLOCs) behält ihre
+   Einstellungen, das zuletzt benutzte Gewicht kommt mit. Nur beim Anlegen: was danach im BLOC eingestellt wird, bleibt. */
+function libZieleSetzen(p, d){
+  if(d.src !== "lib") return;
+  var a = studioAlle(), lwId = String(d.key).slice(4);
+  p.ids.forEach(function(id){
+    var z = libZiel(lwId, id); if(!z) return;
+    var ex = findExercise(id), e = a[id] || (a[id] = { log:[] }), w = studioWerteKopie(e);
+    w.ziel = { saetze:z.saetze, wdh:z.wdh }; w.pause = z.pause;
+    if(z.sek && studioNurBlock(ex)) w.timer = { reps:z.saetze, work:z.sek, rest:z.pause };
+    if(!p.werte) p.werte = {};
+    p.werte[id] = w;
+  });
+}
 function katPlanAusDraft(d){
   var ids = [];
   /* Test 25, C: gespeichert wird das Original (vor dem Tausch durch „Rücksicht auf“, auch weggefallene Übungen) - geschont wird erst beim Training (stPlanIds) */
@@ -533,6 +547,7 @@ function katPlanAusDraft(d){
   if(!p){
     p = { id:uid(), name:d.name || t("planDefault", { n:l.length+1 }), ids:ids, updatedAt:Date.now(), fromWo:d.key };
     l.push(p);
+    libZieleSetzen(p, d);
   }
   save();
   katZuMeine();
@@ -563,7 +578,14 @@ function katWoBereich(lw, exs){
 }
 /* Ein Workout gehört zur Trainingsart, wenn mindestens zwei Drittel seiner Übungen dazu passen (ein Fitnessstudio-Programm mit einer Übung ohne Gerät bleibt Fitnessstudio) */
 function katWoTrainOk(exs, fTrain){
-  return !fTrain.length || exs.filter(function(ex){ return trainPasst(ex, fTrain); }).length*3 >= exs.length*2;
+  function passt(f){ return exs.filter(function(ex){ return trainPasst(ex, f); }).length*3 >= exs.length*2; }
+  if(!fTrain.length || passt(fTrain)) return true;
+  /* Gemischtes Workout, das zu keiner Art allein passt (z. B. „Calisthenics Druck“: 2 × Barren, 3 × ohne Gerät): es gehört dorthin, wo seine Geräte stehen -
+     Übungen ohne Gerät gehen überall. Sonst fehlte es bei jeder einzelnen Trainingsart. */
+  if(!exs.length || TRAIN_ARTEN.some(function(a){ return passt([a]); })) return false;
+  var n = { studio:0, cali:0 };
+  exs.forEach(function(ex){ var a = exTrainArt(ex); if(n[a] != null) n[a]++; });
+  return fTrain.indexOf(n.cali > n.studio ? "cali" : "studio") > -1;
 }
 /* Zahl der fertigen Workouts je Trainingsart (zwei Drittel passen) für die Karten im Filter */
 function katTrainZahlenWo(){

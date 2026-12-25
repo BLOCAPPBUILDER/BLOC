@@ -38,11 +38,17 @@ function libQuickWorkout(blocks, rest, name, id){
     return { blockId:b.id, restAfterSec: i < blocks.length-1 ? (b.after != null ? b.after : rest) : 0, nextBloc: nb && nb.bloc ? nb.bloc : "" };
   }) };
 }
+/* Übungen je Seite brauchen gerade Runden: bei „3 × 40 s“ für alle liefe sonst links, rechts, links. Aufgerundet auf 2 je Seite, wie es dasteht (timingText) */
+function seitenGerade(ex, reps){ return ex && ex.perSide && reps % 2 ? reps + 1 : reps; }
+/* Vorgabe einer Übung in einem fertigen Workout (LIB_WORKOUT_ZIEL) als { saetze, wdh, pause } bzw. als Zeiten für den Timer; ohne Vorgabe null */
+function libZiel(lwId, exId){ var z = (LIB_WORKOUT_ZIEL[lwId] || {})[exId]; return z ? { saetze:z[0], wdh:z[1], pause:z[2], sek:z[3] || 0 } : null; }
+function libDosis(lwId, ex){ var z = libZiel(lwId, ex.id); return z ? { reps:z.saetze*(ex.perSide ? 2 : 1), work:z.sek || ex.workSec, rest:z.pause } : null; }
 function libWorkoutRun(lw){
   var bl = schonIds(lw.exercises.filter(findExercise)).map(findExercise).filter(Boolean).map(function(ex){
     var b = exBlock(ex);
     // eigene Zeiten des Programms (z. B. High Pulse 40/20) - Dehnübungen behalten ihre Haltezeiten
-    if(lw.tm && ex.cats.indexOf("stretch") < 0){ b.reps = lw.tm.reps; b.workSec = lw.tm.work; b.restSec = lw.tm.rest; }
+    if(lw.tm && ex.cats.indexOf("stretch") < 0){ b.reps = seitenGerade(ex, lw.tm.reps); b.workSec = lw.tm.work; b.restSec = lw.tm.rest; }
+    else { var z = libDosis(lw.id, ex); if(z){ b.reps = z.reps; b.workSec = z.work; b.restSec = z.rest; } }
     return b;
   });
   return libQuickWorkout(bl, lw.restAfterSec, tplText(lw.name), "lib-"+lw.id);
@@ -80,7 +86,7 @@ function adoptExercise(ex, zwischen){
 }
 EXERCISES.forEach(function(ex){ ex.level = EX_LEVEL[ex.id] || 2; ex.equip = (EX_EQUIP[ex.id] || "none").split(" "); });
 /* Bodyweight = alles ohne GerÃ¤t: jede Ãbung ohne AusrÃ¼stung (auch Burpees, Jumping Jacks â¦) zÃ¤hlt dazu, nur DehnÃ¼bungen nicht */
-function bwDazu(ex){ if(ex.equip.every(function(e){ return e === "none"; }) && ex.cats.indexOf("stretch") < 0 && ex.cats.indexOf("bw") < 0) ex.cats.push("bw"); }
+function bwDazu(ex){ if(ex.equip.every(function(e){ return e === "none" || e === "heim"; }) && ex.cats.indexOf("stretch") < 0 && ex.cats.indexOf("bw") < 0) ex.cats.push("bw"); }
 EXERCISES.forEach(bwDazu);
 
 var EX_MAIN = {};
@@ -123,7 +129,7 @@ function exTrainArten(ex){
   return a === "studio" && ((ex && ex.equip) || []).indexOf("band") > -1 ? ["studio", "cali"] : [a];
 }
 /* Ausrüstung im Filter (Schritt 2): die fünf Geräte-Arten des Fitnessstudios plus Kettlebell und Widerstandsband */
-var AUSR_IDS = ["smith", "kabel", "lh", "kh", "maschine", "kb", "band", "rope"];
+var AUSR_IDS = ["smith", "kabel", "lh", "kh", "maschine", "kb", "band", "rope", "heim"];
 function exAusr(ex){
   var out = [], g = ex && STUDIO_GERAET[ex.id], eq = (ex && ex.equip) || [];
   if(g) out.push(g);
@@ -131,6 +137,7 @@ function exAusr(ex){
   if(eq.indexOf("kb") > -1) out.push("kb");
   if(eq.indexOf("band") > -1) out.push("band");
   if(eq.indexOf("rope") > -1) out.push("rope");
+  if(eq.indexOf("heim") > -1) out.push("heim");
   return out;
 }
 /* Was in Workouts mit Timer, Plänen und Überrasch mich vorkommen darf: alle Übungen außer Dehnen (die haben ihren eigenen Bereich) */
@@ -185,13 +192,14 @@ function findCustom(id){
 }
 syncCustomEx();
 function equipName(id){ for(var i=0;i<EQUIPS.length;i++) if(EQUIPS[i].id===id) return tplText(EQUIPS[i]); return id; }
-function exEquipText(ex){ return ex.equip.map(equipName).join(" / "); }
+function exGeraetName(ex, g){ var d = g === "heim" && HEIM_DING[ex.id]; return d ? d[currentLang() === "en" ? 1 : 0] : equipName(g); }   // „Handtuch“ statt „Zuhause“
+function exEquipText(ex){ return ex.equip.map(function(g){ return exGeraetName(ex, g); }).join(" / "); }
 /* Geräte-Chips unter der Figur im Info-Fenster: Symbol (EQUIP_ICON) + Name der Ausrüstung; nicht im Timer (live), dort bleibt die Figur frei */
 /* Griff / Aufsatz (Kabelzug, Stange): nur bei Übungen, für die es eine Angabe gibt */
 function griffHTML(id){ var g = EX_GRIFF[id]; return g ? '<div class="info-griff"><b>'+esc(t("griff"))+':</b> '+esc(g[currentLang() === "en" ? 1 : 0])+'</div>' : ""; }
 function gearChipsHTML(ex, live){
   if(live || !ex || !ex.equip || !ex.equip.length) return "";
-  return '<div class="info-gear">'+ex.equip.map(function(g){ return '<span class="gchip">'+svgIcon(EQUIP_ICON[g] || "", "ico")+esc(equipName(g))+'</span>'; }).join("")+'</div>';
+  return '<div class="info-gear">'+ex.equip.map(function(g){ return '<span class="gchip">'+svgIcon(EQUIP_ICON[g] || "", "ico")+esc(exGeraetName(ex, g))+'</span>'; }).join("")+'</div>';
 }
 /* passt eine Übung zu Ausrüstung und Level? "all" = egal */
 /* Mehrfachauswahl: leere Liste = alles */
@@ -231,7 +239,7 @@ function itemFromEx(id){
 }
 /* „Für alle gleich“ gilt nicht für Dehnübungen - die behalten ihre Haltezeiten */
 function itemTiming(d, it){
-  return d.mode==="uniform" && !exIsStretch(it.ex) ? { reps:d.reps, work:d.work, rest:d.rest } : { reps:it.reps, work:it.work, rest:it.rest, je:it.je, jePause:it.jePause, wechsel:it.wechsel };
+  return d.mode==="uniform" && !exIsStretch(it.ex) ? { reps:seitenGerade(findExercise(it.ex), d.reps), work:d.work, rest:d.rest } : { reps:it.reps, work:it.work, rest:it.rest, je:it.je, jePause:it.jePause, wechsel:it.wechsel };
 }
 function timingText(tm, sides){
   if(tm.je) return Math.ceil(tm.reps/(tm.je*(sides ? 2 : 1)))+'&times;'+(tm.je > 1 ? tm.je+'&times;' : '')+tm.work+'s'+(sides ? ' '+t("perSide") : '')+'/'+tm.rest+'s';   // Zeit-Übung aus einem BLOC
@@ -256,7 +264,7 @@ function draftFromLib(lw){
   if(lw.tm) return { key:"lib:"+lw.id, src:"lib", name:tplText(lw.name), mode:"uniform", reps:lw.tm.reps, work:lw.tm.work, rest:lw.tm.rest,
            blockRest:lw.restAfterSec, items:schonItems(lw.exercises.filter(findExercise).map(itemFromEx)), rsSig:schonSig() };
   return { key:"lib:"+lw.id, src:"lib", name:tplText(lw.name), mode:"individual", reps:6, work:30, rest:10,
-           blockRest:lw.restAfterSec, items:schonItems(lw.exercises.filter(findExercise).map(itemFromEx)), rsSig:schonSig() };
+           blockRest:lw.restAfterSec, items:schonItems(lw.exercises.filter(findExercise).map(function(id){ var it = itemFromEx(id), z = libDosis(lw.id, findExercise(id)); return z ? Object.assign(it, z) : it; })), rsSig:schonSig() };
 }
 /* eigene Workouts aus früheren Fassungen (nur Übungs-IDs + "rest") auf das neue Format bringen */
 function normMy(mw){
@@ -368,7 +376,8 @@ var EQUIP_ICON = {
   bar:'<path d="M3 6h18M7 6v4M17 6v4M7 10v9M17 10v9"/>',
   dip:'<path d="M3 9h7M14 9h7M5 9v10M8 9v10M16 9v10M19 9v10"/>',
   gym:'<path d="M5 21V3M5 7h9M14 3v10M10 13h8v3h-8zM5 17h6"/>',
-  rope:'<path d="M6 4v5M18 4v5"/><path d="M6 9c-2 5 0 11 6 11s8-6 6-11"/>'   /* Sprungseil: zwei Griffe, Seil im Bogen */
+  rope:'<path d="M6 4v5M18 4v5"/><path d="M6 9c-2 5 0 11 6 11s8-6 6-11"/>',   /* Sprungseil: zwei Griffe, Seil im Bogen */
+  heim:'<path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5.5h4V20"/>'
 };
 function svgIcon(inner, cls){
   return '<svg class="'+(cls||"ico")+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+inner+'</svg>';
