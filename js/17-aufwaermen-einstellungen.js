@@ -30,7 +30,7 @@ function wsKopfBinden(){
 function renderWsBaukasten(art){
   var hw = hinweise("wsbau", ["wsBauHint"]);
   app.innerHTML =
-    topbar(t("warmTitle"), { back:"#home", right:hw.knopf }) +
+    bereichKopfNeuHTML("warm", t("warmTitle"), t("warmKicker"), hw.knopf, { klar:true }) +   // wie in den Reitern Katalog und BLOCs
     wsKopfHTML("baukasten", art) +
     hw.z(0, "page-hint") +
     '<div style="--bereich:var(--ws-color)">'+

@@ -747,7 +747,7 @@ function kalKopierenSheet(tage, kopfText, anzahl){
 /* ---------- Startseite: Kopfblock mit dem heutigen Training ---------- */
 /* Dauer und Ort eines Eintrags für den Kopfblock: { sek, ort, sub } – sek 0, wenn es keine feste Dauer gibt */
 function kalDauerOrt(e){
-  function ortName(exs){ return t(katWoOrt(exs) === "studio" ? "katOrtStudio" : "katOrtFrei"); }
+  function ortName(exs){ return planOrtExs(exs); }
   var o = kalAufloesen(e), r = { sek:0, ort:"", sub:o.sub };
   if(e.art === "workout"){
     var mw = findMy(e.ref);

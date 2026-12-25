@@ -133,6 +133,7 @@ var AUSR_IDS = ["smith", "kabel", "lh", "kh", "maschine", "kb", "band", "rope", 
 function exAusr(ex){
   var out = [], g = ex && STUDIO_GERAET[ex.id], eq = (ex && ex.equip) || [];
   if(g) out.push(g);
+  if(ex && ex.ger) ex.ger.forEach(function(x){ if(out.indexOf(x) < 0) out.push(x); });   // eigene Übung: selbst gewählte Geräte
   if(eq.indexOf("db") > -1 && out.indexOf("kh") < 0) out.push("kh");
   if(eq.indexOf("kb") > -1) out.push("kb");
   if(eq.indexOf("band") > -1) out.push("band");
@@ -177,7 +178,7 @@ function customToEx(c){
   var ex = { id:c.id, custom:true, name:{ de:c.name, en:c.name }, cats:cats, perSide:!!c.perSide,
            setReps:c.reps, reps: c.perSide ? c.reps*2 : c.reps, workSec:c.work, restSec:c.rest,
            hint:{ de:c.hint||"", en:c.hint||"" }, level:2, equip:equip,
-           art:c.art === "wdh" || c.art === "zeit" ? c.art : undefined, zielWdh:c.wdh > 0 ? c.wdh : undefined, muskeln:Array.isArray(c.muskeln) ? c.muskeln.slice() : [] };
+           art:c.art === "wdh" || c.art === "zeit" ? c.art : undefined, zielWdh:c.wdh > 0 ? c.wdh : undefined, muskeln:Array.isArray(c.muskeln) ? c.muskeln.slice() : [], ger:Array.isArray(c.ger) ? c.ger.slice() : [] };
   ex.main = deriveMain(ex);
   return ex;
 }
@@ -193,13 +194,26 @@ function findCustom(id){
 syncCustomEx();
 function equipName(id){ for(var i=0;i<EQUIPS.length;i++) if(EQUIPS[i].id===id) return tplText(EQUIPS[i]); return id; }
 function exGeraetName(ex, g){ var d = g === "heim" && HEIM_DING[ex.id]; return d ? d[currentLang() === "en" ? 1 : 0] : equipName(g); }   // „Handtuch“ statt „Zuhause“
-function exEquipText(ex){ return ex.equip.map(function(g){ return exGeraetName(ex, g); }).join(" / "); }
+/* Ausrüstung einer Übung zum Anzeigen, mit denselben Namen und Symbolen wie im Filter: statt „Fitnessstudio“ steht das Gerät da (Kabelzug, Langhantel, Maschine …).
+   „Fitnessstudio“ bleibt nur bei älteren eigenen Übungen ohne genaues Gerät (Kontrollgang 25.12.) */
+var GERAET_GYM = ["smith", "kabel", "lh", "maschine"];
+function exGeraete(ex){
+  var out = [], da = {};
+  function dazu(id, name, ico){ if(da[name]) return; da[name] = 1; out.push({ id:id, name:name, ico:ico || "" }); }
+  ((ex && ex.equip) || []).forEach(function(g){
+    var gym = g === "gym" ? exAusr(ex).filter(function(a){ return GERAET_GYM.indexOf(a) > -1 || a === "kh"; }) : [];
+    if(gym.length) gym.forEach(function(a){ dazu(a, t("stGer_" + a), STUDIO_GERAET_ICON[a]); });
+    else dazu(g, exGeraetName(ex, g), EQUIP_ICON[g]);
+  });
+  return out;
+}
+function exEquipText(ex){ return exGeraete(ex).map(function(x){ return x.name; }).join(" / "); }
 /* Geräte-Chips unter der Figur im Info-Fenster: Symbol (EQUIP_ICON) + Name der Ausrüstung; nicht im Timer (live), dort bleibt die Figur frei */
 /* Griff / Aufsatz (Kabelzug, Stange): nur bei Übungen, für die es eine Angabe gibt */
 function griffHTML(id){ var g = EX_GRIFF[id]; return g ? '<div class="info-griff"><b>'+esc(t("griff"))+':</b> '+esc(g[currentLang() === "en" ? 1 : 0])+'</div>' : ""; }
 function gearChipsHTML(ex, live){
   if(live || !ex || !ex.equip || !ex.equip.length) return "";
-  return '<div class="info-gear">'+ex.equip.map(function(g){ return '<span class="gchip">'+svgIcon(EQUIP_ICON[g] || "", "ico")+esc(exGeraetName(ex, g))+'</span>'; }).join("")+'</div>';
+  return '<div class="info-gear">'+exGeraete(ex).map(function(x){ return '<span class="gchip">'+svgIcon(x.ico, "ico")+esc(x.name)+'</span>'; }).join("")+'</div>';
 }
 /* passt eine Übung zu Ausrüstung und Level? "all" = egal */
 /* Mehrfachauswahl: leere Liste = alles */
@@ -1452,7 +1466,8 @@ function openExInfo(exId, live, lib, opt){   // opt: { gew:true = Startgewicht-Z
       var st = playerState.steps[playerState.idx];
       if(st.phase==="done"){ close(); return; }
       var rem = playerState.paused ? playerState.remainingMs : playerState.endAt - Date.now();
-      document.getElementById("info-live-text").innerHTML =
+      var lt = document.getElementById("info-live-text"); if(!lt){ clearInterval(infoTimer); infoTimer = null; return; }   // Fenster schon weg
+      lt.innerHTML =
         (playerState.paused ? t("infoPaused") : t("infoRunning"))+SEP+'<b>'+phaseVars(st.phase).label+' '+fmtTime(Math.ceil(Math.max(0,rem)/1000))+'</b>';
       pauseBtn.textContent = playerState.paused ? t("infoResume") : t("infoPause");
     }

@@ -37,14 +37,14 @@ function gesamtEintraege(){
     if(libHidden("wo:"+lw.id)) return;
     var exs = lw.exercises.map(findExercise).filter(Boolean);
     add(t("workouts"), tplText(lw.name), t("exCount", { n:exs.length })+" · "+fmtDauerKurz(workoutDuration(libWorkoutRun(lw))), woSearchText("", exs), function(){ go("#cover/lib/"+lw.id); });
-    if(!libIstWarmDehn(lw)){ l[l.length-1].welt = katWoOrt(exs); }   // Freiluft blau, Fitnessstudio orange (Aufwärmen und Dehnen gehören zu Mobility & Stretch)
+    if(!libIstWarmDehn(lw)){ l[l.length-1].welt = katWoOrt(exs); l[l.length-1].ort = planOrtExs(exs); }   // Freiluft blau, Fitnessstudio orange (Aufwärmen und Dehnen gehören zu Mobility & Stretch)
     l[l.length-1].exs = exs.map(function(ex){ return ex.id; });   // für den Ausrüstungs-Filter
     l[l.length-1].cat = lw.focus;
   });
   (state.db.myWorkouts || []).map(normMy).forEach(function(mw){
     var exs = mw.items.map(function(it){ return findExercise(it.ex); }).filter(Boolean);
     add(t("mineMy"), mw.name, t("exCount", { n:exs.length }), woSearchText("", exs), function(){ go("#mybuild/"+mw.id); });
-    if(!mw.ws){ l[l.length-1].welt = katWoOrt(exs); }
+    if(!mw.ws){ l[l.length-1].welt = katWoOrt(exs); l[l.length-1].ort = planOrtExs(exs); }
     l[l.length-1].exs = exs.map(function(ex){ return ex.id; });
     l[l.length-1].cat = "mix";
   });
@@ -157,7 +157,7 @@ function renderSearch(){
       if(!gewaehlt && ++n > 12) return;   // je Gruppe die ersten zwölf; genauer tippen grenzt ein (mit gewählter Kategorie alle)
       var ex = e.ex && findExercise(e.ex);
       if(ex && !ex.custom && (ILLU[ex.id] || STUDIO_NUR[ex.id])){ kacheln += suchKachel(ex); return; }   // alle Übungen als Kacheln wie beim Bauen eines Workouts (gleiche Farben nach Trainingsart), antippen = Info-Karte
-      var weltZeichen = e.welt ? '<span class="sr-welt" style="--w:'+(e.welt === "studio" ? "var(--gym-color)" : "var(--tp-color)")+'" title="'+esc(t(e.welt === "studio" ? "katOrtStudio" : "katOrtFrei"))+'">'+svgIcon(e.welt === "studio" ? KAT_ICON_STUDIO : KAT_ICON_FREI)+'</span>' : '';
+      var weltZeichen = e.welt ? '<span class="sr-welt" style="--w:'+(e.welt === "studio" ? "var(--gym-color)" : "var(--tp-color)")+'" title="'+esc(e.ort || "")+'">'+svgIcon(e.welt === "studio" ? KAT_ICON_STUDIO : KAT_ICON_FREI)+'</span>' : '';
       zeilen += '<div class="list-item entry" role="button" tabindex="0" data-sr="'+i+'">'+weltZeichen+'<div class="meta"><div class="name">'+esc(e.titel)+'</div>'+
         (e.sub ? '<div class="sub">'+esc(e.sub)+'</div>' : '')+'</div><span class="chip chev">'+ICON_CHEV+'</span></div>';
     });
@@ -642,7 +642,7 @@ function renderTraining(){
 }
 /* Wissensaustausch: eigene Seite (Kachel auf Tools) */
 function renderFaq(){
-  app.innerHTML = topbar(t("faqTitel"), { back:"#training", right:kopfSymboleNeu("training") })+faqHTML();
+  app.innerHTML = topbar(t("faqTitel"), { back:"#training", right:kopfSymboleNeu() })+faqHTML();
   var bkF = app.querySelector(".topbar .back"); if(bkF) bkF.classList.add("zeigen");   // Zurück-Pfeil oben links auch auf Wissensaustausch (im Tab-Layout sonst ausgeblendet)
   bindCommon();
   var feld = document.getElementById("wt-q"), tr = document.getElementById("wt-treffer"), th = document.getElementById("wt-themen");

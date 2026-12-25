@@ -482,7 +482,7 @@ function renderProtein(){
     '<details class="prot-karte prot-info" data-pdet="info"'+(protOffen.info ? ' open' : '')+'><summary>'+esc(protT("info"))+'</summary>'+
       '<ul>'+protT("infoListe").map(function(z){ return '<li>'+esc(z)+'</li>'; }).join("")+'</ul><h4>'+esc(protT("quellenTitel"))+'</h4><ul>'+protT("quellen").map(function(z){ return '<li>'+esc(z)+'</li>'; }).join("")+'</ul></details>'+
     '<p class="prot-hint-txt prot-keine-beratung">'+esc(protT("keineBeratung"))+'</p>';
-  app.innerHTML = topbar(protT("titel"), { back:"#training", right:kopfSymboleNeu("training") }) +
+  app.innerHTML = topbar(protT("titel"), { back:"#training", right:kopfSymboleNeu() }) +
     '<div class="prot-seite">'+
       '<div class="seg-row prot-tabs" role="tablist" aria-label="'+esc(protT("titel"))+'">'+reiter.map(function(r){
         return '<button type="button" role="tab" data-ptab="'+r[0]+'" class="'+(protTab === r[0] ? 'active' : '')+'" aria-selected="'+(protTab === r[0])+'">'+esc(r[1])+'</button>'; }).join("")+'</div>'+

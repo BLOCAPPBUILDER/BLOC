@@ -37,7 +37,7 @@ function decodeShare(str){
 }
 function customDefOf(ex){
   var c = findCustom(ex.id);
-  if(c) return { id:c.id, name:c.name, cats:c.cats, equip:c.equip, perSide:!!c.perSide, reps:c.reps, work:c.work, rest:c.rest, hint:c.hint||"", art:c.art, wdh:c.wdh, muskeln:c.muskeln };
+  if(c) return { id:c.id, name:c.name, cats:c.cats, equip:c.equip, perSide:!!c.perSide, reps:c.reps, work:c.work, rest:c.rest, hint:c.hint||"", art:c.art, wdh:c.wdh, muskeln:c.muskeln, ger:c.ger };
   return { id:ex.id, name:tplText(ex.name), cats:ex.cats, equip:ex.equip, perSide:ex.perSide, reps:ex.setReps, work:ex.workSec, rest:ex.restSec, hint:tplText(ex.hint) };
 }
 function sharePayload(d){
@@ -176,8 +176,14 @@ function customSauber(c){
   var cats = (Array.isArray(c.cats) ? c.cats : []).filter(function(x){ return LIB_CATS.some(function(k){ return k.id === x; }); });
   var equip = (Array.isArray(c.equip) ? c.equip : []).filter(function(x){ return EQUIPS.some(function(k){ return k.id === x; }); });
   var id = typeof c.id === "string" && c.id && c.id === idSauber(c.id) && c.id !== "__proto__" ? c.id : "my-"+uid();
-  return { id:id, name:c.name.trim().slice(0, 40), cats:cats, equip:equip.length ? equip : ["none"], perSide:!!c.perSide,
-           reps:clamp(parseInt(c.reps)||4, 1, 30), work:clamp(parseInt(c.work)||30, 5, 600), rest:clamp(parseInt(c.rest)||0, 0, 300), hint:String(c.hint || "").slice(0, 80) };
+  var ger = (Array.isArray(c.ger) ? c.ger : []).filter(function(x, i, l){ return GERAET_GYM.indexOf(x) > -1 && l.indexOf(x) === i; });
+  if(ger.length && equip.indexOf("gym") < 0) equip.push("gym");
+  var mus = (Array.isArray(c.muskeln) ? c.muskeln : []).filter(function(x, i, l){ return MUSKEL_GRP.some(function(g){ return g.id === x; }) && l.indexOf(x) === i; });
+  var mehr = { muskeln:mus, ger:ger };   // Kontrollgang 25.12.: Art, Wiederholungen und Muskeln gingen beim Teilen verloren
+  if(c.art === "wdh" || c.art === "zeit") mehr.art = c.art;
+  if(parseInt(c.wdh) > 0) mehr.wdh = clamp(parseInt(c.wdh), 1, 100);
+  return Object.assign(mehr, { id:id, name:c.name.trim().slice(0, 40), cats:cats, equip:equip.length ? equip : ["none"], perSide:!!c.perSide,
+           reps:clamp(parseInt(c.reps)||4, 1, 30), work:clamp(parseInt(c.work)||30, 5, 600), rest:clamp(parseInt(c.rest)||0, 0, 300), hint:String(c.hint || "").slice(0, 80) });
 }
 function uebungTeilen(id){
   var c = findCustom(id);

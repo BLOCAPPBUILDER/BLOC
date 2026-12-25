@@ -622,3 +622,13 @@
 .schw-mehr-raster .sm-k.a::before{ background:var(--accent); } .schw-mehr-raster .sm-k.b::before{ background:var(--schw-alt); } .schw-mehr-raster .sm-k.c::before{ background:var(--schw-beste); }
 .schw-mehr-raster .sm-a{ font-weight:700; }
 @media (prefers-reduced-motion:reduce){ .schw-mehr, .schw-griff svg{ transition:none; } }
+
+/* Kontrollgang 25.12.2026: nichts abgeschnitten, eine Schrift für alle Knöpfe und Felder */
+button, input, select, textarea{ font-family:inherit; }   /* sonst zeigen PC und iPhone Arial neben der App-Schrift */
+.opt-mehr .list-item .name, .bau-karte .bk-t b, .ssl-text small{ white-space:normal; overflow:visible; text-overflow:clip; }
+.bau-karte .bk-t b{ line-height:1.2; }
+:root[data-layout="new"] .lib-card .name{ -webkit-line-clamp:4; }
+@media (max-width:380px){ :root[data-stil="ivory"] .tk:not(.tk-gross):not(.tk-voll) .tk-text b{ font-size:15px; } }
+.lib-card .name{ hyphens:manual; -webkit-hyphens:manual; overflow-wrap:anywhere; }   /* „Schultern Ein-stieg“: Namen am Leerzeichen umbrechen */
+label.gross-anf::first-letter{ text-transform:uppercase; }   /* EN: „Sets · Reps · Rest“ */
+label.gross-anf{ display:block; }

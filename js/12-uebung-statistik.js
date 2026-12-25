@@ -14,6 +14,29 @@ function exEditVerlassenFrage(){
   ]);
   return true;
 }
+/* Ausrüstung einer eigenen Übung: dieselben Geräte in derselben Reihenfolge wie im Filter, dazu Stange und Dip-Barren. Die vier Studio-Geräte stehen in d.ger,
+   in d.equip steht dafür „gym“. Ältere Übungen mit „Fitnessstudio“ ohne Gerät zeigen den Chip weiter, bis ein Gerät gewählt ist. */
+function exEditGeraete(d){
+  var ger = Array.isArray(d.ger) ? d.ger : [];
+  return ["none"].concat(AUSR_IDS, ["bar", "dip"], d.equip.indexOf("gym") > -1 && !ger.length ? ["gym"] : []).map(function(a){
+    var studio = GERAET_GYM.indexOf(a) > -1, eq = a === "kh" ? "db" : a;
+    return { id:a, an:studio ? ger.indexOf(a) > -1 : d.equip.indexOf(eq) > -1, name:studio ? t("stGer_" + a) : equipName(eq), ico:studio ? STUDIO_GERAET_ICON[a] : EQUIP_ICON[eq] };
+  });
+}
+/* „Ohne Geräte“ steht allein, „Zuhause“ gehört nur zu Körpergewicht (wie im Filter); ohne Wahl gilt „Ohne Geräte“ */
+function exEditGeraetTipp(d, a){
+  var studio = GERAET_GYM.indexOf(a) > -1, eq = a === "kh" ? "db" : a, STUDIO = ["gym", "db", "kb"];
+  if(!Array.isArray(d.ger)) d.ger = [];
+  if(a === "none"){ d.equip = ["none"]; d.ger = []; return; }
+  if(studio){ d.ger = selToggle(d.ger, a); d.equip = d.equip.filter(function(x){ return x !== "gym"; }); if(d.ger.length) d.equip.push("gym"); }
+  else d.equip = selToggle(d.equip, eq);
+  if(d.equip.indexOf("heim") > -1){
+    if(a === "heim"){ d.equip = d.equip.filter(function(x){ return STUDIO.indexOf(x) < 0; }); d.ger = []; }
+    else if(studio || STUDIO.indexOf(eq) > -1) d.equip = d.equip.filter(function(x){ return x !== "heim"; });
+  }
+  d.equip = d.equip.filter(function(x){ return x !== "none"; });
+  if(!d.equip.length) d.equip = ["none"];
+}
 function renderExEdit(id){
   var isNew = id === "new";
   var c = isNew ? null : findCustom(id);
@@ -41,8 +64,8 @@ function renderExEdit(id){
           return '<button type="button" class="lib-chip'+(an ? ' active' : '')+'" data-xmg="'+g.id+'" aria-pressed="'+an+'">'+esc(t(g.key))+'</button>';
         }).join("")+'</div>'+
         '<label>'+t("exEquip")+'</label>'+
-        '<div class="sp-chips">'+EQUIPS.map(function(e){
-          return '<button type="button" class="lib-chip'+(d.equip.indexOf(e.id)>-1?' active':'')+'" data-xequip="'+e.id+'" aria-pressed="'+(d.equip.indexOf(e.id)>-1)+'">'+svgIcon(EQUIP_ICON[e.id])+esc(tplText(e))+'</button>';
+        '<div class="sp-chips">'+exEditGeraete(d).map(function(x){
+          return '<button type="button" class="lib-chip'+(x.an ? ' active' : '')+'" data-xequip="'+x.id+'" aria-pressed="'+x.an+'">'+svgIcon(x.ico)+esc(x.name)+'</button>';
         }).join("")+'</div>'+
       '</div>'+
       '<div class="card">'+
@@ -53,7 +76,7 @@ function renderExEdit(id){
           '<button type="button" data-xart="zeit" class="'+(artX() === "zeit" ? 'active' : '')+'" aria-pressed="'+(artX() === "zeit")+'">'+esc(t("planEinheitZeit"))+'</button></div>'+
         '<label>'+t(artX() === "wdh" ? "exRecoWdh" : "exReco")+'</label>'+
         '<div class="tm-grid"><div><label>'+t(artX() === "wdh" ? "planSaetze" : "tmReps")+'</label>'+stepperHTML("x-reps", d.reps, 1, 30, 1)+'</div>'+
-        (artX() === "wdh" ? '<div><label>'+t("stReps")+'</label>'+stepperHTML("x-wdh", d.wdh || 10, 1, 100, 1)+'</div>' : '<div><label>'+t("tmWork")+'</label>'+stepperHTML("x-work", d.work, 5, 600, 5)+'</div>')+
+        (artX() === "wdh" ? '<div><label class="gross-anf">'+t("stReps")+'</label>'+stepperHTML("x-wdh", d.wdh || 10, 1, 100, 1)+'</div>' : '<div><label>'+t("tmWork")+'</label>'+stepperHTML("x-work", d.work, 5, 600, 5)+'</div>')+
         '<div><label>'+t("tmRest")+'</label>'+stepperHTML("x-rest", d.rest, 0, 300, 5)+'</div></div>'+
         '<label for="x-hint">'+t("exHint")+'</label>'+
         '<input type="text" id="x-hint" value="'+esc(d.hint||"")+'" maxlength="80" placeholder="'+esc(t("exHintPh"))+'">'+
@@ -89,7 +112,7 @@ function renderExEdit(id){
       lesen(); d.art = b.getAttribute("data-xart"); if(d.art === "wdh" && d.rest < 60) d.rest = 60; var y = window.scrollY; draw(); window.scrollTo(0, y);
     }); });
     app.querySelectorAll("[data-xequip]").forEach(function(b){ b.addEventListener("click", function(){
-      lesen(); d.equip = selToggle(d.equip, b.getAttribute("data-xequip")); var y = window.scrollY; draw(); window.scrollTo(0, y);
+      lesen(); exEditGeraetTipp(d, b.getAttribute("data-xequip")); var y = window.scrollY; draw(); window.scrollTo(0, y);
     }); });
     app.querySelector("[data-xsave]").addEventListener("click", function(){
       lesen();
@@ -351,7 +374,8 @@ function schwingenHTML(w, keys, titel, summe, geplant, plan){
     var b = [x(w.heute), y(ist[w.heute] + heuteMin)], a = ist[w.heute] >= 1 || !w.heute ? [x(w.heute), y(ist[w.heute])] : [x(w.heute-1), y(ist[w.heute-1])];
     svg += '<path d="M'+a[0]+' '+a[1]+' L'+b[0]+' '+b[1]+'" stroke="var(--schw-plan)" stroke-width="2.4" stroke-dasharray="3 4" fill="none"/>'+
       '<circle cx="'+b[0]+'" cy="'+b[1]+'" r="4.5" fill="var(--schw-punkt)" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="2 2"/>'+
-      '<text x="'+(w.heute ? b[0]-6 : b[0]+8)+'" y="'+(b[1]-9)+'" text-anchor="'+(w.heute ? 'end' : 'start')+'" class="schw-t2">'+esc(t("schwHeute", { n:heuteMin }))+'</text>';
+      // mittig über dem Punkt, sonst liegt die Schrift auf der Kurve der letzten Woche; am Rand und neben der Zahl von heute seitlich
+      '<text x="'+(!w.heute ? b[0]+8 : w.heute === 6 ? b[0]+6 : ist[w.heute] >= 1 ? b[0]-6 : b[0])+'" y="'+(b[1]-9)+'" text-anchor="'+(!w.heute ? 'start' : w.heute === 6 || ist[w.heute] >= 1 ? 'end' : 'middle')+'" class="schw-t2">'+esc(t("schwHeute", { n:heuteMin }))+'</text>';
   }
   ist.forEach(function(m, i){ if(m >= 1 && i <= bis) svg += '<circle cx="'+x(i)+'" cy="'+y(m)+'" r="4.5" fill="var(--schw-punkt)" stroke="var(--accent)" stroke-width="2"/><text x="'+x(i)+'" y="'+(y(m)-10)+'" text-anchor="middle" class="schw-t">'+Math.round(m)+'′</text>'; });
   svg += '</svg>';

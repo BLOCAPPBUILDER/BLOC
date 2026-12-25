@@ -182,7 +182,7 @@ function libExCard(ex, hidden, sub){
 function exSubText(ex){
   if(ex.cats.indexOf("stretch") > -1) return stretchSubText(ex);
   return (ex.custom ? '<i>'+esc(t("customTag"))+'</i>'+SEP : '')+
-    svgIcon(EQUIP_ICON[ex.equip[0]] || "", "ico sub-ico")+esc(exEquipText(ex))+SEP+
+    svgIcon((exGeraete(ex)[0] || {}).ico || "", "ico sub-ico")+esc(exEquipText(ex))+SEP+
     esc(ex.cats.map(catName).join(", "));
 }
 function stretchSubText(ex){
