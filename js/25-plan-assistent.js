@@ -197,13 +197,13 @@ var PA_RIR = { anfaenger:"4", leicht:"3 bis 4", mittel:"2 bis 3", schwer:"1 bis 
 var PA_AUS = {
   impact:/jump|(^|-)hops?(-|$)|burpee|skater|plyo|tuck-jump|frogs($|-)|sprint|high-knees|fast-feet|star-|(^|-)jacks?($|-)|jumping|butt-kick|box-jump|broad|bound|stand-up|pogo|clap|double-under|boxer/,
   knie:/bulgarian|(^|-)leg-extension$|hack-squat|overhead-squat|single-leg-squat|plyo|lunge|split-squat|hindu-squat|pistol|sissy|cossack|shrimp|wall-sit|step-up|push-off|stair|jump|(^|-)hops?(-|$)|burpee|skater|box-jump|boxer|frogs($|-)|bound|squat-hold|deep|duck|(^|-)jacks?($|-)|double-under|sprint|fast-feet|butt-kick|high-knees|nordic|towel-adductor/,
-  schulter:/overhead|military|pike|handstand|(^|[^p]-)dips?($|-)|upright|high-pull|arnold|snatch|thruster|clap|archer|planche|muscle-up|hang|skin-the-cat|jerk|clean|push-press|(^|-)rings?(-|$)|burpee|shoulder-press|alternating-press|palms-in-press|db-w-press|one-arm-press|kb-press|bottoms-up-press|cuban-press|jammer|triceps-curls|(^|db-)one-arm-triceps-extension|kneeling-cable-triceps|incline-cable-triceps|halo|turkish|waiters|pullover|support-hold|(^|-)l-sit|lever|bar-knee-raise|pull-?ups?|chin-ups?|monkey|toes-to-bar|windshield|wall-walk|hindu-push|crab-walk|deficit-push|decline-push|single-arm-push-up|bridge-hold|windmill|reverse-grip-push|sphinx-push|long-arm|dragon|towel-(rollout|plank-slide|straight-leg-tuck|slide-push|chest-fly|triceps-hold)/,
+  schulter:/overhead|military|pike|handstand|(^|[^p]-)dips?($|-)|upright|high-pull|arnold|snatch|thruster|clap|archer|planche|muscle-up|hang|skin-the-cat|jerk|clean|push-press|(^|-)rings?(-|$)|burpee|shoulder-press|alternating-press|palms-in-press|db-w-press|one-arm-press|kb-press|bottoms-up-press|cuban-press|jammer|triceps-curls|(^|db-)one-arm-triceps-extension|kneeling-cable-triceps|incline-cable-triceps|halo|turkish|waiters|pullover|support-hold|(^|-)l-sit|lever|bar-knee-raise|pull-?ups?|chin-ups?|monkey|toes-to-bar|windshield|wall-walk|hindu-push|crab-walk|deficit-push|decline-push|single-arm-push-up|bridge-hold|windmill|reverse-grip-push|sphinx-push|long-arm|dragon|towel-(rollout|plank-slide|straight-leg-tuck|slide-push|chest-fly|prone-pull)|backpack-triceps/,
   ruecken:/deadlift|good-morning|rdl|bent-over|back-extension|hyper|superman|jackknife|v-sit|sit-up|russian-twist|burpee|jump|clean|snatch|swing|windshield|toes-to-bar|leg-raise|rack-pull|pullover|towel-(rollout|knee-tuck|straight-leg-tuck)/,
   handgelenk:/push-up|plank|bear|crawl|handstand|burpee|(^|[^p]-)dips?($|-)|pike|mountain|climber|(^|-)rings?(-|$)|(^|[^g]-)walkout|inchworm|downward|archer|clap|planche|support-hold|crow|frog-stand|crab-walk|wall-walk|(^|tuck-)l-sit|wrist-curl|clean|snatch|(^|barbell-)front-squat|turkish|bridge-hold|high-pull|push-press|towel-(rollout|knee-tuck|straight-leg-tuck|chest-fly)/,
   /* Schonbereiche 14.12.2026 (BLOC-Schonen-Vorschlag.md): Hüfte nach VA/DoD-Leitlinie Arthrose 2020 (keine tiefen Kniebeugen, Ausfallschritte, Sprünge),
      Ellbogen nach Raman 2012 (keine schweren Griff-, Hang- und Schwungübungen), Nacken als vorsichtige BLOC-Auswahl (keine Last auf dem Kopf, kein schweres Überkopfdrücken) */
   huefte:/deep-squat|hindu-squat|pistol|cossack|overhead-squat|shrimp|sissy|lunge|split-squat|bulgarian|single-leg-squat|squat-hold|duck|jump|(^|-)hops?(-|$)|burpee|skater|plyo|tuck-jump|frogs($|-)|sprint|bound|box-jump|broad|pogo|star-jump|(^|-)jacks?($|-)|double-under|boxer|towel-adductor/,
-  ellbogen:/pull-?ups?|chin-ups?|muscle-up|(^|-)hang|dead-hang|monkey|rung|toes-to-bar|reverse-curl|reverse-preacher|zottman|reverse-grip-push|wrist-curl|skull|lying-triceps|lying-cable-triceps|lying-one-arm-triceps|incline-(cable-)?triceps-extension|overhead-cable-triceps|kneeling-cable-triceps|triceps-curls|one-arm-triceps-extension|jm-press|tate-press|sphinx-push|diamond-push|clap|(^|[^g]-)swing|snatch|clean|farmer|suitcase-carry|pinch|(^|[^p]-)dips?($|-)|support-hold|(^|-)l-sit|bar-knee-raise|lever|skin-the-cat|windshield|crow|frog-stand|planche|bridge-hold|(^|-)rings?(-|$)|single-arm-push|archer|pike|handstand|bodyweight-curl|high-pull|dragon|towel-(slide-push|biceps-hold|triceps-hold)/,
+  ellbogen:/pull-?ups?|chin-ups?|muscle-up|(^|-)hang|dead-hang|monkey|rung|toes-to-bar|reverse-curl|reverse-preacher|zottman|reverse-grip-push|wrist-curl|skull|lying-triceps|lying-cable-triceps|lying-one-arm-triceps|incline-(cable-)?triceps-extension|overhead-cable-triceps|kneeling-cable-triceps|triceps-curls|one-arm-triceps-extension|jm-press|tate-press|sphinx-push|diamond-push|clap|(^|[^g]-)swing|snatch|clean|farmer|suitcase-carry|pinch|(^|[^p]-)dips?($|-)|support-hold|(^|-)l-sit|bar-knee-raise|lever|skin-the-cat|windshield|crow|frog-stand|planche|bridge-hold|(^|-)rings?(-|$)|single-arm-push|archer|pike|handstand|bodyweight-curl|high-pull|dragon|towel-slide-push|backpack-triceps/,
   nacken:/handstand|headstand|neck-bridge|wrestler|zercher|barbell-overhead-press|smith-overhead-press|push-press|military|jerk/,
   sprung:/jump|(^|-)hops?(-|$)|skater|sprint|fast-feet|high-knees|butt-kick|burpee|box-jump|boxer|double-under|calf-raise|calf-press|calf-machine|seated-calf|lateral-(hop|shuffle|box)|bound|plyo|tuck-jump|star-jump|frogs($|-)|(^|-)jacks?($|-)|mountain|stair|push-off/
 };
@@ -557,7 +557,7 @@ var PA_KRAFT_NIE = /uppercut|punch|(^|-)jab(-|$)|boxing|shadow-box|judo-flip|rot
 var PA_ZEIT = /carry|farmer|plate-pinch-hold|boat-hold|bridge-hold|active-hang|dead-hang|(^|-)plank$|hollow-hold|superman-hold|squat-hold|wall-sit|support-hold|^l-sit$|^single-leg-stand$/;   // Test 27, G3: Einbeinstand hält nach Zeit
 var PA_ZEIT_SEK = 35, PA_ZEIT_SEK_JE = { "superman-hold":30, "single-leg-stand":20 };   // Startzeit; Rückenhalten für Einsteiger kürzer
 /* Echte Zugübung (Rudern, Latzug, Klimmzug) - nicht Tragen, aufrechtes Rudern oder Rückenstrecker */
-var PA_ZUG = /(^|-)rows?(-|$)|pull-?downs?(-|$)|chin-ups?|pull-ups?/, PA_ZUG_NICHT = /upright|stretch|scapular|pull-apart|rear-delt|biceps|twist|renegade|weighted-pull/;
+var PA_ZUG = /(^|-)rows?(-|$)|pull-?downs?(-|$)|chin-ups?|pull-ups?|^towel-prone-pull$/, PA_ZUG_NICHT = /upright|stretch|scapular|pull-apart|rear-delt|biceps|twist|renegade|weighted-pull/;
 function paIstZug(ex){ return !!ex && PA_ZUG.test(ex.id) && !PA_ZUG_NICHT.test(ex.id) && !PA_ZEIT.test(ex.id); }
 var PA_DRUCK_OHNE_ZUG = 3;
 /* Fachliche Prüfung Test 4: Rollen je Übung (Haupt = die ersten zwei Mehrgelenkübungen des Tages, Neben = weitere Mehrgelenkübungen, Isolation/Rumpf = der Rest)
@@ -576,7 +576,7 @@ var PA_VARIANTE = /close-grip|narrow|diamond|single-leg|one-leg|one-arm|bulgaria
 function paDruckHaupt(ex){ return paDrueckt(ex) && paMehrgelenk(ex) && !PA_DRUCK_ISO.test(ex.id) && /brust|schulter/.test(paTopGruppe(ex)); }   // Beinpresse ist „Drücken“, aber nicht für den Oberkörper
 /* Test 7 (Fachregel): höchstens eine Isolationsübung je Muskel und Tag. Gezählt wird der erste Hauptmuskel (EX_MUSCLES); seitliche, hintere und vordere Schulter
    sowie Bizeps und Trizeps zählen getrennt. Rumpf und Bauch sind ausgenommen. Mehr Volumen kommt über Sätze oder Mehrgelenkübungen, nicht über eine zweite Isolation. */
-var PA_ISO_NAME = /fly|raise|curl|kickback|pushdown|skull|pullover|crossover|pec-deck|shrug|abductor|adductor|calf|leg-extension|triceps-extension|overhead-cable-triceps|triceps-machine|triceps-hold/;   // eingelenkig, auch wenn die Daten zwei Gruppen nennen (Reverse Fly: Schulter + Rücken)
+var PA_ISO_NAME = /fly|raise|curl|kickback|pushdown|skull|pullover|crossover|pec-deck|shrug|abductor|adductor|calf|leg-extension|triceps-extension|overhead-cable-triceps|triceps-machine/;   // eingelenkig, auch wenn die Daten zwei Gruppen nennen (Reverse Fly: Schulter + Rücken)
 function paIsoMuskel(ex){
   if(!ex || (paMehrgelenk(ex) && !PA_ISO_NAME.test(ex.id))) return "";
   var m = String(((EX_MUSCLES[ex.id] || [])[0] || "").split(",")[0]).toLowerCase();
@@ -604,7 +604,7 @@ function paRang(ex){
 }
 /* Bewegungsmuster: paMuster steht jetzt in js/02-bibliothek.js (gemeinsam mit „Überrasch mich“); höchstens zwei Übungen je Muster und Tag (Test 8 T1) */
 function paUnterMuster(ex){ return /^(huefte|knie)$/.test(paMuster(ex.id)); }   // Kreuzheben, Good Mornings, Kniebeugen: nie am Oberkörpertag (am Tag danach kommen oft die Beine)
-function paZugVertikal(ex){ return /pull-?downs?|pull-ups?|chin-ups?/.test(ex.id); }   // sonst horizontal (Rudern)
+function paZugVertikal(ex){ return /pull-?downs?|pull-ups?|chin-ups?|^towel-prone-pull$/.test(ex.id); }   // sonst horizontal (Rudern)
 var PA_AUSNAHME = /forearm|elbow|incline-push|wall-push|knee-push|^plank$|^side-plank|copenhagen-plank|plank-hip-dips/;   // Handgelenk: Unterarm-Varianten (auch Plank, Seitstütz, Copenhagen) und leichtere Stützformen bleiben erlaubt
 /* Slots je Einheit: Muskelgruppen in Reihenfolge der Wichtigkeit (große Übungen zuerst; Drücken und Ziehen wechseln sich ab) */
 var PA_SLOTS = {
@@ -681,7 +681,7 @@ function paAusgeschlossen(ex, a){
   var id = ex.id, imp = a.impact === "schonend" || a.niveau === "gar" || a.alter === "65", l = [];
   if(imp) l.push(PA_AUS.impact);
   a.einschr.forEach(function(e){ if(PA_AUS[e]) l.push(PA_AUS[e]); });
-  if(PA_NIE.test(id) || PA_SPEZIAL.test(id)) return true;
+  if((PA_NIE.test(id) && !PA_HEIM_OK[id]) || PA_SPEZIAL.test(id)) return true;
   if(ex.main !== "stretch" && a.einschr.indexOf("ruecken") > -1 && PA_RUECKEN_DREH.test(id)) return true;   // Test 16, J: vorsichtige Vorauswahl, kein Verbot von Rotation
   if(a.alter === "65" && id === "lunge-with-rotation") return true;
   if(a.einschr.indexOf("knie") > -1 && /squat/.test(id) && !/chair|box|bench/.test(id)) return true;   // Prüfliste Knie (Kevin 14.12.): Kniebeugen nur als Option (Hinweis info7), nicht automatisch im Plan
@@ -691,11 +691,13 @@ function paAusgeschlossen(ex, a){
 }
 /* Passt die Übung zu Geräten und Trainingsart? Nur was man ausführen kann: Geräte-Übungen brauchen ein gewähltes Gerät (Fitnessstudio-Maschinen ein Studio-Gerät),
    Körpergewicht geht immer, Stangenübungen nur mit Calisthenic-Park, Geräteübungen nur mit Fitnessstudio */
-var PA_HEIM_OK = { "towel-row":1, "prone-towel-pull":1, "backpack-row":1 };   // alle anderen Übungen mit dem Handtuch nur, wenn man „Zuhause“ selbst wählt (Kevin 25.12.)
+var PA_HEIM_OK = { "backpack-one-arm-row":1, "towel-prone-pull":1, "backpack-row":1 };   // alle anderen Übungen mit Handtuch oder Rucksack nur, wenn man „Zuhause“ selbst wählt (Kevin 25.12.)
+/* „Zuhause“ gehört nur zu Körpergewicht (Kevin 25.12.): im Park gibt es Stangen, im Studio Geräte zum Ziehen (nur Springseil oder Kettlebell reichen dafür nicht) */
+function paHeimOk(ex, a, gear){ return !!PA_HEIM_OK[ex.id] && a.train.indexOf("cali") < 0 && (a.train.indexOf("studio") < 0 || !gear.some(function(x){ return x !== "rope" && x !== "kb"; })); }
 function paGeraetOk(ex, a){
   var art = exTrainArt(ex), arten = exTrainArten(ex), gear = a.ausr.filter(function(x){ return x !== "keine"; });
   if(art !== "body" && !arten.some(function(x){ return a.train.indexOf(x) > -1; })) return false;
-  var g = exAusr(ex).filter(function(x){ return x !== "heim" || !PA_HEIM_OK[ex.id]; });   // „Zuhause“ fragt der Assistent nicht ab: nur die drei Zugübungen kommen trotzdem vor, ohne Geräte sind es die einzigen
+  var g = exAusr(ex).filter(function(x){ return x !== "heim" || !paHeimOk(ex, a, gear); });   // „Zuhause“ fragt der Assistent nicht ab: nur die drei Zugübungen kommen trotzdem vor, ohne Geräte sind es die einzigen
   if(g.length && !g.some(function(x){ return gear.indexOf(x) > -1; })) return false;
   /* Test 13, C: Übungen, die zusätzlich eine Stange oder einen Barren brauchen (Klimmzug mit Bandhilfe), nur mit Calisthenic-Park oder im Studio */
   if(ex.equip.some(function(q){ return q === "bar" || q === "dip"; }) && ex.equip.indexOf("none") < 0 && ex.equip.indexOf("gym") < 0 && a.train.indexOf("cali") < 0) return false;

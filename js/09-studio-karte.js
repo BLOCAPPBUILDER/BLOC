@@ -168,7 +168,7 @@ function studioVarianteGrenze(id){
 function studioStufeTipp(id, z, max, seit){
   var nx = studioNaechsteStufe(id);
   if(nx) return { art:"varianteWdh", max:max, wdhNeu:KOERPER_NEU, min:KOERPER_NEU - 2, max0:KOERPER_NEU + 2, seit:seit, naechste:nx };
-  return { art:"stufeHinweis", max:max, saetze:z.saetze < 4 ? z.saetze + 1 : 0, alt:z.saetze, rucksack:id === "backpack-row", seit:seit };
+  return { art:"stufeHinweis", max:max, saetze:z.saetze < 4 ? z.saetze + 1 : 0, alt:z.saetze, rucksack:/^backpack-/.test(id), seit:seit };
 }
 function studioNahMax(saetze){ return saetze.length > 0 && saetze.reduce(function(s, q){ return s + q[1]; }, 0)/saetze.length < SG_HALTEN_WDH; }
 function studioProg(id, mitOffen){

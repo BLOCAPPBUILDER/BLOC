@@ -7,6 +7,8 @@
 /* Zusammengelegte Dubletten: alte Übungs-ID -> Übung, die bleibt. Gespeicherte Workouts,
    Favoriten und geteilte Links mit alten IDs funktionieren so weiter. */
 var EX_ALIAS = {
+  /* 25.12.: Halteübungen mit dem Handtuch durch Übungen mit Bewegung und Last ersetzt (Kevin) */
+  "towel-row":"backpack-one-arm-row", "prone-towel-pull":"towel-prone-pull", "towel-biceps-hold":"backpack-curl", "towel-triceps-hold":"backpack-triceps-extension", "towel-calf-press":"backpack-calf-raise",
   "archer-row":"inverted-rows", "straight-bar-dips":"parallel-bar-dips", "korean-dips":"parallel-bar-dips",
   "bar-traverse":"monkey-bar-traverse", "slow-mountain-climbers":"mountain-climbers",
   "hip-hinge":"good-mornings", "leg-levers":"leg-raises",
@@ -400,8 +402,6 @@ var LZ_KETTEN = [
   ["reverse-clamshell", "glute-bridge"],
   ["supine-snow-angels", "reverse-snow-angels"],
   ["swimmers", "backpack-row"],
-  ["towel-row", "backpack-row"],
-  ["prone-towel-pull", "backpack-row"],
   ["bird-dog", "plank"],
   ["towel-knee-tuck", "towel-straight-leg-tuck"],   // 25.12.: Praxisfestlegung
   ["towel-plank-slide", "towel-rollout"],
@@ -466,8 +466,9 @@ var EQUIPS = [
 ];
 /* „Zuhause“ (Kevin 25.12.): Körpergewicht-Übungen mit einem Ding aus dem Haushalt. Was gebraucht wird, steht hier und erscheint statt „Zuhause“ auf dem Geräte-Chip
    der Übung und bei „Ausrüstung“ eines Workouts. Stuhl, Wand und Treppe zählen nicht dazu: die gibt es fast überall. */
-var HEIM_DING = { "towel-row":["Handtuch", "Towel"], "prone-towel-pull":["Handtuch", "Towel"], "backpack-row":["Rucksack", "Backpack"] };
-("towel-sliding-leg-curl towel-reverse-lunge towel-side-lunge towel-adductor-slide towel-rollout towel-plank-slide towel-knee-tuck towel-straight-leg-tuck towel-slide-push-up towel-chest-fly towel-biceps-hold towel-triceps-hold towel-calf-press").split(" ").forEach(function(id){ HEIM_DING[id] = ["Handtuch", "Towel"]; });
+var HEIM_DING = {};
+"backpack-row backpack-one-arm-row backpack-curl backpack-triceps-extension backpack-calf-raise".split(" ").forEach(function(id){ HEIM_DING[id] = ["Rucksack", "Backpack"]; });
+("towel-sliding-leg-curl towel-reverse-lunge towel-side-lunge towel-adductor-slide towel-rollout towel-plank-slide towel-knee-tuck towel-straight-leg-tuck towel-slide-push-up towel-chest-fly towel-prone-pull").split(" ").forEach(function(id){ HEIM_DING[id] = ["Handtuch", "Towel"]; });
 
 /* weitere Suchbegriffe, z. B. der frühere Name */
 var EX_SUCH_ALIAS = { "russian-twists":"russian twist twists russische drehung russischer",
@@ -1139,14 +1140,6 @@ var STUDIO_ZIEL = { "bench-press":[3,8,2.5], "barbell-squat":[3,8,5], "barbell-d
   "leg-press":[3,12,5], "leg-press-45":[3,12,5], "calf-machine":[3,15,5], "back-extension":[3,15,2.5], "ab-crunch-machine":[3,15,2.5], "cable-crunch":[3,15,2.5], "smith-bench-press":[3,8,2.5] };
 /* Sprossen-Klimmzug: je eine Hand an zwei Sprossen der Hangelleiter, der Kopf kommt zwischen den Sprossen hoch */
 var SP_LEITER = '<path class="ip" d="M18 2H82"/><circle class="ip" cx="40" cy="5" r="3.4"/><circle class="ip" cx="60" cy="5" r="3.4"/>';
-ILLU_POSES["towel-row"] = [   // Test 18, E: Handtuch um die Füße, Hände bleiben (isometrisch), der Rücken richtet sich auf
-  Q(null,[41,54],[34,84],[[54,72,76,86,79,79]],[[50,72,60,74]], '<path class="ip" d="M60 74L77 83"/>'),
-  Q(null,[35,52],[34,84],[[54,72,76,86,79,79]],[[33,72,56,74]], '<path class="ip" d="M56 74L77 83"/>')
-];
-ILLU_POSES["prone-towel-pull"] = [
-  qWith(P_LF,{ a:[[14,79,4,77]], x:gHand(4,77,'<circle class="ipf" cx="4" cy="77" r="2.2"/>') }),
-  qWith(P_LF,{ a:[[33,74,19,73]], x:gHand(19,73,'<circle class="ipf" cx="19" cy="73" r="2.2"/>') })
-];
 ILLU_POSES["rung-pull-ups"] = [
   Q(null,[50,31],[50,59],[[48,73,48,85],[52,73,52,85]],[[43,20,40,9],[57,20,60,9]], SP_LEITER, true),
   Q(null,[50,16],[50,44],[[48,58,48,70],[52,58,52,70]],[[37,19,40,9],[63,19,60,9]], SP_LEITER, true)
@@ -1161,7 +1154,6 @@ var ILLU_VIEW2 = {
   "archer-push-ups":  { typ:"top",   p:[V_ARCH, Q(null,[60,33],[55,64],[[52,79,50,94],[57,79,56,94]],[[70,46,78,38],[41,37,22,38]],"",true)] },
   "shoulder-press":   { typ:"front", p:[Q(null,[50,28],[50,58],[[46,74,45,89,39,89],[54,74,55,89,61,89]],[[37,36,37,24],[63,36,63,24]], gDB(37,23)+gDB(63,23), true),
                                         Q(null,[50,28],[50,58],[[46,74,45,89,39,89],[54,74,55,89,61,89]],[[40,17,42,5],[60,17,58,5]], gDB(42,5)+gDB(58,5), true)] },
-  "prone-towel-pull":  { typ:"top", p:[qWith(V_SNOW,{ a:[[39,14,35,3],[61,14,65,3]], x:'<path class="ip" d="M35 3H65"/>' }), qWith(V_SNOW,{ a:[[30,38,35,22],[70,38,65,22]], x:'<path class="ip" d="M35 22H65"/>' })] },
   "reverse-snow-angels": { typ:"top", p:[V_SNOW, qWith(V_SNOW,{ a:[[38,14,44,4],[62,14,56,4]] })] },
   /* Liegestütz-Varianten von oben: der Unterschied liegt in Handstellung und Ellbogen */
   "push-ups":         { typ:"top", p:[qWith(V_ARCH,{ a:[[57,38.5,64,40],[43,38.5,36,40]] }), qWith(V_ARCH,{ a:[[62,46,64,40],[38,46,36,40]] })] },
@@ -4950,24 +4942,22 @@ G("prone-w-raise", "W-Heben in Bauchlage", "Prone W-Raise", "bw back", 3, 30, 0,
   "Nacken lang lassen, kein Hohlkreuz.", "Den Kopf hochreißen, die Schultern zu den Ohren ziehen oder ins Hohlkreuz gehen.",
   "Keep your neck long, no hollow back.", "Jerking your head up, shrugging your shoulders or arching your lower back.",
   "ruecken", null, "prone w-raise prone w raise");
-G("towel-row", "Handtuch-Rudern im Sitzen", "Seated Towel Row", "bw back", 3, 30, 0,
-  "Kräftig ziehen, 3 bis 5 Sekunden halten, ruhig weiteratmen", "Pull hard, hold for 3 to 5 seconds, keep breathing", 45, 1, 2, "heim",
-  ["Breiter Rückenmuskel, oberer Rücken", "Bizeps, hintere Schulter", "Lats, upper back", "Biceps, rear delts"],
-  "Mit leicht gebeugten Knien auf den Boden setzen, ein festes Handtuch um beide Fußsohlen legen und die Enden greifen.|Den Rücken gerade machen, die Ellbogen nah am Körper nach hinten ziehen und die Füße dagegen halten.|Die Spannung in etwa einer Sekunde aufbauen, 3 bis 5 Sekunden halten und langsam lösen. Das ist eine Wiederholung.",
-  "Sit on the floor with your knees slightly bent, loop a sturdy towel around the soles of both feet and grip the ends.|Straighten your back, pull your elbows back close to your body and hold against it with your feet.|Build tension over about one second, hold for 3 to 5 seconds and release slowly. That is one repetition.",
-  "Brust raus, Schulterblätter zusammen, Schultern tief.|Das Handtuch liegt mittig unter dem Fußgewölbe und ist trocken und unbeschädigt.", "Den Rücken rund machen, die Luft anhalten oder ruckartig ziehen.",
-  "Chest up, shoulder blades together, shoulders low.|The towel sits centred under your arches and is dry and undamaged.", "Rounding your back, holding your breath or jerking the towel.",
-  "ruecken", null, "towel row handtuch rudern zug ohne geräte isometrisch");
-G("prone-towel-pull", "Handtuch-Zug in Bauchlage", "Prone Towel Pull", "bw back", 3, 30, 0,
-  "Handtuch auf Spannung, Ellbogen zum Körper ziehen", "Keep the towel taut, pull your elbows to your sides", 45, 1, 2, "heim",
-  ["Oberer Rücken, hintere Schulter", "Breiter Rückenmuskel, unterer Trapez", "Upper back, rear delts", "Lats, lower traps"],
-  "Auf den Bauch legen, Stirn knapp über dem Boden, die Arme über dem Kopf gestreckt, ein Handtuch etwas weiter als schulterbreit greifen.|Das Handtuch auseinanderziehen, die Arme leicht anheben und die Ellbogen seitlich zum Körper ziehen, bis das Handtuch über dem Kopf in Schulternähe ist.|Kurz halten, langsam wieder nach vorn strecken, die Spannung bleibt.",
-  "Lie face down, forehead just off the floor, arms straight overhead, grip a towel slightly wider than your shoulders.|Pull the towel apart, lift your arms slightly and draw your elbows down to your sides until the towel is above your head near your shoulders.|Hold briefly, then reach forward slowly while keeping the tension.",
-  "Nacken lang, Blick zum Boden, Bauch leicht angespannt.|Schulterblätter nach hinten unten ziehen.", "Den Kopf hochreißen, ins Hohlkreuz gehen oder die Schultern zu den Ohren ziehen.",
-  "Long neck, look at the floor, abs lightly braced.|Draw your shoulder blades back and down.", "Jerking your head up, arching your lower back or shrugging your shoulders.",
-  "ruecken", null, "prone lat pulldown latzug bauchlage handtuch zug ohne geräte");
-/* ---------- Zuhause mit dem Handtuch (Kevin 25.12., Liste freigegeben): rutschen auf glattem Boden oder gegen das Handtuch halten ----------
-   Eigene Texte. Quellen und wie nah sie an der jeweiligen Übung sind: quellen.html, Zeile „Übungen mit dem Handtuch“. Nur mit dem Chip „Zuhause“ dabei; der Planassistent nimmt sie nicht. */
+G("backpack-one-arm-row", "Rucksack-Rudern einarmig", "One-Arm Backpack Row", "bw back", 3, 30, 1,
+  "Ellbogen nah am Körper zur Hüfte ziehen, Rücken gerade", "Pull your elbow close to your body towards your hip, back straight", 45, 1, 2, "heim",
+  ["Breiter Rückenmuskel, oberer Rücken","Bizeps, hintere Schulter","Lats, upper back","Biceps, rear delts"],
+  "Eine Hand und das Knie derselben Seite auf eine feste Bank oder das Bett stützen, das andere Bein steht am Boden. Die freie Hand greift den gepackten, fest geschlossenen Rucksack.|Den Ellbogen nah am Körper zur Hüfte ziehen, bis der Rucksack neben dem Bauch ist.|Langsam ablassen, bis der Arm wieder gestreckt ist. Danach die Seite wechseln.",
+  "Place one hand and the knee on the same side on a sturdy bench or your bed, the other foot on the floor. Grip a packed, firmly closed backpack with your free hand.|Pull your elbow close to your body towards your hip until the backpack is next to your belly.|Lower it slowly until your arm is straight again. Then switch sides.",
+  "Rücken gerade, Nacken lang.|Schulter tief, der Oberkörper bleibt ruhig.", "Den Oberkörper aufdrehen, mit Schwung reißen oder den Rücken rund machen. Rucksack so packen, dass nichts verrutscht oder aufgeht.",
+  "Back straight, long neck.|Shoulder low, your upper body stays still.", "Twisting your upper body, using momentum or rounding your back. Pack it so nothing shifts or falls out.",
+  "ruecken", null, "rucksack rudern einarmig backpack row zug zuhause");
+G("towel-prone-pull", "Körperzug in Bauchlage, rutschend", "Prone Sliding Pull", "bw back", 3, 30, 0,
+  "Die Hände bleiben liegen, der Körper rutscht nach vorn", "Your hands stay in place, your body slides forward", 60, 2, 2, "heim",
+  ["Breiter Rückenmuskel","Oberer Rücken, Bizeps, Trizeps","Lats","Upper back, biceps, triceps"],
+  "Auf den Bauch legen, ein großes Handtuch unter Bauch und Hüfte. Die Arme nach vorn strecken, beide Handflächen fest auf den Boden legen.|Die Hände bleiben liegen. Den Körper mit den Armen nach vorn ziehen, bis die Hände neben den Schultern sind.|Langsam zurückschieben, bis die Arme wieder gestreckt sind. Zu schwer? In Socken rutscht es leichter.",
+  "Lie face down with a large towel under your belly and hips. Reach your arms forward and press both palms firmly into the floor.|Your hands stay in place. Use your arms to pull your body forward until your hands are next to your shoulders.|Push back slowly until your arms are straight again. Too hard? It slides more easily in socks.",
+  "Nacken lang, Blick zum Boden, Bauch leicht angespannt.|Die Ellbogen ziehen zum Körper, die Schultern bleiben weg von den Ohren.", "Den Kopf hochreißen, ins Hohlkreuz gehen oder mit den Füßen mitschieben. Nur auf glattem, trockenem Boden üben und rundum Platz lassen.",
+  "Long neck, look at the floor, abs lightly braced.|Draw your elbows towards your body, keep your shoulders away from your ears.", "Jerking your head up, arching your lower back or pushing with your feet. Only train on a smooth, dry floor and keep the area around you clear.",
+  "ruecken", null, "handtuch rutschen latzug bauchlage körperzug lat pull slide towel zug zuhause");
 G("towel-sliding-leg-curl", "Beinbeuger-Rutschen in Rückenlage", "Sliding Leg Curl", "bw legs", 3, 30, 0,
   "Becken bleibt oben, Fersen langsam weg und wieder heran", "Keep your hips up, slide your heels slowly out and back in", 60, 3, 2, "heim",
   ["Oberschenkel hinten, Gesäß", "Waden, Rückenstrecker", "Hamstrings, glutes", "Calves, lower back"],
@@ -5048,30 +5038,30 @@ G("towel-chest-fly", "Fliegende auf den Knien", "Kneeling Sliding Chest Fly", "b
   "Linie von den Knien bis zum Kopf, Bauch fest.|Schultern tief, beide Hände bewegen sich gleichmäßig.", "Die Arme durchstrecken, zu tief gehen oder bei Druck in der Schulter weitermachen. Nur auf glattem, trockenem Boden üben und rundum Platz lassen.",
   "A straight line from your knees to your head, abs tight.|Shoulders low, both hands move evenly.", "Locking your elbows, going too deep or carrying on if your shoulder hurts. Only train on a smooth, dry floor and keep the area around you clear.",
   "brust", null, "handtuch rutschen fliegende fly brust slide zuhause");
-G("towel-biceps-hold", "Bizeps-Halten, Handtuch unter dem Fuß", "Seated Towel Biceps Hold", "bw arms", 3, 30, 0,
-  "Kräftig nach oben ziehen, 3 bis 5 Sekunden halten, weiteratmen", "Pull up hard, hold for 3 to 5 seconds, keep breathing", 45, 1, 2, "heim",
-  ["Bizeps", "Unterarme", "Biceps", "Forearms"],
-  "Auf einen festen Stuhl setzen, ein langes Handtuch mittig unter einen Fuß legen und beide Enden greifen, die Handflächen zeigen zueinander.|Die Ellbogen am Körper etwa rechtwinklig beugen und die Enden nach oben ziehen, der Fuß hält fest dagegen.|Die Spannung in etwa einer Sekunde aufbauen, 3 bis 5 Sekunden halten und langsam lösen. Das ist eine Wiederholung.",
-  "Sit on a sturdy chair, place a long towel under the middle of one foot and grip both ends with your palms facing each other.|Bend your elbows to about a right angle next to your body and pull the ends up while your foot holds firmly against it.|Build tension over about one second, hold for 3 to 5 seconds and release slowly. That is one repetition.",
-  "Aufrecht sitzen, Schultern tief, Handgelenke gerade.|Das Handtuch ist trocken, unbeschädigt und liegt unter dem ganzen Fuß.", "Die Luft anhalten, ruckartig ziehen oder den Rücken rund machen.",
-  "Sit upright, shoulders low, wrists straight.|The towel is dry, undamaged and sits under your whole foot.", "Holding your breath, jerking the towel or rounding your back.",
-  "arme", null, "handtuch bizeps halten isometrisch curl towel zuhause");
-G("towel-triceps-hold", "Trizeps-Halten hinter dem Rücken", "Behind-the-Back Towel Triceps Hold", "bw arms", 3, 30, 1,
-  "Oben nach oben strecken, unten dagegenhalten, weiteratmen", "Top hand presses up, bottom hand resists, keep breathing", 45, 1, 2, "heim",
-  ["Trizeps", "Schultern", "Triceps", "Shoulders"],
-  "Aufrecht stehen, ein Handtuch mit einer Hand hinter dem Kopf halten, die andere Hand greift es am unteren Rücken.|Die obere Hand nach oben strecken wollen, die untere Hand hält das Handtuch fest.|Die Spannung in etwa einer Sekunde aufbauen, 3 bis 5 Sekunden halten und langsam lösen. Danach die Seite wechseln.",
-  "Stand tall, hold a towel behind your head with one hand and grip it at your lower back with the other.|Try to straighten your top arm upwards while your bottom hand holds the towel in place.|Build tension over about one second, hold for 3 to 5 seconds and release slowly. Then switch sides.",
-  "Der obere Ellbogen zeigt nach oben und bleibt nah am Kopf.|Bauch fest, Rippen unten.", "Ins Hohlkreuz fallen, die Luft anhalten oder ruckartig ziehen. Bei Schmerz in der Schulter weglassen.",
-  "Your top elbow points up and stays close to your head.|Abs tight, ribs down.", "Arching your lower back, holding your breath or jerking the towel. Skip it if your shoulder hurts.",
-  "arme", null, "handtuch trizeps halten isometrisch towel rücken zuhause");
-G("towel-calf-press", "Wadendrücken im Sitzen", "Seated Towel Calf Press", "bw legs", 3, 30, 0,
-  "Fußballen gegen das Handtuch drücken, 3 bis 5 Sekunden halten", "Press the balls of your feet into the towel, hold for 3 to 5 seconds", 45, 1, 1, "heim",
-  ["Waden", "Unterarme", "Calves", "Forearms"],
-  "Mit gestreckten Beinen auf den Boden setzen, ein festes Handtuch um beide Fußballen legen und die Enden greifen.|Die Fußballen vom Körper wegdrücken und mit dem Handtuch kräftig dagegenhalten.|Die Spannung in etwa einer Sekunde aufbauen, 3 bis 5 Sekunden halten und langsam lösen. Das ist eine Wiederholung.",
-  "Sit on the floor with your legs straight, loop a sturdy towel around the balls of both feet and grip the ends.|Press the balls of your feet away from you and resist firmly with the towel.|Build tension over about one second, hold for 3 to 5 seconds and release slowly. That is one repetition.",
-  "Rücken gerade, Knie gestreckt, aber nicht durchgedrückt.|Das Handtuch liegt fest unter den Fußballen und ist trocken und unbeschädigt.", "Die Luft anhalten, ruckartig drücken oder den Rücken rund machen. Bei einem Krampf lösen.",
-  "Back straight, knees straight but not locked.|The towel sits firmly under the balls of your feet and is dry and undamaged.", "Holding your breath, pressing in jerks or rounding your back. Release if you get a cramp.",
-  "beine", null, "handtuch waden drücken isometrisch calf towel zuhause");
+G("backpack-curl", "Rucksack-Curl", "Backpack Biceps Curl", "bw arms", 3, 30, 0,
+  "Ellbogen bleiben am Körper, langsam absenken", "Keep your elbows by your sides, lower slowly", 45, 1, 2, "heim",
+  ["Bizeps","Unterarme","Biceps","Forearms"],
+  "Aufrecht stehen, die Füße hüftbreit. Den gepackten, fest geschlossenen Rucksack mit beiden Händen oben greifen, die Arme hängen lang.|Die Ellbogen bleiben am Körper. Den Rucksack durch Beugen der Arme bis vor die Brust heben.|Kurz halten und in etwa 3 Sekunden absenken, bis die Arme wieder lang sind.",
+  "Stand tall, feet hip-width apart. Grip the top of a packed, firmly closed backpack with both hands and let your arms hang long.|Keep your elbows by your sides. Bend your arms and lift the backpack in front of your chest.|Hold briefly, then lower it over about 3 seconds until your arms are long again.",
+  "Schultern tief, Handgelenke gerade.|Bauch fest, der Oberkörper bleibt ruhig.", "Mit dem Oberkörper schwingen, die Ellbogen nach vorn schieben oder ins Hohlkreuz gehen. Rucksack so packen, dass nichts verrutscht oder aufgeht.",
+  "Shoulders low, wrists straight.|Abs tight, your upper body stays still.", "Swinging your upper body, pushing your elbows forward or arching your lower back. Pack it so nothing shifts or falls out.",
+  "arme", null, "rucksack curl bizeps backpack biceps zuhause");
+G("backpack-triceps-extension", "Trizepsstrecken über Kopf mit Rucksack", "Backpack Overhead Triceps Extension", "bw arms", 3, 30, 0,
+  "Oberarme neben den Ohren, nur die Ellbogen bewegen sich", "Upper arms by your ears, only your elbows move", 45, 1, 2, "heim",
+  ["Trizeps","Schultern, Rumpf","Triceps","Shoulders, core"],
+  "Aufrecht stehen, den gepackten, fest geschlossenen Rucksack mit beiden Händen sicher greifen und über den Kopf heben.|Nur die Ellbogen beugen und den Rucksack langsam hinter den Kopf senken, die Oberarme bleiben neben den Ohren.|Die Arme wieder strecken, bis der Rucksack über dem Kopf ist.",
+  "Stand tall, grip a packed, firmly closed backpack securely with both hands and lift it overhead.|Bend only your elbows and lower the backpack slowly behind your head, your upper arms stay by your ears.|Straighten your arms again until the backpack is overhead.",
+  "Bauch und Gesäß fest, Rippen unten.|Die Ellbogen zeigen nach vorn oben.", "Ins Hohlkreuz fallen oder die Ellbogen weit nach außen drehen. Mit wenig Gewicht beginnen und bei Schmerz in der Schulter weglassen. Rucksack so packen, dass nichts verrutscht oder aufgeht.",
+  "Abs and glutes tight, ribs down.|Your elbows point forward and up.", "Arching your lower back or flaring your elbows wide. Start light and skip it if your shoulder hurts. Pack it so nothing shifts or falls out.",
+  "arme", null, "rucksack trizeps über kopf backpack triceps extension zuhause");
+G("backpack-calf-raise", "Wadenheben mit Rucksack", "Backpack Calf Raise", "bw legs", 3, 30, 0,
+  "Fersen hoch, oben kurz halten, langsam absenken", "Heels up, hold briefly at the top, lower slowly", 45, 1, 1, "heim",
+  ["Waden","Fußmuskulatur","Calves","Foot muscles"],
+  "Den gepackten, fest geschlossenen Rucksack aufsetzen und die Träger festziehen. Aufrecht vor eine Wand stellen, die Hände stützen leicht ab.|Beide Fersen so hoch wie möglich heben, die Knie bleiben fast gestreckt.|Oben kurz halten und in etwa 3 Sekunden absenken, bis die Fersen den Boden berühren.",
+  "Put on a packed, firmly closed backpack and tighten the straps. Stand tall facing a wall, hands resting on it lightly.|Lift both heels as high as you can, knees almost straight.|Hold briefly at the top, then lower over about 3 seconds until your heels touch the floor.",
+  "Aufrecht bleiben, Bauch fest.|Das Gewicht liegt auf den Fußballen, vor allem unter dem großen Zeh.", "Wippen, nach außen umknicken oder sich nach vorn an die Wand lehnen. Rucksack so packen, dass nichts verrutscht oder aufgeht.",
+  "Stay tall, abs tight.|Your weight is on the balls of your feet, mostly under your big toes.", "Bouncing, rolling your ankles outwards or leaning into the wall. Pack it so nothing shifts or falls out.",
+  "beine", null, "rucksack wadenheben waden backpack calf raise zuhause");
 G("bodyweight-curl", "Körpergewichts-Curl an der Stange", "Bodyweight Curl", "calis arms", 3, 30, 0,
   "Körper bleibt gerade, nur die Ellbogen beugen", "Keep your body straight, bend only your elbows", 60, 2, 2, "bar",
   ["Bizeps", "Unterarme", "Biceps", "Forearms"],
@@ -6138,9 +6128,12 @@ ILLU_POSES["towel-knee-tuck"] = [Q(null,[75.1,63.7],[46.7,73.6],[[28.8,79.8,10.8
 ILLU_POSES["towel-straight-leg-tuck"] = [Q(null,[75.1,63.7],[46.7,73.6],[[28.8,79.8,10.8,86,7.8,89]],[[68.9,76.8,70,89]],"<g class=\"gf\" data-at=\"7.8,89\"><path class=\"ip\" d=\"M2.8 90.6h11\"/></g>",false,1), Q(null,[52,69.2],[31.5,47.3],[[26.7,65.7,25,84.6,28.5,89]],[[61.2,80.5,70,89]],"<g class=\"gf\" data-at=\"28.5,89\"><path class=\"ip\" d=\"M22.5 90.6h11\"/></g>",false,1)];
 ILLU_POSES["towel-slide-push-up"] = [Q(null,[72.1,63.7],[43.7,73.6],[[25.8,79.8,7.8,86,4.8,89]],[[65.9,76.8,67,89],[67.9,77,70.5,89]],"<g class=\"gh\" data-at=\"70.5,89\"><path class=\"ip\" d=\"M67.5 90.6h10\"/></g>",false,1), Q(null,[75.5,79.6],[45.6,82.4],[[26.7,84.2,7.8,86,4.8,89]],[[59.2,79.6,67,89],[86.8,80.6,96,88.6]],"<g class=\"gh\" data-at=\"96,88.6\"><path class=\"ip\" d=\"M87 90.6h10\"/></g>",false,1)];
 ILLU_POSES["towel-chest-fly"] = [Q(null,[72.3,62.9],[46.5,78.3],[[30.2,88,12.6,80.9,8.6,78.9]],[[67.9,77,70,89]],"<g class=\"gh\" data-at=\"70,89\"><path class=\"ip\" d=\"M66 90.6h10\"/></g>",false,1), Q(null,[76.2,77.6],[47.6,83.6],[[30.2,88,12.6,80.9,8.6,78.9]],[[74.6,83.6,75.5,89]],"<g class=\"gh\" data-at=\"75.5,89\"><path class=\"ip\" d=\"M71.5 90.6h10\"/></g>",false,1)];
-ILLU_POSES["towel-biceps-hold"] = [Q(null,[40,32],[40,64],[[58.5,65,59,86.5,66.5,89]],[[41.5,46.4,53,50.6]],"<path class=\"ip gm\" d=\"M28 66H56M31 66V89M53 66V89M28 66V42\"/><path class=\"ip gb gk\" d=\"M53 50.6L62.5 88.6\" data-bd=\"h0|62.5,88.6\"/>",false,1), Q(null,[40,32],[40,64],[[58.5,65,59,86.5,66.5,89]],[[40.6,46.5,52.6,44.4]],"<path class=\"ip gm\" d=\"M28 66H56M31 66V89M53 66V89M28 66V42\"/><path class=\"ip gb gk\" d=\"M52.6 44.4L62.5 88.6\" data-bd=\"h0|62.5,88.6\"/>",false,1)];
-ILLU_POSES["towel-triceps-hold"] = [Q(null,[50,28],[50,56],[[50,72,50,89,58,89]],[[51.3,21.3,44.2,31.5],[48.1,43,47,55.5]],"<path class=\"ip gb gk\" d=\"M47 55.5L42.5 46L44.2 31.5\" data-bd=\"h1|42.5,46|h0\"/>",false,1), Q(null,[50,28],[50,56],[[50,72,50,89,58,89]],[[51.3,21.3,41.6,28.2],[48.1,43,47,55.5]],"<path class=\"ip gb gk\" d=\"M47 55.5L42.5 46L41.6 28.2\" data-bd=\"h1|42.5,46|h0\"/>",false,1)];
-ILLU_POSES["towel-calf-press"] = [Q(null,[34,56],[30,86],[[49,87,68,88.5,66.8,81.6]],[[45,65.5,56.5,69.5]],"<path class=\"ip gb gk\" d=\"M56.5 69.5L66.8 81.6\" data-bd=\"h0|66.8,81.6\"/>",false,1), Q(null,[33,56],[30,86],[[49,87,68,88.5,71.6,82.5]],[[43.2,66.3,54.8,70]],"<path class=\"ip gb gk\" d=\"M54.8 70L71.6 82.5\" data-bd=\"h0|71.6,82.5\"/>",false,1)];
+/* Rucksack und Körperzug statt der Halteübungen (25.12.): der Rucksack hängt an der Hand (gh) oder sitzt am Rücken (gf am Knie), das Handtuch wandert mit der Hüfte */
+ILLU_POSES["backpack-one-arm-row"] = [Q(null,[64,40],[40,50],[[44,70,44,89,52,89]],[[62,54,61,66],[68,51,73,62]],"<g class=\"gh\" data-at=\"61,66\"><rect class=\"ipf\" x=\"56.5\" y=\"67\" width=\"9\" height=\"12\" rx=\"2\"/></g><path class=\"ip gm\" d=\"M67 62H93M70 62V89M90 62V89\"/>",false,1), Q(null,[64,40],[40,50],[[44,70,44,89,52,89]],[[50,36,56,48],[68,51,73,62]],"<g class=\"gh\" data-at=\"56,48\"><rect class=\"ipf\" x=\"51.5\" y=\"49\" width=\"9\" height=\"12\" rx=\"2\"/></g><path class=\"ip gm\" d=\"M67 62H93M70 62V89M90 62V89\"/>",false,1)];
+ILLU_POSES["towel-prone-pull"] = [Q(null,[36,82],[63.5,84],[[81,87.5,93.5,75,97.5,73]],[[26,87,15,89]],"<g class=\"gf\" data-at=\"81,87.5\"><path class=\"ip\" d=\"M51 90.5H75\"/></g>",false,-1), Q(null,[17,80.5],[44.5,84],[[62,87.5,74.5,75,78.5,73]],[[27,86,15,89]],"<g class=\"gf\" data-at=\"62,87.5\"><path class=\"ip\" d=\"M32 90.5H56\"/></g>",false,-1)];
+ILLU_POSES["backpack-curl"] = [Q(null,[50,20],[50,50],[[50,70,50,89,58,89]],[[52,32,54,44],[48.5,32,51,44]],"<g class=\"gh\" data-at=\"54,44\"><rect class=\"ipf\" x=\"50\" y=\"45\" width=\"9\" height=\"12\" rx=\"2\"/></g>",false,1), Q(null,[50,20],[50,50],[[50,70,50,89,58,89]],[[52,32,61.5,24.5],[48.5,32,58.5,25.5]],"<g class=\"gh\" data-at=\"61.5,24.5\"><rect class=\"ipf\" x=\"57.5\" y=\"25.5\" width=\"9\" height=\"12\" rx=\"2\"/></g>",false,1)];
+ILLU_POSES["backpack-triceps-extension"] = [Q(null,[50,30.5],[50,57],[[50,73,50,89,58,89]],[[51.5,20,52.8,10.5]],"<g class=\"gh\" data-at=\"52.8,10.5\"><rect class=\"ipf\" x=\"46.8\" y=\"3.2\" width=\"12\" height=\"8.5\" rx=\"2\"/></g>",false,1), Q(null,[50,30.5],[50,57],[[50,73,50,89,58,89]],[[51.5,20,42.2,27]],"<g class=\"gh\" data-at=\"42.2,27\"><rect class=\"ipf\" x=\"33.2\" y=\"24\" width=\"9\" height=\"12\" rx=\"2\"/></g>",false,1)];
+ILLU_POSES["backpack-calf-raise"] = [Q(null,[50,22],[50,51],[[50,70,50,89,58,89]],[[60,34,74,31]],"<path class=\"ip gm\" d=\"M76 4V89\"/><g class=\"gf\" data-at=\"50,70\"><rect class=\"ipf\" x=\"39.5\" y=\"24\" width=\"8.5\" height=\"17\" rx=\"2\"/></g>",false,1), Q(null,[50,17],[50,46],[[50,65,50,84,58,89]],[[60,31,74,31]],"<path class=\"ip gm\" d=\"M76 4V89\"/><g class=\"gf\" data-at=\"50,65\"><rect class=\"ipf\" x=\"39.5\" y=\"19\" width=\"8.5\" height=\"17\" rx=\"2\"/></g>",false,1)];
 ILLU_VIEW2["towel-chest-fly"] = { typ:"top", p:[qWith(V_ARCH,{ a:[[54,38.5,58,40],[46,38.5,42,40]], x:'<g class="gh" data-at="58,40"><path class="ip" d="M54 44h8"/></g><g class="gh" data-at="42,40"><path class="ip" d="M38 44h8"/></g>' }), qWith(V_ARCH,{ a:[[62,37,79,38],[38,37,21,38]], x:'<g class="gh" data-at="79,38"><path class="ip" d="M75 42h8"/></g><g class="gh" data-at="21,38"><path class="ip" d="M17 42h8"/></g>' })] };
 
 /* Hauptbereiche und Geräte der neuen Übungen */
@@ -7229,9 +7222,6 @@ Object.keys(GERAET_NEU).forEach(function(id){ STUDIO_GERAET[id] = GERAET_NEU[id]
     var JKN = ILLU_POSES["jackknives"]; if(JKN && JKN[1]) JKN[1] = Q(null,[33.7,57.8],[44,86],[[54.9,70.4,65.8,54.9,69.8,52.4]],[[47,60.1,58.6,56.6]],"",false,1);
     /* Krähe: Vorbereitung in der tiefen Hocke, in der Krähe liegen die Knie auf den gebeugten Oberarmen (Oberarm war 21 lang) */
     if(ILLU_POSES["crow-pose"]) ILLU_POSES["crow-pose"] = [Q(null,[58,67],[30,83],[[46.6,73.8,34,88,40,89]],[[52.7,81.1,62,89]],"",false,1), Q(null,[60,70],[36,66],[[52,78,36,72,32,68]],[[54.7,81.1,64,89]],"",false,1)];
-    /* Handtuch-Rudern: Arm 24 lang, das Handtuch läuft von der Hand zum Fuß */
-    var TWR = ILLU_POSES["towel-row"];
-    if(TWR && TWR[1]){ TWR[0] = qWith(TWR[0], { a:[[48.8,66.3,58.6,72.9]], x:'<path class="ip gm" d="M58.6 72.9L77 83"/>' }); TWR[1] = qWith(TWR[1], { a:[[38.1,68.1,50,71]], x:'<path class="ip gm" d="M50 71L77 83"/>' }); }
     /* Vogel-Hund: ausgestreckter Arm und ausgestrecktes Bein in Normlänge (Arm war 31,5, Bein 32); die Figur rückt 4 nach rechts, damit der Fuß im Bild bleibt */
     (function(){
       function bd(q){ var r = qShift(q, 4, 0);
@@ -7367,8 +7357,6 @@ Object.keys(GERAET_NEU).forEach(function(id){ STUDIO_GERAET[id] = GERAET_NEU[id]
       ILLU_POSES["monkey-bar-traverse"][1] = mitG(ILLU_POSES["monkey-bar-traverse"][1], {h:[64.2,20.3],n:[56,24],p:[56,52],l:[[57.7,70.9,43.1,83.1]],a:[[61.1,17.6,65,6],[50.9,17.6,47,6]]});
       ILLU_POSES["triceps-extension-machine"][0] = mitG(xTausch(ILLU_POSES["triceps-extension-machine"][0], "M50 50L63 50", "M43 42.9L52 47.8"), {a:[[52.4,44,52.4,31.8]]});
       ILLU_POSES["triceps-extension-machine"][1] = mitG(xTausch(ILLU_POSES["triceps-extension-machine"][1], "M50 50L63 50", "M43 42.9L52 47.8"), {a:[[52.4,44,63.1,49.8]]});
-      ILLU_POSES["towel-row"][0] = mitG(xTausch(ILLU_POSES["towel-row"][0], "L77 83", "L69.5 83.5"), {l:[[51.6,76.9,68,86.5,71,79.5]]});
-      ILLU_POSES["towel-row"][1] = mitG(xTausch(ILLU_POSES["towel-row"][1], "L77 83", "L69.5 83.5"), {l:[[51.6,76.9,68,86.5,71,79.5]]});
       ILLU_POSES["incline-hammer-curl"][0] = mitG(ILLU_POSES["incline-hammer-curl"][0], {a:[[30.2,62.7,35,73.9]]});
       ILLU_POSES["incline-hammer-curl"][1] = mitG(ILLU_POSES["incline-hammer-curl"][1], {a:[[30.2,62.7,42,59.7]]});
       ILLU_POSES["reverse-wrist-curl"][0] = mitG(ILLU_POSES["reverse-wrist-curl"][0], {n:[62.4,44.1],p:[40,64],l:[[59,64,60,83,66.5,88]],a:[[52.1,56.6,64,59.1]]});

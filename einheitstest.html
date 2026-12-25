@@ -2606,7 +2606,7 @@
     try { W.state.db.settings.lang = "en"; gleich(W.uhrDaten().lang, "en", "Englisch"); W.state.db.settings.lang = "de"; gleich(W.uhrDaten().lang, "de", "Deutsch"); }
     finally { if (alt === undefined) delete W.state.db.settings.lang; else W.state.db.settings.lang = alt; }
     (function () { var e = W.findExercise("long-arm-crunch"); wahr(e && W.EX_INFO[e.id] && W.ILLU[e.id] && W.exAusr(e).length === 0 && W.katGruppeVon(e) === "bauch" && e.level === 2, "long-arm-crunch vollständig, Bauch, ohne Gerät"); })();
-    ["towel-row", "prone-towel-pull"].forEach(function (id) { var e = W.findExercise(id); wahr(e && W.EX_INFO[id] && W.ILLU[id] && W.exAusr(e).join() === "heim" && W.paTopGruppe(e) === "ruecken", id + " vollständig, nur Handtuch"); });
+    ["backpack-one-arm-row", "towel-prone-pull"].forEach(function (id) { var e = W.findExercise(id); wahr(e && W.EX_INFO[id] && W.ILLU[id] && W.exAusr(e).join() === "heim" && W.paTopGruppe(e) === "ruecken", id + " vollständig, nur Rucksack oder Handtuch"); });
     ["leicht", "mittel"].forEach(function (sw) {
       var sp = W.paErzeuge({ ziele: ["muskel"], niveau: "n12", schwer: sw, tage: [0, 2, 4], dauer: 45, train: ["body"], ausr: ["keine"], impact: "gerne", bereiche: ["workout"] }), n = 0, zug = {};
       sp.tage.forEach(function (d) { d.teile.forEach(function (x) { (x.bloc && x.bloc.ids || []).forEach(function (id) { if (W.paIstZug(W.findExercise(id))) { zug[id] = (zug[id] || 0) + 1; n++; } }); }); });
@@ -5177,21 +5177,21 @@
     for (var i = 0; i < 12; i++) { var d = W.buildSurprise({ dur: 30, cats: [], level: 2, train: ["body"], ausr: [] }); wahr(d && !d.items.some(function (it) { return W.findExercise(it.ex).equip.indexOf("heim") > -1; }), "gezogenes Workout ohne Haushalts-Übung"); }
   });
   test("Zuhause 3: Geräte-Chip nennt den Gegenstand, der Planassistent bleibt unverändert", function () {
-    wahr(/Handtuch/.test(W.gearChipsHTML(W.findExercise("towel-row"), false)) && /Rucksack/.test(W.woEquipText([W.findExercise("backpack-row"), W.findExercise("push-ups")])), "Handtuch und Rucksack");
-    gleich(W.equipName("heim"), "Zuhause", "Name"); wahr(W.paGeraetOk(W.findExercise("towel-row"), { train: ["body"], ausr: ["keine"] }), "Assistent nutzt das Handtuch weiter als Zugübung");
+    wahr(/Handtuch/.test(W.gearChipsHTML(W.findExercise("towel-prone-pull"), false)) && /Rucksack/.test(W.woEquipText([W.findExercise("backpack-row"), W.findExercise("push-ups")])), "Handtuch und Rucksack");
+    gleich(W.equipName("heim"), "Zuhause", "Name"); wahr(W.paGeraetOk(W.findExercise("towel-prone-pull"), { train: ["body"], ausr: ["keine"] }), "Assistent nutzt das Handtuch weiter als Zugübung");
     gleich(W.paSauber({ ausr: ["heim", "kh"] }).ausr, ["kh"], "keine neue Frage im Assistenten");
   });
 
-  /* ---- 13 Übungen mit dem Handtuch (Kevin 25.12.) ---- */
-  var HANDTUCH = { rutschen: "towel-sliding-leg-curl towel-reverse-lunge towel-side-lunge towel-adductor-slide towel-rollout towel-plank-slide towel-knee-tuck towel-straight-leg-tuck towel-slide-push-up towel-chest-fly".split(" "),
-    halten: ["towel-biceps-hold", "towel-triceps-hold", "towel-calf-press"] };
-  test("Handtuch 1: 13 Übungen vollständig (Texte DE/EN, Muskeln, Figur, Bild), 620 insgesamt", async function () {
-    var alle = HANDTUCH.rutschen.concat(HANDTUCH.halten); gleich(alle.length, 13, "Anzahl"); gleich(W.EXERCISES.length, 620, "Übungen"); gleich(Object.keys(W.EX_FOTO).length, 620, "Bilder in der Liste");
+  /* ---- Übungen mit Handtuch und Rucksack: mit Bewegung und Last, keine Halteübungen (Kevin 25.12.) ---- */
+  var HANDTUCH = { rutschen: "towel-sliding-leg-curl towel-reverse-lunge towel-side-lunge towel-adductor-slide towel-rollout towel-plank-slide towel-knee-tuck towel-straight-leg-tuck towel-slide-push-up towel-chest-fly towel-prone-pull".split(" "),
+    rucksack: ["backpack-one-arm-row", "backpack-curl", "backpack-triceps-extension", "backpack-calf-raise"] };
+  test("Handtuch 1: 15 Übungen vollständig (Texte DE/EN, Muskeln, Figur, Bild), 620 insgesamt", async function () {
+    var alle = HANDTUCH.rutschen.concat(HANDTUCH.rucksack); gleich(alle.length, 15, "Anzahl"); gleich(W.EXERCISES.length, 620, "Übungen"); gleich(Object.keys(W.EX_FOTO).length, 620, "Bilder in der Liste");
     alle.forEach(function (id) {
       var e = W.findExercise(id), i = W.EX_INFO[id], p = W.EX_POSTURE[id], m = W.EX_MUSCLES[id];
-      wahr(e && e.name.de && e.name.en && e.name.de !== e.name.en && W.exTrainArt(e) === "body" && W.exAusr(e).join() === "heim" && W.HEIM_DING[id][0] === "Handtuch", id + ": Körpergewicht mit Handtuch");
+      wahr(e && e.name.de && e.name.en && e.name.de !== e.name.en && W.exTrainArt(e) === "body" && W.exAusr(e).join() === "heim" && W.HEIM_DING[id][0] === (/^backpack-/.test(id) ? "Rucksack" : "Handtuch"), id + ": Körpergewicht mit Handtuch oder Rucksack");
       wahr(i && i.length === 2 && i.every(function (t) { return t.split("|").length === 3; }), id + ": drei Schritte in beiden Sprachen"); wahr(p && p.length === 4 && p.every(Boolean) && m && m.length === 4 && m.every(Boolean), id + ": Haltung, Vermeiden, Muskeln");
-      wahr(W.ILLU_POSES[id] && W.ILLU_POSES[id][0] && W.ILLU_POSES[id][1] && /class="ip/.test(W.ILLU_POSES[id][0].x), id + ": Figur mit Handtuch in zwei Phasen"); wahr(W.EX_FOTO[id], id + ": Bild");
+      wahr(W.ILLU_POSES[id] && W.ILLU_POSES[id][0] && W.ILLU_POSES[id][1] && /class="ip/.test(W.ILLU_POSES[id][0].x), id + ": Figur mit Gegenstand in zwei Phasen"); wahr(W.EX_FOTO[id], id + ": Bild");
       wahr(W.STUDIO_GRUPPEN.some(function (g) { return (" " + g.ids + " ").indexOf(" " + id + " ") > -1; }), id + ": Muskelgruppe im Katalog");
     });
     var da = await Promise.all(alle.concat(alle.map(function (id) { return "t/" + id; })).map(function (f) { return new Promise(function (ok) { var b = new Image(); b.onload = function () { ok(b.naturalWidth === (/^t\//.test(f) ? 160 : 768) ? "" : f); }; b.onerror = function () { ok(f); }; b.src = "img/ex/" + f + ".webp"; }); }));
@@ -5200,17 +5200,36 @@
   test("Handtuch 2: Sicherheitshinweise, keine Heilversprechen", function () {
     HANDTUCH.rutschen.forEach(function (id) { var p = W.EX_POSTURE[id]; wahr(/glattem, trockenem Boden/.test(p[1]) && /smooth, dry floor/.test(p[3]), id + ": Boden und Platz"); });
     ["towel-knee-tuck", "towel-straight-leg-tuck"].forEach(function (id) { var p = W.EX_POSTURE[id]; wahr(/Rückenbeschwerden/.test(p[1]) && /back problems/.test(p[3]), id + ": Hinweis Rücken"); });
-    HANDTUCH.halten.forEach(function (id) { var p = W.EX_POSTURE[id]; wahr(/Luft anhalten/.test(p[1]) && /breath/i.test(p[3]), id + ": weiteratmen"); });
-    HANDTUCH.rutschen.concat(HANDTUCH.halten).forEach(function (id) { wahr(!/heilt|lindert|beugt vor|Schmerzfrei|cures?\b|heals|prevents/i.test(W.EX_INFO[id].concat(W.EX_POSTURE[id]).join(" ")), id + ": kein Heilversprechen"); });
-    HANDTUCH.rutschen.concat(HANDTUCH.halten).forEach(function (id) { var i = W.EX_INFO[id], p = W.EX_POSTURE[id]; wahr(!/\b(the|your|and|with)\b/i.test(i[0] + " " + p[0] + " " + p[1]), id + ": deutscher Text ohne Englisch"); wahr(!/\b(und|der|die|das|mit|nicht)\b|[äöüß]/i.test(i[1] + " " + p[2] + " " + p[3]), id + ": englischer Text ohne Deutsch"); });
+    HANDTUCH.rucksack.forEach(function (id) { var p = W.EX_POSTURE[id]; wahr(/Rucksack so packen, dass nichts verrutscht oder aufgeht/.test(p[1]) && /nothing shifts or falls out/.test(p[3]), id + ": Rucksack sicher gepackt"); });
+    HANDTUCH.rutschen.concat(HANDTUCH.rucksack).forEach(function (id) { wahr(!/heilt|lindert|beugt vor|Schmerzfrei|cures?\b|heals|prevents/i.test(W.EX_INFO[id].concat(W.EX_POSTURE[id]).join(" ")), id + ": kein Heilversprechen"); });
+    HANDTUCH.rutschen.concat(HANDTUCH.rucksack).forEach(function (id) { var i = W.EX_INFO[id], p = W.EX_POSTURE[id]; wahr(!/\b(the|your|and|with)\b/i.test(i[0] + " " + p[0] + " " + p[1]), id + ": deutscher Text ohne Englisch"); wahr(!/\b(und|der|die|das|mit|nicht)\b|[äöüß]/i.test(i[1] + " " + p[2] + " " + p[3]), id + ": englischer Text ohne Deutsch"); });
   });
-  test("Handtuch 3: Planassistent nimmt sie nicht, „Rücksicht auf“ greift", function () {
-    HANDTUCH.rutschen.concat(HANDTUCH.halten).forEach(function (id) { var e = W.findExercise(id); wahr(!W.paGeraetOk(e, { train: ["body"], ausr: ["keine"] }) && !W.paGeraetOk(e, { train: ["studio", "body"], ausr: ["kh", "lh", "maschine", "kabel"] }), id + ": nicht im Assistenten"); });
-    ["towel-row", "prone-towel-pull", "backpack-row"].forEach(function (id) { wahr(W.paGeraetOk(W.findExercise(id), { train: ["body"], ausr: ["keine"] }), id + ": weiter erlaubt"); });
-    var R = { knie: ["towel-reverse-lunge", "towel-side-lunge", "towel-adductor-slide"], huefte: ["towel-reverse-lunge", "towel-side-lunge", "towel-adductor-slide"], schulter: ["towel-rollout", "towel-chest-fly", "towel-slide-push-up", "towel-triceps-hold"],
-      ruecken: ["towel-rollout", "towel-knee-tuck", "towel-straight-leg-tuck"], handgelenk: ["towel-rollout", "towel-knee-tuck", "towel-straight-leg-tuck", "towel-slide-push-up", "towel-chest-fly"], ellbogen: ["towel-slide-push-up", "towel-biceps-hold", "towel-triceps-hold"], sprung: ["towel-calf-press"] };
+  test("Handtuch 3: Planassistent nimmt nur die drei Zugübungen, „Rücksicht auf“ greift", function () {
+    HANDTUCH.rutschen.concat(HANDTUCH.rucksack).filter(function (id) { return !W.PA_HEIM_OK[id]; }).forEach(function (id) { var e = W.findExercise(id); wahr(!W.paGeraetOk(e, { train: ["body"], ausr: ["keine"] }) && !W.paGeraetOk(e, { train: ["studio", "body"], ausr: ["kh", "lh", "maschine", "kabel"] }), id + ": nicht im Assistenten"); });
+    gleich(Object.keys(W.PA_HEIM_OK).sort(), ["backpack-one-arm-row", "backpack-row", "towel-prone-pull"], "Zugübungen im Assistenten");
+    ["backpack-one-arm-row", "towel-prone-pull", "backpack-row"].forEach(function (id) { wahr(W.paGeraetOk(W.findExercise(id), { train: ["body"], ausr: ["keine"] }), id + ": weiter erlaubt"); });
+    [[["studio"], ["maschine"]], [["studio", "body"], ["kh"]], [["studio", "body"], ["band"]], [["cali"], ["keine"]], [["body", "cali"], ["keine"]]].forEach(function (x) {
+      Object.keys(W.PA_HEIM_OK).forEach(function (id) { wahr(!W.paGeraetOk(W.findExercise(id), { train: x[0], ausr: x[1] }), id + ": nicht mit " + JSON.stringify(x)); });
+      var sp = W.paErzeuge(W.paSauber({ ziele: ["muskel"], niveau: "n12", schwer: "leicht", tage: [0, 2, 4], dauer: 45, train: x[0], ausr: x[1], impact: "gerne", bereiche: ["workout"] }));
+      sp.tage.forEach(function (d) { var ids = []; d.teile.forEach(function (y) { ids = ids.concat(y.bloc && y.bloc.ids || []); }); if (!ids.length) return;
+        wahr(!ids.some(function (id) { return W.findExercise(id).equip.indexOf("heim") > -1; }), "keine Zuhause-Übung im Plan " + JSON.stringify(x)); wahr(ids.some(function (id) { return W.paIstZug(W.findExercise(id)); }), "Zugübung am Tag " + JSON.stringify(x)); });
+    });
+    [["kb"], ["rope"]].forEach(function (g) { wahr(W.paGeraetOk(W.findExercise("backpack-row"), { train: ["studio"], ausr: g }), "ohne Ruder-Gerät bleibt der Rucksack: " + g); });
+    wahr(W.paIstZug(W.findExercise("towel-prone-pull")) && W.paZugVertikal(W.findExercise("towel-prone-pull")), "Körperzug zählt als Zug von oben");
+    var R = { knie: ["towel-reverse-lunge", "towel-side-lunge", "towel-adductor-slide"], huefte: ["towel-reverse-lunge", "towel-side-lunge", "towel-adductor-slide"], schulter: ["towel-rollout", "towel-chest-fly", "towel-slide-push-up", "towel-prone-pull", "backpack-triceps-extension"],
+      ruecken: ["towel-rollout", "towel-knee-tuck", "towel-straight-leg-tuck"], handgelenk: ["towel-rollout", "towel-knee-tuck", "towel-straight-leg-tuck", "towel-slide-push-up", "towel-chest-fly"], ellbogen: ["towel-slide-push-up", "backpack-triceps-extension"], sprung: ["backpack-calf-raise"] };
     Object.keys(R).forEach(function (k) { R[k].forEach(function (id) { wahr(W.PA_AUS[k].test(id), id + " fällt weg bei " + k); }); });
-    HANDTUCH.rutschen.concat(HANDTUCH.halten).forEach(function (id) { wahr(!W.PA_AUS.impact.test(id), id + ": keine Sprünge"); });
+    HANDTUCH.rutschen.concat(HANDTUCH.rucksack).forEach(function (id) { wahr(!W.PA_AUS.impact.test(id), id + ": keine Sprünge"); });
+  });
+  test("Handtuch 4: jede Zuhause-Übung bewegt sich, alte Halteübungen führen zum Ersatz", function () {
+    var heim = W.EXERCISES.filter(function (e) { return e.equip.indexOf("heim") > -1; }); gleich(heim.length, 16, "Zuhause-Übungen");
+    heim.forEach(function (e) {
+      var p = W.ILLU_POSES[e.id], weg = 0; ["a", "l"].forEach(function (g) { p[0][g].forEach(function (k, i) { k.forEach(function (v, j) { weg = Math.max(weg, Math.abs(v - p[1][g][i][j])); }); }); });
+      wahr(weg >= 4, e.id + ": Figur bewegt sich sichtbar (" + weg + ")"); wahr(!/\d (bis \d )?Sekunden halten|dagegenhalten|hält .*dagegen/.test(W.EX_INFO[e.id][0]) && !/hold for \d/.test(W.EX_INFO[e.id][1]), e.id + ": keine Halteübung");
+    });
+    var alt = { "towel-row": "backpack-one-arm-row", "prone-towel-pull": "towel-prone-pull", "towel-biceps-hold": "backpack-curl", "towel-triceps-hold": "backpack-triceps-extension", "towel-calf-press": "backpack-calf-raise" };
+    Object.keys(alt).forEach(function (id) { var e = W.findExercise(id); gleich(e && e.id, alt[id], id + " führt zum Ersatz"); wahr(!W.EXERCISES.some(function (x) { return x.id === id; }) && !W.EX_FOTO[id], id + " steht nicht mehr im Katalog"); W.openExInfo(id); var r = W.document.getElementById("overlayRoot"); wahr(r.innerText.indexOf(W.tplText(e.name)) > -1, id + ": Info zeigt den Ersatz"); r.innerHTML = ""; });
+    ["backpack-row", "backpack-curl"].forEach(function (id) { wahr(W.studioStufeTipp(id, { saetze: 3, wdh: 12 }, 15, 0).rucksack, id + ": Tipp „Rucksack schwerer packen“"); });
   });
 
   function eintrag(name) { var li = document.createElement("li"); li.textContent = name + " …"; liste.appendChild(li); return li; }
