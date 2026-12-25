@@ -671,7 +671,7 @@ var ILLU_TIEFER = {
   "double-unders":1.5, "front-raise-overhead":2.5, "hanging-leg-raise-twist":3, "jump-rope":1.5, "jump-rope-high-knees":1.5, "kb-bottoms-up-press":1,
   "kb-double-push-press":3, "kb-halo":3.5, "kb-overhead-squat":2, "kb-press":3.5, "kb-snatch":4.5, "kb-windmill":1.5, "lateral-shuffle":0.5,
   "monkey-bar-traverse":1.5, "neck-stretch":2, "negative-pull-ups":2.5, "neutral-grip-pull-up":3.5, "overhead-squat":1, "pogo-hops":0.5,
-  "prone-towel-pull/2":2, "pull-ups":2.5, "push-press":2.5, "reverse-snow-angels/2":1, "rung-pull-ups":2, "shoulder-press":2.5,
+  "pull-ups":2.5, "push-press":2.5, "reverse-snow-angels/2":1, "rung-pull-ups":2, "shoulder-press":2.5,
   "shoulder-press/2":2.5, "shrugs":1.5, "single-arm-db-snatch":1.5, "single-leg-calf-raise":2.5, "single-leg-hop":3.5, "single-leg-push-off":1.5,
   "smith-calf-raise":1.5, "smith-overhead-press":5.5, "smith-shrug":1.5, "standing-it-band-stretch":2, "star-jumps":1, "stick-internal-rotation":0.5,
   "triceps-curls":2.5, "turkish-get-up":3.5, "waiters-carry":4, "wall-angel":3, "wall-angel/2":3, "warrior-i":1, "weighted-pull-up":3.5,
@@ -1360,7 +1360,7 @@ function infoStartHTML(exId){
     '<button type="button" class="btn btn-primary info-play" data-infoplay>'+ICON_PLAY+' '+esc(t("infoStart"))+'</button></details>';
 }
 function openExInfo(exId, live, lib, opt){   // opt: { gew:true = Startgewicht-Zeile offen, nachher() nach „Übernehmen“ }
-  opt = opt || {};
+  opt = opt || {}; exId = EX_ALIAS[exId] || exId;   // ersetzte Übung: Info des Ersatzes
   var ex = findExercise(exId), info = EX_INFO[exId], farbe = bereichsFarbe() || (ex && studioFarbe(ex) === "var(--gym-color)" ? "var(--gym-color)" : "");
   if(!ex || !info) return;
   var lang = currentLang()==="en" ? 1 : 0;
@@ -1473,7 +1473,7 @@ function openExInfo(exId, live, lib, opt){   // opt: { gew:true = Startgewicht-Z
 var EX_MUSTER = {
   "incline-db-press":"hDruck", "landmine-press":"vDruck", "db-alternating-press":"vDruck", "db-palms-in-press":"vDruck", "kb-press":"vDruck", "db-w-press":"vDruck",
   "db-thruster":"knie", "barbell-thruster":"knie", "clean-and-press":"huefte", "assisted-pullup":"vZug",
-  "face-pull":"hZug", "band-pull-apart":"hZug", "prone-towel-pull":"hZug",
+  "face-pull":"hZug", "band-pull-apart":"hZug", "towel-prone-pull":"vZug",
   "rack-pull":"huefte", "power-clean":"huefte", "hang-clean":"huefte", "kb-clean":"huefte", "kb-snatch":"huefte", "single-arm-db-snatch":"huefte",
   "kb-sumo-high-pull":"huefte", "hip-hinge-drill":"huefte", "hamstring-walkout":"huefte", "towel-sliding-leg-curl":"huefte", "sled-push":"knie", "pistol-assist":"knie"
 };

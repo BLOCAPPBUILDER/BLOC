@@ -5,6 +5,15 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-25 · Zuhause: Bewegung und Last statt Halten (Fassung 2026-12-25-3)
+Kevin 25.12.: Ein Handtuch dehnt sich nicht, und die Übungen sollen Belastung haben und dynamisch sein.
+- **Ersetzt:** Handtuch-Rudern im Sitzen → Rucksack-Rudern einarmig, Handtuch-Zug in Bauchlage → Körperzug in Bauchlage (rutschend), Bizeps-Halten → Rucksack-Curl, Trizeps-Halten → Trizepsstrecken über Kopf mit Rucksack, Wadendrücken im Sitzen → Wadenheben mit Rucksack. Es bleiben 620 Übungen.
+- **Gespeichertes:** Die alten Kennungen leiten über `EX_ALIAS` zum Ersatz, BLOCs und Pläne laufen weiter.
+- **Planassistent:** Zugübungen ohne Geräte sind jetzt Rucksack-Rudern, Rucksack-Rudern einarmig und der Körperzug (`PA_HEIM_OK`). Sie kommen nur noch in Pläne mit Körpergewicht oder wenn das gewählte Gerät kein Rudern erlaubt, nicht mehr neben Maschinen, Hanteln, Bändern oder im Park (`paHeimOk`). Der Körperzug zählt als Zug von oben. Der Tipp „Rucksack schwerer packen“ gilt für alle Rucksack-Übungen.
+- **Quellen:** [39]–[42] neu (Trizeps über Kopf, Wadenheben im Stehen, Rudern, leichte und schwere Gewichte). Mit dem Rucksack selbst wurde dort nichts geprüft, für den Körperzug gibt es keine Studie; beides steht so in `quellen.html`.
+- **Bilder:** fünf neue, aus vorhandenen Übungsbildern zusammengesetzt, Rucksack und Handtuch gezeichnet.
+- Neue Prüfung „Handtuch 4“: Jede Zuhause-Übung bewegt sich.
+
 ## 2026-12-25 · 13 Übungen mit dem Handtuch für zuhause (Fassung 2026-12-25-2)
 Kevin 25.12.: Liste freigegeben, „Ja, alles einbauen“ – fundiert recherchiert, rechtlich sauber, mit Bildern. Damit 620 Übungen.
 - **Neu:** Beinbeuger-Rutschen, Ausfallschritt rückwärts und seitlich, Beine zusammenziehen, Ausrollen, Unterarmstütz schieben, Knie-Einzug, Hüfte hochziehen, Liegestütz mit vorgeschobener Hand, Fliegende auf den Knien, Halten für Bizeps, Trizeps und Waden. Texte DE und EN in eigenen Worten, neutrale Namen, Figuren in zwei Phasen (das Handtuch wandert mit).
