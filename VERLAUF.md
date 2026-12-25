@@ -13,6 +13,7 @@ Kevin 25.12.: Fehler und unpassende Inhalte in den fertigen Workouts beheben (Bu
 - **Inhalte:** „Schultern ohne Geräte“ mit Reverse Snow Angels statt Stangenübung, Rumpf-Workouts ohne Dragon Flag bzw. Hollow Hold an unpassender Stelle, Seitheben statt Lean-away, Hammercurl im Arm-Workout; Texte ohne Bauchrad und Liegestütze, wo keine drin sind.
 - **„Zuhause“ als Ausrüstung:** eigener Chip neben Widerstandsband und Sprungseil für Körpergewicht-Übungen mit Handtuch oder Rucksack (`EX_EQUIP` „heim“, Gegenstand in `HEIM_DING`). Nie vorausgewählt, nur bei Körpergewicht (`sonderGilt`); gilt im Baukasten, Katalog, in der Suche, bei „Überrasch mich“ und „Nach Gewichtung“. Der Planassistent fragt nicht danach und nutzt das Handtuch weiter als Zugübung.
 - **„Überrasch mich“:** Ohne die drei Übungen mit Handtuch und Rucksack blieb der Rücken in einzelnen Körpergewicht-Workouts leer (6 von 1500). `spLueckenSchliessen` darf eine Lücke jetzt einmal verschieben, wenn kein einzelner Tausch reicht.
+- **Bilder:** Die letzten drei Übungen ohne Bild haben eins (Long-Arm-Crunch, Handtuch-Rudern im Sitzen, Handtuch-Zug in Bauchlage), damit 607 von 607. Zusammengesetzt aus vorhandenen Übungsbildern, Handtuch und Übergänge gezeichnet; kein neuer Bildgenerator, die Kennzeichnung „mit KI erstellt“ bleibt.
 - Acht neue Prüfungen „Fertige Workouts“ und „Zuhause“ im Einheitstest.
 
 ## 2026-12-24 · Drei Übungen mit neutralem Namen (Fassung 2026-12-24-4)
