@@ -5,6 +5,21 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-25 · „Meine Woche“ feiner, Wochenzeit im Vergleich (Fassung 2026-12-25-7)
+Kevin 25.12.: Strichdicken wie bei den Favoriten, insgesamt feiner; aufgeklappt auch die Wochenzeit mit letzter und bester Woche vergleichen; beste Woche in der Farbe der letzten, dafür gestrichelt; oranger Schimmer etwas schwächer.
+- **Linien** 1,8 px (diese Woche) und 1 px (letzte, beste) wie im Favoriten-Rad, kleinere Punkte, schlankere Beschriftung, orange Fläche .5 → .32.
+- **Beste Woche** gestrichelt in der Farbe der letzten statt Gold (Legende und Auswertung gleich). Die letzte Woche ist jetzt immer durchgezogen, auch am Wochenanfang. Ist die beste die letzte Woche, steht nur eine Linie mit „beste = letzte“ da.
+- **Aufgeklappt:** neue erste Zeile „Wochenzeit“ mit feinen Vergleichsstrichen. Gold bleibt im Fortschritt für Rekorde.
+- Neue Prüfung „Meine Woche: Wochenzeit …“. Test „zwei Fenster“ wartet jetzt auf den Zustand statt starr 150 ms (war unter Last einmal rot).
+
+## 2026-12-25 · Datenversprechen geprüft und berichtigt (Fassung 2026-12-25-7)
+Kevin 25.12.: Sind „ohne Konto, ohne Cloud, deine Daten“ haltbar, obwohl GPS und Gesundheitsdaten im Spiel sind? Was nicht stimmt, korrigieren.
+- **Nicht haltbar war „Alles bleibt auf deinem Handy“:** Mit der Uhr-App gehen Daten an die Uhr, bei Wear OS ohne Bluetooth über die Google-Cloud (laut Google Ende-zu-Ende-verschlüsselt), bei Garmin über Garmin Connect. Auch „Standort bleibt auf dem Gerät“ stimmte so nicht, weil die Ortung die Standortdienste von Google bzw. des Browsers nutzt.
+- **Neuer Kern, überall gleich:** „Kein Konto, kein Tracking. Wir sammeln keine Trainingsdaten.“ Geändert in Einführung, Körperdaten, Startgewicht, Lauf, Puls, Einstellungen, Seitenbeschreibung, Impressum und Store-Entwurf (DE und EN).
+- **Datenschutzerklärung ergänzt:** Der Maximalpuls (eingetragen oder aus dem Alter geschätzt) und die Puls-Grenze des Coachs gehen an beide Uhren, das fehlte. Neu auch: Abstand zur Zielpace auf der Uhr, Laufstand an Garmin, Standortdienste, Online-Stimme als Ersatz.
+- **Android:** Hinweis im Erlaubnis-Dialog von Health Connect entsprechend angepasst.
+- Neue Prüfung „Datenversprechen“ im Einheitstest. Keine Rechtsberatung; offene Punkte in [RECHTSPRUEFUNG-OFFEN](docs/RECHTSPRUEFUNG-OFFEN.md).
+
 ## 2026-12-25 · Akustischer Taktgeber und Läufer auf der Uhr (Fassung 2026-12-25-6, Wear 0.26)
 Kevins Idee vom 25.12.: sich mit einem ruhigen Klick auf die Zielpace einsteuern und auf der Uhr jemandem hinterherlaufen.
 - **Akustischer Taktgeber (Handy, `js/16f-taktgeber.js`):** Beim Tempolauf und in Intervallen mit Zielpace klickt es, solange man zu langsam ist. Ab 5 s/km leise und ruhig, ab 10, 15 und 20 s/km jeweils schneller, lauter und etwas höher. Auf Zielpace oder schneller ist es still, ebenso in Pausen, im Stand, beim Ein- und Auslaufen und während einer Ansage.

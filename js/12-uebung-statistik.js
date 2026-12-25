@@ -275,7 +275,8 @@ function wocheDetail(start){
   return r;
 }
 var wocheMehrAuf = false;   // Wochenauswertung auf Heute aufgeklappt (nur innerhalb des Besuchs)
-function wocheMehrHTML(start, best, bestLetzte){
+/* zeit: Trainingszeit in Sekunden [diese, letzte, beste Woche] – erste Zeile, mit feinen Strichen in den Linienfarben (Kevin 2026-12-25) */
+function wocheMehrHTML(start, best, bestLetzte, zeit){
   var komma = currentLang() === "en" ? "." : ",", sp = [wocheDetail(start), wocheDetail(wochePlus(start, -7)), best ? (best.d || null) : null];
   function dez(v, st){ return (Math.round(v*Math.pow(10, st))/Math.pow(10, st)).toFixed(st).replace(".", komma); }
   var tonnen = sp.some(function(r){ return r && r.kg >= 1000; });
@@ -286,7 +287,11 @@ function wocheMehrHTML(start, best, bestLetzte){
     [t("schwDZ"), function(r){ var g = r.push + r.pull; return g > 0 ? (Math.round(r.pull*100/g))+" : "+(100 - Math.round(r.pull*100/g)) : "–"; }]
   ];
   var kopf = '<span></span><span class="sm-k a">'+esc(t("schwDiese"))+'</span><span class="sm-k b">'+esc(t("schwLetzte"))+'</span><span class="sm-k c">'+esc(t(bestLetzte ? "schwBesteLetzte" : "schwBeste"))+'</span>';
-  var out = '<div class="schw-mehr-raster">'+kopf;
+  var out = '<div class="schw-mehr-raster">'+kopf, zMax = Math.max.apply(null, zeit.map(function(s){ return s || 0; }));
+  out += '<b class="sm-l sm-z">'+esc(t("schwZeit"))+'</b>'+zeit.map(function(s, i){
+    var m = Math.round((s || 0)/60);
+    return '<span class="sm-z'+(i === 0 ? ' sm-a' : '')+'">'+(m > 0 ? Math.floor(m/60)+":"+(m%60 < 10 ? "0" : "")+m%60+'<small>'+esc(t("schwStd"))+'</small><i class="'+"abc".charAt(i)+'" style="width:'+Math.max(6, Math.round(100*s/zMax))+'%"></i>' : "–")+'</span>';
+  }).join("");
   zeilen.forEach(function(z){
     out += '<b class="sm-l">'+esc(z[0])+'</b>'+sp.map(function(r, i){ return '<span class="'+(i === 0 ? 'sm-a' : '')+'">'+(r ? esc(z[1](r)) : "–")+'</span>'; }).join("");
   });
@@ -341,7 +346,7 @@ function progTerminMin(e){
 }
 function schwingenHTML(w, keys, titel, summe, geplant, plan){
   var namen = t("weekDays").split(" "), d2 = new Date(w.start - 4*86400000);
-  var wv = wocheDaten(d2), best = wocheBeste(w.start), vor1 = wv.min, vor2 = best ? best.min : [0,0,0,0,0,0,0], jetzt = w.min.slice();
+  var wv = wocheDaten(d2), best = wocheBeste(w.start), gleich = !!best && best.start === wv.start, vor1 = wv.min, vor2 = best ? best.min : [0,0,0,0,0,0,0], jetzt = w.min.slice();
   var heuteMin = 0;
   if(w.heute > -1 && typeof kalAn === "function") kalAn(keys[w.heute]).filter(function(e){ return !kalErledigt(e); }).forEach(function(e){
     var sek = 0; try { sek = kalDauerOrt(e).sek; } catch(err){}
@@ -364,20 +369,20 @@ function schwingenHTML(w, keys, titel, summe, geplant, plan){
   function flaeche(v, fill, stroke, sw){ var k = kurve(pkt(v)); return '<path d="'+k+' L'+x(6)+' '+B+' L'+x(0)+' '+B+'Z" fill="'+fill+'"/><path d="'+k+'" fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round"/>'; }
   var bis = w.heute > -1 ? w.heute : 6, ist = jetzt.map(function(m, i){ return i > bis ? 0 : m; });
   var svg = '<svg class="schw-svg" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><defs>'+
-    '<linearGradient id="schwA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".5"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient>'+
-    '<linearGradient id="schwB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--schw-alt)" stop-opacity=".38"/><stop offset="1" stop-color="var(--schw-alt)" stop-opacity="0"/></linearGradient></defs>'+
-    (best ? '<path d="'+kurve(pkt(vor2))+'" fill="none" stroke="var(--schw-beste)" stroke-width="1.6" stroke-linecap="round"/>' : "") +
-    // Idee 2: zu Wochenbeginn bleibt die Vorwoche als feine, gestrichelte Ziel-Linie stehen
-    (w.n ? flaeche(vor1, "url(#schwB)", "var(--schw-alt)", 1.3) : flaeche(vor1, "url(#schwB)", "var(--schw-alt)", 1.5).replace(/stroke-linecap="round"/, 'stroke-linecap="round" stroke-dasharray="4 4"')) +
-    flaeche(ist, "url(#schwA)", "var(--accent)", 2.6);
+    '<linearGradient id="schwA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".32"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient>'+
+    '<linearGradient id="schwB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--schw-alt)" stop-opacity=".26"/><stop offset="1" stop-color="var(--schw-alt)" stop-opacity="0"/></linearGradient></defs>'+
+    /* Strichdicken wie im Favoriten-Rad: 1 und 1.8. Beste Woche in der Farbe der letzten, fein gestrichelt; die letzte bleibt immer durchgezogen (Kevin 2026-12-25) */
+    (best && !gleich ? '<path class="schw-best" d="'+kurve(pkt(vor2))+'" fill="none" stroke="var(--schw-alt)" stroke-width="1.1" stroke-dasharray="3 2.5"/>' : "") +
+    flaeche(vor1, "url(#schwB)", "var(--schw-alt)", 1) +
+    flaeche(ist, "url(#schwA)", "var(--accent)", 1.8);
   if(heuteMin && w.heute > -1){
     var b = [x(w.heute), y(ist[w.heute] + heuteMin)], a = ist[w.heute] >= 1 || !w.heute ? [x(w.heute), y(ist[w.heute])] : [x(w.heute-1), y(ist[w.heute-1])];
-    svg += '<path d="M'+a[0]+' '+a[1]+' L'+b[0]+' '+b[1]+'" stroke="var(--schw-plan)" stroke-width="2.4" stroke-dasharray="3 4" fill="none"/>'+
-      '<circle cx="'+b[0]+'" cy="'+b[1]+'" r="4.5" fill="var(--schw-punkt)" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="2 2"/>'+
+    svg += '<path d="M'+a[0]+' '+a[1]+' L'+b[0]+' '+b[1]+'" stroke="var(--schw-plan)" stroke-width="1.4" stroke-dasharray="3 4" fill="none"/>'+
+      '<circle cx="'+b[0]+'" cy="'+b[1]+'" r="3.8" fill="var(--schw-punkt)" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="2 2"/>'+
       // mittig über dem Punkt, sonst liegt die Schrift auf der Kurve der letzten Woche; am Rand und neben der Zahl von heute seitlich
       '<text x="'+(!w.heute ? b[0]+8 : w.heute === 6 ? b[0]+6 : ist[w.heute] >= 1 ? b[0]-6 : b[0])+'" y="'+(b[1]-9)+'" text-anchor="'+(!w.heute ? 'start' : w.heute === 6 || ist[w.heute] >= 1 ? 'end' : 'middle')+'" class="schw-t2">'+esc(t("schwHeute", { n:heuteMin }))+'</text>';
   }
-  ist.forEach(function(m, i){ if(m >= 1 && i <= bis) svg += '<circle cx="'+x(i)+'" cy="'+y(m)+'" r="4.5" fill="var(--schw-punkt)" stroke="var(--accent)" stroke-width="2"/><text x="'+x(i)+'" y="'+(y(m)-10)+'" text-anchor="middle" class="schw-t">'+Math.round(m)+'′</text>'; });
+  ist.forEach(function(m, i){ if(m >= 1 && i <= bis) svg += '<circle cx="'+x(i)+'" cy="'+y(m)+'" r="3.4" fill="var(--schw-punkt)" stroke="var(--accent)" stroke-width="1.5"/><text x="'+x(i)+'" y="'+(y(m)-10)+'" text-anchor="middle" class="schw-t">'+Math.round(m)+'′</text>'; });
   svg += '</svg>';
   var std = Math.floor(w.sek/3600), mi = Math.round((w.sek % 3600)/60), plus = "";   // Kevin 2026-12-22: Gewicht und Intervalle nur noch in der aufgeklappten Wochenauswertung
   var gross = w.sek >= 3600 ? std+":"+(mi < 10 ? "0" : "")+mi : String(Math.round(w.sek/60)), einh = w.sek >= 3600 ? t("schwStd") : t("schwMin");
@@ -391,8 +396,8 @@ function schwingenHTML(w, keys, titel, summe, geplant, plan){
       : '<div class="schw-kopf schw-neuwoche"><div><div class="schw-k">'+esc(titel)+'</div><div class="schw-neu">'+esc(t("schwNeueWoche"))+'</div>'+
         '<div class="schw-neu-sub">'+esc(geplant ? t(geplant === 1 ? "schwNeuGeplant1" : "schwNeuGeplant", { n:geplant }) : t("schwNeuZiel", { n:clamp(Math.round(+state.db.settings.wochenZiel) || 3, 1, 7) }))+'</div></div></div>')+
     svg+'<div class="schw-tage">'+tage+'</div>'+
-    '<div class="schw-leg"><span><i class="a"></i>'+esc(t("schwDiese"))+'</span><span><i class="b"></i>'+esc(t("schwLetzte"))+'</span>'+(best ? '<span><i class="c"></i>'+esc(t(best.start === wv.start ? "schwBesteLetzte" : "schwBeste"))+'</span>' : "")+''+(geplant ? '<span><i class="p"></i>'+esc(t("schwGeplant").toLowerCase())+'</span>' : '')+'</div>'+
-    '<div class="schw-mehr"><div>'+wocheMehrHTML(w.start, best, best && best.start === wv.start)+'</div></div><div class="schw-griff" aria-hidden="true"><svg viewBox="0 0 24 12"><path d="M6 3l6 6 6-6"/></svg></div></div>';
+    '<div class="schw-leg"><span><i class="a"></i>'+esc(t("schwDiese"))+'</span><span><i class="b"></i>'+esc(t(gleich ? "schwBesteLetzte" : "schwLetzte"))+'</span>'+(best && !gleich ? '<span><i class="c"></i>'+esc(t("schwBeste"))+'</span>' : "")+(geplant ? '<span><i class="p"></i>'+esc(t("schwGeplant").toLowerCase())+'</span>' : '')+'</div>'+
+    '<div class="schw-mehr"><div>'+wocheMehrHTML(w.start, best, gleich, [w.sek, wv.sek, best ? best.sek : 0])+'</div></div><div class="schw-griff" aria-hidden="true"><svg viewBox="0 0 24 12"><path d="M6 3l6 6 6-6"/></svg></div></div>';
 }
 /* ============ Statistik ============
    Alles aus den lokal gespeicherten Daten, nichts verlässt das Gerät. Zeigt nur Bereiche, die im Fokus (Einstellungen) eingeschaltet sind;

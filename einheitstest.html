@@ -4344,7 +4344,8 @@
       fr = D.createElement("iframe"); fr.style.cssText = "width:375px;height:700px;position:fixed;left:-2000px;top:0"; fr.src = "index.html#home"; D.body.appendChild(fr);
       await geladen(fr); var A = fr.contentWindow; await warte(300);
       A.stPlaene().push({ id: "m3a", name: "Nur in A", ids: ["bench-press"], updatedAt: Date.now() }); A.save(); await warte(150);
-      W.stPlaene().push({ id: "m3b", name: "Nur in B", ids: ["barbell-squat"], updatedAt: Date.now() }); W.save(); await warte(150);
+      W.stPlaene().push({ id: "m3b", name: "Nur in B", ids: ["barbell-squat"], updatedAt: Date.now() }); W.save();
+      for (var ia = 0; ia < 60 && !(ia > 2 && A.stPlaene().some(function (p) { return p.name === "Nur in B"; })); ia++) await warte(50);   // unter Last kommt die Nachricht ans andere Fenster später als 150 ms
       var namen = gespeichert();
       wahr(namen.indexOf("Nur in A") > -1 && namen.indexOf("Nur in B") > -1, "ruhige Seite: beide BLOCs gespeichert (" + namen.filter(function (n) { return /Nur in/.test(n); }).join(", ") + ")");
       wahr(A.stPlaene().some(function (p) { return p.name === "Nur in B"; }), "Fenster A hat „Nur in B“ übernommen");
@@ -5283,6 +5284,36 @@
     Object.keys(alt).forEach(function (id) { var e = W.findExercise(id); gleich(e && e.id, alt[id], id + " führt zum Ersatz"); wahr(!W.EXERCISES.some(function (x) { return x.id === id; }) && !W.EX_FOTO[id], id + " steht nicht mehr im Katalog"); W.openExInfo(id); var r = W.document.getElementById("overlayRoot"); wahr(r.innerText.indexOf(W.tplText(e.name)) > -1, id + ": Info zeigt den Ersatz"); r.innerHTML = ""; });
     ["backpack-row", "backpack-curl"].forEach(function (id) { wahr(W.studioStufeTipp(id, { saetze: 3, wdh: 12 }, 15, 0).rucksack, id + ": Tipp „Rucksack schwerer packen“"); });
   });
+  /* ---- Datenversprechen (Kevin 25.12.): Mit Uhr-App, Teilen und Standortdiensten verlassen Daten das Handy. Versprochen wird nur, was stimmt. ---- */
+  test("Datenversprechen: nirgends „alles bleibt auf dem Gerät“, dafür „Wir sammeln keine Trainingsdaten“; Datenschutz nennt den Maximalpuls für beide Uhren", async function () {
+    var zuviel = /(alles|alle daten|daten|angaben|werte|standort|strecke|eingaben|einträgst,?) (bleib(t|en)|liegen) (nur |lokal )*auf (dem|deinem|diesem) (gerät|handy)|(everything|data|details|values|location|route|entries|enter in the app) stays? (only |locally )*on (the|this|your) (device|phone)|only on your device<|nur auf deinem gerät<|keine cloud|no cloud/i;
+    ["de", "en"].forEach(function (l) { var T = W.BLOC_TEXTE[l]; Object.keys(T).forEach(function (k) { var x = JSON.stringify(T[k]), m = zuviel.exec(x); wahr(!m, l + " " + k + ": " + (m && m[0])); }); });
+    wahr(/Wir sammeln keine Trainingsdaten/.test(W.BLOC_TEXTE.de.in1N) && /don't collect/.test(W.BLOC_TEXTE.en.in1N), "Kernsatz in der Einführung");
+    for (var d of ["privacy.html", "impressum.html", "index.html", "manifest.json"]) { var s = await (await fetch("./" + d, { cache: "no-store" })).text(), m = zuviel.exec(s); wahr(!m, d + ": " + (m && m[0])); if (d === "privacy.html") gleich([s.split("deinen Maximalpuls (eingetragen oder aus dem Alter geschätzt)").length, s.split("your maximum heart rate (entered or estimated from your age)").length], [3, 3], "Maximalpuls bei Wear OS und Garmin"); }
+  });
+
+  /* ---- Meine Woche feiner (Kevin 25.12.) ---- */
+  test("Meine Woche: Wochenzeit neben letzter und bester Woche; beste Woche gestrichelt in der Farbe der letzten; ist sie die letzte, steht nur eine Linie da", function () {
+    var db = W.state.db, s = db.settings, alt = [db.history, s.einheiten, s.besteWoche, s.lang, W.Date], E = W.Date, fix = new E(2026, 10, 19, 18, 0).getTime(), mo = new E(2026, 10, 16, 17, 0).getTime();
+    function Uhr() { var a = [].slice.call(arguments); return a.length ? new (Function.prototype.bind.apply(E, [null].concat(a)))() : new E(fix); }
+    Uhr.prototype = E.prototype; Uhr.now = function () { return fix; }; Uhr.UTC = E.UTC; Uhr.parse = E.parse;
+    function woche(k, l) { l.forEach(function (x) { db.history.push({ at: mo + (x[0] - 7 * k) * 864e5, dur: x[1] * 60, ex: ["bench-press"], b: "kraft" }); }); }
+    function karte() { var d = W.document.createElement("div"); d.innerHTML = W.wocheHTML(); return d; }
+    function zeiten(d) { return [].map.call(d.querySelectorAll("span.sm-z"), function (x) { return x.textContent; }); }
+    try {
+      W.Date = Uhr; s.lang = "de"; s.einheiten = []; delete s.besteWoche; db.history = [];
+      woche(0, [[0, 50], [1, 40]]); woche(1, [[0, 45], [2, 60]]); woche(2, [[1, 90], [3, 75]]);
+      var d = karte(), st = [].map.call(d.querySelectorAll('.schw-svg path[fill="none"]'), function (p) { return [p.getAttribute("stroke"), p.getAttribute("stroke-width"), !!p.getAttribute("stroke-dasharray")].join(" "); });
+      gleich(zeiten(d), ["1:30Std", "1:45Std", "2:45Std"], "Wochenzeiten");
+      gleich(st, ["var(--schw-alt) 1.1 true", "var(--schw-alt) 1 false", "var(--accent) 1.8 false"], "Linien: beste gestrichelt, letzte und diese durchgezogen");
+      gleich([].map.call(d.querySelectorAll("span.sm-z i"), function (i) { return i.style.width; }), ["55%", "64%", "100%"], "Striche im Verhältnis zur längsten Woche");
+      db.history = []; delete s.besteWoche; woche(1, [[0, 45], [2, 60]]);
+      d = karte(); gleich([zeiten(d), d.querySelectorAll(".schw-best").length, d.querySelectorAll(".schw-leg i.c").length], [["–", "1:45Std", "1:45Std"], 0, 0], "beste = letzte, diese Woche noch leer");
+      wahr(!d.querySelector('path[stroke="var(--schw-alt)"][stroke-dasharray]'), "letzte Woche bleibt auch am Wochenanfang durchgezogen");
+      db.history = []; delete s.besteWoche; gleich(zeiten(karte()), ["–", "–", "–"], "ganz ohne Training");
+    } finally { W.Date = alt[4]; db.history = alt[0]; s.einheiten = alt[1]; if (alt[2]) s.besteWoche = alt[2]; else delete s.besteWoche; s.lang = alt[3]; W.save(); }
+  });
+
   /* ---- Kontrollgang (Kevin 25.12.): Ausrüstung überall gleich, Namen der BLOCs passen, Teilen verliert nichts ---- */
   test("Kontrollgang 1: jede Übung zeigt genau die Gerätenamen des Filters, nie nur „Fitnessstudio“", function () {
     var alt = W.state.db.settings.lang;
