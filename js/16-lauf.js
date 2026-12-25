@@ -114,6 +114,7 @@ function runPunkt(lat, lon, acc, ts, speed, alt, altAcc){
   }
   r.gps = acc; r.fehler = 0; r.n++; r.sumAcc += acc; abFix(r, acc, ts);
   if(acc > RUN_GENAU) return;
+  taktFix(r, speed);
   if(speed != null && speed >= 0.6) r.lastMove = Date.now();   // das Gerät meldet selbst Bewegung (auch langsames Gehen, bevor die Strecke die Schwelle erreicht)
   var kf = runKalman(r, lat, lon, acc, ts); lat = kf[0]; lon = kf[1];   // geglätteter Ort
   /* Routenpunkt [lat, lon, t, alt]: lat/lon 0,1 m genau (sonst wirkt die gerundete Kurve stufig), t = Sekunden seit Start ohne Pausen,
@@ -163,7 +164,7 @@ function runAutoWeiter(lat, lon, acc, speed){
   r.regung = speed != null && speed >= 0.6 ? (r.regung || 0) + 1 : 0;
   var weg = r.pausePos && acc <= RUN_GENAU ? runMeter(r.pausePos, [lat, lon]) : 0;
   if(r.regung < 3 && !(speed != null && speed >= 1) && weg < Math.max(8, acc)) return;
-  runPauseZu(r); r.pausenMs += Date.now() - r.pauseAb; r.pauseAb = 0; r.auto = false; r.letzte = null; r.kal = null; r.lastMove = Date.now(); r.regung = 0;
+  runPauseZu(r); r.pausenMs += Date.now() - r.pauseAb; r.pauseAb = 0; r.auto = false; r.letzte = null; r.kal = null; r.tv = []; r.lastMove = Date.now(); r.regung = 0;
   vibrate(120);
   runAnzeige();
   runMedien(true);
@@ -288,7 +289,7 @@ function runPaceHinweis(r, k){
   if(diff > 0) return de ? n+" Sekunden zu langsam." : n+" seconds too slow.";
   return de ? n+" Sekunden schneller als geplant." : n+" seconds faster than planned.";
 }
-/* Zwischen den Kilometern bleibt es still (Kevin 25.12.: den doppelten Gong alle 100 m konnte man nicht zuordnen). Ob das Tempo passt, sagt runPaceHinweis am vollen Kilometer. */
+/* Zwischen den Kilometern bleibt es still (Kevin 25.12.: den doppelten Gong alle 100 m konnte man nicht zuordnen). Ob das Tempo passt, sagt runPaceHinweis am vollen Kilometer; dazwischen klickt auf Wunsch der Akustische Taktgeber (js/16f-taktgeber.js). */
 function runAnsage(k){
   var r = run, e = runAnsageEinst();
   if(!r || r.stumm) return;
@@ -339,7 +340,7 @@ function runGpsFehler(err){
 function runTakt(){
   if(!run) return;
   run.takt = Date.now();
-  runAutoPruefen(); coachTick(run); runAnzeige(); runHeuteNeu(); runSichern(); runMedien(false);
+  runAutoPruefen(); coachTick(run); taktTick(run); runAnzeige(); runHeuteNeu(); runSichern(); runMedien(false);
   if(IST_NATIV && typeof uhrLaufSenden === "function" && Date.now() - uhrLaufLetzt >= 1900) uhrLaufSenden();
 }
 /* Zurück im Countdown (Pfeil oben, System-Zurück): erst fragen. Solange die Frage offen ist, steht der Countdown – sonst ginge es mitten in der Frage los. */
@@ -393,6 +394,7 @@ function runLosgehts(watch){
 }
 function runStopWatch(){
   if(!run) return;
+  taktAus();
   if(run.watch != null) gpsClear(run.watch);
   if(run.uhr) clearInterval(run.uhr);
   run.watch = null; run.uhr = 0;
@@ -428,8 +430,8 @@ function runCover(r, sek){
 }
 function runPause(){
   if(!run) return;
-  if(run.pauseAb){ runPauseZu(run); run.pausenMs += Date.now() - run.pauseAb; run.pauseAb = 0; run.auto = false; run.letzte = null; run.kal = null; run.lastMove = Date.now(); runWachen(true); }   // Lücke zählt nicht als Strecke
-  else { run.pauseAb = Date.now(); run.auto = false; }
+  if(run.pauseAb){ runPauseZu(run); run.pausenMs += Date.now() - run.pauseAb; run.pauseAb = 0; run.auto = false; run.letzte = null; run.kal = null; run.tv = []; run.lastMove = Date.now(); runWachen(true); }   // Lücke zählt nicht als Strecke
+  else { run.pauseAb = Date.now(); run.auto = false; taktAus(); }
   runSeiteNeu();
   runMedien(true);
 }
@@ -1232,7 +1234,7 @@ function renderRunLive(){
   var r = run;
   app.innerHTML =
     runHintergrundHTML() + '<div class="bloc-quer" aria-hidden="true">BLOC</div>' +
-    topbar(t(runIstGeh(r) ? "runArtGehen" : runIstRad(r) ? "bikeTitle" : "runTitle"), { back:"#home", right:(runAnsageEinst().every ? '<button type="button" class="iconbtn run-laut' + (r.stumm ? ' aus' : '') + '" data-runlaut aria-pressed="' + !!r.stumm + '" aria-label="' + esc(t(r.stumm ? "runStummAus" : "runStummAn")) + '">' + ICON_VOLUME + '</button>' : '') }) +
+    topbar(t(runIstGeh(r) ? "runArtGehen" : runIstRad(r) ? "bikeTitle" : "runTitle"), { back:"#home", right:(runAnsageEinst().every || (taktEinst().ab && (r.ab ? r.ab.plan.some(function(q){ return q.p > 0; }) : taktZiel(r))) ? '<button type="button" class="iconbtn run-laut' + (r.stumm ? ' aus' : '') + '" data-runlaut aria-pressed="' + !!r.stumm + '" aria-label="' + esc(t(r.stumm ? "runStummAus" : "runStummAn")) + '">' + ICON_VOLUME + '</button>' : '') }) +
     '<div class="run-weiss">' +
     '<div class="run-gps" id="run-gps"></div>'+(r.ab ? abLiveHTML(true) : '')+(r.iv ? '<div class="run-iv" id="run-iv"></div>' : '')+(runZielZeile(r.ziel) ? '<div class="run-ziel">'+esc(runZielZeile(r.ziel))+'</div>' : '')+
     '<div class="sr-only" aria-live="off"><span id="run-zeit">0:00</span> <span id="run-km">0,00</span></div>'+
@@ -1273,13 +1275,13 @@ function renderRunLive(){
   var laut = app.querySelector("[data-runlaut]");
   if(laut) laut.addEventListener("click", function(){
     r.stumm = !r.stumm;
-    if(r.stumm) runStill();
+    if(r.stumm){ runStill(); taktAus(); }
     renderRunLive();
   });
   var stm = app.querySelector("[data-runstumm]");
   if(stm) runHalten(stm, function(){   // Ansagen für diesen Lauf aus/an (die Einstellung bleibt)
     r.stumm = !r.stumm;
-    if(r.stumm) runStill();
+    if(r.stumm){ runStill(); taktAus(); }
     renderRunLive();
   });
   runHalten(app.querySelector("[data-runend]"), function(){ runBeenden(true); }, RUN_HALTEN_ENDE);   // 1 s halten genügt als Bestätigung: der Lauf wird gleich gespeichert, keine zweite Frage

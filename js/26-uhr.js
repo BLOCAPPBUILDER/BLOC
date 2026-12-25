@@ -934,7 +934,7 @@ function uhrLaufStand(){
   var r = run, sek = runZeit(r)/1000;
   return { lauf:1, pause:!!r.pauseAb, auto:!!r.auto, ms:Math.round(runZeit(r)), km:runKm(r.dist),
            pace:r.verlauf && r.verlauf.length > 1 ? runTempoJetzt(r) : runTempo(r, sek, r.dist), einheit:runTempoEinheit(r),
-           gps:r.fehler ? 0 : 1, rad:runIstRad(r) ? 1 : 0, typ:r.typ && r.typ !== "frei" ? t((runIstRad(r) ? "rad_" : "rt_")+r.typ) : "", ab:uhrLaufAb(r), weg:uhrLaufWeg(r.pts), coach:coachStand(r) };
+           gps:r.fehler ? 0 : 1, rad:runIstRad(r) ? 1 : 0, typ:r.typ && r.typ !== "frei" ? t((runIstRad(r) ? "rad_" : "rt_")+r.typ) : "", ab:uhrLaufAb(r), jagd:laeuferAbstand(r), weg:uhrLaufWeg(r.pts), coach:coachStand(r) };   // jagd: Läufer mit der Zielpace, + Meter voraus, − zurück
 }
 /* Intervalle: „Intervall 2 von 6 · 0:45“ */
 function uhrLaufAb(r){
@@ -978,6 +978,7 @@ function garminLaufSenden(s){
   var g = Object.assign({}, s);
   if(g.weg && (garminWegNr++ % 4)) delete g.weg;
   if(g.coach == null) delete g.coach;
+  if(g.jagd == null) delete g.jagd;
   garminSenden({ art:"lauf", d:g });
 }
 /* Stopp der Uhr, der liegen blieb (Nachricht /bloc/satz/laufstopp-…): BLOC schlief oder war beendet. { at, weg:1 = verwerfen } */

@@ -2185,6 +2185,8 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 .run-knoepfe .run-rund.hold.halten::after{ --halt-p:100%; width:auto; transition:--halt-p var(--halt, 2000ms) linear; }
 @media (max-width:340px){ .run-weiss:has(#run-linse){ --linse:196px; } .run-knoepfe.rund{ gap:18px; } }
 /* Ansagen: Haken zum Abhaken */
+/* Akustischer Taktgeber im Fenster „Vorgabe“ */
+.takt{ border-top:1px solid color-mix(in srgb, currentColor 14%, transparent); padding:12px 0 2px; font-size:15px; } .takt-z{ display:flex; align-items:center; gap:8px; min-height:32px; } .takt-z b{ margin-left:auto; } .takt input[type=range]{ width:100%; margin:4px 0 2px; accent-color:var(--text); } .takt .run-ziel-marken{ margin-bottom:8px; } .takt .btn{ width:100%; }
 .ans-chips.aus{ opacity:.55; }
 .ans-chips{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0 10px; }
 .ans-chip{ min-height:46px; display:flex; align-items:center; gap:10px; padding:0 12px; border-radius:999px; border:1px solid color-mix(in srgb, currentColor 40%, transparent); background:transparent; color:inherit; font:inherit; font-size:14px; text-align:left; cursor:pointer; }

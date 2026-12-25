@@ -151,7 +151,7 @@ function laufartSheet(){
   });
 }
 function vorgabeSheet(){
-  var typ = runTyp(), v = JSON.parse(JSON.stringify(runVorgabe(typ))), e = runIvEinst(), lauf = e.lauf, geh = e.geh;
+  var typ = runTyp(), v = JSON.parse(JSON.stringify(runVorgabe(typ))), e = runIvEinst(), lauf = e.lauf, geh = e.geh, takt = taktEinst();
   if(typ === "frei") return;
   function chip(attr, an, txt){ return '<button type="button" class="pa-chip'+(an ? ' an' : '')+'" '+attr+' aria-pressed="'+an+'">'+esc(txt)+'</button>'; }
   function zeile(k, name, wert){ return '<div class="la-z"><span>'+esc(name)+'</span><button type="button" data-minus="'+k+'" aria-label="'+esc(name)+' −">−</button><b>'+esc(wert)+'</b><button type="button" data-plus="'+k+'" aria-label="'+esc(name)+' +">+</button></div>'; }
@@ -162,12 +162,12 @@ function vorgabeSheet(){
     if(typ === "locker" || typ === "lang"){
       h = wahl("art", [["min", t("ivZeitW")], ["km", t("ivStreckeW")]], v.art)+(v.art === "min" ? zeile("min", t("ivZeitW"), v.min+" min") : zeile("km", t("ivStreckeW"), runZielText(v.km)));
       if(typ === "locker" && hf) h += '<p class="la-h">'+esc(t("rtLockerPuls", { n:Math.round(0.76*hf) }))+'</p>';
-    } else if(typ === "tempo") h = zeile("pace", t("ivPace"), runPaceText(v.pace))+'<p class="la-h">'+esc(t("rtTempoHint"))+'</p>';
+    } else if(typ === "tempo") h = zeile("pace", t("ivPace"), runPaceText(v.pace))+taktHTML(takt);
     else if(typ === "gehen") h = wahl("art", [["gehen", t("rtNurGehen")], ["gehlauf", t("rtGehLauf")]], v.art)+(v.art === "gehen" ? zeile("min", t("ivZeitW"), v.min+" min") : zeile("lauf", t("runIvLaufS"), fmtUhr(lauf*1000))+zeile("geh", t("runIvGehS"), fmtUhr(geh*1000)));
     else {
       var vl = (IV_VORLAGEN[trainerNiveau()] || IV_VORLAGEN.einsteiger), ei = state.db.settings.runIvVorlagen || [];
       h = '<div class="pa-chips">'+vl.map(function(q, i){ return chip('data-vl="'+i+'"', v.n === q[0] && v.art === q[1] && v.wert === q[2], q[0]+" × "+ivStrecke(q[1], q[2])); }).join("")+ei.map(function(q, i){ return '<span class="la-eigen">'+chip('data-ve="'+i+'"', JSON.stringify(q) === JSON.stringify(v), q.n+" × "+ivStrecke(q.art, q.wert)+(q.pace ? " · "+fmtUhr(q.pace*1000) : ""))+'<button type="button" data-vx="'+i+'" aria-label="'+esc(t("del"))+'">×</button></span>'; }).join("")+'</div>'+
-        zeile("n", t("ivAnzahl"), String(v.n))+zeile("wert", t("ivJe"), ivStrecke(v.art, v.wert))+wahl("art", SZ, v.art)+zeile("pace", t("ivPace"), runPaceText(v.pace))+
+        zeile("n", t("ivAnzahl"), String(v.n))+zeile("wert", t("ivJe"), ivStrecke(v.art, v.wert))+wahl("art", SZ, v.art)+zeile("pace", t("ivPace"), runPaceText(v.pace))+(v.pace > 0 ? taktHTML(takt) : "")+
         zeile("pWert", t("ivPause"), ivStrecke(v.pArt, v.pWert))+wahl("pArt", SZ, v.pArt)+wahl("gang", [["trab", t("ivTraben")], ["geh", t("ivGehen")]], v.gang)+
         zeile("ein", t("ivEin"), v.ein ? ivStrecke(v.eArt, v.ein) : t("runAus"))+(v.ein ? wahl("eArt", SZ, v.eArt) : "")+zeile("aus", t("ivAus"), v.aus ? ivStrecke(v.aArt, v.aus) : t("runAus"))+(v.aus ? wahl("aArt", SZ, v.aArt) : "")+
         '<p class="la-h la-vor">'+esc(ivText(v))+'</p><button type="button" class="ghost" data-vsp>'+esc(t("ivMerken"))+'</button>';
@@ -185,13 +185,14 @@ function vorgabeSheet(){
     else if(k === "wert") v.wert = wz(v.art, v.wert, v.art === "m" ? 100 : 15); else if(k === "pWert") v.pWert = clamp(wz(v.pArt, v.pWert, v.pArt === "m" ? 100 : 15), 0, v.pArt === "m" ? 2000 : 900);
     else if(k === "ein") v.ein = wz(v.eArt, v.ein, 0); else if(k === "aus") v.aus = wz(v.aArt, v.aus, 0);
   }
-  function merken(){ if(typ === "gehen") state.db.settings.runIv = { an:v.art === "gehlauf", lauf:lauf, geh:geh }; runVorgabeSetzen(typ, typ === "intervall" ? ivSauber(v) : v); }
+  function merken(){ if(typ === "tempo" || (typ === "intervall" && v.pace > 0)) taktSetzen(takt); if(typ === "gehen") state.db.settings.runIv = { an:v.art === "gehlauf", lauf:lauf, geh:geh }; runVorgabeSetzen(typ, typ === "intervall" ? ivSauber(v) : v); }
   laufSheet(t("rtVorgabe"), '<div class="la-inhalt"></div>', function(root, zu){
     var box = root.querySelector(".la-inhalt"), offen = false;
     function zeichnen(){
       var sh = root.querySelector(".confirm-sheet"), y = sh.scrollTop, d = box.querySelector(".ik"); if(d) offen = d.open;
       box.innerHTML = html(); d = box.querySelector(".ik"); if(d) d.open = offen; sh.scrollTop = y;
       box.querySelectorAll("[data-plus],[data-minus]").forEach(function(b){ b.addEventListener("click", function(){ var k = b.getAttribute("data-plus"), r = k ? 1 : -1; k = k || b.getAttribute("data-minus"); schritt(k, r); zeichnen(); var n = box.querySelector('[data-'+(r > 0 ? 'plus' : 'minus')+'="'+k+'"]'); if(n) n.focus({ preventScroll:true }); }); });
+      taktBinden(box, takt);
       box.querySelectorAll("[data-wahl]").forEach(function(b){ b.addEventListener("click", function(){
         var q = b.getAttribute("data-wahl").split(":"), k = q[0], alt = v[k]; v[k] = q[1];
         if(alt !== q[1] && typ === "intervall"){ if(k === "art") v.wert = q[1] === "m" ? 400 : 120; if(k === "pArt") v.pWert = q[1] === "m" ? 200 : 120; if(k === "eArt") v.ein = q[1] === "m" ? 1000 : 600; if(k === "aArt") v.aus = q[1] === "m" ? 1000 : 600; }

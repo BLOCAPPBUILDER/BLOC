@@ -350,6 +350,68 @@
     gleich(e.sag.length >= 2, true, "Ansagen am Kilometer: " + e.sag.length); wahr(/zu langsam|too slow/.test(e.sag[0]), "Kilometer 1 nennt den Abstand: " + e.sag[0]);
     gleich([typeof W.runTeilDong, typeof W.abTeilHinweis], ["undefined", "undefined"], "alter Gong ist weg");
   }); });
+  /* Akustischer Taktgeber: Lauf mit ivSim, je Sekunde die gespielte Stufe */
+  function taktSim(v, tempo, o, einst) {
+    var alt = W.taktSpiele, l = []; o = o || {};
+    W.state.db.settings.takt = einst || { ab: 5, laut: 100, klang: "holz" };
+    W.taktSpiele = function (st) { l.push(st); };
+    try { var e = ivSim(v, tempo, Object.assign({}, o, { jede: function (r, i) { if (o.vor) o.vor(r, i); W.taktTick(r); } })); e.stufen = l; return e; } finally { W.taktSpiele = alt; }
+  }
+  test("Akustischer Taktgeber: ab 5, 10, 15 und 20 s/km Rückstand je eine Stufe; der Regler schneidet unten ab", function () {
+    gleich([-20, 0, 4.9, 5, 9.9, 10, 14.9, 15, 19.9, 20, 90].map(function (d) { return W.taktStufe(d, 5); }), [0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4], "ab 5");
+    gleich([5, 9.9, 10, 15, 20].map(function (d) { return W.taktStufe(d, 10); }), [0, 0, 2, 3, 4], "ab 10: Stufe 2 ist die erste");
+    gleich([10, 15, 20].map(function (d) { return W.taktStufe(d, 20); }), [0, 0, 4], "ab 20"); gleich(W.taktStufe(90, 0), 0, "Aus");
+    var st = W.TAKT_STUFEN; var rr = { art: "lauf", takt: 7, start: 0, pausenMs: 0, pauseAb: 60000, ziel: { pace: 330 }, tv: [], verlauf: [] }; W.taktTick(Object.assign(rr, { pauseAb: 0 })); gleich(rr.takt, 7, "der Zeitstempel des Sekundentakts bleibt unberührt");
+    for (var i = 1; i < 4; i++) wahr(st[i].n > st[i - 1].n && st[i].laut > st[i - 1].laut && st[i].hoch > st[i - 1].hoch, "Stufe " + (i + 1) + " schneller, lauter, höher");
+  });
+  test("Akustischer Taktgeber: still auf Zielpace und schneller, klickt bei Rückstand, still in Pause, ohne Vorgabe, beim Rad und stumm", function () { raWelt(function () {
+    var ziel = { ziel: { pace: 330 }, max: 240 }, z = function (p) { return function () { return 1000 / p; }; }, nach = function (e) { return e.stufen.slice(60); }, alle = function (e, w) { return nach(e).every(function (q) { return q === w; }); };
+    wahr(alle(taktSim(null, z(330), ziel), 0), "genau Zielpace"); wahr(alle(taktSim(null, z(300), ziel), 0), "schneller");
+    wahr(alle(taktSim(null, z(337), ziel), 1), "7 s zurück"); wahr(alle(taktSim(null, z(342), ziel), 2), "12 s zurück"); wahr(alle(taktSim(null, z(347), ziel), 3), "17 s zurück"); wahr(alle(taktSim(null, z(360), ziel), 4), "30 s zurück");
+    gleich(taktSim(null, z(360), ziel).stufen.slice(0, 9).join(""), "000000000", "die ersten Sekunden bleiben still");
+    wahr(alle(taktSim(null, z(342), ziel, { ab: 15, laut: 100, klang: "holz" }), 0), "Regler ab 15: 12 s zurück ist still"); wahr(alle(taktSim(null, z(360), ziel, { ab: 0, laut: 100, klang: "holz" }), 0), "Aus");
+    var auf = taktSim(null, function (c, i) { return 1000 / (i < 120 ? 360 : 326); }, ziel).stufen, still = auf.indexOf(0, 119) - 119; wahr(auf[118] === 4 && still > 0 && still <= 15, "aufgeholt: still nach " + still + " s");
+    wahr(taktSim(null, z(360), { ziel: { pace: 0 }, max: 120 }).stufen.every(function (q) { return !q; }), "ohne Zielpace"); wahr(taktSim(null, z(360), Object.assign({ stumm: 1 }, ziel)).stufen.every(function (q) { return !q; }), "stumm");
+    wahr(taktSim(null, z(360), Object.assign({ vor: function (r) { r.art = "rad"; } }, ziel)).stufen.every(function (q) { return !q; }), "Rad");
+    var steht = taktSim(null, function (c, i) { return i < 100 ? 1000 / 360 : 0; }, ziel).stufen; gleich([steht[95], steht[steht.length - 1]], [4, 0], "wer stehen bleibt, hört nichts mehr");
+    wahr(taktSim(null, z(360), { ziel: { pace: 330, km: 0.3 }, max: 240 }).stufen.slice(-30).every(function (q) { return !q; }), "geplante Strecke geschafft: still");
+  }); });
+  test("Akustischer Taktgeber: in Intervallen nur während der Belastung", function () { raWelt(function () {
+    var v = { n: 3, art: "s", wert: 60, pace: 250, pArt: "s", pWert: 60, gang: "trab", eArt: "s", ein: 60, aArt: "s", aus: 0 }, wo = [];
+    var e = taktSim(v, function (c) { return c && c.a === "iv" ? 1000 / 280 : 2.4; }, { vor: function (r) { var c = W.abAkt(r); wo.push(c ? c.a : ""); } });
+    var iv = e.stufen.filter(function (q, i) { return wo[i] === "iv"; }), rest = e.stufen.filter(function (q, i) { return wo[i] !== "iv"; });
+    wahr(iv.filter(function (q) { return q === 4; }).length > 60, "zu langsam im Intervall: klickt"); wahr(rest.length > 100 && rest.every(function (q) { return !q; }), "Einlaufen und Pausen bleiben still");
+  }); });
+  test("Akustischer Taktgeber: springendes GPS-Tempo lässt den Klick nicht flattern; ohne GPS-Tempo zählt die Strecke", function () { raWelt(function () {
+    var seed = 5; function g() { function u() { return (seed = (seed * 16807) % 2147483647) / 2147483647; } return Math.sqrt(-2 * Math.log(u())) * Math.cos(6.28318 * u()); }
+    function l(d) { var dr = 0; return taktSim(null, function () { dr = .8 * dr + g() * .05; return 1000 / (330 + d) + dr; }, { ziel: { pace: 330 }, max: 900 }).stufen.slice(60); }
+    function wechsel(x) { return x.reduce(function (a, q, i) { return a + (i && q !== x[i - 1] ? 1 : 0); }, 0) / (x.length / 60); }
+    var schnell = l(-6), lahm = l(25); wahr(schnell.filter(function (q) { return q; }).length < schnell.length * .05, "6 s schneller: praktisch still"); wahr(lahm.filter(function (q) { return q >= 3; }).length > lahm.length * .9, "25 s zurück: klickt schnell"); wahr(wechsel(l(12)) < 4, "wenige Wechsel");
+    var r = { art: "lauf", tv: [], verlauf: [{ t: 40000, d: 100 }, { t: 55000, d: 141 }, { t: 69000, d: 180 }], start: 0, pausenMs: 0, pauseAb: 70000 }; nah(W.taktTempo(r, 25000), 80 / 29, .01, "Strecke der letzten 30 s");
+  }); });
+  test("Akustischer Taktgeber: Klang läuft als nahtlose Schleife, Lautstärke wirkt und übersteuert nie", function () {
+    ["holz", "tropfen"].forEach(function (k) { var vor = 0; [1, 2, 3, 4].forEach(function (st) {
+      var d = W.taktPuffer(st, k, 100, 44100), laut = W.taktPuffer(st, k, 200, 44100), leise = W.taktPuffer(st, k, 20, 44100), m = function (x) { return x.reduce(function (a, q) { return Math.max(a, Math.abs(q)); }, 0); };
+      nah(d.length / 44100, 1 / W.TAKT_STUFEN[st - 1].n, .001, k + " " + st + " Länge"); nah(d[0], d[d.length - 1], .01, k + " " + st + " kein Sprung an der Naht"); wahr(m(d) > vor, k + " " + st + " lauter als die Stufe davor"); vor = m(d);
+      wahr(m(laut) > m(d) && m(laut) < 1 && m(leise) < m(d) * .3, k + " " + st + " Lautstärke: " + [m(leise), m(d), m(laut)].map(function (q) { return q.toFixed(2); }));
+    }); });
+  });
+  test("Akustischer Taktgeber: Voreinstellung, kaputte Werte und Regler im Fenster (gespeichert erst mit Übernehmen)", function () { raWelt(function (s) {
+    var alt = s.takt; try {
+      delete s.takt; gleich(W.taktEinst(), { ab: 5, laut: 100, klang: "holz" }, "Voreinstellung Holz ab 5 s"); s.takt = { ab: 7, laut: 900, klang: "x" }; gleich(W.taktEinst(), { ab: 5, laut: 100, klang: "holz" }, "kaputt"); s.takt = { ab: 0, laut: 60, klang: "tropfen" }; gleich(W.taktEinst(), { ab: 0, laut: 60, klang: "tropfen" }, "Aus bleibt Aus");
+      delete s.takt; var box = W.document.createElement("div"), e = W.taktEinst(); box.innerHTML = W.taktHTML(e); W.taktBinden(box, e);
+      function zieh(id, v) { var x = box.querySelector(id); x.value = v; x.dispatchEvent(new W.Event("input")); }
+      zieh("#takt-ab", 3); zieh("#takt-laut", 150); box.querySelector('[data-taktklang="tropfen"]').click(); gleich(e, { ab: 15, laut: 150, klang: "tropfen" }, "Regler"); gleich(s.takt, undefined, "noch nicht gespeichert");
+      gleich([box.querySelector("#takt-laut-wert").textContent, box.querySelector('[data-taktklang="holz"]').getAttribute("aria-pressed")], ["150 %", "false"], "Anzeige"); zieh("#takt-ab", 0); gleich([box.querySelector(".takt-mehr").hidden, box.querySelector("#takt-ab-wert").textContent], [true, W.t("runAus")], "Aus klappt den Rest zu");
+      W.taktSetzen(e); gleich(W.taktEinst().ab, 0, "gespeichert");
+    } finally { if (alt === undefined) delete s.takt; else s.takt = alt; }
+  }); });
+  test("Läufer auf der Uhr: Abstand zur Zielpace in Metern, je Intervall neu, in Pausen keiner", function () { raWelt(function () {
+    function r(o) { return Object.assign({ art: "lauf", start: 0, pausenMs: 0, pauseAb: 600000, tZ: 600000, dist: 1800, ziel: { pace: 330 }, tv: [] }, o || {}); }
+    gleich(W.laeuferAbstand(r()), Math.round(1800 - 600 / .33), "18 m zurück"); gleich(W.laeuferAbstand(r({ dist: 1830 })), 12, "12 m voraus"); gleich(W.laeuferAbstand(r({ tZ: 598000, dist: 1812, tv: [[598000, 3]] })), 0, "zwischen zwei Messungen weitergerechnet");
+    gleich([W.laeuferAbstand(r({ ziel: null })), W.laeuferAbstand(r({ art: "rad" })), W.laeuferAbstand(r({ art: "gehen" }))], [null, null, null], "ohne Zielpace, Rad, Gehen");
+    var ab = { plan: [{ a: "iv", s: 60, p: 250 }, { a: "pause", s: 60 }], i: 0, d0: 1700, t0: 575000 }; gleich(W.laeuferAbstand(r({ ab: ab })), 0, "Intervall zählt ab seinem Beginn"); ab.i = 1; gleich(W.laeuferAbstand(r({ ab: ab })), null, "Intervallpause");
+  }); });
   test("Run: Routenpunkte werden ausgedünnt (Gerade = 2 Punkte, Ecke bleibt), Läufe sparen so gut 80 % Speicher", function () {
     var gerade = []; for (var i = 0; i <= 1000; i++) gerade.push([50 + i*0.00003, 8]);   // ca. 3,3 m Abstand, 3,3 km lang
     gleich(W.runAusduennen(gerade, 2.5).length, 2, "gerade Strecke: nur Anfang und Ende");
