@@ -5,6 +5,12 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-25 · Run: keine Zwischentöne mehr bei Zielpace (Fassung 2026-12-25-5, Wear 0.25)
+Kevin 25.12.: Beim Tempolauf kommen zwischendurch Geräusche, die man nicht zuordnen kann.
+- **Weg:** Der doppelte Gong kam ab 200 m alle 100 m, wenn man mehr als 5 s/km langsamer war als die Zielpace – im Tempolauf und in Intervallen mit Zielpace. Beides ist entfernt.
+- **Uhren (Wear 0.25, Garmin):** „Etwas schneller · Ziel 5:00“ erscheint weiter als Text mit kurzem Vibrieren, aber ohne Ton.
+- **Bleibt:** Ansage am vollen Kilometer („12 Sekunden zu langsam“), Töne beim Wechsel der Intervalle, Countdown am Start.
+
 ## 2026-12-25 · Kontrollgang durch die ganze App (Fassung 2026-12-25-4)
 Kevin 25.12.: alles durchklicken, prüfen, ob alles einheitlich ist und nichts übersteht; Unpassendes ändern.
 - **Ausrüstung:** Übungsinfo, BLOC-Übersicht, Studio-Karte und Suche nennen jetzt dasselbe Gerät wie der Filter (Kabelzug, Langhantel, Maschine …) statt „Fitnessstudio“ (`exGeraete`). Eigene Übungen haben dieselben Geräte zur Auswahl (Feld `ger`), ältere mit „Fitnessstudio“ bleiben. „Bodyweight“ heißt im Deutschen überall „Körpergewicht“, „Freiluft“ ist weg: Pläne, Kalender und Suche nennen die Trainingsart (`planOrt`). SZ-Stange zählt zur Langhantel.

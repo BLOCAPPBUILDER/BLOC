@@ -344,22 +344,12 @@
       gleich(W.runPaceHinweis({ ziel: { pace: 330 }, art: "rad", splits: [342000] }, 1), "", "Rad: keine Pace");
     } finally { if (alt === undefined) delete s.ansLang; else s.ansLang = alt; }
   });
-  test("Run: zwischen den Kilometern klingt alle 100 m ein „Dong Dong“, aber nur wenn man mehr als 5 s/km zu langsam ist", function () {
-    var n = 0, alt = W.runTeilDong;
-    W.runTeilDong = function () { n++; };
-    try {
-      W.runTeilHinweis({ ziel: { pace: 330 }, art: "lauf", dist: 250, tZ: 0, gesagt: [] }, 0, 90000);   // 360 s/km
-      gleich(n, 1, "zu langsam: ein Ton bei 200 m (100 m ist zu früh)");
-      n = 0; W.runTeilHinweis({ ziel: { pace: 330 }, art: "lauf", dist: 500, tZ: 0, gesagt: [] }, 0, 160000);   // 320 s/km
-      gleich(n, 0, "schnell genug: still");
-      n = 0; W.runTeilHinweis({ ziel: { pace: 330 }, art: "lauf", dist: 300, tZ: 0, gesagt: [] }, 0, 100500);   // 335 s/km: nur 5 s drüber
-      gleich(n, 0, "genau an der Schwelle: still");
-      W.runTeilHinweis({ ziel: null, art: "lauf", dist: 300, tZ: 0, gesagt: [] }, 0, 200000);
-      W.runTeilHinweis({ ziel: { pace: 330 }, art: "rad", dist: 300, tZ: 0, gesagt: [] }, 0, 200000);
-      W.runTeilHinweis({ ziel: { pace: 330 }, art: "lauf", stumm: true, dist: 300, tZ: 0, gesagt: [] }, 0, 200000);
-      gleich(n, 0, "ohne Vorgabe, auf dem Rad und stumm: still");
-    } finally { W.runTeilDong = alt; }
-  });
+  test("Run: zwischen den Kilometern bleibt es still, auch wenn man zu langsam ist; der volle Kilometer sagt es an", function () { raWelt(function () {
+    var e = ivSim(null, function () { return 2.5; }, { ziel: { pace: 330 }, max: 900 });   // 400 s/km bei Ziel 330, gut 2 km
+    wahr(e.dist > 2000, "über 2 km gelaufen: " + e.dist); gleich(e.dong, 0, "kein Ton zwischen den Kilometern");
+    gleich(e.sag.length >= 2, true, "Ansagen am Kilometer: " + e.sag.length); wahr(/zu langsam|too slow/.test(e.sag[0]), "Kilometer 1 nennt den Abstand: " + e.sag[0]);
+    gleich([typeof W.runTeilDong, typeof W.abTeilHinweis], ["undefined", "undefined"], "alter Gong ist weg");
+  }); });
   test("Run: Routenpunkte werden ausgedünnt (Gerade = 2 Punkte, Ecke bleibt), Läufe sparen so gut 80 % Speicher", function () {
     var gerade = []; for (var i = 0; i <= 1000; i++) gerade.push([50 + i*0.00003, 8]);   // ca. 3,3 m Abstand, 3,3 km lang
     gleich(W.runAusduennen(gerade, 2.5).length, 2, "gerade Strecke: nur Anfang und Ende");
@@ -2456,17 +2446,17 @@
   }); });
   /* Simulierter GPS-Lauf: Uhr und Standort laufen gemeinsam, ein Punkt je Sekunde; tempo(Abschnitt, i) liefert m/s */
   function ivSim(v, tempo, o) {
-    o = o || {}; var echt = W.Date.now, jetzt = 1795000000000, seed = 9, alt = { b: W.phaseBeep, v: W.vibrate, s: W.runSag, d: W.runTeilDong, a: W.runAnzeige, m: W.runMedien }, lat = 51.5, dong = 0, d0 = 0, r, i, nach = 0, leer = function () {};
+    o = o || {}; var echt = W.Date.now, jetzt = 1795000000000, seed = 9, alt = { b: W.phaseBeep, v: W.vibrate, s: W.runSag, d: W.playNotes, a: W.runAnzeige, m: W.runMedien }, lat = 51.5, dong = 0, sag = [], d0 = 0, r, i, nach = 0, leer = function () {};
     function rnd() { return (seed = (seed * 16807) % 2147483647) / 2147483647; } function g() { return Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(6.28318 * rnd()); }
-    W.Date.now = function () { return jetzt; }; W.phaseBeep = W.vibrate = W.runSag = W.runAnzeige = W.runMedien = leer; W.runTeilDong = function () { dong++; };
+    W.Date.now = function () { return jetzt; }; W.phaseBeep = W.vibrate = W.runAnzeige = W.runMedien = leer; W.runSag = function (x) { sag.push(x); }; W.playNotes = function () { dong++; };
     try {
-      r = W.run = { id: "sim", start: jetzt, pauseAb: 0, pausenMs: 0, dist: 0, pts: [], letzte: null, splits: [], tZ: 0, verlauf: [], gps: null, fehler: 0, stumm: !!o.stumm, gesagt: [], n: 0, sumAcc: 0, hm: 0, alt: null, hRef: null, hasAlt: false, lastMove: jetzt, auto: false, art: "lauf", iv: null, ziel: null, typ: "intervall", ab: W.abNeu(v) };
+      r = W.run = { id: "sim", start: jetzt, pauseAb: 0, pausenMs: 0, dist: 0, pts: [], letzte: null, splits: [], tZ: 0, verlauf: [], gps: null, fehler: 0, stumm: !!o.stumm, gesagt: [], n: 0, sumAcc: 0, hm: 0, alt: null, hRef: null, hasAlt: false, lastMove: jetzt, auto: false, art: "lauf", iv: null, ziel: o.ziel || null, typ: o.ziel ? "tempo" : "intervall", ab: o.ziel ? null : W.abNeu(v) };
       for (i = 0; i < (o.max || 5000) && nach < 3; i++) {
-        jetzt += 1000; var c = W.abAkt(r), v0 = tempo(c, i); if (!c) nach++; lat += v0 / 111195; d0 += v0; var sg = v0 ? (o.rausch || 0.3) : 0.05;
+        jetzt += 1000; var c = W.abAkt(r), v0 = tempo(c, i); if (!c && !o.ziel) nach++; lat += v0 / 111195; d0 += v0; var sg = v0 ? (o.rausch || 0.3) : 0.05;
         W.runPunkt(lat + g() * sg / 111195, 7.46 + g() * sg / 69300, o.acc || 5, jetzt, v0, 100, 5); W.abTick(r); W.runAutoPruefen(); if (o.jede) o.jede(r, i);
       }
-      var log = W.abEnde(r); return { r: r, log: log, dist: r.dist, echt: d0, dong: dong, zeit: W.runZeit(r) };
-    } finally { W.Date.now = echt; W.phaseBeep = alt.b; W.vibrate = alt.v; W.runSag = alt.s; W.runTeilDong = alt.d; W.runAnzeige = alt.a; W.runMedien = alt.m; W.run = null; }
+      var log = W.abEnde(r); return { r: r, log: log, dist: r.dist, echt: d0, dong: dong, sag: sag, zeit: W.runZeit(r) };
+    } finally { W.Date.now = echt; W.phaseBeep = alt.b; W.vibrate = alt.v; W.runSag = alt.s; W.playNotes = alt.d; W.runAnzeige = alt.a; W.runMedien = alt.m; W.run = null; }
   }
   var IV6 = { n: 6, art: "m", wert: 800, pace: 250, pArt: "s", pWert: 120, gang: "trab", eArt: "m", ein: 1000, aArt: "m", aus: 1000 };
   function ivTempo(c) { return !c ? 2.4 : c.a === "iv" ? 4 : 2.4; }
@@ -2474,7 +2464,7 @@
   test("Intervalle: 1 km Einlaufen, 6 × 800 m in 4:10, Pause 2:00, 1 km Auslaufen im simulierten GPS-Lauf", function () { raWelt(function (s) {
     var e = ivSim(IV6, ivTempo), l = e.log, i; gleich(l.map(function (q) { return q.a; }).join(), "ein,iv,pause,iv,pause,iv,pause,iv,pause,iv,pause,iv,aus", "Abschnitte");
     ivNur(l, "iv").forEach(function (q, k) { nah(q.d, 800, 15, "Intervall " + (k + 1)); nah(q.t, 200, 6, "Zeit " + (k + 1)); }); ivNur(l, "pause").forEach(function (q, k) { nah(q.t, 120, 2, "Pause " + (k + 1)); });
-    nah(l.reduce(function (a, q) { return a + q.d; }, 0), e.dist, 25, "Summe passt zur Strecke"); nah(e.dist, e.echt, e.echt * 0.02, "gemessen gegen gelaufen"); gleich(e.r.splits.length, Math.floor(e.dist / 1000), "Splits"); gleich(e.dong, 0, "im Tempo: kein Dong");
+    nah(l.reduce(function (a, q) { return a + q.d; }, 0), e.dist, 25, "Summe passt zur Strecke"); nah(e.dist, e.echt, e.echt * 0.02, "gemessen gegen gelaufen"); gleich(e.r.splits.length, Math.floor(e.dist / 1000), "Splits"); gleich(e.dong, 0, "kein Ton zwischendurch");
     var gpx = 0, p = e.r.pts; for (i = 1; i < p.length; i++) gpx += W.runMeter(p[i - 1], p[i]); nah(gpx, e.dist, e.dist * 0.02, "GPX-Strecke"); gleich(W.abSatz({ ab: l }).satz, W.t("ivAlle", { k: 6, n: 6 }), "Satz");
     var x = { id: "a", at: Date.now(), dur: e.zeit, dist: Math.round(e.dist), hm: 10, pts: p, splits: e.r.splits, ab: l, typ: "intervall" }; s.runs = [x]; gleich(W.runSatz(x).art, "ab", "Satz an der gewohnten Stelle"); gleich([W.runAuswLaeufe().length, W.runEntkopplung(x), W.mhWert(x), W.runPaceVergleich(x)], [0, null, null, null], "zählt nicht für Bestzeiten, Entkopplung, Meter pro Herzschlag, Pace");
     var alt = { id: "b", at: Date.now() - 864e5, dur: 1800000, dist: 5000, splits: [360000], pts: [] }; s.runs = [alt, x]; wahr(!W.runHighlights(x).some(function (h) { return h === W.t("runSchnellstePace"); }), "keine Bestzeit aus Intervallen");
@@ -2486,13 +2476,13 @@
     gleich(W.abSatz({ ab: [250, 251, 249, 250, 275, 276].map(function (p) { return q(p); }) }).satz, W.t("ivLangsamer"), "langsamer"); gleich(W.abSatz({ ab: [250, 250, 250, 266].map(function (p) { return q(p); }) }).satz, W.t("ivAlle", { k: 3, n: 4 }), "3 von 4");
     wahr(W.abUnsicher(q(250, { d: 400 })) != null, "400 m, 5 m: erlaubt"); gleich([W.abUnsicher(q(250, { d: 400, acc: 10 })), W.abUnsicher(q(250, { d: 200, acc: 3 })), W.abUnsicher(q(250, { gap: 11 })), W.abUnsicher(q(250, { ng: 0.3 })), W.abSatz({ ab: [q(250, { sk: 1 })] })], [null, null, null, null, null], "sonst nichts");
   }); });
-  test("Intervalle: Pause im Stand, Auto-Pause im Intervall, Überspringen, Zeit-Intervalle, Dong, kaputte Felder", function () { raWelt(function () {
+  test("Intervalle: Pause im Stand, Auto-Pause im Intervall, Überspringen, Zeit-Intervalle, zu langsam bleibt still, kaputte Felder", function () { raWelt(function () {
     var v = { n: 3, art: "m", wert: 400, pace: 250, pArt: "s", pWert: 60, gang: "geh", eArt: "s", ein: 0, aArt: "s", aus: 0 }, auto = {};
     var e = ivSim(v, function (c) { return c && c.a === "pause" ? 0 : 4; }, { jede: function (r) { var c = W.abAkt(r); if (r.pauseAb && c) auto[c.a] = 1; } }); wahr(!auto.pause, "keine Auto-Pause in der Gehpause"); ivNur(e.log, "pause").forEach(function (q) { nah(q.t, 60, 2, "Gehpause im Stand"); wahr(q.d < 25, "Stehen zählt kaum Strecke: " + q.d); }); ivNur(e.log, "iv").forEach(function (q) { nah(q.d, 400, 15, "danach volle Strecke"); });
     var steh = 0; e = ivSim(Object.assign({}, v, { n: 1 }), function (c, i) { return i > 40 && i < 80 ? 0 : 4; }, { jede: function (r) { if (r.pauseAb) steh = 1; } }); wahr(steh, "im Intervall greift die Auto-Pause"); nah(e.log[0].d, 400, 20, "Stehen zählt nicht zur Strecke");
     var nun = []; ivSim(v, ivTempo, { max: 30, jede: function (r, i) { if (i === 10) nun.push(W.abWeiter(r), W.abWeiter(r), r.ab.i); if (i === 13) nun.push(W.abWeiter(r), r.ab.i, r.ab.log[0].sk); } }); gleich(nun, [true, false, 1, true, 2, 1], "Doppeltipp überspringt nur einen");
     e = ivSim({ n: 4, art: "s", wert: 120, pace: 0, pArt: "m", pWert: 200, gang: "trab", eArt: "s", ein: 300, aArt: "s", aus: 0 }, ivTempo); ivNur(e.log, "iv").forEach(function (q) { nah(q.t, 120, 2, "Zeit-Intervall"); }); ivNur(e.log, "pause").forEach(function (q) { nah(q.d, 200, 15, "Pause nach Strecke"); });
-    var lang = function (c) { return c && c.a === "iv" ? 3 : 2; }; wahr(ivSim(Object.assign({}, v, { wert: 800 }), lang).dong > 0, "zu langsam: Dong"); gleich(ivSim(Object.assign({}, v, { wert: 800 }), lang, { stumm: true }).dong, 0, "stumm: still"); gleich(ivSim(Object.assign({}, v, { wert: 800, pace: 0 }), lang).dong, 0, "ohne Zielpace: still");
+    var lang = function (c) { return c && c.a === "iv" ? 3 : 2; }; gleich(ivSim(Object.assign({}, v, { wert: 800 }), lang).dong, 0, "zu langsam: kein Ton im Intervall");
     var runs = [{ pts: [], ab: [null, "x", { a: "iv", d: "viel", t: 3 }, { a: "iv", d: 400, t: 100, m: 400, p: "x" }], typ: 7 }, { pts: [], ab: "kaputt" }]; W.streckenSauber(runs); gleich([runs[0].ab.length, runs[0].ab[0].d, runs[0].ab[0].p, runs[0].typ, runs[1].ab], [1, 400, undefined, undefined, undefined], "Import mit kaputten Feldern");
   }); });
   /* ---------- Lauf verstehen, Phase 3 ---------- */

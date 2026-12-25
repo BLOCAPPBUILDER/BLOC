@@ -115,7 +115,7 @@ class LaufBildschirm extends Bildschirm {
 
     private void melde(String text, int art) {
         if (art == 8) { if (text.isEmpty()) uhr.activity.ton("work"); else uhr.activity.sprich(text, true); return; }   // Ansage je Kilometer (leer = nur ein Ton)
-        uhr.activity.ton(art == 3 ? "work" : art == 0 || art == 5 ? "tick" : art == 2 ? "tick" : "rest");
+        if (art != 4) uhr.activity.ton(art == 3 ? "work" : art == 0 || art == 5 ? "tick" : art == 2 ? "tick" : "rest");   // „Etwas schneller“ (4) nur als Text mit Vibration
         if (art == 5) { uhr.activity.vibriere(30); return; }
         if (art == 6) { pause = gps != null && gps.pausiert(); uhr.activity.vibriere(120); uhr.hinweis(text); return; }
         if (art == 1) uhr.activity.vibriereMuster(0, 220, 120, 220, 120, 220);

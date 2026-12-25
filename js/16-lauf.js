@@ -135,8 +135,7 @@ function runPunkt(lat, lon, acc, ts, speed, alt, altAcc){
     r.splits.push(Math.round(r.tZ + anteil*(nun - r.tZ)));
     runAnsage(k);
   }
-  if(r.ab){ abPruefen(r, vor, r.tZ, r.dist, nun); abTeilHinweis(r, vor, nun); }   // Intervalle: Wechsel nach Strecke und Zeit
-  else runTeilHinweis(r, vor, nun);   // zwischen den Kilometern: alle 100 m prüfen, ob man zu langsam ist
+  if(r.ab) abPruefen(r, vor, r.tZ, r.dist, nun);   // Intervalle: Wechsel nach Strecke und Zeit
   r.tZ = nun;
   p[2] = Math.round(nun/1000); p[3] = runAltOk(alt, altAcc) && r.alt != null ? Math.round(r.alt) : null;
   if(!r.pts.length || runMeter(r.pts[r.pts.length-1], p) >= 3) r.pts.push(p);   // alle 3 m ein Routenpunkt (vorher 5 m), damit Kurven nicht abgeschnitten werden
@@ -289,21 +288,8 @@ function runPaceHinweis(r, k){
   if(diff > 0) return de ? n+" Sekunden zu langsam." : n+" seconds too slow.";
   return de ? n+" Sekunden schneller als geplant." : n+" seconds faster than planned.";
 }
-/* Zwischen den Kilometern (nur bei Pace-Vorgabe, nur zu Fuß, nur wenn zu langsam): alle 100 m wird das Tempo der letzten 100 m mit der Vorgabe verglichen.
-   Liegt es mehr als 5 s/km darüber, klingt zweimal ein warmer „Dong Dong“ (Klangschale, keine Sprache); bei „im Plan“ oder schneller bleibt es still.
-   Volle Kilometer meldet runPaceHinweis per Ansage. Der Lautsprecher oben (stumm) schaltet auch den Ton aus. */
-var RUN_TEIL_TOL = 5;
-function runTeilDong(){ playNotes([bowlHit(294, 0, .85, 2200), bowlHit(294, 700, .85, 2800)]); }
-function runTeilHinweis(r, vor, nun){
-  var ziel = r.ziel && r.ziel.pace, c;
-  while(Math.floor(r.dist/100) > (r.n100 || 0)){
-    c = (r.n100 || 0) + 1; r.n100 = c;
-    var anteil = (c*100 - vor)/(r.dist - vor), tc = r.tZ + anteil*(nun - r.tZ), seg = (tc - (r.t100 || 0))/1000*10;   // Sekunden je km der letzten 100 m
-    r.t100 = tc;
-    if(!ziel || r.art === "rad" || r.stumm || c % 10 === 0 || c < 2) continue;
-    if(Math.round(seg - ziel) > RUN_TEIL_TOL) runTeilDong();
-  }
-}function runAnsage(k){
+/* Zwischen den Kilometern bleibt es still (Kevin 25.12.: den doppelten Gong alle 100 m konnte man nicht zuordnen). Ob das Tempo passt, sagt runPaceHinweis am vollen Kilometer. */
+function runAnsage(k){
   var r = run, e = runAnsageEinst();
   if(!r || r.stumm) return;
   var extra = runPaceHinweis(r, k), regulaer = e.every && k % e.every === 0;

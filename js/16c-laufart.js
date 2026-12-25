@@ -242,7 +242,7 @@ function abZu(r, d, tms, mehr){
   var b = r.ab, c = b.plan[b.i], g = b.st, o = { a:c.a, d:Math.round(d - b.d0), t:Math.round((tms - b.t0)/100)/10, b:Math.round(b.t0/1000), acc:g.n ? Math.round(g.s/g.n*10)/10 : 0, ng:g.n ? Math.round(g.u/g.n*100)/100 : 1, gap:Math.round(g.gap) };
   ["m", "s", "p", "g"].forEach(function(k){ if(c[k] != null) o[k] = c[k]; });
   for(var k in mehr || {}) o[k] = mehr[k];
-  b.log.push(o); b.i++; b.d0 = d; b.t0 = tms; var ts = g.ts; b.st = abGuete(); b.st.ts = ts; b.n100 = 0; b.t100 = 0; b.warn = 0;
+  b.log.push(o); b.i++; b.d0 = d; b.t0 = tms; var ts = g.ts; b.st = abGuete(); b.st.ts = ts; b.warn = 0;
 }
 /* von (d0, t0) nach (d1, t1): alle fälligen Wechsel */
 function abPruefen(r, d0, t0, d1, t1){
@@ -280,16 +280,6 @@ function abTick(r){
   var rest = c.s ? Math.ceil((r.ab.t0 + c.s*1000 - runZeit(r))/1000) : 0, m = c.m ? r.ab.d0 + c.m - r.dist : 0;
   if(c.s && rest <= 3 && rest > 0 && r.ab.warn !== rest){ r.ab.warn = rest; if(!r.stumm) try{ phaseBeep("tick"); }catch(e){} }
   if(c.m && c.m > 100 && m <= 50 && !r.ab.warn){ r.ab.warn = 1; if(!r.stumm) try{ phaseBeep("tick"); }catch(e){} }
-}
-/* Zielpace im Intervall: alle 100 m ab Beginn des Abschnitts; nie in Pause, Ein- und Auslaufen */
-function abTeilHinweis(r, vor, nun){
-  var c = abAkt(r), b = r.ab;
-  if(!c || c.a !== "iv" || !c.p) return;
-  while(r.dist - b.d0 >= ((b.n100 || 0) + 1)*100){
-    var k = (b.n100 || 0) + 1, d = b.d0 + k*100, tc = r.dist > vor ? r.tZ + clamp((d - vor)/(r.dist - vor), 0, 1)*(nun - r.tZ) : nun, seg = (tc - (b.t100 || b.t0))/100;
-    b.n100 = k; b.t100 = tc;
-    if(k > 1 && !r.stumm && Math.round(seg - c.p) > RUN_TEIL_TOL) runTeilDong();
-  }
 }
 function abEnde(r){   // beim Beenden: der angefangene Abschnitt gehört dazu
   if(!r.ab) return null;

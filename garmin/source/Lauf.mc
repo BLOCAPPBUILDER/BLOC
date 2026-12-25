@@ -132,7 +132,7 @@ class LaufView extends WatchUi.View {
 
     function melde(text, art) {
         if (art == 8) { Tr.sag(text); return; }   // Ansage je Kilometer (leer = nur ein Ton)
-        Tr.ton(art == 3 ? "work" : art == 0 || art == 5 || art == 2 ? "tick" : "rest");
+        if (art != 4) { Tr.ton(art == 3 ? "work" : art == 0 || art == 5 || art == 2 ? "tick" : "rest"); }   // „Etwas schneller“ nur als Text mit Vibration
         if (art == 5) { Tr.vib(30); return; }
         if (art == 6) { pause = gps != null && gps.pausiert(); if (sitzung != null) { if (pause) { sitzungStopp(); } else { sitzungWeiter(); } } Tr.vib(120); Hinweis.zeige(text); return; }
         if (art == 1) { Tr.vibMuster([220, 120, 220, 120, 220]); }
