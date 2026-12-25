@@ -5,6 +5,15 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-25 · Akustischer Taktgeber und Läufer auf der Uhr (Fassung 2026-12-25-6, Wear 0.26)
+Kevins Idee vom 25.12.: sich mit einem ruhigen Klick auf die Zielpace einsteuern und auf der Uhr jemandem hinterherlaufen.
+- **Akustischer Taktgeber (Handy, `js/16f-taktgeber.js`):** Beim Tempolauf und in Intervallen mit Zielpace klickt es, solange man zu langsam ist. Ab 5 s/km leise und ruhig, ab 10, 15 und 20 s/km jeweils schneller, lauter und etwas höher. Auf Zielpace oder schneller ist es still, ebenso in Pausen, im Stand, beim Ein- und Auslaufen und während einer Ansage.
+- **Einstellen** im Fenster „Vorgabe“ unter der Zielpace: Regler „ab wie viel Sekunden“ (Aus/5/10/15/20), eigene Lautstärke (20–200 %), Klang Holz (voreingestellt) oder Tropfen, Hörprobe. Der Lautsprecher-Knopf im Lauf schaltet auch den Klick stumm.
+- **Tempo dafür:** Mittel des vom GPS gemeldeten Tempos über 25 s (die letzten 12 s entscheiden, wann es still wird), Stufen wechseln höchstens alle 3 s. So springt der Klick bei schwankendem GPS nicht hin und her.
+- **Android (`Taktgeber.java`):** läuft als Schleife ohne Audio-Fokus, also neben der Musik und bei dunklem Display; ohne Lebenszeichen der App nach 12 s still.
+- **Läufer (Wear und Garmin):** neue Ansicht mit Laufbahn, links orange die Zielpace, rechts weiß du, dazu „18 m zurück/voraus“ oder „Gleichauf“. Kommt mit Zielpace einmal von selbst nach vorn, danach wie gewohnt weiterschalten. In Intervallen zählt jeder Abschnitt neu, in den Pausen steht dort die Pace. Mit Handy kommt der Abstand von dort (Feld `jagd`), ohne Handy rechnet die Uhr selbst. Der Klick kommt nur vom Handy.
+- **Geprüft:** 7 neue Einheitstests; Emulator (Musik läuft weiter, Display aus, Aufholen), Wear-App im Emulator, Garmin im Simulator (fēnix 5S Plus, Venu 2S). Nicht geprüft: echter Lauf draußen, echte Uhren.
+
 ## 2026-12-25 · Run: keine Zwischentöne mehr bei Zielpace (Fassung 2026-12-25-5, Wear 0.25)
 Kevin 25.12.: Beim Tempolauf kommen zwischendurch Geräusche, die man nicht zuordnen kann.
 - **Weg:** Der doppelte Gong kam ab 200 m alle 100 m, wenn man mehr als 5 s/km langsamer war als die Zielpace – im Tempolauf und in Intervallen mit Zielpace. Beides ist entfernt.

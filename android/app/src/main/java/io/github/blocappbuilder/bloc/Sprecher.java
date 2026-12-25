@@ -115,6 +115,7 @@ final class Sprecher {
     }
 
     private static void fokusHolen() {
+        Taktgeber.ansage(true);
         AudioManager am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
         if (am == null) return;
         if (Build.VERSION.SDK_INT >= 26) {
@@ -124,6 +125,7 @@ final class Sprecher {
     }
 
     private static void fokusWeg() {
+        Taktgeber.ansage(false);
         if (app == null) return;
         AudioManager am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
         if (am == null) return;

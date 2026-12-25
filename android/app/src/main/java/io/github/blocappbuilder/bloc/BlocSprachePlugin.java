@@ -10,6 +10,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  *  - bereit(): schon beim Start wecken, damit die erste Ansage pünktlich kommt
  *  - sprechen({ text, de, anhaengen, pegel }): anhaengen = nach der laufenden Ansage, sonst wird sie abgebrochen
  *  - still(): sofort Ruhe
+ *  - takt({ stufe, laut, tropfen }): Akustischer Taktgeber, 0 = still (Taktgeber)
  */
 @CapacitorPlugin(name = "BlocSprache")
 public class BlocSprachePlugin extends Plugin {
@@ -27,6 +28,12 @@ public class BlocSprachePlugin extends Plugin {
     @PluginMethod
     public void still(PluginCall call) { Sprecher.still(); call.resolve(); }
 
+    @PluginMethod
+    public void takt(PluginCall call) {
+        Taktgeber.setze(call.getInt("stufe", 0), call.getFloat("laut", 1f), Boolean.TRUE.equals(call.getBoolean("tropfen", false)));
+        call.resolve();
+    }
+
     @Override
-    protected void handleOnDestroy() { Sprecher.still(); }
+    protected void handleOnDestroy() { Sprecher.still(); Taktgeber.setze(0, 1f, false); }
 }

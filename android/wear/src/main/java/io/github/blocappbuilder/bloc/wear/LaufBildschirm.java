@@ -8,7 +8,7 @@ import org.json.JSONObject;
 /**
  * Lauf (Entwurf C2, Variante A): Das Handy misst GPS, Strecke und Pace; die Uhr zeigt alles live und steuert.
  * Glas-Linse mit wählbarer Mitte (Pace, Puls, Distanz, Zeit), rechts Puls, unten Zeit, weisser Puls-Bogen aussen.
- * Linse antippen wechselt die Mitte, nach dem vierten Wert kommt die Strecke gross (Variante D), nochmal tippen = Anfang.
+ * Linse antippen wechselt die Mitte, nach dem vierten Wert kommt die Strecke gross (Variante D), mit Zielpace danach der Läufer zum Hinterherlaufen, nochmal tippen = Anfang.
  * Knöpfe: X = fragt „Speichern oder Verwerfen“ (vor den ersten 50 m: zweimal tippen = abbrechen), Pause/Weiter, Stopp = speichern (gedrückt halten). Run und Bike.
  * Ist das Handy nicht da, misst die Uhr selbst mit ihrem GPS (GpsLauf) und schickt den Lauf später ans Handy; ohne Standort-Erlaubnis nur Zeit und Puls.
  */
@@ -17,7 +17,7 @@ class LaufBildschirm extends Bildschirm {
     private int mitte = 0;
     private boolean pause = false, fertig = false;
     private long abbrechenSeit = 0, halteStart = 0, wechselZeit = 0;
-    private static final int STRECKE = 4;
+    private static final int STRECKE = 4, LAEUFER = 5;
     private boolean rad;
     private String typ = "", abschnitt = "";
     private int[] weg = {};
@@ -190,6 +190,7 @@ class LaufBildschirm extends Bildschirm {
         rad = o.optInt("rad", rad ? 1 : 0) == 1;
         typ = o.optString("typ", typ);
         abschnitt = o.optString("ab", "");
+        jagd = o.has("jagd") && !o.isNull("jagd") ? o.optInt("jagd") : null;
         JSONObject co = o.optJSONObject("coach");
         grenze = co != null ? co.optInt("grenze") : 0;
         JSONObject h = co != null ? co.optJSONObject("hinweis") : null;
@@ -305,11 +306,15 @@ class LaufBildschirm extends Bildschirm {
 
         if (frage) { frageZeichnen(c, jetzt); return; }
         if (gps != null) abschnitt = gps.abschnitt();
+        if (gps != null) jagd = gps.jagd();
+        else if (getrennt(jetzt)) jagd = null;   // ohne Handy kein gültiger Abstand
+        if (jagd != null && !jagdGesehen) { jagdGesehen = true; if (mitte == 0) mitte = LAEUFER; }   // mit Zielpace einmal von selbst nach vorn
         if (mitte == STRECKE) { strecke(c, jetzt); unten(c, jetzt); return; }
+        if (mitte == LAEUFER && jagd != null) { laeufer(c, jetzt); unten(c, jetzt); return; }
         String oben = abschnitt.isEmpty() ? typ : abschnitt;
         float ly = oben.isEmpty() ? 78 : 82;
         if (!oben.isEmpty()) z.mitte(c, passt(oben, 8, z.normal, 104), 96, 37, 8, z.normal, 0xE6FFFFFF);
-        String m = REIHE[mitte];
+        String m = REIHE[mitte == LAEUFER ? 0 : mitte];   // zwischen zwei Intervallen gibt es keinen Läufer: so lange die Pace
         String rechts = m.equals("hr") ? "pace" : "hr", unten = m.equals("zeit") ? "pace" : "zeit";
         String links = "km";
         for (String k : REIHE) if (!k.equals(m) && !k.equals(rechts) && !k.equals(unten)) links = k;
@@ -371,6 +376,11 @@ class LaufBildschirm extends Bildschirm {
             z.mitte(c, Texte.s("erscheint beim Laufen", "appears as you move"), 96, 78, 7, z.normal, 0xB3FFFFFF);
         }
         z.alpha = 1f;
+        leiste(c, jetzt, blink);
+    }
+
+    /** Glas-Leiste mit Puls, Pace und km */
+    private void leiste(Canvas c, long jetzt, float blink) {
         android.graphics.RectF r = new android.graphics.RectF(30, 99, 162, 125);
         z.glasPille(c, r, 13, false);
         z.linie(c, 74, 103, 74, 121, 0.5f, 0x40FFFFFF);
@@ -382,6 +392,61 @@ class LaufBildschirm extends Bildschirm {
             z.alpha = blink;
             z.mitte(c, wert(k[i], jetzt), x, 120, 11.5f, z.fett, Zeichner.WEISS);
             z.alpha = 1f;
+        }
+    }
+
+    // ---------- Läufer mit der Zielpace (Kevin 25.12.2026): Laufbahn von hinten, links orange die Zielpace, rechts weiss du; wer zurückliegt, läuft gross vorn im Bild ----------
+    private Integer jagd = null;
+    private float jagdZeig = 0;
+    private long jagdZeit = 0;
+    private boolean jagdGesehen = false;
+
+    private void laeufer(Canvas c, long jetzt) {
+        float blink = pause ? 0.35f + 0.65f * (float) (0.5 + 0.5 * Math.cos(jetzt / 1600.0 * 2 * Math.PI)) : 1f;
+        z.alpha = blink;
+        if (abschnitt.isEmpty()) z.mitte(c, hmmss(zeitMs(jetzt) / 1000), 96, 36, 9, z.fett, Zeichner.WEISS);
+        else z.mitte(c, passt(abschnitt, 8, z.halbfett, 104), 96, 36, 8, z.halbfett, Zeichner.WEISS);
+        // Zwischen zwei Meldungen sanft nachführen; grosse Sprünge (neues Intervall) sofort
+        float weit = jagd - jagdZeig;
+        jagdZeig = Math.abs(weit) > 60 || jetzt - jagdZeit > 3000 ? jagd : jagdZeig + weit * (1 - (float) Math.exp(-(jetzt - jagdZeit) / 700.0));
+        jagdZeit = jetzt;
+        int ab = Math.round(jagdZeig);
+        z.alpha = Math.min(1, (jetzt - wechselZeit) / 300f);
+        android.graphics.Path p = new android.graphics.Path();
+        p.moveTo(96 - bahnB(0), bahnY(0)); p.lineTo(96 + bahnB(0), bahnY(0)); p.lineTo(96 + bahnB(1), bahnY(1)); p.lineTo(96 - bahnB(1), bahnY(1)); p.close();
+        z.flaeche(c, p, 0x24FFFFFF);
+        for (int i = -1; i <= 1; i++) z.linie(c, 96 + i * bahnB(0), bahnY(0), 96 + i * bahnB(1), bahnY(1), 0.8f, i == 0 ? 0x40FFFFFF : 0x73FFFFFF);
+        float vor = pause ? 0 : jetzt % 2000 / 2000f * 6;   // die Querlinien kommen auf dich zu
+        for (int i = 0; i < 9; i++) { float n = bahnN(i * 6 - vor); if (n < 1) z.linie(c, 96 - bahnB(n), bahnY(n), 96 + bahnB(n), bahnY(n), 0.6f, (int) (0x18 + 0x28 * n) << 24 | 0xFFFFFF); }
+        float fern = .97f * bahnN(Math.max(0, Math.abs(jagdZeig) - 3)), zl = jagdZeig < 0 ? fern : .97f, du = jagdZeig < 0 ? .97f : fern;
+        float schritt = pause ? 0 : (float) Math.sin(jetzt / 740.0 * 2 * Math.PI);
+        if (zl <= du) { figur(c, 96 - bahnB(zl) / 2, zl, Zeichner.ORANGE, schritt); figur(c, 96 + bahnB(du) / 2, du, Zeichner.WEISS, -schritt); }
+        else { figur(c, 96 + bahnB(du) / 2, du, Zeichner.WEISS, -schritt); figur(c, 96 - bahnB(zl) / 2, zl, Zeichner.ORANGE, schritt); }
+        if (Math.abs(ab) <= 3) z.text(c, Texte.s("GLEICHAUF", "LEVEL"), 96, 46.5f, 6.2f, z.fett, 0xD9FFFFFF, 0.14f, android.graphics.Paint.Align.CENTER);
+        else {
+            z.mitte(c, Math.abs(ab) >= 1000 ? GpsLauf.komma(Math.abs(ab) / 1000.0) + " km" : Math.abs(ab) + " m", 41, 66, 12.5f, z.fett, Zeichner.WEISS);
+            z.text(c, ab < 0 ? Texte.s("ZURÜCK", "BEHIND") : Texte.s("VORAUS", "AHEAD"), 41, 73.5f, 5.2f, z.fett, 0xB3FFFFFF, 0.14f, android.graphics.Paint.Align.CENTER);
+        }
+        z.alpha = 1f;
+        leiste(c, jetzt, blink);
+    }
+    /** Tiefe auf der Bahn: n = 1 vorn, gegen 0 am Horizont; m = Meter vor der vorderen Figur */
+    private static float bahnN(float m) { return 1 / (1 + m / 13); }
+    private static float bahnB(float n) { return 4 + 42 * n; }
+    private static float bahnY(float n) { return 54 + 43 * n; }
+
+    /** Läufer von hinten; schritt −1..1: welches Bein (und welcher Arm) gerade oben ist, 0 = steht. Maße für Höhe 40, Fusspunkt unten */
+    private void figur(Canvas c, float x, float n, int f, float schritt) {
+        float k = (13 + 27 * n) / 40, y = bahnY(n) - Math.abs(schritt) * 0.9f * k;
+        z.punkt(c, x, y - 35.5f * k, 4.3f * k, f, false);
+        z.linie(c, x, y - 27 * k, x, y - 18.5f * k, 7.4f * k, f);
+        for (int s = -1; s <= 1; s += 2) {
+            float h = Math.max(0, s * schritt), sx = s * k;
+            android.graphics.Path arm = new android.graphics.Path(), bein = new android.graphics.Path();
+            arm.moveTo(x + 4 * sx, y - 28.3f * k); arm.lineTo(x + (8.2f + .4f * h) * sx, y - (22.5f + 1.5f * h) * k); arm.lineTo(x + (5.4f + 1.4f * h) * sx, y - (18.2f + 10.8f * h) * k);
+            bein.moveTo(x + 1.9f * sx, y - 16 * k); bein.lineTo(x + (2.4f + .8f * h) * sx, y - (8 + 1.4f * h) * k); bein.lineTo(x + (1.6f + .9f * h) * sx, y - (.8f + 4.8f * h) * k);
+            z.pfad(c, arm, 2.9f * k, f);
+            z.pfad(c, bein, 3.7f * k, f);
         }
     }
 
@@ -532,7 +597,7 @@ class LaufBildschirm extends Bildschirm {
             else uhr.hinweis(Texte.s("Läuft weiter", "Still recording"));
             return;
         }
-        if (vorBis == 0 && !warte && (gps == null || gps.laeuft) && (mitte == STRECKE ? y > 40 && y < 98 && Math.abs(x - 96) < 66 : Math.hypot(x - 96, y - 80) < 42)) { mitte = (mitte + 1) % 5; wechselZeit = SystemClock.uptimeMillis(); return; }
+        if (vorBis == 0 && !warte && (gps == null || gps.laeuft) && (mitte == STRECKE || (mitte == LAEUFER && jagd != null) ? y > 40 && y < 98 && Math.abs(x - 96) < 66 : Math.hypot(x - 96, y - 80) < 42)) { mitte = mitte == LAEUFER ? (jagd != null ? 0 : 1) : (mitte + 1) % (jagd != null ? 6 : 5); wechselZeit = SystemClock.uptimeMillis(); return; }
         super.tippen(x, y);
     }
 

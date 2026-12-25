@@ -58,7 +58,7 @@ module Lauf {
 }
 
 class LaufView extends WatchUi.View {
-    hidden const REIHE = ["pace", "hr", "km", "zeit"], STRECKE = 4;
+    hidden const REIHE = ["pace", "hr", "km", "zeit"], STRECKE = 4, LAEUFER = 5;
     hidden var mitte = 0, pause = false, fertig = false, abbrechenSeit = 0, halteStart = 0, wechselZeit = 0;
     hidden var rad = false, typ = "", abschnitt = "", weg = [];
     hidden var grenze = 0, coachNr = 0, sek = 0;
@@ -224,6 +224,7 @@ class LaufView extends WatchUi.View {
         if (o["rad"] != null) { rad = zahl(o, "rad") == 1; }
         if (o["typ"] != null) { typ = o["typ"].toString(); }
         abschnitt = o["ab"] != null ? o["ab"].toString() : "";
+        jagd = o["jagd"] != null ? o["jagd"].toNumber() : null;
         var co = o["coach"];
         grenze = co instanceof Dictionary ? zahl(co, "grenze") : 0;
         var h = co instanceof Dictionary ? co["hinweis"] : null;
@@ -376,11 +377,15 @@ class LaufView extends WatchUi.View {
         if (frage) { frageZeichnen(dc, j); Hinweis.zeichne(dc); return; }
         if (gps != null) { abschnitt = gps.abschnitt(); }
         var blink = pause ? 0.35 + 0.65 * (0.5 + 0.5 * Math.cos(j / 1600.0 * 2 * Math.PI)) : 1.0;
+        if (gps != null) { jagd = gps.jagd(); }
+        else if (getrennt(j)) { jagd = null; }   // ohne Handy kein gültiger Abstand
+        if (jagd != null && !jagdGesehen) { jagdGesehen = true; if (mitte == 0) { mitte = LAEUFER; } }   // mit Zielpace einmal von selbst nach vorn
         if (mitte == STRECKE) { strecke(dc, j, blink); unten(dc, j); Hinweis.zeichne(dc); return; }
+        if (mitte == LAEUFER && jagd != null) { laeufer(dc, j, blink); unten(dc, j); Hinweis.zeichne(dc); return; }
         var oben = "".equals(abschnitt) ? typ : abschnitt;
         var ly = "".equals(oben) ? 78 : 82;
         if (!"".equals(oben)) { kopf(dc, oben, 37); }
-        var m = REIHE[mitte];
+        var m = REIHE[mitte == LAEUFER ? 0 : mitte];   // zwischen zwei Intervallen gibt es keinen Läufer: so lange die Pace
         var rechts = m.equals("hr") ? "pace" : "hr", unt = m.equals("zeit") ? "pace" : "zeit", links = "km";
         for (var i = 0; i < 4; i++) { var k = REIHE[i]; if (!k.equals(m) && !k.equals(rechts) && !k.equals(unt)) { links = k; } }
 
@@ -433,6 +438,11 @@ class LaufView extends WatchUi.View {
             R.text(dc, 96, 64, R.schrift(9, false), T("Deine Strecke", "Your route"), R.WEISS, Graphics.TEXT_JUSTIFY_CENTER);
             R.text(dc, 96, 77, R.fk, T("erscheint beim Laufen", "appears as you move"), R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER);
         }
+        leiste(dc, j, blink);
+    }
+
+    // Leiste mit Puls, Pace und km
+    hidden function leiste(dc, j, blink) {
         if (R.glas) { R.glasPille(dc, 30, 97, 132, 28, false, 1.0); } else { R.pille(dc, 30, 97, 132, 28, R.PILLE_MITTE, R.RAND); }
         var k = ["hr", "pace", "km"];
         for (var i = 0; i < 3; i++) {
@@ -440,6 +450,68 @@ class LaufView extends WatchUi.View {
             R.text(dc, x, 104.5, R.schrift(5.5, false), label(k[i]), R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER);
             R.text(dc, x, 116, R.schrift(10, false), wert(k[i], j), R.matt(R.WEISS, blink), Graphics.TEXT_JUSTIFY_CENTER);
         }
+    }
+
+    // ---------- Läufer mit der Zielpace (wie Wear, LaufBildschirm.laeufer): Laufbahn von hinten, links orange die Zielpace, rechts weiß du; wer zurückliegt, läuft groß vorn im Bild ----------
+    hidden var jagd = null, jagdZeig = 0.0, jagdZeit = 0, jagdGesehen = false;
+
+    hidden function laeufer(dc, j, blink) {
+        if ("".equals(abschnitt)) { R.text(dc, 96, 36, R.schrift(9, false), hmmss(zeitMs(j) / 1000), R.matt(R.WEISS, blink), Graphics.TEXT_JUSTIFY_CENTER); }
+        else { kopf(dc, abschnitt, 36); }
+        // zwischen zwei Meldungen sanft nachführen; große Sprünge (neues Intervall) sofort
+        var weit = jagd - jagdZeig;
+        if (weit.abs() > 60 || j - jagdZeit > 3000) { jagdZeig = jagd.toFloat(); } else { jagdZeig += weit * (1 - Math.pow(Math.E, -(j - jagdZeit) / 700.0)); }
+        jagdZeit = j;
+        var ab = Math.round(jagdZeig).toNumber();
+        if (!R.mip) {
+            dc.setColor(R.h(0x232A30), Graphics.COLOR_TRANSPARENT);
+            dc.fillPolygon([[R.x(96 - bahnB(0)), R.y(bahnY(0))], [R.x(96 + bahnB(0)), R.y(bahnY(0))], [R.x(96 + bahnB(1)), R.y(bahnY(1))], [R.x(96 - bahnB(1)), R.y(bahnY(1))]]);
+        }
+        dc.setPenWidth(1);
+        dc.setColor(R.h(R.RAND), Graphics.COLOR_TRANSPARENT);
+        var vor = pause ? 0.0 : (j % 2000) / 2000.0 * 6;   // die Querlinien kommen auf dich zu
+        for (var i = 0; i < 7; i++) { var n = bahnN(i * 6 - vor); if (n < 1) { dc.drawLine(R.x(96 - bahnB(n)), R.y(bahnY(n)), R.x(96 + bahnB(n)), R.y(bahnY(n))); } }
+        dc.setColor(R.h(R.BLASS), Graphics.COLOR_TRANSPARENT);
+        for (var i = -1; i <= 1; i++) { dc.drawLine(R.x(96 + i * bahnB(0)), R.y(bahnY(0)), R.x(96 + i * bahnB(1)), R.y(bahnY(1))); }
+        var w = jagdZeig.abs() - 3, fern = 0.97 * bahnN(w > 0 ? w : 0.0), zl = jagdZeig < 0 ? fern : 0.97, du = jagdZeig < 0 ? 0.97 : fern;
+        var schritt = pause ? 0 : (j / 500) % 2 == 0 ? 1 : -1;
+        if (zl <= du) { figur(dc, 96 - bahnB(zl) / 2, zl, R.ORANGE, schritt); figur(dc, 96 + bahnB(du) / 2, du, R.WEISS, -schritt); }
+        else { figur(dc, 96 + bahnB(du) / 2, du, R.WEISS, -schritt); figur(dc, 96 - bahnB(zl) / 2, zl, R.ORANGE, schritt); }
+        if (ab.abs() <= 3) { R.text(dc, 96, 46, R.fk, T("GLEICHAUF", "LEVEL"), R.WEISS, Graphics.TEXT_JUSTIFY_CENTER); }
+        else {
+            var m = ab.abs() >= 1000 ? GpsLauf.komma(ab.abs() / 1000.0) + " km" : ab.abs() + " m";
+            R.text(dc, 42, 62, R.schrift(12, false), m, R.WEISS, Graphics.TEXT_JUSTIFY_CENTER);
+            R.text(dc, 42, 74, R.fk, ab < 0 ? T("ZURÜCK", "BEHIND") : T("VORAUS", "AHEAD"), R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER);
+        }
+        leiste(dc, j, blink);
+    }
+    // Tiefe auf der Bahn: n = 1 vorn, gegen 0 am Horizont; m = Meter vor der vorderen Figur
+    hidden function bahnN(m) { return 1.0 / (1 + m / 13.0); }
+    hidden function bahnB(n) { return 4 + 42.0 * n; }
+    hidden function bahnY(n) { return 54 + 41.0 * n; }
+
+    // Läufer von hinten; schritt −1/1: welches Bein (und welcher Arm) gerade oben ist, 0 = steht. Maße für Höhe 40, Fußpunkt unten
+    hidden function figur(dc, x, n, farbe, schritt) {
+        var k = (13 + 27.0 * n) / 40, y = bahnY(n) - 0.9 * k * schritt.abs();
+        dc.setColor(R.h(farbe), Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(R.x(x), R.y(y - 35.5 * k), R.r(4.3 * k));
+        strich(dc, x, y - 27 * k, x, y - 18.5 * k, 7.4 * k);
+        for (var s = -1; s <= 1; s += 2) {
+            var h = s * schritt > 0 ? 1.0 : 0.0, sx = s * k;
+            var ax = x + (8.2 + 0.4 * h) * sx, ay = y - (22.5 + 1.5 * h) * k, bx = x + (2.4 + 0.8 * h) * sx, by = y - (8 + 1.4 * h) * k;
+            strich(dc, x + 4 * sx, y - 28.3 * k, ax, ay, 2.9 * k);
+            strich(dc, ax, ay, x + (5.4 + 1.4 * h) * sx, y - (18.2 + 10.8 * h) * k, 2.9 * k);
+            strich(dc, x + 1.9 * sx, y - 16 * k, bx, by, 3.7 * k);
+            strich(dc, bx, by, x + (1.6 + 0.9 * h) * sx, y - (0.8 + 4.8 * h) * k, 3.7 * k);
+        }
+        dc.setPenWidth(1);
+    }
+    // Linie mit runden Enden
+    hidden function strich(dc, x0, y0, x1, y1, w) {
+        var b = R.r(w);
+        dc.setPenWidth(b);
+        dc.drawLine(R.x(x0), R.y(y0), R.x(x1), R.y(y1));
+        if (b > 2) { dc.fillCircle(R.x(x0), R.y(y0), b / 2); dc.fillCircle(R.x(x1), R.y(y1), b / 2); }
     }
 
     hidden function unten(dc, j) {
@@ -624,7 +696,7 @@ class LaufView extends WatchUi.View {
     // Mitte wechseln (UP bzw. Linse antippen)
     function wechseln() {
         if (fertig || frage || startFrage || vorBis > 0 || warte || (gps != null && !gps.laeuft)) { return; }
-        mitte = (mitte + 1) % 5;
+        mitte = mitte == LAEUFER ? (jagd != null ? 0 : 1) : (mitte + 1) % (jagd != null ? 6 : 5);
         wechselZeit = System.getTimer();
     }
 
@@ -653,7 +725,7 @@ class LaufView extends WatchUi.View {
         var k = Tr.knopfBei(px, py);
         if (k == 1 || k == 2) { knopf(k); return; }
         if (k == 3) { Hinweis.zeige(T("Zum Beenden gedrückt halten", "Hold to finish")); return; }
-        if (mitte == STRECKE ? y > 40 && y < 98 && (x - 96).abs() < 66 : Tr.abstand(x, y, 96, 80) < 42) { wechseln(); }
+        if (mitte == STRECKE || (mitte == LAEUFER && jagd != null) ? y > 40 && y < 98 && (x - 96).abs() < 66 : Tr.abstand(x, y, 96, 80) < 42) { wechseln(); }
     }
     function aufStopp(px, py) { return Tr.knopfBei(px, py) == 3; }
 }

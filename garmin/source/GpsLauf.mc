@@ -30,7 +30,7 @@ class GpsLauf {
     // Ziel, Intervalle, Pace-Vorgabe, Coach
     hidden var zielM = 0.0, zielMs = 0, zielPace = 0, n100 = 0, t100 = 0.0, halb = false, schluss = false, ziel = false;
     var plan = [];
-    hidden var abI = 0, tick = 0, abD0 = 0.0, abT0 = 0;
+    hidden var abI = 0, tick = 0, abD0 = 0.0, abT0 = 0, vJetzt = 0.0;
     var grenze = 0;
     hidden var ueber = 0, unter = 0, ruheBis = 0, coachN = 0, hoch = false;
     var puls = 0;
@@ -50,7 +50,7 @@ class GpsLauf {
         else if (werte["zielMin"] != null) { zielMs = werte["zielMin"].toNumber() * 60000; }
         if (gehLauf) {
             var lz = zahl("lauf"), gz = zahl("geh");
-            for (var i = 0; i < 100; i++) { plan.add([T("Laufen", "Run"), 0, lz < 10 ? 60 : lz, false]); plan.add([T("Gehen", "Walk"), 0, gz < 10 ? 60 : gz, false]); }
+            for (var i = 0; i < 100; i++) { plan.add([T("Laufen", "Run"), 0, lz < 10 ? 60 : lz, false, false]); plan.add([T("Gehen", "Walk"), 0, gz < 10 ? 60 : gz, false, false]); }
         } else if (werte["n"] != null && werte["wert"] != null) {
             var n = zahl("n"); if (n < 1) { n = 1; }
             ab(rad ? T("Einfahren", "Warm-up") : T("Einlaufen", "Warm-up"), "ein");
@@ -66,7 +66,7 @@ class GpsLauf {
         var v = zahl(k);
         if (v <= 0) { return; }
         var m = "m".equals(werte[k + "_f"]);
-        plan.add([name, m ? v : 0, m ? 0 : v, k.equals("pWert")]);
+        plan.add([name, m ? v : 0, m ? 0 : v, k.equals("pWert"), k.equals("wert")]);
     }
 
     // ---------- Ablauf ----------
@@ -180,6 +180,7 @@ class GpsLauf {
 
     hidden function punkt(ts, lat, lon, acc, speed) {
         if (acc > GENAU) { return; }
+        vJetzt = speed > 0 ? speed : 0.0;
         var p = kalman(lat, lon, acc, ts);
         if (letzte == null) { letzte = p; letzteTs = ts; if (pts.size() == 0) { pts.add(p); } return; }
         var dt = (ts - letzteTs) / 1000.0;
@@ -316,6 +317,19 @@ class GpsLauf {
         var a = plan[abI];
         if (a[1] > 0) { var r = ((a[1] - (dist - abD0)) / 10 + 0.5).toNumber() * 10; return a[0] + " · " + (r < 0 ? 0 : r) + " m"; }
         return a[0] + " · " + Tr.mmss(Math.ceil((a[2] * 1000 - (zeit() - abT0)) / 1000.0).toNumber());
+    }
+    // Läufer mit der Zielpace (wie laeuferAbstand in js/16f-taktgeber.js): + = Meter voraus, − = zurück, null = gerade keine Zielpace. In Intervallen je Belastung neu ab 0
+    function jagd() {
+        if (rad || !laeuft) { return null; }
+        var p = zielPace, d0 = 0.0, t0 = 0;
+        if (plan.size() > 0) {
+            if (abI >= plan.size() || !plan[abI][4]) { return null; }
+            p = zahl("pace"); d0 = abD0; t0 = abT0;
+        } else if (zielM > 0 && dist >= zielM) { return null; }
+        if (p <= 0) { return null; }
+        var n = zeit(), seit = (n - tZ) / 1000.0;
+        var m = dist + (seit > 0 && seit < 4 ? seit * vJetzt : 0.0) - d0 - (n - t0) / p.toFloat();
+        return Math.round(m).toNumber();
     }
     // Strecke für die Karte: höchstens 90 Punkte, auf 0–1000 gebracht [x, y, x, y …]
     function weg() {

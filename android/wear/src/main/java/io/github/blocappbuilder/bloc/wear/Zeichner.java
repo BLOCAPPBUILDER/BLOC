@@ -181,6 +181,13 @@ final class Zeichner {
         p.setStyle(Paint.Style.FILL);
     }
 
+    void flaeche(Canvas c, Path pa, int f) {
+        p.setShader(null);
+        p.setStyle(Paint.Style.FILL);
+        farbe(f);
+        c.drawPath(pa, p);
+    }
+
     /** Weisser Bogen aussen, -120° bis +120° (unten frei für die Knöpfe); Anteil 0..1 */
     /** Pause wie in der Handy-App: Ring und Beschriftung in Türkis (hell tiefer wegen Kontrast, dunkel leuchtend) */
     static int pauseTon() { return hell ? 0xFF2FA88A : 0xFF4FD1AD; }

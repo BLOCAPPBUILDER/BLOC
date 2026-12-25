@@ -32,7 +32,7 @@ final class GpsLauf implements LocationListener {
     interface Melder { void melde(String text, int art); }   // art: 0 Hinweis, 1 Puls zu hoch, 2 Puls passt, 3 Phase, 4 zu langsam
 
     private static final class Abschnitt {
-        final String name; final int m, s; boolean pause = false;
+        final String name; final int m, s; boolean pause = false, iv = false;
         Abschnitt(String name, int m, int s) { this.name = name; this.m = m; this.s = s; }
     }
 
@@ -74,7 +74,7 @@ final class GpsLauf implements LocationListener {
     private boolean halb, schluss, ziel;
     final List<Abschnitt> plan = new ArrayList<>();
     private int abI = 0, tick = 0;
-    private double abD0 = 0;
+    private double abD0 = 0, tempo = 0;
     private long abT0 = 0;
     private final int grenze;
     private long ueber = 0, unter = 0, ruheBis = 0;
@@ -109,6 +109,7 @@ final class GpsLauf implements LocationListener {
         if (v <= 0) return;
         Abschnitt a = werte.optString(k + "_f").equals("m") ? new Abschnitt(name, v, 0) : new Abschnitt(name, 0, v);
         a.pause = k.equals("pWert");
+        a.iv = k.equals("wert");
         plan.add(a);
     }
 
@@ -263,6 +264,7 @@ final class GpsLauf implements LocationListener {
 
     private void punkt(long ts, double lat, double lon, double acc, double speed) {
         if (acc > GENAU) return;
+        tempo = Math.max(0, speed);
         double[] k = kalman(lat, lon, acc, ts);
         double[] p = {Math.round(k[0] * 1e6) / 1e6, Math.round(k[1] * 1e6) / 1e6};
         if (letzte == null) { letzte = p; letzteTs = ts; if (pts.isEmpty()) pts.add(p); return; }
@@ -432,6 +434,21 @@ final class GpsLauf implements LocationListener {
         if (abI >= plan.size()) return "";
         Abschnitt a = plan.get(abI);
         return a.name + " · " + (a.m > 0 ? Math.max(0, Math.round((a.m - (dist - abD0)) / 10) * 10) + " m" : Bildschirm.mmss((int) Math.ceil((a.s * 1000L - (zeit() - abT0)) / 1000.0)));
+    }
+    /** Läufer mit der Zielpace (wie laeuferAbstand in js/16f-taktgeber.js): + = Meter voraus, − = zurück, null = gerade keine Zielpace. In Intervallen je Belastung neu ab 0 */
+    Integer jagd() {
+        if (rad || !laeuft) return null;
+        int p = zielPace;
+        double d0 = 0;
+        long t0 = 0;
+        if (!plan.isEmpty()) {
+            if (abI >= plan.size() || !plan.get(abI).iv) return null;
+            p = werte.optInt("pace"); d0 = abD0; t0 = abT0;
+        } else if (zielM > 0 && dist >= zielM) return null;
+        if (p <= 0) return null;
+        long n = zeit();
+        double seit = (n - tZ) / 1000;
+        return (int) Math.round(dist + (seit > 0 && seit < 4 ? seit * tempo : 0) - d0 - (n - t0) / (double) p);
     }
     /** Strecke für Variante D: höchstens 90 Punkte, auf 0–1000 gebracht */
     int[] weg() {

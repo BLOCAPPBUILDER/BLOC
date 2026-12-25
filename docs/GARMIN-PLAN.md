@@ -207,6 +207,7 @@ Art „saetze“ → Satz für Satz, sonst Timer. Mit Kette (Aufwärmen, Hauptte
 - **Linse** mit wählbarer Mitte, Reihenfolge **Pace → Puls → km → Zeit → Strecke-Karte** (Antippen der Linse), dann wieder Pace. Bike: „TEMPO“ in km/h.
 - **Seiten und unten** ergeben sich aus der Mitte: rechts Puls (ist Puls in der Mitte: Pace), unten Zeit (ist Zeit in der Mitte: Pace), links der übrige Wert. Seitenwerte 12, Label 5,4; unten Label + Wert 9.
 - **Strecke-Karte** (Variante D): oben die Zeit, Mitte die Strecke als Linie (max. 90 Punkte, Start als Punkt, Position orange), darunter eine Glas-Leiste mit Puls | Pace | km.
+- **Läufer** (seit Wear 0.26, nur mit Zielpace, nach der Strecke-Karte): Laufbahn von hinten, links orange die Zielpace, rechts weiß du; wer zurückliegt, steht groß vorn. Links „18 m ZURÜCK/VORAUS“, bis ±3 m „GLEICHAUF“. Oben Zeit oder Intervall-Abschnitt, unten dieselbe Leiste. Kommt mit Zielpace einmal von selbst nach vorn; in Intervallpausen steht so lange die Pace. Abstand vom Handy (`jagd`, Meter, + = voraus) oder aus `GpsLauf.jagd()`.
 - **Pause:** Werte blinken; Mitte = Play orange.
 - **Unten-Status** (y 183): „UHR-GPS · ±5 m“ / „UHR-GPS · KEIN SIGNAL“ (orange) / „NUR UHR · OHNE GPS“ / „HANDY GETRENNT“ / „OHNE HANDY · UHR MISST“ / „OHNE HANDY · GPS SUCHT“.
 - **Knöpfe:** X links, Mitte Pause/Weiter, rechts **Stopp halten 1,2 s = speichern**. X: ist schon etwas da (≥ 50 m oder ≥ 1 min), fragt es „Lauf beenden? · 3,42 km · 20:00“ mit „Speichern“ und „Verwerfen“, daneben tippen = weiter (nach 20 s von selbst zu); sonst X zweimal = abbrechen. Krone = Lautstärke. Zurück zeigt „Stopp halten = speichern“ (eigene Aufzeichnung) bzw. zweimal = verlassen (läuft am Handy weiter).
@@ -267,7 +268,7 @@ Die Wear-Daten sind rund 1 MB (Schritte aller Katalog-Workouts, Figuren als SVG)
 | Richtung | Wear-Pfad | Inhalt | Garmin |
 |---|---|---|---|
 | Handy → Uhr | `/bloc/uhr` (Datenobjekt, gzip, ~490 KB) | Abschnitt 11.1 | **nicht im Stück:** nur Listen (Name, Info, Kennung, Rubrik, erste 6 Figuren-IDs); ein Workout erst beim Antippen nachladen und merken |
-| Handy → Uhr | `/bloc/lauf` | `{lauf 0/1, vor, pause, auto, ms, km, pace, einheit, gps, rad, typ, ab, weg [x,y…0–1000], coach {grenze, hinweis {nr, text, art}}}`; Ende `{lauf:0, gespeichert, kurz, sum {rad, km, ms, schnitt}}` | Nachricht |
+| Handy → Uhr | `/bloc/lauf` | `{lauf 0/1, vor, pause, auto, ms, km, pace, einheit, gps, rad, typ, ab, jagd, weg [x,y…0–1000], coach {grenze, hinweis {nr, text, art}}}`; Ende `{lauf:0, gespeichert, kurz, sum {rad, km, ms, schnitt}}` | Nachricht |
 | Handy → Uhr | `/bloc/handy` | Timer `{m:timer, key, name, s [Schritte], i, rest ms, pause, neu}`; Sätze `{m:saetze, key, w, n {übung:Sätze}, ue, rest, neu}`; `{m:aus, key, fertig/offen}`; `{m:gespeichert, sid}` | Nachricht, Schritte gestückelt |
 | Handy → Uhr | `/bloc/ton/stand` | `Stufe|Max|handy|box|kabel` | Nachricht |
 | Uhr → Handy | `/bloc/lauf/befehl` | `stand`, `start:{…}`, `pause`, `weiter`, `stopp`, `abbrechen`, `vor:halt`, `vor:weiter`, `p:Puls`, `t:pause|weiter|skip|ende`, `s:pause:Sek` | Nachricht |
