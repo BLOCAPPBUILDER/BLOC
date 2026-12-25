@@ -1,4 +1,4 @@
-# Zuordnung der Übungen: Trainingsart und Ausrüstung (erzeugt 2026-10-29)
+# Zuordnung der Übungen: Trainingsart und Ausrüstung (erzeugt 2026-10-29; spätere Übungen stehen nur in `daten.js`, zuletzt 13 mit dem Handtuch am 25.12.2026)
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](FACHPRUEFUNG.md)).
 
