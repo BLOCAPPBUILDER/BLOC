@@ -2,7 +2,7 @@
   "id": "./",
   "name": "BLOC – Modular Training Builder",
   "short_name": "BLOC",
-  "description": "Intervall-Timer und Trainings-Baukasten für Workouts. Keine Konten, kein Tracking – alle Daten bleiben auf dem Gerät.",
+  "description": "Intervall-Timer und Trainings-Baukasten für Workouts. Kein Konto, kein Tracking. Wir sammeln keine Trainingsdaten.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

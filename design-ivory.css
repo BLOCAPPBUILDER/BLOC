@@ -62,12 +62,12 @@
 /* ---------- Meine Woche als Schwingen ---------- */
 :root[data-stil="ivory"] .woche.schwingen{ display:block; padding:16px 16px 12px; border-radius:36px 36px 36px 12px; cursor:pointer; color:var(--text); }
 .schw-kopf{ display:flex; justify-content:space-between; align-items:flex-end; gap:10px; }
-.schw-k{ font-size:10.5px; letter-spacing:.2em; font-weight:700; text-transform:uppercase; color:var(--text-dim); }
+.schw-k{ font-size:10.5px; letter-spacing:.2em; font-weight:600; text-transform:uppercase; color:var(--text-dim); }
 .schw-gross{ font-size:58px; font-weight:200; line-height:.95; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
 .schw-gross small{ font-size:13px; font-weight:600; letter-spacing:0; margin-left:6px; color:var(--text-dim); }
 .schw-stat{ display:flex; gap:16px; text-align:right; }
 .schw-stat b{ display:block; font-size:24px; font-weight:300; line-height:1; }
-.schw-stat span{ font-size:9.5px; letter-spacing:.14em; font-weight:700; text-transform:uppercase; color:var(--text-dim); }
+.schw-stat span{ font-size:9.5px; letter-spacing:.14em; font-weight:600; text-transform:uppercase; color:var(--text-dim); }
 /* Meine Woche: Wochenwerte je Disziplin (Kevin 15.12.) - nur, wenn es sie diese Woche gibt; klein und fein neben Trainings und Geplant,
    blass davor die Vorwoche (wie die Linie „letzte“). Was oben nicht mehr passt, rutscht rechtsbündig in eine Zeile darunter (volle Breite). */
 .schw-kopf.mit-plus{ flex-wrap:wrap; justify-content:flex-end; gap:9px 13px; }
@@ -80,20 +80,20 @@
 .schw-stat .plus b small{ font-size:9.5px; font-weight:600; letter-spacing:0; color:var(--text-dim); margin-left:3px; }
 .schw-stat .plus span{ font-size:8.5px; letter-spacing:.12em; }
 .schw-svg{ display:block; width:100%; height:auto; margin-top:8px; overflow:visible; }
-.schw-t{ font-size:10px; font-weight:700; fill:var(--text); }
+.schw-t{ font-size:10px; font-weight:600; fill:var(--text); }
 .schw-t2{ font-size:10px; fill:var(--text-dim); }
-.schw-tage{ display:grid; grid-template-columns:repeat(7,1fr); text-align:center; font-size:10.5px; font-weight:700; color:var(--text-dim); margin:2px 6px 0; }
+.schw-tage{ display:grid; grid-template-columns:repeat(7,1fr); text-align:center; font-size:10.5px; font-weight:600; color:var(--text-dim); margin:2px 6px 0; }
 .schw-tage .h{ color:var(--accent); }
 .schw-tage span{ display:flex; align-items:center; justify-content:center; height:22px; }
 /* Geplanter Tag: Kreis um den Buchstaben (wie der gestrichelte Plan-Strich, nur ruhiger) */
-.schw-tage span.p::before{ content:""; position:absolute; width:22px; height:22px; border-radius:50%; border:1.5px solid var(--accent); opacity:.75; }
+.schw-tage span.p::before{ content:""; position:absolute; width:22px; height:22px; border-radius:50%; border:1px solid var(--accent); opacity:.75; }
 .schw-tage span.p{ position:relative; color:var(--text); }
 .schw-tage span.h.p{ color:var(--accent); }
 .schw-tage span.h.p::before{ background:color-mix(in srgb, var(--accent) 14%, transparent); opacity:1; }
 .schw-leg{ display:flex; gap:14px; justify-content:center; font-size:10.5px; color:var(--text-dim); margin-top:8px; }
-.schw-leg i{ display:inline-block; width:14px; height:3px; border-radius:3px; vertical-align:middle; margin-right:5px; }
-.schw-leg i.a{ background:var(--accent); } .schw-leg i.b{ background:var(--schw-alt); } .schw-leg i.c{ background:var(--schw-beste); }
-.schw-leg i.p{ width:9px; height:9px; border-radius:50%; border:1.5px solid var(--accent); background:none; }
+.schw-leg i{ display:inline-block; width:14px; height:1.5px; border-radius:3px; vertical-align:middle; margin-right:5px; }
+.schw-leg i.a{ background:var(--accent); } .schw-leg i.b{ background:var(--schw-alt); } .schw-leg i.c{ background:repeating-linear-gradient(90deg, var(--schw-alt) 0 3px, transparent 3px 5.5px); border-radius:0; }
+.schw-leg i.p{ width:8px; height:8px; border-radius:50%; border:1px solid var(--accent); background:none; }
 .schw-leg{ flex-wrap:wrap; row-gap:4px; }
 
 /* ---------- Tabbar: gewählter Tab als Pille (Hell anthrazit, Dunkel ivory) ---------- */
@@ -536,6 +536,7 @@
 :root[data-stil="ivory"] :is(.prot-gross b, .ab-gross, .mh-wert b, .rl-wert, .rg-zeit, .rh-km, .rf-km, .schw-gross, .sr-zahl){
   font-weight:200 !important; letter-spacing:-.035em; font-variant-numeric:tabular-nums; }
 :root[data-stil="ivory"] :is(.rz-kachel b, .fz-wert b, .run-raster b, .lv-werte b, .schw-stat b, .satz-pause b){ font-weight:300 !important; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+:root[data-stil="ivory"] .schw-stat b{ font-weight:200 !important; }   /* fein wie die Zahl im Favoriten-Rad (Kevin 2026-12-25) */
 :root[data-stil="ivory"] :is(.rg-label, .schw-k, .wo-titel){ letter-spacing:.16em; }
 /* Pause im Timer: Ring in Türkis statt Orange (Kevin 2026-12-07: „Pause war in einem Türkiston, das fand ich gut“); Hell tiefer (Kontrast), Dunkel leuchtend */
 :root[data-stil="ivory"] .player:is([data-phase="rest"], [data-phase="blockrest"]){ --pause-ton:#5fd3b3; --pause-text:#24806f; }
@@ -612,15 +613,20 @@
 .schw-mehr > div{ overflow:hidden; min-height:0; }
 .woche.auf .schw-mehr{ grid-template-rows:1fr; }
 .schw-mehr-raster{ display:grid; grid-template-columns:1.3fr 1fr 1fr 1fr; gap:8px 6px; margin-top:12px; padding-top:12px; border-top:1px solid var(--border); text-align:right; font-size:14px; font-variant-numeric:tabular-nums; }
-.schw-mehr-raster > span:nth-child(-n+4){ font-size:9.5px; letter-spacing:.1em; font-weight:700; text-transform:uppercase; color:var(--text-dim); }
-.schw-mehr-raster .sm-l{ text-align:left; font-size:10.5px; letter-spacing:.1em; font-weight:700; text-transform:uppercase; color:var(--text-dim); align-self:center; }
+.schw-mehr-raster > span:nth-child(-n+4){ font-size:9.5px; letter-spacing:.1em; font-weight:600; text-transform:uppercase; color:var(--text-dim); }
+.schw-mehr-raster .sm-l{ text-align:left; font-size:10.5px; letter-spacing:.1em; font-weight:600; text-transform:uppercase; color:var(--text-dim); align-self:center; }
 .schw-griff{ display:flex; justify-content:center; margin-top:4px; color:var(--text-dim); }
-.schw-griff svg{ width:22px; height:11px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; transition:transform .3s; }
+.schw-griff svg{ width:22px; height:11px; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; transition:transform .3s; }
 .woche.auf .schw-griff svg{ transform:rotate(180deg); }
 .schw-mehr-raster .sm-k{ display:flex; flex-direction:column; align-items:flex-end; gap:3px; }
-.schw-mehr-raster .sm-k::before{ content:""; width:14px; height:3px; border-radius:3px; }
-.schw-mehr-raster .sm-k.a::before{ background:var(--accent); } .schw-mehr-raster .sm-k.b::before{ background:var(--schw-alt); } .schw-mehr-raster .sm-k.c::before{ background:var(--schw-beste); }
-.schw-mehr-raster .sm-a{ font-weight:700; }
+.schw-mehr-raster .sm-k::before{ content:""; width:14px; height:1.5px; border-radius:3px; }
+.schw-mehr-raster .sm-k.a::before{ background:var(--accent); } .schw-mehr-raster .sm-k.b::before{ background:var(--schw-alt); } .schw-mehr-raster .sm-k.c::before{ background:repeating-linear-gradient(90deg, var(--schw-alt) 0 3px, transparent 3px 5.5px); border-radius:0; }
+.schw-mehr-raster .sm-a{ font-weight:600; }
+/* Wochenzeit: Zahl und darunter ein feiner Strich, so lang wie die Woche im Vergleich zur längsten (Farben und Striche wie die Linien oben) */
+.schw-mehr-raster .sm-z{ align-self:start; } .schw-mehr-raster .sm-l.sm-z{ padding-top:3px; }
+.schw-mehr-raster .sm-z small{ font-size:10px; font-weight:500; color:var(--text-dim); margin-left:3px; }
+.schw-mehr-raster .sm-z i{ display:block; height:1.8px; margin:5px 0 2px auto; border-radius:2px; background:var(--schw-alt); }
+.schw-mehr-raster .sm-z i.a{ background:var(--accent); } .schw-mehr-raster .sm-z i.c{ background:repeating-linear-gradient(90deg, var(--schw-alt) 0 3px, transparent 3px 5.5px); border-radius:0; }
 @media (prefers-reduced-motion:reduce){ .schw-mehr, .schw-griff svg{ transition:none; } }
 
 /* Kontrollgang 25.12.2026: nichts abgeschnitten, eine Schrift für alle Knöpfe und Felder */

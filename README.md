@@ -1,17 +1,19 @@
 # BLOC – Modular Training Builder
 
 Trainings-App für Intervall-Workouts, Krafttraining im Fitnessstudio und Freiluft, Challenges, Aufwärmen & Dehnen und GPS-Läufe. Läuft als PWA direkt
-im Browser (Android und iOS), ohne App Store, ohne Konto – **alle Daten bleiben auf dem Gerät, es gibt keinen eigenen
-Server** (das ist das Alleinstellungsmerkmal; siehe „Grundsätze“). Deutsch und Englisch.
+im Browser (Android und iOS), ohne App Store, ohne Konto – **es gibt keinen eigenen Server, der Anbieter bekommt keine
+Eingaben** (das ist das Alleinstellungsmerkmal; siehe „Grundsätze“). Deutsch und Englisch.
 
 Dieses Dokument beschreibt den **aktuellen Stand**. Die Geschichte der Änderungen steht in [VERLAUF.md](VERLAUF.md)
 (nur die letzten Wochen) und in [docs/VERLAUF-Archiv.md](docs/VERLAUF-Archiv.md) (alles davor).
 
 ## Grundsätze
 
-- **Lokal, ohne Server:** keine Konten, keine Werbung, kein Tracking, keine Fremd-Skripte, keine Anfragen an Dienste.
+- **Lokal, ohne Server:** keine Konten, keine Werbung, kein Tracking, keine Fremd-Skripte, keine Anfragen an Dienste aus dem Web-Code.
   Neue Funktionen dürfen nichts davon aufweichen (zum Beispiel keine Karten- oder Höhen-Dienste, kein Cloud-Sync).
   Bei einer späteren Store-App gilt dasselbe: Code im Paket mitliefern, keine Remote-Adresse, keine Live-Update-Dienste.
+- **Datenversprechen nur so, wie es stimmt:** „Kein Konto, kein Tracking. Wir sammeln keine Trainingsdaten.“ Nie „alles bleibt auf dem Handy“:
+  Mit einer Uhr-App gehen Daten über Google-Play-Dienste (ohne Bluetooth über die Google-Cloud) bzw. Garmin Connect. Neue Datenwege immer in `privacy.html` (DE und EN) nachtragen.
 - **Keine Build-Schritte:** Vanilla-JavaScript, die Dateien werden so ausgeliefert, wie sie im Repository liegen.
 - **Deutsche Bezeichner und Kommentare**, Speicher in `localStorage`.
 
