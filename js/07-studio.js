@@ -342,7 +342,7 @@ function studioArtPasst(id, fArt){
     if(a === "frei") return eq.indexOf("db") > -1 || eq.indexOf("kb") > -1;
     if(a === "stange") return eq.indexOf("bar") > -1 || eq.indexOf("dip") > -1;
     if(a === "band") return eq.indexOf("band") > -1;
-    if(a === "koerper") return !eq.some(function(e){ return e !== "none"; });
+    if(a === "koerper") return !eq.some(function(e){ return e !== "none" && e !== "heim"; });
     return studioArt(id) === a;
   });
 }
@@ -372,11 +372,15 @@ function schwChipsHTML(attr, fSchw){ return '<div class="fc-chips af-schw">'+SCH
 /* Trainingsart und Ausrüstung zusammen (Kevin 15.12.): Geräte grenzen die Trainingsart ein (innerhalb einer Gruppe genügt eins).
    Sondertools (Widerstandsband, Sprungseil) gehören zu keiner Trainingsart: ihre Übungen kommen nur, wenn man sie wählt, dann aber bei jeder Trainingsart dazu.
    Nur Sondertools gewählt (keine Trainingsart, kein Gerät): nur deren Übungen. Gar nichts gewählt: alles. */
-var AUSR_SONDER = ["band", "rope"];
+var AUSR_SONDER = ["band", "rope", "heim"];
 function istSonder(g){ return AUSR_SONDER.indexOf(g) > -1; }
+/* „Zuhause“ (Kevin 25.12.): wie Band und Sprungseil nie vorausgewählt und nur auf Wunsch dabei, anders als die beiden aber nur bei Körpergewicht:
+   ohne Körpergewicht in der Auswahl ist der Chip grau (Antippen nimmt es dazu) und zählt nicht. Ohne Trainingsart gewählt: wie Band und Sprungseil. */
+function sonderGilt(g, fTrain){ fTrain = selArr(fTrain); return istSonder(g) && (g !== "heim" || !fTrain.length || fTrain.indexOf("body") > -1); }
+function ausrGrau(g, fAusr, fTrain, frei){ return !!frei && fAusr.indexOf(g) < 0 && !frei[g] && !sonderGilt(g, fTrain); }
 function ausrTrainPasst(ex, fTrain, fAusr){
   fTrain = selArr(fTrain); fAusr = selArr(fAusr);
-  var g = exAusr(ex), son = fAusr.filter(istSonder), ger = fAusr.filter(function(x){ return !istSonder(x); });
+  var g = exAusr(ex), son = fAusr.filter(function(x){ return sonderGilt(x, fTrain); }), ger = fAusr.filter(function(x){ return !istSonder(x); });
   if(g.some(function(x){ return son.indexOf(x) > -1; })) return true;   // gewähltes Sondertool: immer dabei
   if(!fTrain.length && !ger.length) return !son.length;   // nur Sondertools gewählt: nur deren Übungen; nichts gewählt: alles
   if(g.some(istSonder)) return false;   // sonst Übungen mit Sondertool nur, wenn es gewählt ist
@@ -405,7 +409,7 @@ function ausrHeimat(g){   // Trainingsart mit den meisten Übungen für diese Au
 function ausrChipsHTML(attr, fAusr, fTrain){
   var frei = fTrain.length ? ausrFrei(fTrain) : null;
   var chips = AUSR_IDS.map(function(g, i){
-    var an = fAusr.indexOf(g) > -1, aus = !!frei && !an && !frei[g] && !istSonder(g), heim = aus ? ausrHeimat(g) : "", name = t("stGer_"+g);
+    var an = fAusr.indexOf(g) > -1, aus = ausrGrau(g, fAusr, fTrain, frei), heim = aus ? ausrHeimat(g) : "", name = t("stGer_"+g);
     return (istSonder(g) && !istSonder(AUSR_IDS[i-1]) ? '<span class="af-umbruch" aria-hidden="true"></span>' : '')+   // Sondertools in eigener Reihe
       '<button type="button" class="fc-chip'+(an ? ' on' : '')+(aus ? ' grau' : '')+'" '+attr+'="'+g+'"'+(aus ? ' data-heimat="'+heim+'" aria-label="'+esc(name+" · "+t("ausrGrauArt", { art:t("trArt_"+heim) }))+'"' : '')+
       ' aria-pressed="'+an+'">'+svgIcon(STUDIO_GERAET_ICON[g] || STUDIO_AUSR_ICON[g])+esc(name)+'</button>';
@@ -415,8 +419,8 @@ function ausrChipsHTML(attr, fAusr, fTrain){
 /* Kopf von Schritt „Ausrüstung“ mit kleinem i statt Textzeile (Kevin 14.12.): erklärt das Grau, sobald etwas grau ist; einmal gelesen, verschwindet es */
 function ausrSchrittHTML(nr, fAusr, fTrain){
   var frei = fTrain.length ? ausrFrei(fTrain) : null;
-  var grau = !!frei && AUSR_IDS.some(function(g){ return !istSonder(g) && fAusr.indexOf(g) < 0 && !frei[g]; });
-  return filterSchrittHTML(nr, t("stGerKopf")).replace(/<\/div>$/, (grau ? infoIHTML("ausr-grau", t("ausrGrauHint"), { einmal:true }) : '')+'</div>');
+  var grau = AUSR_IDS.some(function(g){ return ausrGrau(g, fAusr, fTrain, frei); });
+  return filterSchrittHTML(nr, t("stGerKopf")).replace(/<\/div>$/, ((grau && infoIHTML("ausr-grau", t("ausrGrauHint"), { einmal:true })) || infoIHTML("ausr-heim", t("ausrHeimHint"), { einmal:true }))+'</div>');
 }
 /* Antippen im Schritt 2: eine graue Ausrüstung nimmt ihre Trainingsart mit dazu */
 function ausrTipp(fTrain, fAusr, g, heimat){
@@ -425,7 +429,7 @@ function ausrTipp(fTrain, fAusr, g, heimat){
   return { train:tr, ausr:selToggle(fAusr, g) };
 }
 /* Nach dem Wechsel der Trainingsart: Ausrüstung, die es dort nicht gibt, fällt heraus (Sondertools bleiben) */
-function ausrBereinigt(fTrain, fAusr){ fAusr = selArr(fAusr); if(!selArr(fTrain).length) return fAusr; var frei = ausrFrei(fTrain); return fAusr.filter(function(g){ return frei[g] || istSonder(g); }); }
+function ausrBereinigt(fTrain, fAusr){ fAusr = selArr(fAusr); if(!selArr(fTrain).length) return fAusr; var frei = ausrFrei(fTrain); return fAusr.filter(function(g){ return frei[g] || sonderGilt(g, fTrain); }); }
 /* Gerät im Fitnessstudio: Smith, Kabelzug, Langhantel, Kurzhantel, Maschine; Auswahl in settings.stGeraete (nur noch für die Suche und Tests) */
 function studioGeraetOk(id, fGer){ return !fGer.length || fGer.indexOf(STUDIO_GERAET[id]) > -1; }
 /* Ausrüstung und Studio-Geräte zusammen: wer beides wählt, bekommt Übungen, die zu einer der Wahlen passen */
@@ -434,7 +438,7 @@ function studioAusrOk(id, fArt, fGer){
   return (fArt.length > 0 && studioArtPasst(id, fArt)) || (fGer.length > 0 && studioGeraetOk(id, fGer));
 }
 var STUDIO_GERAET_ICON = { smith:'<path d="M6 3v18M18 3v18M6 10h12"/>', kabel:'<path d="M12 3v6M8 3h8"/><circle cx="12" cy="12" r="3"/><path d="M12 15v6"/>', lh:EQUIP_ICON.bar, kh:EQUIP_ICON.db, maschine:EQUIP_ICON.gym };
-var STUDIO_AUSR_ICON = { kb:EQUIP_ICON.kb, band:EQUIP_ICON.band, rope:EQUIP_ICON.rope };
+var STUDIO_AUSR_ICON = { kb:EQUIP_ICON.kb, band:EQUIP_ICON.band, rope:EQUIP_ICON.rope, heim:EQUIP_ICON.heim };
 var STUDIO_ART_ICON = { geraet:CAT_ICON.weight, frei:EQUIP_ICON.kb, stange:EQUIP_ICON.bar, band:EQUIP_ICON.band, koerper:EQUIP_ICON.none };
 /* Frühere Gruppen-Chips, die jetzt zur Ausrüstung gehören (Langhantel, Kurzhantel & Kettlebell, Stange & Barren, Körpergewicht), in die Ausrüstung umziehen;
    die früheren Chips „Kabel“ und „Langhantel“ stehen jetzt unter „Fitnessstudio“ */

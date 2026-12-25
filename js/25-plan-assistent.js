@@ -657,7 +657,7 @@ function paSauber(a){   // gespeicherte oder fremde Antworten auf gültige Werte
   if(ok(+a.dauer, [20, 30, 45, 60])) s.dauer = +a.dauer;
   s.train = selArr(a.train).filter(function(x){ return ok(x, TRAIN_ARTEN); });
   if(!s.train.length && Array.isArray(a.ort)) s.train = a.ort.map(function(o){ return o === "studio" || o === "heim1" ? "studio" : o === "draussen" ? "cali" : "body"; }).filter(function(x, i, l){ return l.indexOf(x) === i; });   // ältere Antworten (Ort)
-  s.ausr = selArr(a.ausr).filter(function(x){ return ok(x, AUSR_IDS) || x === "keine"; });
+  s.ausr = selArr(a.ausr).filter(function(x){ return x !== "heim" && (ok(x, AUSR_IDS) || x === "keine"); });
   if(s.ausr.indexOf("keine") > -1) s.ausr = ["keine"];
   var b = selArr(a.bereiche).filter(function(x){ return ok(x, PA_BEREICHE); });
   if(!b.length && (a.ziel || a.ziele)) b = ["workout"].concat(a.laufen && a.laufen !== "kein" ? ["run"] : [], a.mobility === "tag" ? ["mobility"] : []);   // ältere Antworten
@@ -694,7 +694,7 @@ function paAusgeschlossen(ex, a){
 function paGeraetOk(ex, a){
   var art = exTrainArt(ex), arten = exTrainArten(ex), gear = a.ausr.filter(function(x){ return x !== "keine"; });
   if(art !== "body" && !arten.some(function(x){ return a.train.indexOf(x) > -1; })) return false;
-  var g = exAusr(ex);
+  var g = exAusr(ex).filter(function(x){ return x !== "heim"; });   // Handtuch und Rucksack fragt der Assistent nicht ab: ohne Geräte sind das die einzigen Zugübungen
   if(g.length && !g.some(function(x){ return gear.indexOf(x) > -1; })) return false;
   /* Test 13, C: Übungen, die zusätzlich eine Stange oder einen Barren brauchen (Klimmzug mit Bandhilfe), nur mit Calisthenic-Park oder im Studio */
   if(ex.equip.some(function(q){ return q === "bar" || q === "dip"; }) && ex.equip.indexOf("none") < 0 && ex.equip.indexOf("gym") < 0 && a.train.indexOf("cali") < 0) return false;
@@ -1474,7 +1474,7 @@ function paSchritte(){
     { id:"schwer", art:"eins", opt:[["anfaenger", "zzz"], ["leicht", "wave"], ["mittel", "one"], ["schwer", "many"]], pre:"s_", sub:1, key:"schwer" },
     { id:"tage", art:"tage" },
     { id:"dauer", art:"eins", opt:[[20, "t20"], [30, "t30"], [45, "t45"], [60, "t60"]], pre:"d_", spalten:2, key:"dauer" },
-    { id:"ausr", art:"multi", opt:[["keine", "no"]].concat(AUSR_IDS.map(function(x){ return [x, "ausr"]; })), pre:"stGer_", exkl:"keine", chips:1, key:"ausr", t:1 },
+    { id:"ausr", art:"multi", opt:[["keine", "no"]].concat(AUSR_IDS.filter(function(x){ return x !== "heim"; }).map(function(x){ return [x, "ausr"]; })), pre:"stGer_", exkl:"keine", chips:1, key:"ausr", t:1 },
     { id:"train", art:"multi", opt:TRAIN_ARTEN.map(function(x){ return [x, "foto"]; }), pre:"trArt_", key:"train", foto:1, sub2:"t_" },
     { id:"bereiche", art:"bereiche" },
     { id:"einschr", art:"multi", opt:[["keine", "ok"], ["knie", "knee"], ["huefte", "hip"], ["schulter", "shoulder"], ["ellbogen", "elbow"], ["handgelenk", "wrist"], ["sprung", "ankle"]], pre:"e_", exkl:"keine", chips:1, key:"einschr" },
