@@ -5182,6 +5182,37 @@
     gleich(W.paSauber({ ausr: ["heim", "kh"] }).ausr, ["kh"], "keine neue Frage im Assistenten");
   });
 
+  /* ---- 13 Übungen mit dem Handtuch (Kevin 25.12.) ---- */
+  var HANDTUCH = { rutschen: "towel-sliding-leg-curl towel-reverse-lunge towel-side-lunge towel-adductor-slide towel-rollout towel-plank-slide towel-knee-tuck towel-straight-leg-tuck towel-slide-push-up towel-chest-fly".split(" "),
+    halten: ["towel-biceps-hold", "towel-triceps-hold", "towel-calf-press"] };
+  test("Handtuch 1: 13 Übungen vollständig (Texte DE/EN, Muskeln, Figur, Bild), 620 insgesamt", async function () {
+    var alle = HANDTUCH.rutschen.concat(HANDTUCH.halten); gleich(alle.length, 13, "Anzahl"); gleich(W.EXERCISES.length, 620, "Übungen"); gleich(Object.keys(W.EX_FOTO).length, 620, "Bilder in der Liste");
+    alle.forEach(function (id) {
+      var e = W.findExercise(id), i = W.EX_INFO[id], p = W.EX_POSTURE[id], m = W.EX_MUSCLES[id];
+      wahr(e && e.name.de && e.name.en && e.name.de !== e.name.en && W.exTrainArt(e) === "body" && W.exAusr(e).join() === "heim" && W.HEIM_DING[id][0] === "Handtuch", id + ": Körpergewicht mit Handtuch");
+      wahr(i && i.length === 2 && i.every(function (t) { return t.split("|").length === 3; }), id + ": drei Schritte in beiden Sprachen"); wahr(p && p.length === 4 && p.every(Boolean) && m && m.length === 4 && m.every(Boolean), id + ": Haltung, Vermeiden, Muskeln");
+      wahr(W.ILLU_POSES[id] && W.ILLU_POSES[id][0] && W.ILLU_POSES[id][1] && /class="ip/.test(W.ILLU_POSES[id][0].x), id + ": Figur mit Handtuch in zwei Phasen"); wahr(W.EX_FOTO[id], id + ": Bild");
+      wahr(W.STUDIO_GRUPPEN.some(function (g) { return (" " + g.ids + " ").indexOf(" " + id + " ") > -1; }), id + ": Muskelgruppe im Katalog");
+    });
+    var da = await Promise.all(alle.concat(alle.map(function (id) { return "t/" + id; })).map(function (f) { return new Promise(function (ok) { var b = new Image(); b.onload = function () { ok(b.naturalWidth === (/^t\//.test(f) ? 160 : 768) ? "" : f); }; b.onerror = function () { ok(f); }; b.src = "img/ex/" + f + ".webp"; }); }));
+    gleich(da.filter(Boolean), [], "Bilddateien in richtiger Größe");
+  });
+  test("Handtuch 2: Sicherheitshinweise, keine Heilversprechen", function () {
+    HANDTUCH.rutschen.forEach(function (id) { var p = W.EX_POSTURE[id]; wahr(/glattem, trockenem Boden/.test(p[1]) && /smooth, dry floor/.test(p[3]), id + ": Boden und Platz"); });
+    ["towel-knee-tuck", "towel-straight-leg-tuck"].forEach(function (id) { var p = W.EX_POSTURE[id]; wahr(/Rückenbeschwerden/.test(p[1]) && /back problems/.test(p[3]), id + ": Hinweis Rücken"); });
+    HANDTUCH.halten.forEach(function (id) { var p = W.EX_POSTURE[id]; wahr(/Luft anhalten/.test(p[1]) && /breath/i.test(p[3]), id + ": weiteratmen"); });
+    HANDTUCH.rutschen.concat(HANDTUCH.halten).forEach(function (id) { wahr(!/heilt|lindert|beugt vor|Schmerzfrei|cures?\b|heals|prevents/i.test(W.EX_INFO[id].concat(W.EX_POSTURE[id]).join(" ")), id + ": kein Heilversprechen"); });
+    HANDTUCH.rutschen.concat(HANDTUCH.halten).forEach(function (id) { var i = W.EX_INFO[id], p = W.EX_POSTURE[id]; wahr(!/\b(the|your|and|with)\b/i.test(i[0] + " " + p[0] + " " + p[1]), id + ": deutscher Text ohne Englisch"); wahr(!/\b(und|der|die|das|mit|nicht)\b|[äöüß]/i.test(i[1] + " " + p[2] + " " + p[3]), id + ": englischer Text ohne Deutsch"); });
+  });
+  test("Handtuch 3: Planassistent nimmt sie nicht, „Rücksicht auf“ greift", function () {
+    HANDTUCH.rutschen.concat(HANDTUCH.halten).forEach(function (id) { var e = W.findExercise(id); wahr(!W.paGeraetOk(e, { train: ["body"], ausr: ["keine"] }) && !W.paGeraetOk(e, { train: ["studio", "body"], ausr: ["kh", "lh", "maschine", "kabel"] }), id + ": nicht im Assistenten"); });
+    ["towel-row", "prone-towel-pull", "backpack-row"].forEach(function (id) { wahr(W.paGeraetOk(W.findExercise(id), { train: ["body"], ausr: ["keine"] }), id + ": weiter erlaubt"); });
+    var R = { knie: ["towel-reverse-lunge", "towel-side-lunge", "towel-adductor-slide"], huefte: ["towel-reverse-lunge", "towel-side-lunge", "towel-adductor-slide"], schulter: ["towel-rollout", "towel-chest-fly", "towel-slide-push-up", "towel-triceps-hold"],
+      ruecken: ["towel-rollout", "towel-knee-tuck", "towel-straight-leg-tuck"], handgelenk: ["towel-rollout", "towel-knee-tuck", "towel-straight-leg-tuck", "towel-slide-push-up", "towel-chest-fly"], ellbogen: ["towel-slide-push-up", "towel-biceps-hold", "towel-triceps-hold"], sprung: ["towel-calf-press"] };
+    Object.keys(R).forEach(function (k) { R[k].forEach(function (id) { wahr(W.PA_AUS[k].test(id), id + " fällt weg bei " + k); }); });
+    HANDTUCH.rutschen.concat(HANDTUCH.halten).forEach(function (id) { wahr(!W.PA_AUS.impact.test(id), id + ": keine Sprünge"); });
+  });
+
   function eintrag(name) { var li = document.createElement("li"); li.textContent = name + " …"; liste.appendChild(li); return li; }
   document.getElementById("los").addEventListener("click", async function () {
     var knopf = this;

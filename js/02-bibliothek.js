@@ -1475,7 +1475,7 @@ var EX_MUSTER = {
   "db-thruster":"knie", "barbell-thruster":"knie", "clean-and-press":"huefte", "assisted-pullup":"vZug",
   "face-pull":"hZug", "band-pull-apart":"hZug", "prone-towel-pull":"hZug",
   "rack-pull":"huefte", "power-clean":"huefte", "hang-clean":"huefte", "kb-clean":"huefte", "kb-snatch":"huefte", "single-arm-db-snatch":"huefte",
-  "kb-sumo-high-pull":"huefte", "hip-hinge-drill":"huefte", "hamstring-walkout":"huefte", "sled-push":"knie", "pistol-assist":"knie"
+  "kb-sumo-high-pull":"huefte", "hip-hinge-drill":"huefte", "hamstring-walkout":"huefte", "towel-sliding-leg-curl":"huefte", "sled-push":"knie", "pistol-assist":"knie"
 };
 function paMuster(id){
   if(EX_MUSTER[id]) return EX_MUSTER[id];

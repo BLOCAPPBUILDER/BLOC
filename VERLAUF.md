@@ -5,6 +5,15 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-25 · 13 Übungen mit dem Handtuch für zuhause (Fassung 2026-12-25-2)
+Kevin 25.12.: Liste freigegeben, „Ja, alles einbauen“ – fundiert recherchiert, rechtlich sauber, mit Bildern. Damit 620 Übungen.
+- **Neu:** Beinbeuger-Rutschen, Ausfallschritt rückwärts und seitlich, Beine zusammenziehen, Ausrollen, Unterarmstütz schieben, Knie-Einzug, Hüfte hochziehen, Liegestütz mit vorgeschobener Hand, Fliegende auf den Knien, Halten für Bizeps, Trizeps und Waden. Texte DE und EN in eigenen Worten, neutrale Namen, Figuren in zwei Phasen (das Handtuch wandert mit).
+- **Nur auf Wunsch:** Ausrüstung „heim“, also wie die drei vorhandenen nur bei Körpergewicht und nur mit „Zuhause“. Der Planassistent nimmt weiter nur Handtuch-Rudern, Handtuch-Zug und Rucksack-Rudern (`PA_HEIM_OK`).
+- **Sicherheit:** Jede Rutsch-Übung nennt glatten, trockenen Boden und freien Platz; Knie-Einzug und Hüfte-Hochziehen weisen auf Rückenbeschwerden hin. „Rücksicht auf“ (Knie, Hüfte, Schulter, Rücken, Handgelenk, Ellbogen, Sprunggelenk) greift über `PA_AUS`.
+- **Quellen:** `quellen.html` [31]–[39] mit offener Einordnung: direkt untersucht ist nur das Beinbeuger-Rutschen, der Rest stützt sich auf ähnliche Übungen, für die Fliegende gibt es keine Studie.
+- **Bilder:** Alle 620 Übungen haben eins, auch Long-Arm-Crunch, Handtuch-Rudern im Sitzen und Handtuch-Zug in Bauchlage. Zusammengesetzt aus vorhandenen Übungsbildern, Handtuch und Übergänge gezeichnet; kein neuer Bildgenerator, die Kennzeichnung „mit KI erstellt“ bleibt.
+- Drei neue Prüfungen „Handtuch“ im Einheitstest.
+
 ## 2026-12-25 · Fertige Workouts durchgesehen, „Zuhause“ als Ausrüstung (Fassung 2026-12-25-1)
 Kevin 25.12.: Fehler und unpassende Inhalte in den fertigen Workouts beheben (Burpee-Finisher bleiben); „Zuhause“ als Ausrüstung nur bei Körpergewicht, bei BLOCs und bei „Überrasch mich“.
 - **Links/rechts:** Bei „3 × 40 s“ für alle liefen Übungen je Seite links, rechts, links. Jetzt 2 je Seite, wie es dasteht (`seitenGerade`). Betraf acht Band-Workouts, gilt auch für eigene Workouts mit „Für alle gleich“.
@@ -13,7 +22,6 @@ Kevin 25.12.: Fehler und unpassende Inhalte in den fertigen Workouts beheben (Bu
 - **Inhalte:** „Schultern ohne Geräte“ mit Reverse Snow Angels statt Stangenübung, Rumpf-Workouts ohne Dragon Flag bzw. Hollow Hold an unpassender Stelle, Seitheben statt Lean-away, Hammercurl im Arm-Workout; Texte ohne Bauchrad und Liegestütze, wo keine drin sind.
 - **„Zuhause“ als Ausrüstung:** eigener Chip neben Widerstandsband und Sprungseil für Körpergewicht-Übungen mit Handtuch oder Rucksack (`EX_EQUIP` „heim“, Gegenstand in `HEIM_DING`). Nie vorausgewählt, nur bei Körpergewicht (`sonderGilt`); gilt im Baukasten, Katalog, in der Suche, bei „Überrasch mich“ und „Nach Gewichtung“. Der Planassistent fragt nicht danach und nutzt das Handtuch weiter als Zugübung.
 - **„Überrasch mich“:** Ohne die drei Übungen mit Handtuch und Rucksack blieb der Rücken in einzelnen Körpergewicht-Workouts leer (6 von 1500). `spLueckenSchliessen` darf eine Lücke jetzt einmal verschieben, wenn kein einzelner Tausch reicht.
-- **Bilder:** Die letzten drei Übungen ohne Bild haben eins (Long-Arm-Crunch, Handtuch-Rudern im Sitzen, Handtuch-Zug in Bauchlage), damit 607 von 607. Zusammengesetzt aus vorhandenen Übungsbildern, Handtuch und Übergänge gezeichnet; kein neuer Bildgenerator, die Kennzeichnung „mit KI erstellt“ bleibt.
 - Acht neue Prüfungen „Fertige Workouts“ und „Zuhause“ im Einheitstest.
 
 ## 2026-12-24 · Drei Übungen mit neutralem Namen (Fassung 2026-12-24-4)
