@@ -382,7 +382,7 @@ function schonKachelHTML(ex){
 function schonIHTML(it, i, links){
   var r = t("rs_" + it.schonGrund);
   var halte = !it.begonnen && !it.schonWeg && PA_ZEIT.test(it.schonStatt) && !PA_ZEIT.test(it.ex);   // Test 25b, N8: Halteübung durch Wiederholungsübung - Richtwert dazu
-  var txt = it.begonnen ? t("rsBegonnenI", { r:r, a:tplText(findExercise(it.ex).name) }) : it.schonWeg ? t("rsTauschWeg", { r:r, a:tplText(findExercise(it.ex).name) })
+  var txt = it.begonnen ? t(it.ohneErsatz ? "rsBegonnenW" : "rsBegonnenI", { r:r, a:tplText(findExercise(it.ex).name) }) : it.schonWeg ? t("rsTauschWeg", { r:r, a:tplText(findExercise(it.ex).name) })
     : t("rsTauschStatt", { r:r, a:tplText(findExercise(it.schonStatt).name), b:tplText(findExercise(it.ex).name) });
   return infoIHTML("rs-t-" + i, txt + (halte ? " " + t("rsHalteRichtwert") : ""), { klasse:"geaendert", links:!!links });   // links: klappt nach links auf (i weit rechts)
 }

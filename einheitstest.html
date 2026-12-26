@@ -4431,7 +4431,7 @@
       rsKarte("knie", true);
       W.go("#satz/" + p.id + "/0"); await warte(50);
       var karten = [].map.call(W.document.querySelectorAll(".satz-karte"), function (k) { return k.getAttribute("data-id"); });
-      wahr(karten.indexOf("weighted-reverse-lunge") > -1, "begonnener Ausfallschritt bleibt im Satz-Training");
+      wahr(karten.indexOf("weighted-reverse-lunge") > -1, "begonnener Ausfallschritt bleibt im Satz-Training"); gleich(karten.length, p.ids.length, "kein zusätzlicher Ersatz: " + karten.join());
       wahr(/schon begonnen/.test(W.document.querySelector('.satz-karte[data-id="weighted-reverse-lunge"]').textContent), "Hinweis „schon begonnen“");
       klick(W.document.querySelector("[data-satzexit]"));
       wahr(/3 Sätze/.test(W.document.getElementById("overlayRoot").textContent), "Dialog sagt weiter 3 Sätze");
@@ -5434,6 +5434,22 @@
     } finally { if (alt) s.ruecksicht = alt; else delete s.ruecksicht; W.go("#home"); await warte(100); }
     var f = W.BLOC_FAQ.fragen.filter(function (x) { return x.id === "ruecksicht"; })[0]; wahr(f && f.de.t.indexOf(W.I18N.de.ruecksichtTitel) > -1 && f.en.t.indexOf(W.I18N.en.ruecksichtTitel) > -1, "Titel wie auf Heute");
     wahr(/ärztlich/.test(f.de.s) && /doctor/.test(f.en.s), "ärztliche Abklärung");
+  });
+
+  test("Test 32: Rücksicht mitten im Training – die begonnene Übung bleibt, ihr Ersatz kommt erst beim nächsten Mal; Uhr und Hinweis gleich", async function () {
+    var db = dbSichern(), A = "weighted-reverse-lunge", O = "leg-extension", R = "push-ups";
+    function runde(id, n) { return { at: Date.now() - 600000, letzte: Date.now() - 60000, b: "r32", s: Array.from({ length: n }, function () { return [10, 10]; }) }; }
+    try {
+      var s = W.state.db.settings, p = { id: "r32", name: "Rücksicht 32", ids: [A, R, O], standard: "saetze", werte: {}, modus: {}, createdAt: Date.now() };
+      s.stPlaene = [p]; s.studio = {}; s.ruecksicht = ["knie"];
+      var ohne = W.stPlanSchonItems(p), B = ohne[0].ex; gleich([ohne[0].schonStatt, !!W.findExercise(B), ohne[2].schonWeg], [A, true, true], "noch nichts begonnen: Ausfallschritt getauscht, Beinstrecker fällt weg"); gleich(W.stPlanIds(p), [B, R], "Reihenfolge");
+      s.ruecksicht = []; s.studio[A] = { log: [runde(A, 2)] }; W.stPlanAktiv = "r32"; var vorher = W.planSaetzeSumme(W.stPlanIds(p).slice(0, 2));
+      s.ruecksicht = ["knie"]; gleich(W.stPlanIds(p), [A, R], "begonnen: bleibt an ihrer Stelle, ohne Ersatz"); gleich(W.planSaetzeSumme(W.stPlanIds(p)), vorher, "gleich viele Sätze"); gleich(W.uhrWorkout("plan:r32", {}).uebungen.map(function (u) { return u.id; }), [A, R], "Uhr");
+      W.go("#satz/r32/0"); await warte(80); gleich([].map.call(W.document.querySelectorAll(".satz-karte"), function (k) { return k.getAttribute("data-id"); }), [A, R], "Satz-Training"); wahr(W.document.querySelector('.satz-karte[data-id="' + A + '"]').innerHTML.indexOf("Beim nächsten Mal kommt der Ersatz") > -1, "Hinweis mit Ersatz"); W.go("#home");
+      s.studio[O] = { log: [runde(O, 1)] }; var it = W.stPlanSchonItem(p, O); gleich([W.stPlanIds(p), it.begonnen, it.ohneErsatz], [[A, R, O], true, true], "ohne Ersatz: bleibt ebenso"); wahr(/nicht dabei/.test(W.schonIHTML(it, 0)) && !/kommt der Ersatz/.test(W.schonIHTML(it, 0)), "Hinweis ohne Ersatz");
+      s.studio[B] = { log: [runde(B, 1)] }; gleich(W.stPlanIds(p), [A, B, R, O], "hat der Ersatz schon Sätze, bleiben beide"); delete s.studio[B];
+      s.studio[A].log[0].zu = true; s.studio[O].log[0].zu = true; gleich(W.stPlanIds(p), [B, R], "nach dem Speichern: Ersatz ist da");
+    } finally { dbZurueck(db); }
   });
 
   function eintrag(name) { var li = document.createElement("li"); li.textContent = name + " …"; liste.appendChild(li); return li; }

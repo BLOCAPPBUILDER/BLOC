@@ -2,6 +2,7 @@
    Eine ruhige Klickfolge, solange man beim Laufen langsamer ist als die Zielpace (Tempolauf und Intervalle mit Zielpace). Je größer der Rückstand,
    desto schneller, lauter und etwas höher. Auf Zielpace oder schneller ist es still. Der Regler legt fest, ab welchem Rückstand er anfängt
    (settings.takt = { ab:0|5|10|15|20 s/km, laut:20–200 %, klang:"holz"|"tropfen" }, ab 0 = aus). Musik anderer Apps läuft weiter.
+   Ohne eigene Wahl ist er ab 5 s/km an (Kevin 26.12.: soll bei „Tempo“ von Anfang an eingeschaltet sein), nur bei ausgeschalteten Tönen nicht.
    Stufen (Kevin): ab 10 schneller, ab 15 noch schneller, ab 20 ganz schnell; 5 bis 10 leise und ruhig. Unter 5 s/km ist immer Ruhe: so weit schwankt das GPS-Tempo.
    Die Klicks je Minute (60, 90, 132, 240) liegen neben dem üblichen Schritttakt von etwa 150 bis 190, damit sie ihn nicht verschieben. */
 var TAKT_AB = [0, 5, 10, 15, 20], TAKT_KLAENGE = ["holz", "tropfen"];
