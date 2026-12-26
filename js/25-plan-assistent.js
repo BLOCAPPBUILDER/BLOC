@@ -380,6 +380,8 @@ function schonKachelHTML(ex){
   return '<span class="rs-punkt" role="img" title="'+esc(txt)+'" aria-label="'+esc(txt)+'"></span>';
 }
 function schonIHTML(it, i, links){
+  if(it.begonnen && it.schonStatt)   // der Ersatz ist begonnen, die Rücksicht wurde inzwischen aus- oder umgeschaltet
+    return infoIHTML("rs-t-" + i, t("rsErsatzBleibt", { a:tplText(findExercise(it.schonStatt).name), b:tplText(findExercise(it.ex).name) })+(it.dann ? " "+t("rsErsatzDann", { n:tplText(findExercise(it.dann).name) }) : ""), { klasse:"geaendert", links:!!links });
   var r = t("rs_" + it.schonGrund);
   var halte = !it.begonnen && !it.schonWeg && PA_ZEIT.test(it.schonStatt) && !PA_ZEIT.test(it.ex);   // Test 25b, N8: Halteübung durch Wiederholungsübung - Richtwert dazu
   var txt = it.begonnen ? t(it.ohneErsatz ? "rsBegonnenW" : "rsBegonnenI", { r:r, a:tplText(findExercise(it.ex).name) }) : it.schonWeg ? t("rsTauschWeg", { r:r, a:tplText(findExercise(it.ex).name) })
