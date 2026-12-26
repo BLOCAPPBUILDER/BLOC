@@ -233,13 +233,13 @@ function planAusShare(x){
     var c = customSauber(raw);
     if(c && raw.id === c.id && !findExercise(c.id)){ var ex = customToEx(c); ex.sharedDef = c; EXERCISES.push(ex); }
   });
-  var ids = [];
-  x.i.slice(0, 80).forEach(function(id){ if(typeof id === "string" && findExercise(id) && ids.indexOf(id) < 0) ids.push(id); });
+  var ids = [], alt = {};   // alt: die ID in der Datei – eine ältere Fassung kann eine inzwischen ersetzte Übung schicken (Test 32, 4)
+  x.i.slice(0, 80).forEach(function(q){ var id = exIdNeu(q); if(typeof id === "string" && findExercise(id) && ids.indexOf(id) < 0){ ids.push(id); alt[id] = q; } });
   if(!ids.length) return null;
   var d = { name:String(x.n || t("planDefault", { n:stPlaene().filter(function(q){ return !q.entwurf; }).length + 1 })).slice(0, 40), ids:ids,
             std:x.s === "timer" || x.s === "saetze" ? x.s : null, br:clamp(parseInt(x.b)||0, 0, 600), modus:{}, z:{}, fehlt:x.i.length - ids.length };
   ids.forEach(function(id){
-    var m = x.m && x.m[id], r = x.z && x.z[id], o = {};
+    var m = x.m && x.m[alt[id]], r = x.z && x.z[alt[id]], o = {};
     if(m === "timer" || m === "saetze") d.modus[id] = m;
     if(!r || typeof r !== "object") return;
     if(parseInt(r.s) > 0) o.s = clamp(parseInt(r.s), 1, 30);
@@ -514,14 +514,15 @@ function renderDraftPage(d, cfg){
     var ex = findExercise(it.ex);
     if(!ex) return "";
     var tm = itemTiming(d, it);
+    var satz = exIstStudio(ex) ? (gymSatzKachel(ex.id) ? '<span class="st-sub an">'+esc(gymSatzKachel(ex.id))+'</span>' : '') : '<span class="st-sub">'+timingText(tm, ex.perSide)+'</span>';   // Fitnessstudio: Gewicht × Wiederholungen nur nach Eintrag oder eigenem Ziel
     if(it.schonWeg) return uebKachel({ bild:ex.id, name:tplText(ex.name), attr:'data-rsweg-item="'+i+'"', cat:exFarbe(ex), klasse:"wb-ablauf rs-weg",
       innen:'<span class="wb-nr">×</span>', unter:'<span class="rs-statt">'+schonIHTML(it, i)+'</span>' });
     if(it.schonStatt) return uebKachel({ bild:ex.id, name:tplText(ex.name), attr:'data-wbitem="'+i+'"', cat:exFarbe(ex), klasse:"wb-ablauf rs-getauscht",
       innen:'<span class="wb-nr">'+(i+1)+'</span>',
-      unter:'<span class="rs-statt"><s lang="'+(currentLang() === "en" ? "en" : "de")+'">'+esc(schonNameKurz(it.schonStatt, it.ex))+'</s>'+schonIHTML(it, i)+'</span>' });   // Test 25b, H
+      unter:'<span class="rs-statt"><s lang="'+(currentLang() === "en" ? "en" : "de")+'">'+esc(schonNameKurz(it.schonStatt, it.ex))+'</s>'+schonIHTML(it, i)+'</span>'+satz });   // Test 25b, H; mit der Zeit wie jede andere Kachel (Test 32, 5)
     return uebKachel({ bild:ex.id, name:tplText(ex.name), attr:'data-wbitem="'+i+'"', cat:exFarbe(ex), klasse:"wb-ablauf",
       innen:'<span class="wb-nr">'+(i+1)+'</span>',
-      unter:exIstStudio(ex) ? (gymSatzKachel(ex.id) ? '<span class="st-sub an">'+esc(gymSatzKachel(ex.id))+'</span>' : '') : '<span class="st-sub">'+timingText(tm, ex.perSide)+'</span>' });   // Fitnessstudio: Gewicht × Wiederholungen nur nach Eintrag oder eigenem Ziel
+      unter:satz });
   }
   var streifen = d.items.map(function(it, i){
     var ex = findExercise(it.ex);

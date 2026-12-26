@@ -66,7 +66,7 @@ function uhrTippWerte(id, tp){
 }
 /* Antwort der Uhr auf einen Vorschlag: { art:"tipp", workout, uebung, kg, ja, id, at }; jede nur einmal (settings.uhrTipps) */
 function uhrTippAntwort(o){
-  var s = state.db.settings, l = Array.isArray(s.uhrTipps) ? s.uhrTipps : (s.uhrTipps = []), key = String(o.id || ""), id = String(o.uebung || ""), p = uhrPlan(o.workout);
+  var s = state.db.settings, l = Array.isArray(s.uhrTipps) ? s.uhrTipps : (s.uhrTipps = []), key = String(o.id || ""), id = exIdNeu(String(o.uebung || "")), p = uhrPlan(o.workout);
   if(!key || l.indexOf(key) > -1) return false;
   l.push(key); if(l.length > 80) l.splice(0, l.length - 80);
   if(!p || !findExercise(id) || stPlanIds(p).indexOf(id) < 0) return false;
@@ -572,7 +572,7 @@ function uhrSatzUnmoeglich(o){
 function uhrSatzSauber(o){
   var orig = Math.round(+o.at), at = orig, jetzt = Date.now();
   if(!(at > 0 && at <= jetzt + 300000)) at = jetzt;
-  return { workout:String(o.workout || ""), uebung:String(o.uebung || ""), satz:Math.round(+o.satz) || 0, zeit:!!o.zeit,
+  return { workout:String(o.workout || ""), uebung:exIdNeu(String(o.uebung || "")), satz:Math.round(+o.satz) || 0, zeit:!!o.zeit,
            kg:Math.max(0, Math.min(500, Math.round((+o.kg || 0)*100)/100)), wdh:Math.max(1, Math.min(o.zeit ? 3600 : 100, Math.round(+o.wdh) || 1)),
            x:!!(o.zeit && +o.x), n:o.zeit ? Math.max(1, Math.min(30, Math.round(+o.n) || 1)) : 1, soll:Math.max(0, Math.min(3600, Math.round(+o.soll) || 0)),
            at:at, k:orig > 0 ? orig : 0, sid:String(o.sid || (String(o.workout || "")+"|"+kalTagKey(orig > 0 ? Math.min(orig, jetzt + 86400000) : at))) };
@@ -1319,11 +1319,11 @@ function uhrSatzSeite(texte){
   var p = uhrSatzOffen(), o = null;
   if(!p || document.querySelector("#satzRoot .satz-ende")) return;
   texte.forEach(function(x){ try{ var q = typeof x === "string" ? JSON.parse(x) : x; if(q.uebung && q.art !== "tipp" && q.workout === "plan:"+p.id && (!o || q.at > o.at)) o = q; }catch(e){} });
-  var ids = satzListe(p), i = o ? ids.indexOf(o.uebung) : -1;
+  var ue = o ? exIdNeu(o.uebung) : "", ids = satzListe(p), i = o ? ids.indexOf(ue) : -1;
   if(i < 0 && texte.some(function(x){ return String(x).indexOf('"verwerfen"') > -1; })){ studioPauseStop(); renderSatzTraining(p.id, Math.max(0, ids.indexOf(uhrSatzUe(p)))); return; }
   if(i < 0 && texte.some(function(x){ return String(x).indexOf('"tipp"') > -1; })){ renderSatzTraining(p.id, Math.max(0, ids.indexOf(uhrSatzUe(p)))); return; }   // Vorschlag auf der Uhr beantwortet
   if(i < 0) return;
-  var nach = satzNach(o.uebung, ids), rest = satzPauseSek(o.uebung) - Math.max(0, Math.round((Date.now() - o.at)/1000));
+  var nach = satzNach(ue, ids), rest = satzPauseSek(ue) - Math.max(0, Math.round((Date.now() - o.at)/1000));
   if(nach.pause && rest > 3) studioPauseStart(nach.pause, rest); else if(!nach.pause) studioPauseStop();
   renderSatzTraining(p.id, nach.i);
 }

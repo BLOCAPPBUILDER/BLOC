@@ -2599,6 +2599,10 @@
       gleich(ids("A", { einstieg: true }), ["calf-raises", "split-squats", "glute-bridge", "clamshell", "side-plank"], "Einstieg beidbeinig"); wahr(W.laeuferUebungen("A", { einstieg: true }).every(function (z) { return z[1] === 2; }), "Einstieg 2 Sätze");
       [{ einschr: ["knie"] }, { einschr: ["knie"], einstieg: true }].forEach(function (o) { var a = ids("A", o).concat(ids("B", o)); wahr(a.indexOf("split-squats") < 0 && a.indexOf("step-up") < 0, "Knie: " + a); });
       wahr(!/calf/.test(ids("A", { einschr: ["sprung"] }).concat(ids("B", { einschr: ["sprung"], kh: true })).join()), "Sprunggelenk: kein Wadenheben");
+      wahr(ids("A", { einschr: ["huefte"] }).indexOf("split-squats") < 0, "Hüfte"); gleich(W.laeuferVorgabe().einschr, W.ruecksichtListe(), "Vorauswahl = Rücksicht auf Heute");
+      W.RUECKSICHT_IDS.forEach(function (b) {   // Test 32, 5: dieselben Bereiche wie auf Heute, und keiner lässt eine Übung stehen, die dort gesperrt ist
+        s.ruecksicht = [b]; ["A", "B"].forEach(function (k) { ids(k, { einschr: [b], kh: true }).forEach(function (id) { var it = W.schonItems([{ ex: id }])[0]; wahr(!it.schonStatt && !it.schonWeg, b + ": " + id); }); });
+      }); s.ruecksicht = [];
       wahr(!/rdl|leg-raise/.test(ids("B", { einschr: ["ruecken"] }).join()), "Rücken"); wahr(ids("A", { einschr: ["handgelenk"] }).indexOf("side-plank") < 0, "Handgelenk");
       var alle = ["knie", "ruecken", "handgelenk", "sprung"]; ["A", "B"].forEach(function (k) { var l = ids(k, { einschr: alle, einstieg: true }); wahr(l.length >= 2 && l.every(function (x, i) { return l.indexOf(x) === i; }), k + " alles: " + l); });
       s.stPlaene = [{ id: "alt", name: "Alt", ids: ["clamshell"], startArt: "saetze", updatedAt: 1 }]; s.studio = { clamshell: { ziel: { saetze: 4, wdh: 20 }, log: [] } };
@@ -5357,6 +5361,81 @@
     wahr(W.exEditGeraete({ equip:["gym"] }).some(function (g) { return g.id === "gym" && g.an; }), "alter Chip steht noch da");
   });
 
+  /* ---------- Test 32 ---------- */
+  test("Test 32/1: Rücksicht rechnet die Sätze um – alle Workouts mal alle Bereiche: nie ungerade je Seite, Sätze gleich, Direktstart wie das Deckblatt", function () {
+    var s = W.state.db.settings, alt = s.ruecksicht, n = 0;
+    function saetze(id, reps) { return W.findExercise(id).perSide ? reps / 2 : reps; }
+    try {
+      W.LIB_WORKOUTS.forEach(function (lw) {
+        s.ruecksicht = []; var o = W.draftFromLib(lw);
+        W.RUECKSICHT_IDS.forEach(function (b) {
+          s.ruecksicht = [b]; var d = W.draftFromLib(lw), lauf = {};
+          W.libWorkoutRun(lw).items.forEach(function (x) { var q = W.findBlock(x.blockId); lauf[q.ex] = [q.reps, q.workSec, q.restSec]; });
+          d.items.forEach(function (it, i) {
+            if (!it.schonStatt) return;
+            n++; var t = W.itemTiming(d, it), wo = lw.id + ", " + b + ": " + it.schonStatt + " → " + it.ex;
+            wahr(!W.findExercise(it.ex).perSide || t.reps % 2 === 0, wo + ": ungerade " + t.reps);
+            if (d.mode !== "uniform") gleich(saetze(it.ex, t.reps), saetze(it.schonStatt, W.itemTiming(o, o.items[i]).reps), wo + ": Sätze");   // „für alle gleich“: dort gibt das Workout die Runden vor
+            gleich(lauf[it.ex], [t.reps, t.work, t.rest], wo + ": Direktstart");
+          });
+        });
+      });
+      wahr(n > 900, "Tausche geprüft: " + n);
+      gleich([W.schonRunden(3, { perSide: false }, { perSide: true }), W.schonRunden(6, { perSide: true }, { perSide: false }), W.schonRunden(5, { perSide: true }, { perSide: false }), W.schonRunden(4, { perSide: true }, { perSide: true })], [6, 3, 3, 4], "Rechnung");
+      s.ruecksicht = ["schulter"]; var seiten = W.buildSteps(W.libWorkoutRun(W.findLibWorkout("gym-shoulders-db"))).filter(function (x) { return x.phase === "work" && x.ex === "db-one-arm-bench-press"; }).map(function (x) { return x.side; });
+      gleich(seiten, ["left", "right", "left", "right", "left", "right"], "Einarmiges Bankdrücken");
+    } finally { if (alt) s.ruecksicht = alt; else delete s.ruecksicht; }
+  });
+  test("Test 32/2: Halteübungen im Plan und im eigenen BLOC nach Zeit, schwere starten kurz", function () {
+    ["frog-stand", "v-sit", "tuck-l-sit", "hanging-l-sit", "crow-pose", "side-plank-knees", "tuck-front-lever-hold", "tuck-planche-hold", "wall-handstand-hold"].forEach(function (id) {
+      wahr(W.findExercise(id), id + " fehlt"); wahr(W.PA_ZEIT.test(id), id + ": im Plan"); gleich(W.studioEinheit(id), "zeit", id + ": im BLOC");
+      var l = ["leicht", "mittel", "schwer"].map(function (n) { return W.halteSek(id, n); }); wahr(l[0] >= 10 && l[0] <= l[1] && l[1] <= l[2] && l[2] <= 30, id + ": " + l);
+    });
+    gleich([W.halteSek("frog-stand", "anfaenger"), W.halteSek("frog-stand", "leicht"), W.halteSek("frog-stand"), W.halteSek("frog-stand", "schwer")], [10, 10, 15, 20], "Froschstand 10 bis 20 s");
+    gleich([W.halteSek("plank", "leicht"), W.PA_ZEIT.test("plank")], [0, true], "Plank bleibt bei der Vorgabe des Plans");
+    ["shoulder-taps", "plank-steps", "side-plank-leg-raise", "hip-dips", "frog-jumps", "handstand-push-ups"].forEach(function (id) { wahr(!W.PA_ZEIT.test(id), id + " bewegt sich: Wiederholungen"); });
+  });
+  function test32Alt() {   // Stand wie nach 23-2 (Handtuch-Rudern trainiert) und 25-7 (Rucksack-Rudern in einem zweiten BLOC trainiert)
+    var T = Date.now() - 6 * 86400000, tag = W.kalTagKey(T);
+    return { v: 3, blocks: [], workouts: [], customEx: [], myWorkouts: [], history: [{ at: T, ex: ["towel-row", "push-ups"], dur: 600, studio: T, b: "timer" }], settings: { voiceMix: true, bereicheV: 4, bereiche: ["lib"], blocWerteV: 2, blocKopienV: 1,
+      stPlaene: [{ id: "a", name: "A", ids: ["push-ups", "towel-row"], blk: { "towel-row": "k", "push-ups": "k" }, modus: { "towel-row": "saetze" }, updatedAt: 1 },
+        { id: "b", name: "B", ids: ["towel-row", "backpack-one-arm-row"], werte: { "backpack-one-arm-row": { kg: 8, ziel: { saetze: 3, wdh: 8 }, vorStufe: "towel-row" } }, updatedAt: 1 }, { id: "c", name: "C", ids: ["backpack-one-arm-row"], updatedAt: 1 }],
+      studio: { "towel-row": { log: [{ at: T, s: [[0, 12], [0, 12]], b: "a", zu: true }, { at: T + 2 * 86400000, s: [[0, 13], [0, 13]], b: "a", zu: true }], ziel: { saetze: 2, wdh: 12 }, notiz: "Füße gegen die Wand", zuletzt: T + 2 * 86400000, best: { kg: 0, wdh: 15 } } },
+      einheiten: [{ id: "x", at: T, tag: tag, plan: "a", ex: [{ id: "towel-row", s: [[0, 12], [0, 12]], rekord: false }], saetze: 2 }], satzBasis: { "towel-row": { tag: "t", n: 2 } }, uhrEin: [["plan:a|towel-row|1|" + T, 0, 12, "s1", T]] } };
+  }
+  function test32Neu(roh) { roh.settings.studio["backpack-one-arm-row"] = { log: [{ at: roh.settings.studio["towel-row"].log[0].at + 86400000, s: [[8, 8], [8, 8], [8, 8]], b: "b", zu: true }], kg: 8, ziel: { saetze: 3, wdh: 8 }, notiz: "Rucksack packen", best: { kg: 8, wdh: 9 } }; return roh; }
+  test("Test 32/4: ersetzte Übung nimmt ihren Verlauf mit – BLOCs, Logbuch, Trainings, Uhr; mehrfach ohne Wirkung", function () {
+    var db = W.dbAusRoh(test32Alt()), s = db.settings, N = "backpack-one-arm-row";
+    gleich(Object.keys(s.studio), [N], "Logbuch unter der neuen Übung"); gleich(s.studio[N].log.map(function (l) { return [l.s[0][1], l.b, l.von]; }), [[12, "a", "towel-row"], [13, "a", "towel-row"]], "alle Runden"); gleich([s.studio[N].notiz, s.studio[N].best.wdh], ["Füße gegen die Wand", 15], "Notiz und Bestwert");
+    gleich(s.stPlaene.map(function (p) { return p.ids; }), [["push-ups", N], [N], [N]], "BLOCs, doppelt nur einmal"); gleich([s.stPlaene[0].blk[N], s.stPlaene[0].blk["push-ups"], s.stPlaene[0].modus[N]], ["k", "k", "saetze"], "Supersatz und Modus"); gleich(s.stPlaene[1].werte[N], { kg: 8, ziel: { saetze: 3, wdh: 8 } }, "eigene Werte bleiben");
+    gleich([s.einheiten[0].ex[0].id, db.history[0].ex, Object.keys(s.satzBasis), s.uhrEin[0][0].split("|")[1]], [N, [N, "push-ups"], [N], N], "Trainings, Verlauf, Merker");
+    wahr(!/towel-row"[:\]},]/.test(JSON.stringify(db).replace(/"von":"towel-row"/g, "")), "keine alte ID übrig");
+    var einmal = JSON.stringify(db); gleich(JSON.stringify(W.dbAusRoh(JSON.parse(einmal))), einmal, "zweiter Lauf ändert nichts");
+    var alt = W.state.db; try { W.state.db = db; W.stPlanAktiv = "c"; gleich(W.studioLetzteText(W.studioLetzte(N, true)), "13 " + W.t("wdhKurz") + " · 13 " + W.t("wdhKurz"), "BLOC ohne eigene Runde zeigt den übernommenen Verlauf"); } finally { W.stPlanAktiv = null; W.state.db = alt; }
+  });
+  test("Test 32/4: beide Übungen trainiert – nach Datum zusammengelegt, nichts überschrieben, jeder BLOC behält seine Werte", function () {
+    var N = "backpack-one-arm-row", db = W.dbAusRoh(test32Neu(test32Alt())), s = db.settings, e = s.studio[N];
+    gleich(e.log.map(function (l) { return l.s[0]; }), [[0, 12], [8, 8], [0, 13]], "nach Datum"); gleich([e.kg, e.ziel, e.best.kg, e.best.wdh], [8, { saetze: 3, wdh: 8 }, 8, 15], "Werte der neuen, Bestwerte beider"); gleich(e.notiz, "Rucksack packen\nFüße gegen die Wand", "beide Notizen");
+    gleich(s.stPlaene[0].werte[N].ziel, { saetze: 2, wdh: 12 }, "BLOC A behält das Ziel, mit dem er lief");
+    var alt = W.state.db; try {
+      W.state.db = db; gleich(["a", "b"].map(function (id) { W.stPlanAktiv = id; return W.studioLetzte(N, true).s[0][1]; }), [13, 8], "Zuletzt je BLOC");
+      W.stPlanAktiv = null; var erg = W.uhrUebernehmen([{ workout: "plan:a", uebung: "towel-row", satz: 1, kg: 0, wdh: 12, at: e.log[0].at, sid: "s1" }]); gleich(erg.n, 0, "schon übernommener Uhr-Satz kommt nicht doppelt");
+      erg = W.uhrUebernehmen([{ workout: "plan:a", uebung: "towel-row", satz: 1, kg: 0, wdh: 11, at: Date.now() - 60000, sid: "s2" }]); gleich([erg.n, erg.rest, !!W.studioAlle()["towel-row"]], [1, 0, false], "neuer Satz einer Uhr mit altem Stand landet bei der neuen Übung");
+    } finally { W.stPlanAktiv = null; W.state.db = alt; W.save(); }
+    var d = W.planAusShare({ n: "Alt", i: ["towel-row", N, "push-ups"], m: { "towel-row": "timer" }, z: { "towel-row": { s: 4, w: 9 } } }); gleich([d.ids, d.modus[N], d.z[N]], [[N, "push-ups"], "timer", { s: 4, w: 9 }], "geteilter BLOC aus einer älteren Fassung");
+  });
+  test("Test 32/5: Deckblatt zeigt beim Ersatz die Zeit; Wissensaustausch erklärt „Rücksicht auf“", async function () {
+    var s = W.state.db.settings, alt = s.ruecksicht;
+    try {
+      s.ruecksicht = ["knie"]; var lw = W.LIB_WORKOUTS.filter(function (x) { return W.draftFromLib(x).items.some(function (it) { return it.schonStatt && !W.exIstStudio(W.findExercise(it.ex)); }); })[0];
+      W.go("#cover/lib/" + lw.id); await warte(400);
+      var k = Array.from(W.document.querySelectorAll(".rs-getauscht")); wahr(k.length, "getauschte Kachel in " + lw.id);
+      wahr(k.some(function (x) { return x.querySelector(".rs-statt s") && /\d+×\d+s.*\/\d+s/.test((x.querySelector(".st-sub") || {}).textContent || ""); }), "Zeit steht da: " + k[0].textContent);
+    } finally { if (alt) s.ruecksicht = alt; else delete s.ruecksicht; W.go("#home"); await warte(100); }
+    var f = W.BLOC_FAQ.fragen.filter(function (x) { return x.id === "ruecksicht"; })[0]; wahr(f && f.de.t.indexOf(W.I18N.de.ruecksichtTitel) > -1 && f.en.t.indexOf(W.I18N.en.ruecksichtTitel) > -1, "Titel wie auf Heute");
+    wahr(/ärztlich/.test(f.de.s) && /doctor/.test(f.en.s), "ärztliche Abklärung");
+  });
+
   function eintrag(name) { var li = document.createElement("li"); li.textContent = name + " …"; liste.appendChild(li); return li; }
   document.getElementById("los").addEventListener("click", async function () {
     var knopf = this;
@@ -5368,6 +5447,8 @@
     var ok = 0, schlecht = 0;
     try {
       await laden();
+      /* Das Willkommen-Fenster der frischen App kommt verzögert und finge sonst im ersten Navigationstest das Zurück ab (je nach nur= oder teil= in einem anderen) */
+      var wf = W.document.getElementById("overlayRoot"); for (var w = 0; w < 40 && !wf.innerHTML; w++) await warte(50); wf.innerHTML = ""; W.syncGuard();
       var nur = (location.search.match(/[?&]nur=([^&]*)/) || [])[1];   // ?nur=Text: nur Prüfungen, deren Name den Text enthält
       if (nur) nur = decodeURIComponent(nur);
       for (var n = 0; n < T.length; n++) {

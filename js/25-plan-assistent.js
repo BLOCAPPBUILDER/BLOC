@@ -328,6 +328,12 @@ function schonGrund(ex, liste){
   for(var i = 0; i < liste.length; i++) if(ruecksichtAus(ex, [liste[i]])) return liste[i];
   return liste[0];
 }
+/* Test 32, 1: reps zählt bei „je Seite“ beide Seiten. Läuft nur eine der beiden Übungen je Seite, bleiben die Sätze gleich und nicht die Runden
+   (3 Sätze Bankdrücken = 6 Runden links/rechts beim einarmigen). BLOC-Einträge ohne eigene Zeiten haben kein reps. */
+function schonRunden(reps, alt, neu){
+  if(!(reps > 0) || !!alt.perSide === !!neu.perSide) return reps;
+  return neu.perSide ? reps*2 : Math.ceil(reps/2);
+}
 /* Items eines BLOCs anpassen: Ersatz bekommt schonStatt (Original), ohne Ersatz schonWeg (fällt in diesem Durchgang weg) */
 function schonItems(items){
   var liste = ruecksichtListe();
@@ -339,7 +345,7 @@ function schonItems(items){
     if(!ex || !ruecksichtAus(ex, liste)) return it;
     var neu = schonErsatz(ex, liste, belegt), k = JSON.parse(JSON.stringify(it));
     k.schonGrund = schonGrund(ex, liste);
-    if(neu){ belegt[neu.id] = true; k.schonStatt = it.ex; k.ex = neu.id; } else k.schonWeg = true;
+    if(neu){ belegt[neu.id] = true; k.schonStatt = it.ex; k.ex = neu.id; if(k.reps != null) k.reps = schonRunden(k.reps, ex, neu); } else k.schonWeg = true;
     return k;
   });
 }
@@ -554,7 +560,7 @@ var PA_POWER = /uppercut|punch|jab|hook-punch|boxing|shadow-box|judo-flip|rotati
 /* Test 27, G9 (Fachregel): Technik- und Stabilitätsübungen – das Limit ist die Technik, nicht der Muskel; nicht als Muskel-/Kraftübung, nie für Einsteiger und ab 65 */
 var PA_TECHNIK = /^(turkish-get-up|kb-half-turkish-get-up|kb-windmill|kb-figure-8|kb-halo|kb-bottoms-up-press|kb-overhead-squat|kb-sumo-high-pull)$/;
 var PA_KRAFT_NIE = /uppercut|punch|(^|-)jab(-|$)|boxing|shadow-box|judo-flip|rotational-overhead-press|(^|-)cleans?(-|$)|snatch|jerk|thruster/;
-var PA_ZEIT = /carry|farmer|plate-pinch-hold|boat-hold|bridge-hold|active-hang|dead-hang|(^|-)plank$|hollow-hold|superman-hold|squat-hold|wall-sit|support-hold|^l-sit$|^single-leg-stand$/;   // Test 27, G3: Einbeinstand hält nach Zeit
+var PA_ZEIT = HALTE_UEBUNG;   // eine Liste für Pläne und eigene BLOCs (js/07-studio.js)
 var PA_ZEIT_SEK = 35, PA_ZEIT_SEK_JE = { "superman-hold":30, "single-leg-stand":20 };   // Startzeit; Rückenhalten für Einsteiger kürzer
 /* Echte Zugübung (Rudern, Latzug, Klimmzug) - nicht Tragen, aufrechtes Rudern oder Rückenstrecker */
 var PA_ZUG = /(^|-)rows?(-|$)|pull-?downs?(-|$)|chin-ups?|pull-ups?|^towel-prone-pull$/, PA_ZUG_NICHT = /upright|stretch|scapular|pull-apart|rear-delt|biceps|twist|renegade|weighted-pull/;
@@ -1338,7 +1344,7 @@ function paZieleSetzen(b, sp, studio, sw){
   b.ids.forEach(function(id){
     var e = studio[id] || (studio[id] = { log:[] }), z = sp.ziele[id], ex0 = findExercise(id);
     if(z && !e.ziel){ e.ziel = { saetze:z.s, wdh:z.w }; if(e.pause == null) e.pause = z.p; }
-    if(z && PA_ZEIT.test(id) && !e.einheit){ e.einheit = "zeit"; if(!e.timer) e.timer = { reps:z.s, work:PA_ZEIT_SEK_JE[id] || PA_ZEIT_SEK, rest:z.p }; }   // Tragen und Halten: Sätze × Sekunden
+    if(z && PA_ZEIT.test(id) && !e.einheit){ e.einheit = "zeit"; if(!e.timer) e.timer = { reps:z.s, work:halteSek(id, sw) || PA_ZEIT_SEK_JE[id] || PA_ZEIT_SEK, rest:z.p }; }   // Tragen und Halten: Sätze × Sekunden
     if(!e.timer && ex0 && ex0.main !== "stretch" && b.modus[id] === "timer"){   // Aufwärmen bzw. Cardio-Runde
       if(b.cardio){ var c = PA_CARDIO[sw]; e.timer = { reps:c[0], work:c[1], rest:c[2] }; } else e.timer = { reps:1, work:40, rest:10 };
     }

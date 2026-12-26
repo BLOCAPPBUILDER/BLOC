@@ -11,7 +11,7 @@ function studioEintragAlle(id){ return (state.db.settings.studio || {})[id] || n
 /* Werte je BLOC (Test 10, V1, Entscheidung Kevin): steckt eine Übung in mehreren BLOCs, hat jeder BLOC eigene Ziele, Gewicht, Pause und eigenen Steigerungsstand (p.werte[id]).
    Die Runden tragen ihren BLOC (l.b): Vorschlag, „Letztes Mal“ und Steigerung vergleichen nur Trainings desselben BLOCs. Logbuch, Bestwerte und Pausen-Erkennung bleiben übungsweit.
    Ein BLOC ohne eigene Werte nutzt die Werte der Übung; beim ersten Ändern bekommen auch die anderen BLOCs ihren bisherigen Stand fest zugeordnet. */
-var STUDIO_JE_BLOC = ["kg", "pause", "ziel", "timer", "erhoeht", "manuell", "tippRuhe", "zielBasis", "ruecknahmeKg", "ruecknahmeN", "satzPlus", "vorStufe", "kalibriert", "kalibriertRunde"];
+/* STUDIO_JE_BLOC (die Felder je BLOC) steht in 01-basis.js: die Umstellung beim Laden braucht sie */
 var STUDIO_GETEILT = ["log", "best", "notiz", "schritt", "einheit", "modus", "zuletzt", "rm1", "probe"];   // rm1/probe: Startgewicht beim ersten Mal (übungsweit)
 function studioWertKopie(v){ return v && typeof v === "object" ? JSON.parse(JSON.stringify(v)) : v; }
 function studioWerteKopie(e){ var o = {}; STUDIO_JE_BLOC.forEach(function(k){ if(e[k] !== undefined) o[k] = studioWertKopie(e[k]); }); return o; }
@@ -56,6 +56,8 @@ function studioSicht(p, id, e){   // die Übung, wie dieser BLOC sie sieht
   Object.keys(e).forEach(function(k){ if(k !== "log" && STUDIO_JE_BLOC.indexOf(k) < 0) v[k] = e[k]; });
   STUDIO_JE_BLOC.forEach(function(k){ if(q[k] !== undefined) v[k] = studioWertKopie(q[k]); });
   v.log = (e.log || []).filter(function(l){ return l.b == null || l.b === p.id; });
+  /* Test 32, 4: Runden einer inzwischen ersetzten Übung (l.von) gelten auch in BLOCs, die noch keine eigene Runde haben */
+  if(!v.log.some(function(l){ return l.s && l.s.length; })) v.log = (e.log || []).filter(function(l){ return l.b == null || l.b === p.id || (l.von && !rundeNochOffen(l)); });
   Object.defineProperty(v, "alleLog", { value:e.log || [], enumerable:false });
   return v;
 }
@@ -270,17 +272,7 @@ function studioBestwerte(log, bis){
   });
   return { kg:kg, rm:rm, vol:vol, wdh:wdh, wsum:wsum, wBest:wBest, kg3:kg3, rm3:rm3, wBest3:wBest3, sek:sek, zsum:zsum };
 }
-/* Allzeit-Bestwerte (Test 11, B): e.best hält die Werte der Runden, die aus dem Log gefallen sind.
-   Vor Test 30 standen dort auch Sekunden unter „wdh“: bei Übungen nach Zeit gehören sie zu sek und zsum */
-function studioBestAlt(b, zeit){ return b && zeit && b.sek == null ? Object.assign({}, b, { sek:b.wdh || 0, zsum:b.wsum || 0, wdh:0, wsum:0 }) : b; }
-function studioBestMerge(a, b){
-  if(!b) return a;
-  var o = Object.assign({}, a);
-  if((b.kg || 0) > (o.kg || 0)){ o.kg = b.kg; o.wBest = b.wBest || 0; } else if(b.kg === o.kg) o.wBest = Math.max(o.wBest || 0, b.wBest || 0);
-  if((b.kg3 || 0) > (o.kg3 || 0)){ o.kg3 = b.kg3; o.wBest3 = b.wBest3 || 0; } else if(b.kg3 === o.kg3) o.wBest3 = Math.max(o.wBest3 || 0, b.wBest3 || 0);
-  ["rm", "vol", "wdh", "wsum", "rm3", "sek", "zsum"].forEach(function(f){ o[f] = Math.max(o[f] || 0, b[f] || 0); });
-  return o;
-}
+/* studioBestAlt und studioBestMerge (Allzeit-Bestwerte) stehen in 01-basis.js: die Umstellung beim Laden braucht sie */
 function studioBestwerteGesamt(id, log, bis){ var e = studioEintragAlle(id); return studioBestMerge(studioBestwerte(log, bis), studioBestAlt(e && e.best, logNachZeit(log))); }
 /* Neuer Rekord einer Einheit gegenüber allem davor: mit Gewicht Bestgewicht, 1RM oder mehr Wiederholungen beim Bestgewicht - jeweils nur aus Sätzen
    mit mindestens 5 Wiederholungen (1RM: 5 bis 12); ohne Gewicht die meisten Wiederholungen in einem Satz */
@@ -302,7 +294,7 @@ function studioNurBlock(ex){
    Die Satzzahl kommt immer aus studioZiel - so läuft der Timer genau so oft, wie es dasteht (Test 30, C). Ohne eigene Wahl eine Wiederholung. */
 function studioTimer(id){
   var e = studioEintrag(id) || {}, tm = e.timer || {}, ex = findExercise(id);
-  return { reps:studioZiel(id).saetze, work:tm.work || (studioEinheit(id) === "wdh" ? studioWdhDauer(id) : studioNurBlock(ex) ? ex.workSec : 40),
+  return { reps:studioZiel(id).saetze, work:tm.work || (studioEinheit(id) === "wdh" ? studioWdhDauer(id) : studioNurBlock(ex) ? halteSek(id) || ex.workSec : 40),
            rest:tm.rest != null && (studioNurBlock(ex) || e.pause == null) ? tm.rest : (e.pause != null ? e.pause : 60), n:tm.n > 1 ? tm.n : 1, np:tm.np != null ? tm.np : ZEIT_NP };
 }
 /* Pause nach dem Satz: 0 heißt ohne Pause, nur ohne Angabe gelten 60 s (Test 30, 6) */
@@ -772,7 +764,11 @@ function studioModusSetzen(id, m){
 /* Einheit einer Übung im Plan: "wdh" (Sätze × Wiederholungen) oder "zeit" (Sätze × Sekunden); Übungen mit Gerät kommen mit Gewicht dazu (Gewicht tracken).
    Ohne eigene Wahl (settings.studio[id].einheit): Übungen ohne Gewicht und Pläne mit Timer rechnen in Zeit, sonst in Wiederholungen. */
 /* Halteübungen (Plank, Seitstütz, Hollow Hold, Tragen …) laufen standardmäßig nach Zeit - auch im eigenen BLOC (Test 5, R2) */
-var HALTE_UEBUNG = /carry|farmer|plate-pinch-hold|boat-hold|bridge-hold|active-hang|dead-hang|(^|-)plank$|hollow-hold|superman-hold|squat-hold|wall-sit|support-hold|^l-sit$|^single-leg-stand$/;
+var HALTE_UEBUNG = /carry|farmer|plate-pinch-hold|boat-hold|bridge-hold|active-hang|dead-hang|(^|-)plank$|hollow-hold|superman-hold|squat-hold|wall-sit|support-hold|^l-sit$|^single-leg-stand$|^(tuck|hanging)-l-sit$|^v-sit$|^frog-stand$|^crow-pose$|^side-plank-knees$|^tuck-(front-lever|planche)-hold$|^(wall-handstand-hold|freestanding-handstand)$/;
+/* Test 32, 2: anspruchsvolle Halteübungen starten kürzer als der Plank. Sekunden für [Einsteiger und leicht, mittel, schwer] (Praxisfestlegung, wie in den fertigen Park-Workouts) */
+var HALTE_SEK = { "frog-stand":[10, 15, 20], "crow-pose":[10, 15, 20], "tuck-l-sit":[10, 15, 20], "v-sit":[10, 15, 20], "hanging-l-sit":[10, 10, 15], "side-plank-knees":[20, 25, 30],
+  "tuck-front-lever-hold":[10, 10, 15], "tuck-planche-hold":[10, 10, 15], "wall-handstand-hold":[15, 20, 30], "freestanding-handstand":[10, 10, 15] };
+function halteSek(id, sw){ var s = HALTE_SEK[id]; return s ? s[sw === "schwer" ? 2 : sw === "anfaenger" || sw === "leicht" ? 0 : 1] : 0; }
 /* Test 30, 23: Cardio (Jumping Jacks …) startet nach Zeit. Wer schon Wiederholungen eingestellt oder eingetragen hat, behält sie */
 function cardioNachZeit(ex, e){
   if(!ex || ex.main !== "ausdauer" || ex.custom) return false;

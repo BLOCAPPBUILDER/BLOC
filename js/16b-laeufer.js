@@ -80,10 +80,11 @@ var LAEUFER = {
   B:[["step-up", 3, 9], ["single-leg-rdl", 2, 9], ["db-seated-calf-raise", 3, 12], ["side-lying-leg-raise", 2, 13], ["dead-bug", 2, 9]]
 };
 var LAEUFER_PAUSE = 45;
-/* Ersatz je Einschränkung, "" = ersatzlos. Eigene Liste: die Regeln des Plan-Assistenten erfassen split-squats bei „Knie“ nicht */
+/* Ersatz je Bereich aus „Rücksicht auf“ (RUECKSICHT_IDS), "" = ersatzlos. Schulter, Ellbogen und Sprünge treffen keine dieser Übungen */
 var LAEUFER_ERSATZ = {
   knie:{ "split-squats":"glute-bridge", "step-up":"glute-bridge" },
-  ruecken:{ "single-leg-rdl":"clamshell", "side-lying-leg-raise":"dead-bug" },
+  huefte:{ "split-squats":"glute-bridge" },
+  ruecken:{ "single-leg-rdl":"clamshell", "side-lying-leg-raise":"dead-bug" },   // steht seit dem 14.12. nicht mehr zur Wahl, die Regel bleibt wie bei PA_AUS
   handgelenk:{ "side-plank":"dead-bug" },
   sprung:{ "single-leg-calf-raise":"", "calf-raises":"", "db-seated-calf-raise":"" }
 };
@@ -129,7 +130,7 @@ function laeuferAnlegen(o){
 function laeuferVorgabe(){
   var a = programmListe().filter(function(p){ return p && p.assi; }).map(function(p){ return p.assi; }).pop() || {};
   // B-10: Rücksicht aus dem Profil (dort stehen auch die Antworten des Plan-Assistenten)
-  return { einschr:ruecksichtListe().filter(function(e){ return LAEUFER_ERSATZ[e]; }), kh:(a.ausr || []).indexOf("kh") > -1, einstieg:trainerNiveau() === "einsteiger" };
+  return { einschr:ruecksichtListe(), kh:(a.ausr || []).indexOf("kh") > -1, einstieg:trainerNiveau() === "einsteiger" };
 }
 function laeuferSheet(){
   var root = document.getElementById("overlayRoot"), o = laeuferVorgabe(), offen = false;
@@ -142,7 +143,7 @@ function laeuferSheet(){
   function zeichnen(){
     var oben = root.querySelector(".confirm-sheet"), y = oben ? oben.scrollTop : 0;
     root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet lk-sheet" role="dialog" aria-label="'+esc(t("lkTitel"))+'"><h3>'+esc(t("lkTitel"))+'</h3>'+infoKopf(t("lkZeile"), t("lkText"))+
-      '<div class="pa-label">'+esc(t("lkRuecksicht"))+'</div><div class="pa-chips">'+Object.keys(LAEUFER_ERSATZ).map(function(e){ return chip('data-lke="'+e+'"', o.einschr.indexOf(e) > -1, t("lk_"+e)); }).join("")+'</div>'+
+      '<div class="pa-label">'+esc(t("lkRuecksicht"))+'</div><div class="pa-chips">'+RUECKSICHT_IDS.map(function(e){ return chip('data-lke="'+e+'"', o.einschr.indexOf(e) > -1, t("rs_"+e)); }).join("")+'</div>'+
       '<div class="pa-chips" style="margin-top:8px">'+chip("data-lkein", !!o.einstieg, t("lkEinstieg"))+chip("data-lkkh", !!o.kh, t("lkKh"))+'</div>'+
       teilHTML("A")+teilHTML("B")+
       '<details class="mh-mehr"'+(offen ? ' open' : '')+'><summary>'+esc(t("mhMehr"))+'</summary><p>'+esc(t("lkMehr1"))+'</p><p>'+esc(t("lkMehr2"))+'</p><p>'+esc(t("lkMehr3"))+mhQuellen()+'</p></details>'+

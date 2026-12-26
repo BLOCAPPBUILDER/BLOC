@@ -1,8 +1,9 @@
 // Satz für Satz wie SatzBildschirm und Sitzung (Wear), docs/GARMIN-PLAN.md Abschnitt 7, Tasten nach Abschnitt 12:
-// START = Satz eintragen (in der Pause: anhalten/weiter), BACK = X, DOWN = nächste Übung bzw. Pause beenden, UP = ändern bzw. letzten Satz korrigieren.
+// START = Satz eintragen (in der Pause: anhalten/weiter), BACK = X, DOWN = nächste Übung mit offenen Sätzen bzw. Pause beenden, UP = ändern bzw. letzten Satz korrigieren.
 // Übung nach Zeit (Test 30): START = Los – 5 s Vorlauf, Countdown über alle Wiederholungen und beide Seiten, der Satz trägt sich selbst ein, nach der Pause läuft der
 // nächste von allein. Im Countdown: START anhalten, DOWN überspringen, BACK zweimal = Satz abbrechen. Supersatz: Pause erst nach der Runde.
-// Beim Ändern: UP +, DOWN −, START nächstes Feld bzw. fertig, BACK zurück. Touch: Knöpfe und Linse wie Wear, waagerecht wischen = Übung wechseln.
+// Beim Ändern: UP +, DOWN −, START nächstes Feld bzw. fertig, BACK zurück. Touch: Knöpfe und Linse wie Wear, waagerecht wischen = Übung wechseln, auch zu einer fertigen
+// (ein Satz mehr als geplant ist erlaubt und steht dann als „3/2“ da).
 import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
@@ -162,6 +163,13 @@ class SatzView extends WatchUi.View {
     hidden function merken() { var x = u(); x["wdh"] = wdh; x["kg"] = kg; }
     hidden function zu(j) { merken(); i = j; laden(); wechsel = System.getTimer(); Tr.vib(20); }
     hidden function wechsle(r) { if (ue.size() < 2) { return; } zu((i + r + ue.size()) % ue.size()); }
+    // Test 32, 3: der Pfeil geht nur zu Übungen mit offenen Sätzen; gibt es keine andere, bleibt die Uhr stehen und sagt es
+    hidden function ueberspringen() {
+        var k = naechsteOffene();
+        if (k != i) { zu(k); Hinweis.zeige(T("Nächste Übung", "Next exercise")); return; }
+        Tr.vib(20);
+        Hinweis.zeige(fertig(i) ? T("Alle Sätze sind drin", "All sets are done") : T("Nur noch diese offen", "Only this one left"));
+    }
     hidden function werte(x, wd, k) { return mitKg(x) && k > 0 ? wd + (zeit(x) ? " s" : "") + " × " + Tr.kg(k) + " kg" : wd + " " + einheit(x); }
 
     // Vorschlag vor Satz 1 (Test 20, L): erst annehmen oder ablehnen; UP = später, DOWN = nächste Übung
@@ -341,7 +349,7 @@ class SatzView extends WatchUi.View {
             else if (Tr.xZweimal(null)) { Tr.vib(200); Hinweis.zeige(T("Abgebrochen", "Cancelled")); schliessen(); }
         } else if (k == 3) {
             if (pauseLaeuft) { Hinweis.zeige(T("Pause beendet", "Rest ended")); selbst = true; satzLos(); selbst = false; }
-            else { wechsle(1); Hinweis.zeige(T("Nächste Übung", "Next exercise")); }
+            else { ueberspringen(); }
         }
         WatchUi.requestUpdate();
     }
@@ -360,7 +368,7 @@ class SatzView extends WatchUi.View {
         }
         if (t == :start) { knopf(2); }
         else if (t == :back) { knopf(1); }
-        else if (t == :down) { if (tippOffen()) { tippSpaeter = i; wechsle(1); } else { knopf(3); } }
+        else if (t == :down) { if (tippOffen()) { tippSpaeter = i; ueberspringen(); } else { knopf(3); } }
         else if (t == :up) {
             if (ivPh > 0) { }
             else if (tippOffen()) { tippSpaeter = i; Tr.vib(20); }
@@ -468,8 +476,8 @@ class SatzView extends WatchUi.View {
 
         // Seiten
         // Test 31, 3: steht in der Pause schon die nächste Übung, gehört auch der Zähler zu ihr
-        var sSoll = ziel(zeig), sDrin = n(zeig["id"]), sMax = sSoll > sDrin ? sSoll : sDrin, gez = korr ? lSatz : zeigeI != i ? sDrin + 1 : satz;
-        if (!korr && gez > sMax) { gez = sMax; }
+        // Test 32, 3: ein Satz über den Plan hinaus steht so da („3/2“)
+        var sSoll = ziel(zeig), gez = korr ? lSatz : zeigeI != i ? n(zeig["id"]) + 1 : satz;
         Tr.seiteMit(dc, true, gez + "/" + sSoll, T("SATZ", "SET"), :hantel);
         var p = Tr.pulsJetzt();
         Tr.seiteMit(dc, false, p > 0 ? p.toString() : "--", Tr.pulsText(), :herz);
@@ -517,7 +525,7 @@ class SatzView extends WatchUi.View {
     hidden function zeichneEnde(dc) {
         var ist = 0, soll = 0, nicht = 0, drin = 0;   // drin: alle gemachten Sätze, auch über den Plan hinaus
         for (var k = 0; k < ue.size(); k++) { var x = ue[k], z = ziel(x), m = n(x["id"]); soll += z; drin += m; ist += m < z ? m : z; nicht += verfehlt[x["id"]] == null ? 0 : verfehlt[x["id"]]; }
-        var alles = ist >= soll;
+        var alles = ist >= soll, gez = drin > nicht ? drin - nicht : 0;   // gez: vor und nach dem Speichern dieselbe Zahl, wie auf dem Handy (Test 32, 3)
         R.bogen(dc, 88, -120, 120, 2.2, R.BOGEN_GRUND);
         if (soll > 0 && ist > 0) { R.bogen(dc, 88, -120, -120 + 240.0 * ist / soll, 2.8, alles ? R.WEISS : R.ORANGE); }
         Tr.kopf(dc, w["name"]);
@@ -525,7 +533,7 @@ class SatzView extends WatchUi.View {
         if (gesendet) {
             R.text(dc, 96, 66, R.fk, w["id"] == null || "".equals(w["id"]) ? T("FERTIG", "DONE") : T("GESPEICHERT", "SAVED"), R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER);
             // Test 31, 5: ist ein Satz nicht bestanden, zählt ihn das Handy nicht mit – dann „3 von 4 Sätzen“
-            var ft = nicht > 0 ? (drin > nicht ? drin - nicht : 0) + T(" von ", " of ") + drin + (drin == 1 ? T(" Satz", " set") : T(" Sätzen", " sets")) : drin + (drin == 1 ? T(" Satz", " set") : T(" Sätze", " sets"));
+            var ft = nicht > 0 ? gez + T(" von ", " of ") + drin + (drin == 1 ? T(" Satz", " set") : T(" Sätzen", " sets")) : gez + (drin == 1 ? T(" Satz", " set") : T(" Sätze", " sets"));
             var fs = R.schrift(15, false);
             if (dc.getTextWidthInPixels(ft, fs) > 72 * R.s) { fs = R.schrift(10, false); }
             R.text(dc, 96, 85, fs, ft, R.WEISS, Graphics.TEXT_JUSTIFY_CENTER);
@@ -534,8 +542,9 @@ class SatzView extends WatchUi.View {
             if (gTasten) { Tasten.marken(dc, [[:start, :haken, true]]); } else { Tr.knopfGross(dc, R.WEISS, R.TINTE, :haken); }
         } else {
             R.text(dc, 96, 64, R.fk, alles ? T("TRAINING FERTIG?", "WORKOUT DONE?") : T("SCHON FERTIG?", "DONE ALREADY?"), R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER);
-            R.text(dc, 96, 86, R.schrift(21, true), ist + "/" + soll, R.WEISS, Graphics.TEXT_JUSTIFY_CENTER);
-            R.text(dc, 96, 104, R.fk, T("Sätze", "sets"), R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER);
+            var mehr = drin > ist;   // Zusatzsätze: ohne „/4“, sonst sähe 3 + 1 nach allen vier geplanten aus; dafür steht da, was offen ist
+            R.text(dc, 96, 86, R.schrift(21, true), mehr ? gez.toString() : gez + "/" + soll, R.WEISS, Graphics.TEXT_JUSTIFY_CENTER);
+            R.text(dc, 96, 104, R.fk, (mehr && gez == 1 ? T("Satz", "set") : T("Sätze", "sets")) + (mehr && !alles ? " · " + (soll - ist) + T(" offen", " open") : nicht > 0 ? " · " + nicht + " ×" : ""), R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER);
             Tr.unten(dc, T("HAKEN = SPEICHERN", "CHECK = SAVE"), T("X = ohne Speichern", "X = don’t save"), false);
             if (gTasten) {
                 Tasten.marken(dc, lUe >= 0 ? [[:start, :haken, true], [:back, :x, false], [:down, :weiter, false], [:up, :stift, false]]

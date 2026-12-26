@@ -10,8 +10,8 @@ android {
         applicationId "io.github.blocappbuilder.bloc"
         minSdkVersion 30          // Wear OS 3 und neuer
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 27
-        versionName "0.26-test"
+        versionCode 28
+        versionName "0.27-test"
     }
     buildTypes {
         release {
