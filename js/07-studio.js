@@ -702,7 +702,8 @@ function stPlanIdsRoh(p){   // nur Übungen, die es noch gibt, jede nur einmal -
 var stPlanSchonCache = {};
 /* Test 25b, N3: die geschonten Einträge des BLOCs mit Merkern (schonStatt = Original, schonWeg = fällt weg, schonGrund), wie schonItems im Cover.
    Test 25b, N1: hat eine gesperrte Übung heute schon Sätze in diesem BLOC (z. B. Knie mitten im Training eingeschaltet), bleibt sie mit dem Merker
-   „begonnen“ drin - neben ihrem Ersatz -, damit beim Speichern, Zählen und in der Auswertung keine Sätze verloren gehen. */
+   „begonnen“ drin, damit beim Speichern, Zählen und in der Auswertung keine Sätze verloren gehen. Ihr Ersatz kommt erst beim nächsten Mal
+   (Kevin 26.12., Test 32: sonst wurden aus 4 Sätzen 6) - außer er hat heute selbst schon Sätze, dann bleiben beide. ohneErsatz: es gibt keinen. */
 function stPlanSchonItems(p){
   var roh = stPlanIdsRoh(p);
   if(typeof schonItems !== "function" || studioErsatzRechnet === 2 || (stPlanBauen && stPlanAktiv === p.id)) return roh.map(function(id){ return { ex:id }; });
@@ -713,8 +714,11 @@ function stPlanSchonItems(p){
   var out = [];
   stPlanSchonCache[k].forEach(function(it){
     var orig = it.schonStatt || (it.schonWeg ? it.ex : null);
-    if(orig && stPlanSatzHeute(p, orig)) out.push({ ex:orig, begonnen:true, schonGrund:it.schonGrund });
-    if(!(it.schonWeg && orig && stPlanSatzHeute(p, orig))) out.push(JSON.parse(JSON.stringify(it)));
+    if(orig && stPlanSatzHeute(p, orig)){
+      out.push({ ex:orig, begonnen:true, schonGrund:it.schonGrund, ohneErsatz:!!it.schonWeg });
+      if(it.schonWeg || !stPlanSatzHeute(p, it.ex)) return;
+    }
+    out.push(JSON.parse(JSON.stringify(it)));
   });
   return out;
 }
