@@ -618,6 +618,7 @@ function uhrSatzEintragen(s){
     var i = log.length; while(i > 0 && log[i-1].at > s.at) i--;   // das Protokoll bleibt zeitlich sortiert
     log.splice(i, 0, l);
   }
+  if(p && !l.zu) stPlanStattMerken(p, s.uebung);
   l.s.push(s.zeit ? zeitSatzListe(s.kg, s.wdh, 0, { typ:s.x ? "x" : "n", n:s.n, soll:s.soll || s.wdh }) : [s.kg, s.wdh]);
   l.letzte = Math.max(l.letzte || 0, s.at); l.uhrBis = Math.max(l.uhrBis || 0, s.at);
   uhrKgSetzen(s.uebung, l, p);

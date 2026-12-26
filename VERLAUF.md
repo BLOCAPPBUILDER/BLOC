@@ -5,6 +5,12 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-26 · Begonnener Ersatz bleibt bis zum Ende (Fassung 2026-12-26-3)
+Kevin 26.12.: Die Gegenrichtung zu 26-2 genauso lösen.
+- **Vorher:** Sätze mit dem Ersatz gemacht, dann „Rücksicht auf“ mitten im Training aus- oder umgeschaltet: Der Ersatz verschwand, seine Sätze fehlten im gespeicherten Training und kamen erst später als eigenes Training dazu.
+- **Jetzt:** Der begonnene Ersatz bleibt bis zum Speichern an seiner Stelle („schon begonnen“ mit i), das Original kommt beim nächsten Mal. Haben beide Sätze, bleiben beide. Der BLOC merkt sich dafür, für welche Übung der Ersatz einspringt (`p.statt`, `stPlanStattMerken`, js/07); auch bei Sätzen von der Uhr.
+- **Geprüft:** neuer Einheitstest „Ersatz begonnen, dann Rücksicht aus …“. Uhr-Apps unverändert.
+
 ## 2026-12-26 · Rücksicht mitten im Training, Taktgeber bleibt an (Fassung 2026-12-26-2)
 Kevin 26.12.: Beides wie vorgeschlagen.
 - **Rücksicht mitten im Training** (`stPlanSchonItems`, js/07): Hat eine Übung heute schon Sätze, bleibt sie, und ihr Ersatz kommt erst beim nächsten Mal. Vorher stand er zusätzlich da, aus 4 Sätzen wurden 6. Gilt für BLOC-Seite, Satz-Training und Uhr. Nur wenn der Ersatz selbst schon Sätze hat, bleiben beide, damit nichts verloren geht.

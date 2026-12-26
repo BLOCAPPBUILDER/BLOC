@@ -29,7 +29,7 @@ function studioBlocFuer(id){   // nur nötig, wenn die Übung in mehreren BLOCs 
 /* Kevin 2026-12-23 (Test 31): Ein Ersatz wegen „Rücksicht auf“ übernimmt vom Original Sätze und Pause, bei zwei Übungen nach Zeit auch die Sekunden.
    Die Wiederholungen bringt er selbst mit, das Gewicht des Originals nie. Das gilt, bis er in diesem BLOC eigene Werte hat (p.werte[id]: selbst eingestellt oder trainiert). */
 function studioErsatzFuer(p, id){   // das Original, wenn die Übung in diesem BLOC gerade als Ersatz steht, sonst null
-  if(!p || typeof schonSig !== "function" || !schonSig()) return null;
+  if(!p || typeof schonSig !== "function" || !(schonSig() || p.statt)) return null;   // p.statt: heute begonnen, auch wenn die Rücksicht inzwischen aus ist
   var it = stPlanSchonItems(p).filter(function(x){ return x.ex === id && x.schonStatt; })[0];
   return it ? it.schonStatt : null;
 }
@@ -117,6 +117,7 @@ function studioRundeFuer(en, jetzt, id){   // die offene Runde der Übung (im BL
     studioLogKuerzen(en);
     en.log.push(l);   // die neue Runde kostet noch keine alte: gekürzt wird beim Abschließen (Test 12, B: Verwerfen verliert nichts)
   }
+  if(p) stPlanStattMerken(p, id);
   l.letzte = jetzt;
   return l;
 }
@@ -703,24 +704,41 @@ var stPlanSchonCache = {};
 /* Test 25b, N3: die geschonten Einträge des BLOCs mit Merkern (schonStatt = Original, schonWeg = fällt weg, schonGrund), wie schonItems im Cover.
    Test 25b, N1: hat eine gesperrte Übung heute schon Sätze in diesem BLOC (z. B. Knie mitten im Training eingeschaltet), bleibt sie mit dem Merker
    „begonnen“ drin, damit beim Speichern, Zählen und in der Auswertung keine Sätze verloren gehen. Ihr Ersatz kommt erst beim nächsten Mal
-   (Kevin 26.12., Test 32: sonst wurden aus 4 Sätzen 6) - außer er hat heute selbst schon Sätze, dann bleiben beide. ohneErsatz: es gibt keinen. */
+   (Kevin 26.12., Test 32: sonst wurden aus 4 Sätzen 6) - außer er hat heute selbst schon Sätze, dann bleiben beide. ohneErsatz: es gibt keinen.
+   Andersherum genauso (Kevin 26.12.): Ist der Ersatz begonnen und die Rücksicht wird aus- oder umgeschaltet, bleibt er bis zum Ende des Trainings
+   (begonnen + schonStatt); dann = was beim nächsten Mal an seiner Stelle steht. */
 function stPlanSchonItems(p){
   var roh = stPlanIdsRoh(p);
   if(typeof schonItems !== "function" || studioErsatzRechnet === 2 || (stPlanBauen && stPlanAktiv === p.id)) return roh.map(function(id){ return { ex:id }; });
-  var sig = schonSig();
-  if(!sig) return roh.map(function(id){ return { ex:id }; });
+  var sig = schonSig(), statt = stPlanStattHeute(p);
+  if(!sig && !statt) return roh.map(function(id){ return { ex:id }; });
   var k = sig+"|"+roh.join(",");
-  if(!stPlanSchonCache[k]){ if(Object.keys(stPlanSchonCache).length > 300) stPlanSchonCache = {}; stPlanSchonCache[k] = schonItems(roh.map(function(id){ return { ex:id }; })); }
+  if(sig && !stPlanSchonCache[k]){ if(Object.keys(stPlanSchonCache).length > 300) stPlanSchonCache = {}; stPlanSchonCache[k] = schonItems(roh.map(function(id){ return { ex:id }; })); }
   var out = [];
-  stPlanSchonCache[k].forEach(function(it){
-    var orig = it.schonStatt || (it.schonWeg ? it.ex : null);
-    if(orig && stPlanSatzHeute(p, orig)){
-      out.push({ ex:orig, begonnen:true, schonGrund:it.schonGrund, ohneErsatz:!!it.schonWeg });
-      if(it.schonWeg || !stPlanSatzHeute(p, it.ex)) return;
-    }
+  (sig ? stPlanSchonCache[k] : roh.map(function(id){ return { ex:id }; })).forEach(function(it){
+    var orig = it.schonStatt || it.ex, origDa = !!(it.schonStatt || it.schonWeg) && stPlanSatzHeute(p, orig);
+    var andere = ((statt && statt[orig]) || []).filter(function(id){ return id !== it.ex && roh.indexOf(id) < 0; });   // begonnener Ersatz, der jetzt nicht mehr gilt
+    if(origDa) out.push({ ex:orig, begonnen:true, schonGrund:it.schonGrund, ohneErsatz:!!it.schonWeg });
+    andere.forEach(function(id){ out.push({ ex:id, schonStatt:orig, begonnen:true, schonGrund:it.schonGrund, dann:it.schonWeg ? null : it.ex }); });
+    if((origDa || andere.length) && (it.schonWeg || !stPlanSatzHeute(p, it.ex))) return;
     out.push(JSON.parse(JSON.stringify(it)));
   });
   return out;
+}
+/* Für welche Übung ein Ersatz eingesprungen ist (p.statt = { Ersatz: Original }): beim Eintragen gemerkt, solange die Runde offen ist */
+function stPlanStattMerken(p, id){
+  var orig = studioErsatzFuer(p, id), o = {}, alt = p.statt || {};
+  if(!orig) return;
+  Object.keys(alt).forEach(function(x){ if(stPlanSatzHeute(p, x)) o[x] = alt[x]; });
+  o[id] = orig; p.statt = o;
+}
+function stPlanStattHeute(p){   // { Original: [heute begonnene Ersatz-Übungen] } oder null
+  var o = null;
+  Object.keys(p.statt || {}).forEach(function(x){
+    if(!findExercise(x) || !stPlanSatzHeute(p, x)) return;
+    var orig = exIdNeu(p.statt[x]); o = o || {}; (o[orig] = o[orig] || []).push(x);
+  });
+  return o;
 }
 function stPlanSatzHeute(p, id){   // hat die Übung in diesem BLOC eine noch offene Runde mit Sätzen?
   var e = studioEintragAlle(id), log = (e && e.log) || [];
