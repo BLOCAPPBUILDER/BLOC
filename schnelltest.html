@@ -1212,7 +1212,8 @@
       await heim();
       alleAuswertungen(); W.go("#stats");
       await bis(function () { return $(".sr-mitte b"); }, 3000, "Statistik");
-      var erwartet = new Date().getDay() === 1 ? "1" : "2";   // diese Woche (ab Montag): montags liegt der Vortag in der Vorwoche
+      var mo = new Date(n); mo.setHours(0, 0, 0, 0); mo.setDate(mo.getDate() - (mo.getDay() + 6) % 7);   // gezählt werden Trainingstage dieser Woche (ab Montag); kurz nach Mitternacht liegen beide Besuche am Vortag
+      var erwartet = String([db.history[2], db.history[3]].map(function (e) { return W.eintragSpanne(e)[0]; }).filter(function (x) { return x >= mo.getTime(); }).map(function (x) { return new Date(x).toDateString(); }).filter(function (x, i, l) { return l.indexOf(x) === i; }).length);
       pruefe($(".sr-mitte b").textContent === erwartet, "drei Timer in 40 Minuten sind ein Training: " + $(".sr-mitte b").textContent);
       var wokarten = $$(".stat-bereichkarte").filter(function (e) { return /Workout/.test(e.querySelector(".sb-name").textContent); });
       pruefe(wokarten.length === 1 && $$(".stat-bereichkarte").length === 4 && wokarten[0].querySelector(".chips-stat b").textContent === "2", "Air- und Studio-Einträge gehören auf eine Karte „Workout“ (zwei Trainings): " + wokarten.length + " Karten, " + (wokarten[0] && wokarten[0].querySelector(".chips-stat b").textContent));

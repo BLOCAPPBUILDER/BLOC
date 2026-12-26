@@ -233,6 +233,19 @@ function rohSaeubern(p){
   if(s.studio != null && !ob(s.studio)) delete s.studio;
   if(s.studio) Object.keys(s.studio).forEach(function(k){ if(!ob(s.studio[k])) delete s.studio[k]; else if(s.studio[k].log != null && !Array.isArray(s.studio[k].log)) delete s.studio[k].log; });
 }
+/* Felder einer Übung, die jeder BLOC für sich haben kann (p.werte[id], siehe 07-studio.js) */
+var STUDIO_JE_BLOC = ["kg", "pause", "ziel", "timer", "erhoeht", "manuell", "tippRuhe", "zielBasis", "ruecknahmeKg", "ruecknahmeN", "satzPlus", "vorStufe", "kalibriert", "kalibriertRunde"];
+/* Allzeit-Bestwerte (Test 11, B): e.best hält die Werte der Runden, die aus dem Log gefallen sind.
+   Vor Test 30 standen dort auch Sekunden unter „wdh“: bei Übungen nach Zeit gehören sie zu sek und zsum */
+function studioBestAlt(b, zeit){ return b && zeit && b.sek == null ? Object.assign({}, b, { sek:b.wdh || 0, zsum:b.wsum || 0, wdh:0, wsum:0 }) : b; }
+function studioBestMerge(a, b){
+  if(!b) return a;
+  var o = Object.assign({}, a);
+  if((b.kg || 0) > (o.kg || 0)){ o.kg = b.kg; o.wBest = b.wBest || 0; } else if(b.kg === o.kg) o.wBest = Math.max(o.wBest || 0, b.wBest || 0);
+  if((b.kg3 || 0) > (o.kg3 || 0)){ o.kg3 = b.kg3; o.wBest3 = b.wBest3 || 0; } else if(b.kg3 === o.kg3) o.wBest3 = Math.max(o.wBest3 || 0, b.wBest3 || 0);
+  ["rm", "vol", "wdh", "wsum", "rm3", "sek", "zsum"].forEach(function(f){ o[f] = Math.max(o[f] || 0, b[f] || 0); });
+  return o;
+}
 /* Aus einem gelesenen Stand (localStorage, Sicherungsdatei, Schnappschuss) die Datenbank bauen */
 function dbAusRoh(parsed){
   var db = defaultDB();
@@ -396,9 +409,12 @@ function save(){
   }
 }
 var speichereDB = save;   // für Stellen, die ein eigenes lokales save() haben (renderWorkoutEdit)
-/* IDs zusammengelegter Übungen (EX_ALIAS) in Favoriten, Ausblendungen, eigenen Workouts und Blöcken umschreiben */
+/* IDs zusammengelegter Übungen (EX_ALIAS) überall umschreiben: Favoriten, Ausblendungen, eigene Workouts und Blöcke, seit Test 32 auch
+   BLOCs, Logbuch, gespeicherte Trainings, Verlauf und Merker der Uhr. Trainingspläne und Kalender verweisen nur auf BLOCs und Workouts.
+   Läuft bei jedem Laden und beim Einlesen einer Sicherung; ohne alte IDs ändert sich nichts. */
+function exIdNeu(id){ return typeof id === "string" && Object.prototype.hasOwnProperty.call(EX_ALIAS, id) ? EX_ALIAS[id] : id; }
 function migrateExIds(db){
-  function neu(id){ return EX_ALIAS[id] || id; }
+  var neu = exIdNeu;
   function uniq(a){ return a.filter(function(x, i){ return a.indexOf(x) === i; }); }
   var st = db.settings;
   if(Array.isArray(st.exFavs)) st.exFavs = uniq(st.exFavs.map(neu));
@@ -410,6 +426,78 @@ function migrateExIds(db){
     });
   });
   (db.blocks || []).forEach(function(b){ if(b.ex) b.ex = neu(b.ex); });
+  exVerlaufUmschreiben(db, neu);
+}
+/* Test 32, 4: eine ersetzte Übung nimmt ihren Verlauf mit. Hat die neue Übung schon ein Logbuch, werden beide nach Datum zusammengelegt.
+   Die Werte der neuen Übung bleiben; BLOCs, die bisher mit den Werten der alten liefen, behalten diese als eigene Werte (p.werte). */
+function exVerlaufUmschreiben(db, neu){
+  var s = db.settings, st = s.studio && typeof s.studio === "object" ? s.studio : {}, plaene = Array.isArray(s.stPlaene) ? s.stPlaene : [];
+  function ob(x){ return !!x && typeof x === "object" && !Array.isArray(x); }
+  function kopie(v){ return v && typeof v === "object" ? JSON.parse(JSON.stringify(v)) : v; }
+  function saetze(l){ return (l && Array.isArray(l.s) && l.s) || []; }
+  function jeBloc(e){ var o = {}; STUDIO_JE_BLOC.forEach(function(k){ if(e[k] !== undefined) o[k] = kopie(e[k]); }); return o; }
+  function leer(o){ return !Object.keys(o).length; }
+  function stufe(e, id){ if(ob(e) && e.vorStufe){ e.vorStufe = neu(e.vorStufe); if(e.vorStufe === id) delete e.vorStufe; } }
+  function zeit(e){ var l = (e.log || []).filter(function(x){ return saetze(x).length; }).pop(); return saetze(l).some(function(x){ return x[4] === 1; }); }
+  var quellen = {}; Object.keys(st).forEach(function(id){ if(ob(st[id])) quellen[neu(id)] = (quellen[neu(id)] || 0) + 1; });
+  /* BLOCs: Reihenfolge, Werte, Modus und Verbindungen. Steht die neue Übung schon im selben BLOC, bleibt sie nur einmal, an der ersten Stelle */
+  plaene.forEach(function(p){
+    if(!p || !Array.isArray(p.ids)) return;
+    var war = p.ids.slice(), ids = [], blk = {};
+    if(!war.some(function(id){ return neu(id) !== id; })) return;
+    war.forEach(function(id){
+      var n = neu(id); if(ids.indexOf(n) > -1) return;
+      ids.push(n); if(ob(p.blk) && p.blk[id]) blk[n] = p.blk[id];
+      if(n === id || war.indexOf(n) > -1) return;   // die neue Übung ist schon im BLOC: ihre Werte gelten
+      var eigen = ob(p.werte) && ob(p.werte[id]) ? p.werte[id] : quellen[n] > 1 && ob(st[id]) ? jeBloc(st[id]) : null;   // haben beide Übungen Werte, behält der BLOC die, mit denen er bisher lief
+      if(eigen && (!leer(eigen) || eigen === (p.werte || {})[id])){ if(!ob(p.werte)) p.werte = {}; p.werte[n] = eigen; } else if(ob(p.werte)) delete p.werte[n];   // auch leere eigene Werte bleiben: der BLOC lief mit der Vorgabe
+      if(ob(p.modus)){ if(p.modus[id]) p.modus[n] = p.modus[id]; else delete p.modus[n]; }
+    });
+    p.ids = ids;
+    if(ob(p.blk)) p.blk = blk;
+    ["werte", "modus"].forEach(function(f){ if(ob(p[f])) Object.keys(p[f]).forEach(function(id){ if(neu(id) !== id) delete p[f][id]; }); });
+  });
+  plaene.forEach(function(p){ if(p && ob(p.werte)) Object.keys(p.werte).forEach(function(id){ stufe(p.werte[id], id); }); });
+  /* Logbuch, Bestwerte und Notiz */
+  Object.keys(st).forEach(function(id){
+    var n = neu(id); if(n === id || !ob(st[id])) return;
+    var a = st[id], b = ob(st[n]) ? st[n] : null;
+    (a.log || []).forEach(function(l){ if(l && !l.von) l.von = id; });
+    delete st[id];
+    if(!b){ st[n] = a; return; }
+    var neuLog = Array.isArray(b.log) ? b.log : [], trainiert = neuLog.some(function(l){ return saetze(l).length; }), best = a.best || b.best;
+    if(best) b.best = studioBestMerge(studioBestAlt(b.best, zeit(b)) || {}, studioBestAlt(a.best, zeit(a)));
+    b.log = neuLog.concat(a.log || []).map(function(l, i){ return [l, i]; }).sort(function(x, y){ return ((x[0] && x[0].at) || 0) - ((y[0] && y[0].at) || 0) || x[1] - y[1]; }).map(function(x){ return x[0]; });
+    if(a.zuletzt > (b.zuletzt || 0)) b.zuletzt = a.zuletzt;
+    var na = String(a.notiz || "").trim(), nb = String(b.notiz || "").trim();
+    if(na && nb.indexOf(na) < 0) b.notiz = nb ? nb+"\n"+na : a.notiz;
+    if(leer(jeBloc(b))) Object.assign(b, jeBloc(a));   // die neue Übung hat noch keine Werte: die der alten gelten weiter
+    if(!trainiert) Object.keys(a).forEach(function(k){ if(b[k] === undefined && STUDIO_JE_BLOC.indexOf(k) < 0) b[k] = a[k]; });
+  });
+  Object.keys(st).forEach(function(id){ stufe(st[id], id); });
+  /* Gespeicherte Trainings: stand beides drin, werden die Sätze aneinandergehängt */
+  (Array.isArray(s.einheiten) ? s.einheiten : []).forEach(function(x){
+    if(!x || !Array.isArray(x.ex) || !x.ex.some(function(u){ return u && neu(u.id) !== u.id; })) return;
+    var da = {};
+    x.ex = x.ex.filter(function(u){
+      if(!u || !u.id) return !!u;
+      u.id = neu(u.id);
+      if(!da[u.id]){ da[u.id] = u; return true; }
+      da[u.id].s = saetze(da[u.id]).concat(saetze(u)); if(u.rekord) da[u.id].rekord = true;
+      return false;
+    });
+  });
+  (Array.isArray(db.history) ? db.history : []).forEach(function(e){ if(e && Array.isArray(e.ex) && e.ex.some(function(x){ return neu(x) !== x; })) e.ex = e.ex.map(neu).filter(function(x, i, l){ return l.indexOf(x) === i; }); });
+  /* Merker des Tages und der Uhr: sonst zählt ein Satz doppelt, wenn die Uhr ihn noch einmal liefert */
+  if(ob(s.satzBasis)) Object.keys(s.satzBasis).forEach(function(id){
+    var n = neu(id), a = s.satzBasis[id], b = s.satzBasis[n]; if(n === id) return;
+    if(ob(a) && ob(b) && a.tag === b.tag) b.n = (+b.n || 0) + (+a.n || 0); else if(!ob(b)) s.satzBasis[n] = a;
+    delete s.satzBasis[id];
+  });
+  if(Array.isArray(s.uhrEin)) s.uhrEin.forEach(function(e){
+    if(!Array.isArray(e) || typeof e[0] !== "string") return;
+    var k = e[0].split("|"); if(k.length > 3 && neu(k[1]) !== k[1]){ k[1] = neu(k[1]); e[0] = k.join("|"); }
+  });
 }
 
 /* ============ Sprache (Deutsch / Englisch) ============ */

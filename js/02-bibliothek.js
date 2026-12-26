@@ -44,11 +44,11 @@ function seitenGerade(ex, reps){ return ex && ex.perSide && reps % 2 ? reps + 1 
 function libZiel(lwId, exId){ var z = (LIB_WORKOUT_ZIEL[lwId] || {})[exId]; return z ? { saetze:z[0], wdh:z[1], pause:z[2], sek:z[3] || 0 } : null; }
 function libDosis(lwId, ex){ var z = libZiel(lwId, ex.id); return z ? { reps:z.saetze*(ex.perSide ? 2 : 1), work:z.sek || ex.workSec, rest:z.pause } : null; }
 function libWorkoutRun(lw){
-  var bl = schonIds(lw.exercises.filter(findExercise)).map(findExercise).filter(Boolean).map(function(ex){
-    var b = exBlock(ex);
-    // eigene Zeiten des Programms (z. B. High Pulse 40/20) - Dehnübungen behalten ihre Haltezeiten
-    if(lw.tm && ex.cats.indexOf("stretch") < 0){ b.reps = seitenGerade(ex, lw.tm.reps); b.workSec = lw.tm.work; b.restSec = lw.tm.rest; }
-    else { var z = libDosis(lw.id, ex); if(z){ b.reps = z.reps; b.workSec = z.work; b.restSec = z.rest; } }
+  /* Zeiten wie auf dem Deckblatt (draftFromLib): eigene Zeiten des Programms, Vorgabe je Übung, Dehnübungen mit ihren Haltezeiten.
+     Test 32, 1: ein Ersatz wegen „Rücksicht auf“ behält so auch beim Direktstart, im Kalender und auf der Uhr die Sätze und Zeiten des Originals */
+  var d = draftFromLib(lw), bl = d.items.filter(function(it){ return !it.schonWeg; }).map(function(it){
+    var b = exBlock(findExercise(it.ex)), tm = itemTiming(d, it);
+    b.reps = tm.reps; b.workSec = tm.work; b.restSec = tm.rest;
     return b;
   });
   return libQuickWorkout(bl, lw.restAfterSec, tplText(lw.name), "lib-"+lw.id);

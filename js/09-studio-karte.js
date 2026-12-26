@@ -612,7 +612,7 @@ function studioLeichtereStufe(id){
 }
 /* Übung in einem BLOC durch die nächste Stufe ersetzen (Block-Zugehörigkeit und Modus wandern mit); die neue Übung startet unten im Bereich bzw. mit 25 s */
 var KETTE_START_SEK = 25;
-function ketteStartSek(id){ return KETTE_START_KURZ[id] || KETTE_START_SEK; }
+function ketteStartSek(id){ return KETTE_START_KURZ[id] || halteSek(id, "leicht") || KETTE_START_SEK; }
 function planVarianteTauschen(p, alt, neu, zeit, zurueck){
   if(!p || !Array.isArray(p.ids) || p.ids.indexOf(alt) < 0 || p.ids.indexOf(neu) > -1 || !findExercise(neu)) return false;
   if(zurueck){   // zurück zur alten Stufe: deren Ziel und Verlauf gelten weiter
