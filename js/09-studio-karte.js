@@ -1160,7 +1160,8 @@ function studioPauseStart(id, sek){
   studioPauseStop();
   if(!(sek > 0)) return;   // ohne Pause: kein Kreis, gleich weiter
   var ende = Date.now() + sek*1000;
-  studioPause = { id:id, ende:ende, dauer:sek*1000, uhr:setInterval(studioPauseZeigen, 250) };   // dauer: für den Pausen-Ring im Satz-Training
+  studioPause = { id:id, ende:ende, dauer:sek*1000 };   // dauer: für den Pausen-Ring im Satz-Training
+  studioPause.uhr = setTimeout(function takt(){ studioPauseZeigen(); if(studioPause) studioPause.uhr = setTimeout(takt, bisSekunde(studioPause.ende - Date.now())); }, bisSekunde(sek*1000));
   studioPauseTonPlan();
 }
 function studioPauseTonPlan(){

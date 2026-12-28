@@ -1310,7 +1310,7 @@ function uhrTimerBefehl(b){
   if(!ps || !ps.steps[ps.idx] || ps.steps[ps.idx].phase === "done") return;
   if(b === "pause" && !ps.paused && pb) pb.click();
   else if(b === "weiter" && ps.paused && pb) pb.click();
-  else if(b === "skip"){ if(ps.rafId) cancelAnimationFrame(ps.rafId); enterStep(ps.idx + 1, { manual:true }); }
+  else if(b === "skip"){ tickStop(); enterStep(ps.idx + 1, { manual:true }); }
   else if(b === "neu"){ var x = root.querySelector("[data-restart]"); if(x) x.click(); }
   else if(b === "ende") exitPlayer();
   uhrModusTick();

@@ -1200,8 +1200,22 @@ function illuFrame(now){
     return false;
   });
   if(!illuFigs.length) return;
-  illuFigs.forEach(function(f){ if(f.vis){ var b = illuBlend(now, f); if(f.wechsel) illuSeitenwahl(f, now); illuDraw(f, b); } });
-  illuRaf = requestAnimationFrame(illuFrame);
+  illuFigs.forEach(function(f){
+    if(!f.vis) return;
+    var b = illuBlend(now, f); if(f.wechsel) illuSeitenwahl(f, now);
+    f.stand = illuStand(b, f); illuDraw(f, b);
+  });
+  illuWeiter();
+}
+/* Nächstes Bild: 60 je Sekunde, bei data-ruhig (js/00-geraet.js) 30 gleichmäßige. Steht jede Figur gerade (Haltezeit) oder ist keine zu sehen, wird kein Bild
+   angefordert, nur nachgesehen – sonst rechnet der Browser auch ohne Änderung bei jedem Bild die ganze Seite durch. */
+function illuStand(b, f){ return b.i+"|"+b.j+"|"+b.t.toFixed(3)+"|"+(f.wechsel ? f.seiteJetzt+"|"+f.blende.toFixed(3) : ""); }
+function illuWeiter(){
+  illuRaf = setTimeout(function nachsehen(){
+    var jetzt = performance.now();
+    if(illuFigs.some(function(f){ return !f.svg.isConnected || (f.vis && illuStand(illuBlend(jetzt, f), f) !== f.stand); })) illuRaf = requestAnimationFrame(illuFrame);
+    else { illuFigs.forEach(function(f){ if(f.vis) f.zuletzt = jetzt; }); illuRaf = setTimeout(nachsehen, 33); }   // steht sichtbar still: gilt als gezeichnet, damit der Seitenwechsel weich überblendet (illuSeitenwahl)
+  }, GERAET_RUHIG ? 26 : 9);
 }
 if(window.IntersectionObserver){
   illuIO = new IntersectionObserver(function(entries){

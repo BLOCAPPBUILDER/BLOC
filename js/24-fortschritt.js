@@ -122,7 +122,8 @@ function fkZahlSheet(id, st, Z){
 function fkKachelHTML(id, M){
   var d = fkDef(id), inhalt = M[id];
   if(!inhalt) inhalt = '<div class="card stat-karte fk-leerkarte"><div class="sk-kopf"><b>'+esc(fkName(id))+'</b></div><div class="sk-unter">'+esc(t("fkNoData"))+'</div></div>';
-  return '<div class="fk '+(d && d.gross ? 'fk-gross' : 'fk-klein')+'" data-fk="'+esc(id)+'">'+inhalt+(fkRubriken().length > 1 ? fkSternHTML(id) : '')+'</div>';
+  var stern = fkRubriken().length > 1;
+  return '<div class="fk '+(d && d.gross ? 'fk-gross' : 'fk-klein')+(stern ? ' mit-stern' : '')+'" data-fk="'+esc(id)+'">'+inhalt+(stern ? fkSternHTML(id) : '')+'</div>';
 }
 function renderFortschritt(ruhig){   // ruhig: nur neu gezeichnet (Umschalten, Stern), ohne Einblenden
   var st = statModule(), dd = ddModule(), M = {}, rub = fkRubrik(), eigen = rub.id === "generell", wahl;

@@ -700,18 +700,18 @@
 :root[data-layout="new"] .pz-art + .plan-start{ margin-top:0; }
 
 /* Run während des Laufens: alles auf einem Bildschirm (kleinere Zeit, vier Werte in einer Reihe, flachere Karte, drei Knöpfe nebeneinander) */
-:root[data-layout="new"] .run-weiss:has(#run-karte) .rg-zeit{ font-size:min(15vw, 62px); line-height:1.05; }
-:root[data-layout="new"] .run-weiss:has(#run-karte) .run-gross{ margin:0 0 6px; }
-:root[data-layout="new"] .run-weiss:has(#run-karte) .run-raster{ grid-template-columns:repeat(4, 1fr); gap:6px; }
-:root[data-layout="new"] .run-weiss:has(#run-karte) .run-raster > div{ padding:8px 4px; border-radius:14px; min-width:0; }
-:root[data-layout="new"] .run-weiss:has(#run-karte) .run-raster b{ font-size:17px; }
-:root[data-layout="new"] .run-weiss:has(#run-karte) .run-raster small{ font-size:9.5px; line-height:1.15; display:block; }
+:root[data-layout="new"] .run-weiss.rw-live:not(#x) .rg-zeit{ font-size:min(15vw, 62px); line-height:1.05; }
+:root[data-layout="new"] .run-weiss.rw-live:not(#x) .run-gross{ margin:0 0 6px; }
+:root[data-layout="new"] .run-weiss.rw-live:not(#x) .run-raster{ grid-template-columns:repeat(4, 1fr); gap:6px; }
+:root[data-layout="new"] .run-weiss.rw-live:not(#x) .run-raster > div{ padding:8px 4px; border-radius:14px; min-width:0; }
+:root[data-layout="new"] .run-weiss.rw-live:not(#x) .run-raster b{ font-size:17px; }
+:root[data-layout="new"] .run-weiss.rw-live:not(#x) .run-raster small{ font-size:9.5px; line-height:1.15; display:block; }
 :root[data-layout="new"] .run-weiss .run-karte{ aspect-ratio:auto; height:min(30vh, 250px); max-height:none; margin:8px 0; border-radius:20px; }
-:root[data-layout="new"] .run-weiss:has(#run-karte) .run-knoepfe{ grid-template-columns:repeat(3, 1fr); gap:6px; }
-:root[data-layout="new"] .run-weiss:has(#run-karte) .run-knoepfe .btn{ padding:11px 4px; font-size:13.5px; margin:0; min-width:0; }
-:root[data-layout="new"] .run-weiss:has(#run-karte) .run-knoepfe .btn svg{ width:15px; height:15px; }
-:root[data-layout="new"] .run-weiss:has(#run-karte) .run-knoepfe .run-dunkelbtn{ grid-column:auto; order:0; }
-:root[data-layout="new"] .run-weiss:has(#run-karte) + div{ height:8px !important; }
+:root[data-layout="new"] .run-weiss.rw-live:not(#x) .run-knoepfe{ grid-template-columns:repeat(3, 1fr); gap:6px; }
+:root[data-layout="new"] .run-weiss.rw-live:not(#x) .run-knoepfe .btn{ padding:11px 4px; font-size:13.5px; margin:0; min-width:0; }
+:root[data-layout="new"] .run-weiss.rw-live:not(#x) .run-knoepfe .btn svg{ width:15px; height:15px; }
+:root[data-layout="new"] .run-weiss.rw-live:not(#x) .run-knoepfe .run-dunkelbtn{ grid-column:auto; order:0; }
+:root[data-layout="new"] .run-weiss.rw-live:not(#x) + div{ height:8px !important; }
 :root[data-layout="new"] .run-weiss .run-karte{ height:min(36vh, 300px); }
 .run-karte svg{ overflow:visible; }
 /* Run-Einstellungen auf dunklem Glas: Zähler (Intervall-Lauf) auch im Hellen lesbar */
@@ -1708,10 +1708,6 @@ body.prot-sheet-offen{ overflow:hidden; }
 /* ---------- Run-Startseite als Kacheln (2026-11-10) ----------
    Die Seite wird zum Raster: alles läuft über die ganze Breite, nur „Intervall-Lauf“ und „Ansagen“ stehen zugeklappt als halbe Kacheln nebeneinander
    (aufgeklappt wieder über die ganze Breite). Zugeschaltete Funktionen tragen .rk-an und einen Akzentrand. „Zuletzt“ ist eine Wischreihe mit kleinen Streckenlinien. */
-#app:has(.run-eigen){ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:10px; }
-#app:has(.run-eigen) > *{ grid-column:1 / -1; min-width:0; }
-#app:has(.run-eigen) > .run-opt:not([open]), #app:has(.run-eigen) > .run-ansage:not([open]){ grid-column:auto; }
-#app:has(.run-eigen) > .run-eigen + .run-ansage, #app:has(.run-eigen) > .run-opt[open] + .run-ansage, #app:has(.run-eigen) > .run-opt:has(+ .run-ansage[open]){ grid-column:1 / -1; }
 .run-eigen > summary, .run-opt > summary, .run-ansage > summary{ position:relative; align-items:center; }
 .rk-ico{ flex:none; width:36px; height:36px; border-radius:12px; display:grid; place-items:center; color:var(--accent-ink, var(--accent)); background:color-mix(in srgb, var(--accent) 16%, transparent); border:1px solid color-mix(in srgb, var(--accent) 28%, transparent); }
 .rk-ico svg{ width:20px; height:20px; }
@@ -2128,7 +2124,7 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 .stat-fort .fig-bild .illu{ --figur-geraet:color-mix(in srgb, var(--text) 60%, var(--surface)); }
 .st-stats .wo-diagramm{ color:color-mix(in srgb, var(--text) 78%, transparent); } .st-stats .wd-punkt.best{ fill:var(--accent); }
 :root[data-layout="new"] .fk-blick .fz-ico{ background:color-mix(in srgb, var(--text) 10%, transparent); color:var(--text); }
-.fk:has(> .fk-stern) > .card > .sk-kopf, .fk:has(> .fk-stern) > .card > .ik > summary, .fk:has(> .fk-stern) > details.card > summary, .fk:has(> .fk-stern) > section.card > :first-child{ padding-right:44px; }
+.fk.mit-stern > .card > .sk-kopf, .fk.mit-stern > .card > .ik > summary, .fk.mit-stern > details.card > summary, .fk.mit-stern > section.card > :first-child{ padding-right:44px; }
 .ik > summary{ list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:44px; } .ik > summary::-webkit-details-marker{ display:none; }
 .ik-i{ flex:none; width:44px; text-align:center; font-size:17px; color:var(--text-dim); } .ik-sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 .coach-box{ margin-top:14px; padding-top:6px; border-top:1px solid var(--border); } .coach-box .ik > p{ white-space:pre-line; }
@@ -2157,8 +2153,8 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 .run-ans-chips{ margin:6px 0 10px; }
 /* Lauf live (Entwurf UX 2026-12): Glas-Linse wie auf der Uhr, runde Werte, runde Halte-Knöpfe; die Karte bleibt eckig */
 .sr-only{ position:absolute !important; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
-.run-weiss:has(#run-linse){ display:flex; flex-direction:column; align-items:center; --linse:max(188px, min(64vw, 32vh, 272px)); }
-.run-weiss:has(#run-linse) > *{ align-self:stretch; } .run-weiss:has(#run-linse) > .run-gps, .run-weiss:has(#run-linse) > .run-linse, .run-weiss:has(#run-linse) > .run-iv, .run-weiss:has(#run-linse) > .run-ziel{ align-self:center; }
+.run-weiss.rw-live:not(#x){ display:flex; flex-direction:column; align-items:center; --linse:max(188px, min(64vw, 32vh, 272px)); }
+.run-weiss.rw-live:not(#x) > *{ align-self:stretch; } .run-weiss.rw-live:not(#x) > .run-gps, .run-weiss.rw-live:not(#x) > .run-linse, .run-weiss.rw-live:not(#x) > .run-iv, .run-weiss.rw-live:not(#x) > .run-ziel{ align-self:center; }
 .run-weiss .run-gps{ margin:0 0 10px; }
 .run-linse{ width:var(--linse); height:var(--linse); flex:none; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; color:#fff; font:inherit; border:1px solid rgba(255,255,255,.22); -webkit-backdrop-filter:blur(14px) saturate(140%); backdrop-filter:blur(14px) saturate(140%);
   background:radial-gradient(circle at 32% 22%, rgba(255,255,255,.28), rgba(255,255,255,.10) 46%, rgba(255,255,255,.07)); box-shadow:inset 0 1px 1px rgba(255,255,255,.45), inset 0 -14px 30px rgba(255,255,255,.06), 0 18px 44px rgba(0,0,0,.34), 0 0 0 6px rgba(229,87,63,.22); -webkit-tap-highlight-color:transparent; }
@@ -2171,7 +2167,7 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 .run-kreise button{ aspect-ratio:1; width:100%; max-width:80px; justify-self:center; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; font:inherit; cursor:pointer; padding:0;
   background:rgba(255,255,255,.13); border:1px solid rgba(255,255,255,.22); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
 .run-kreise b{ font-size:18px; font-weight:700; font-variant-numeric:tabular-nums; } .run-kreise b.lang{ font-size:14px; } .run-kreise small{ font-size:10px; color:rgba(255,255,255,.82); }
-:root[data-layout="new"] .run-weiss:has(#run-linse) .run-karte{ height:min(26vh, 220px); margin:14px 0; }
+:root[data-layout="new"] .run-weiss.rw-live:not(#x) .run-karte{ height:min(26vh, 220px); margin:14px 0; }
 :root[data-layout="new"] .run-weiss .run-knoepfe.rund{ display:flex; gap:28px; align-items:flex-start; justify-content:center; margin-top:4px; }
 .run-knoepfe.rund .kn{ display:flex; flex-direction:column; align-items:center; gap:6px; font-size:11px; color:rgba(255,255,255,.85); }
 .run-rund{ --halt-p:0%; position:relative; width:64px; height:64px; border-radius:50%; display:grid; place-items:center; cursor:pointer; touch-action:none; user-select:none; -webkit-user-select:none; color:#fff; padding:0;
@@ -2182,7 +2178,7 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 .run-knoepfe .run-rund.hold{ overflow:visible; } .run-knoepfe .run-rund.hold::after{ content:""; position:absolute; inset:-6px; width:auto; opacity:1; border-radius:50%; background:conic-gradient(#fff var(--halt-p), transparent 0);
   -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); mask:radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); }
 .run-knoepfe .run-rund.hold.halten::after{ --halt-p:100%; width:auto; transition:--halt-p var(--halt, 2000ms) linear; }
-@media (max-width:340px){ .run-weiss:has(#run-linse){ --linse:196px; } .run-knoepfe.rund{ gap:18px; } }
+@media (max-width:340px){ .run-weiss.rw-live:not(#x){ --linse:196px; } .run-knoepfe.rund{ gap:18px; } }
 /* Ansagen: Haken zum Abhaken */
 /* Akustischer Taktgeber im Fenster „Vorgabe“ */
 .takt{ border-top:1px solid color-mix(in srgb, currentColor 14%, transparent); padding:12px 0 2px; font-size:15px; } .takt-z{ display:flex; align-items:center; gap:8px; min-height:32px; } .takt-z b, .takt-z .switch{ margin-left:auto; } .takt input[type=range]{ width:100%; margin:4px 0 2px; accent-color:var(--text); }
@@ -2197,10 +2193,10 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 :root[data-layout="new"] details.run-klapp[open]::after{ transform:rotate(180deg); }
 :root[data-layout="new"] .run-weiss .run-knoepfe .run-rund.run-ende{ border-radius:50%; border:1px solid rgba(255,138,122,.65); min-height:0; margin:0; font-size:inherit; background:rgba(255,255,255,.06); color:#ff8a7a; }
 /* Spezifikation UX: wenig Höhe oder Intervall-Anzeige: kleinere Linse */
-.run-weiss:has(#run-linse):has(.ab-live), .run-weiss:has(#run-linse):has(.run-iv){ --linse:max(150px, min(48vw, 22vh)); }
-@media (max-height:700px){ .run-weiss:has(#run-linse){ --linse:max(170px, min(58vw, 28vh)); } .run-kreise{ margin-top:12px; } :root[data-layout="new"] .run-weiss:has(#run-linse) .run-karte{ margin:10px 0; } }
+.run-weiss.rw-live:not(#x):has(.ab-live), .run-weiss.rw-live:not(#x):has(.run-iv){ --linse:max(150px, min(48vw, 22vh)); }
+@media (max-height:700px){ .run-weiss.rw-live:not(#x){ --linse:max(170px, min(58vw, 28vh)); } .run-kreise{ margin-top:12px; } :root[data-layout="new"] .run-weiss.rw-live:not(#x) .run-karte{ margin:10px 0; } }
 /* Intervalle: Halbkreis um die Linse (Entwurf UX, freigegeben) */
-.run-weiss:has(#run-linse):has(#iv-ring){ --linse:max(160px, min(53vw, 30vh, 210px)); }
+.run-weiss.rw-live:not(#x):has(#iv-ring){ --linse:max(160px, min(53vw, 30vh, 210px)); }
 .iv-ring{ position:relative; flex:none; align-self:center !important; width:calc(var(--linse) + 44px); height:calc(var(--linse) + 22px); display:flex; justify-content:center; align-items:flex-end; }
 .iv-ring > svg{ position:absolute; left:0; top:0; width:calc(var(--linse) + 44px); height:calc(var(--linse) + 44px); pointer-events:none; overflow:visible; }
 .rl-ziel{ font-size:12px; color:#ffb4a3; margin-top:2px; }
