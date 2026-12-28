@@ -1254,7 +1254,7 @@ function renderRunLive(){
   app.innerHTML =
     runHintergrundHTML() + '<div class="bloc-quer" aria-hidden="true">BLOC</div>' +
     topbar(t(runIstGeh(r) ? "runArtGehen" : runIstRad(r) ? "bikeTitle" : "runTitle"), { back:"#home", right:(runAnsageEinst().every || (taktEinst().an && (r.ab ? r.ab.plan.some(function(q){ return q.p > 0; }) : taktZiel(r))) ? '<button type="button" class="iconbtn run-laut' + (r.stumm ? ' aus' : '') + '" data-runlaut aria-pressed="' + !!r.stumm + '" aria-label="' + esc(t(r.stumm ? "runStummAus" : "runStummAn")) + '">' + ICON_VOLUME + '</button>' : '') }) +
-    '<div class="run-weiss">' +
+    '<div class="run-weiss rw-live">' +
     '<div class="run-gps" id="run-gps"></div>'+(r.ab ? abLiveHTML(true) : '')+(r.iv ? '<div class="run-iv" id="run-iv"></div>' : '')+(runZielZeile(r.ziel) ? '<div class="run-ziel">'+esc(runZielZeile(r.ziel))+'</div>' : '')+
     '<div class="sr-only" aria-live="off"><span id="run-zeit">0:00</span> <span id="run-km">0,00</span></div>'+
     (r.ab || r.iv ? '<div class="iv-ring" id="iv-ring"><svg viewBox="0 0 244 244" role="img" aria-label=""></svg>' : '')+

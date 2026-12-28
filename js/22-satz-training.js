@@ -229,7 +229,7 @@ function satzTabelleHTML(id, h, z, v, bearb, koerper, zeitE, eingabe){
    „Pause“, die Restzeit fein und groß, „Dann Satz n“. Antippen von „Überspringen“ beendet die Pause. Nur im Design Neu. */
 function satzRingHTML(){
   return '<div class="satz-ring" hidden><div class="sr-lu"><svg class="sr-svg" viewBox="0 0 120 120" aria-hidden="true"><circle class="sr-spur" cx="60" cy="60" r="54"/>'+
-    '<circle class="sr-fort" cx="60" cy="60" r="54" pathLength="100"/></svg><div class="sr-in"><span class="sr-k">'+esc(t("stPause"))+'</span><b class="sr-zahl" aria-live="off"></b>'+
+    '</svg><div class="sr-fort">'+ringBogen()+'</div><div class="sr-in"><span class="sr-k">'+esc(t("stPause"))+'</span><b class="sr-zahl" aria-live="off"></b>'+
     '<span class="sr-k sr-dann"></span></div></div><button type="button" class="sr-skip" data-ringskip>'+esc(t("stSkip"))+'</button></div>';
 }
 var SATZ_RING_NACH = 3000;
@@ -242,7 +242,7 @@ function satzRingSetzen(karte, rest, vorbei){
   var id = karte.getAttribute("data-id"), alle = karte.parentNode ? karte.parentNode.children.length : 1, letzte = +karte.getAttribute("data-satzk") >= alle - 1;
   var dann = n > satzZielSaetze(id) ? t(letzte ? "satzRingDannFertig" : "satzRingDannUebung") : t("satzRingDann", { n:n });
   r.querySelector(".sr-dann").textContent = vorbei ? t("stPauseEnd") : dann;
-  r.querySelector(".sr-fort").style.strokeDashoffset = vorbei ? 100 : (100 - Math.max(0, Math.min(1, rest/d))*100).toFixed(2);
+  ringLauf(r.querySelector(".sr-fort"), d, vorbei ? 0 : rest, !vorbei);
   /* Kevin 18.12.: nach dem Ende kurz „0:00“, dann macht der Kreis der bewegten Übung wieder Platz (vorher blieb er bis zum nächsten Satz stehen) */
   if(vorbei) setTimeout(function(){
     if(!r.classList.contains("vorbei")) return;
@@ -805,7 +805,11 @@ function renderSatzTraining(planId, start, offene){   // offene: ist die Übung 
   }
   Array.prototype.forEach.call(wisch.children, bindKarte);
   if(satzUhr) clearInterval(satzUhr);
-  satzUhr = setInterval(function(){ if(!document.getElementById("satzRoot")){ clearInterval(satzUhr); satzUhr = 0; return; } pauseZeigen(); }, 300);
+  satzUhr = setTimeout(function takt(){   // genau im Moment des Sekundenwechsels statt alle 300 ms, sonst dauern die Sekunden mal 0,9 und mal 1,2 s
+    satzUhr = 0; if(!document.getElementById("satzRoot")) return;
+    var rest = studioPause ? studioPause.ende - Date.now() : 0;
+    satzUhr = setTimeout(takt, rest > 0 ? Math.min(bisSekunde(rest), 1000) : 300); pauseZeigen();
+  }, 0);
   root.querySelector("[data-satzfertig]").addEventListener("click", fertigTippen);
   function fertigTippen(){
     if(root.querySelector(".satz-ende") || document.querySelector("#overlayRoot .confirm-overlay")) return;   // Test 26, F2: Doppeltipp öffnet die Rückfrage nur einmal

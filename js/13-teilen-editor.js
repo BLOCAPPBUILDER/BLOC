@@ -890,8 +890,9 @@ function openTimingSheet(d, i, onDone){
 
 /* „Überrasch mich“: Dauer, Körperbereiche, Schwierigkeit, Ausrüstung */
 /* Kevin 28.12.: Zeiten und Wiederholungen wählt man selbst (Schritt 4 „Zeiten & Sprachansagen“); voreingestellt sind 1 Minute mit 15 s Pause bzw. 3 × 12.
-   Die Intensität bestimmt nur noch, wie viele Runden jede Übung bekommt. */
-var SP_RUNDEN = { 1:2, 2:3, 3:4 }, SP_ZEIT = { work:60, rest:15 }, SP_WDH = { saetze:3, wdh:12, pause:60 };
+   Bei „Zeit“ kommt jede Übung einmal (je Seite einmal), nicht 3 × hintereinander; die Dauer füllen mehr verschiedene Übungen, ab 17 Plätzen in Runden.
+   Die Intensität bestimmt nur die Auswahl der Übungen. */
+var SP_UEB_MAX = 16, SP_ZEIT = { work:60, rest:15 }, SP_WDH = { saetze:3, wdh:12, pause:60 };
 function spZahl(v, std, min, max){ v = Math.round(+v); return isFinite(v) ? clamp(v, min, max) : std; }
 function spWerte(p){   // die eingestellten Werte, fehlende oder unmögliche durch die Voreinstellung ersetzt
   var z = p.zeit || {}, w = p.wdh || {};
@@ -900,8 +901,8 @@ function spWerte(p){   // die eingestellten Werte, fehlende oder unmögliche dur
 }
 function spTiming(p){
   var w = spWerte(p);
-  if(p.einheit === "wdh") return { reps:w.wdh.saetze, work:clamp(w.wdh.wdh*3, 15, 120), rest:w.wdh.pause, blockRest:w.wdh.pause, fest:true };   // etwa 3 s je Wiederholung, wie im BLOC
-  return { reps:SP_RUNDEN[p.level] || SP_RUNDEN[2], work:w.zeit.work, rest:w.zeit.rest, blockRest:w.zeit.rest };
+  if(p.einheit === "wdh") return { reps:w.wdh.saetze, work:clamp(w.wdh.wdh*3, 15, 120), rest:w.wdh.pause, blockRest:w.wdh.pause };   // etwa 3 s je Wiederholung, wie im BLOC
+  return { reps:1, work:w.zeit.work, rest:w.zeit.rest, blockRest:w.zeit.rest, einmal:true };
 }
 function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j = Math.floor(Math.random()*(i+1)); var x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
 /* Einordnung jeder Übung für den Generator, abgeleitet aus den Hauptmuskeln (EX_MUSCLES):
@@ -1062,6 +1063,10 @@ function spLueckenSchliessen(picked, pool, recent, avoidRecent){
   }
 }
 function spDuration(it){ return it.reps*it.work + Math.max(0, it.reps-1)*it.rest; }
+/* Kevin 28.12.: Hochleistungs-Fertigkeiten (Muscle-up, Handstand-Druck, Planche, Front Lever, Dragon Flag …) zieht der Zufall nie – nur wer sie mit Stern
+   markiert hat, bekommt sie. SP_NUR_INTENSIV hält kaum jemand 60 s durch: nur bei „Intensiv“. „Locker“ lässt alle Übungen der Stufe „schwer“ weg. */
+var SP_NUR_INTENSIV = /nordic|pistol-squats|shrimp|archer|clap-push|windshield|toes-to-bar|l-sit|v-sit|burpee-pull|commando-pull/;
+var SP_PROFI = /planche|front-lever|back-lever|human-flag|muscle-up|skin-the-cat|dragon-flag|handstand|iron-cross/;
 function buildSurprise(p){
   p = spNormalize(p);
   var tm = spTiming(p);
@@ -1084,10 +1089,15 @@ function buildSurprise(p){
   if(trainMains.length){
     var block = tm.reps*tm.work + (tm.reps-1)*tm.rest;
     var trainSec = Math.max(block, total - stretchBudget);
-    var n = anzahl ? Math.max(1, anzahl - stretchAnzahl) : Math.max(2, Math.round((trainSec + tm.blockRest) / (block + tm.blockRest)));
+    var plaetze = Math.max(2, Math.round((trainSec + tm.blockRest) / (block + tm.blockRest)));
+    // Zeit: ein Platz = einmal Belastung + Pause. Eine Übung je Seite braucht zwei. Mehr als 16 Plätze ergeben Runden über dieselben Übungen
+    var n = anzahl ? Math.max(1, anzahl - stretchAnzahl) : tm.einmal ? Math.round(plaetze / Math.ceil(plaetze / SP_UEB_MAX)) : plaetze;
+    var belegt = function(){ return picked.reduce(function(m, ex){ return m + (tm.einmal && !anzahl && ex.perSide ? 2 : 1); }, 0); };
     var pool = EXERCISES.filter(function(ex){
       return !libHidden("ex:"+ex.id) && spErlaubt(ex, p) && trainMains.indexOf(ex.main) > -1 && ((!zonen.length && !fokus.length) || (zonen.length && zonePasst(ex, zonen)) || (fokus.length && catMatch(fokus, ex.cats)));
     });
+    var ohneProfi = pool.filter(function(ex){ return !SP_PROFI.test(ex.id) || isExFav(ex.id); }), sanft = p.level === 3 ? ohneProfi : ohneProfi.filter(function(ex){ return isExFav(ex.id) || (!SP_NUR_INTENSIV.test(ex.id) && (p.level === 2 || (ex.level || 2) < 3)); });
+    if(ohneProfi.length) pool = sanft.length > 3 ? sanft : ohneProfi;
     if(!pool.length && !stretchPool.length) return null;
     var fresh = pool.filter(function(ex){ return !recent[ex.id]; }).length;
     var avoidRecent = fresh >= Math.min(n, pool.length);   // nur meiden, wenn genug andere da sind
@@ -1101,7 +1111,8 @@ function buildSurprise(p){
     // Sternchen-Übungen: immer etwa ein Drittel des Workouts (soweit genug passende markiert sind)
     var favZiel = Math.min(pool.filter(function(ex){ return isExFav(ex.id); }).length, Math.round(n/3)), favDrin = 0;
     shuffle(pool);
-    while(picked.length < n && picked.length < pool.length){
+    while(belegt() < n && picked.length < pool.length){
+      var frei1 = tm.einmal && !anzahl && n - belegt() === 1;   // nur noch ein Platz: keine Übung je Seite
       var prev = picked.length ? exProfile(picked[picked.length-1]) : null;
       var prev2 = picked.length > 1 ? exProfile(picked[picked.length-2]) : null;
       var best = null, bestScore = -Infinity;
@@ -1121,6 +1132,7 @@ function buildSurprise(p){
           kkWichtigeZonen.forEach(function(z){ if((sumNow[z] || 0) < .3 && (sumMit[z] || 0) >= .3) sc += 3; });
         }
         if(ig && isoGr[ig]) sc -= 20;
+        if(frei1 && ex.perSide) sc -= 25;
         if(rotate.length && keys(ex).some(function(c){ return rotate.indexOf(c) > -1 && !covered[c]; })) sc += 2;
         if(!picked.length) sc += ex.level === 1 ? 1 : ex.level === 3 ? -1.5 : 0;
         // Intensität: Intensiv meidet lockere Übungen, Locker meidet die intensiven (EX_INT, sonst 2)
@@ -1129,7 +1141,7 @@ function buildSurprise(p){
         else if(p.level === 1) sc += bel === 3 ? -4 : bel === 1 ? .6 : 0;
         if(favZiel){
           // über das Workout verteilt: Bonus nur, wenn die Sternchen hinter ihrem Anteil bis zu dieser Stelle liegen
-          var favOffen = favZiel - favDrin, platzFrei = n - picked.length, favSoll = favZiel * (picked.length + 1) / n;
+          var favOffen = favZiel - favDrin, platzFrei = n - belegt(), favSoll = favZiel * (picked.length + 1) / n;
           if(isExFav(ex.id)) sc += favOffen <= 0 ? -50 : favOffen >= platzFrei ? 50 : favDrin < favSoll - .5 ? 4 : 0;
           else if(favOffen >= platzFrei) sc -= 50;   // die restlichen Plätze gehören den Sternchen
         }
@@ -1170,12 +1182,13 @@ function buildSurprise(p){
         frei.forEach(function(i){ if(platz < 0 && (picked[i].main === "ausdauer" || exProfile(picked[i]).region === "full")) platz = i; });
         if(platz < 0 && frei.length) platz = frei[Math.min(1, frei.length - 1)];
         if(platz > -1) picked[platz] = neuB;
-        else picked.splice(Math.min(2, picked.length), 0, neuB);   // alles ist nötig: der Burpee kommt dazu, die Dauer gleicht spDauerTreffen aus
+        else picked.splice(Math.min(2, picked.length), 0, neuB);   // alles ist nötig: der Burpee kommt dazu
       }
     }
   }
   if(grundAn) spLueckenSchliessen(picked, pool, recent, avoidRecent);   // nach der Burpee-Regel, damit sie keine Lücke mehr reißt
-  var items = picked.map(function(ex){ return { ex:ex.id, reps:tm.reps, work:tm.work, rest:tm.rest }; });
+  var runden = tm.einmal && !anzahl && picked.length ? clamp(Math.round(plaetze / belegt()), 1, 5) : 1, items = [];
+  for(var ru = 0; ru < runden; ru++) picked.forEach(function(ex){ items.push({ ex:ex.id, reps:tm.einmal && ex.perSide ? 2 : tm.reps, work:tm.work, rest:tm.rest }); });
 
   /* Dehnübungen: passend zu den trainierten Bereichen, jede nur einmal, 10 s zum Umsetzen */
   if(stretchPool.length && stretchBudget > 0){
@@ -1198,33 +1211,8 @@ function buildSurprise(p){
   var d = { key:"surprise:", src:"surprise", name:"", mode:"individual",
             reps:tm.reps, work:tm.work, rest:tm.rest, blockRest:tm.blockRest,
             items:items, _params:p };
-  if(!anzahl && !tm.fest) spDauerTreffen(d, total, tm);
   d.name = t("spName", { n:Math.max(1, Math.round(workoutDuration(draftRun(d))/60)) });
   return d;
-}
-/* Gesamtdauer möglichst nah an die gewählte Dauer bringen (die Pausen zwischen den Übungen zählen mit):
-   einzelne Übungen bekommen eine Runde mehr oder weniger (beidseitige zwei, damit beide Seiten gleich oft drankommen),
-   höchstens zwei vom Standard weg. Bei Gleichstand bleibt die Übung dran, die am nächsten am Standard liegt. */
-function spDauerTreffen(d, ziel, tm){
-  function abweichung(){ return Math.abs(workoutDuration(draftRun(d)) - ziel); }
-  for(var runde=0; runde<40; runde++){
-    var bestWert = abweichung(), best = null;
-    d.items.forEach(function(it){
-      var ex = findExercise(it.ex);
-      if(!ex || exIsStretch(it.ex)) return;
-      var schritt = ex.perSide ? 2 : 1;
-      [-schritt, schritt].forEach(function(s){
-        var neu = it.reps + s;
-        if(neu < Math.max(2, tm.reps-2) || neu > tm.reps+2) return;
-        it.reps = neu;
-        var wert = abweichung() + Math.abs(neu - tm.reps)*.01;
-        it.reps = neu - s;
-        if(wert < bestWert - .001){ bestWert = wert; best = { it:it, s:s }; }
-      });
-    });
-    if(!best) break;
-    best.it.reps += best.s;
-  }
 }
 var spFeinZeigen = false;   // nach dem Aufklappen einmal an die Feinauswahl scrollen
 var spFeinOffen = false;   // Feinauswahl in „Überrasch mich“ aufgeklappt (beginnt bei jedem Öffnen zugeklappt)

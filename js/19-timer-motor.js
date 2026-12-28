@@ -161,6 +161,7 @@ function workoutForSource(source){
 
 /* B-03: Stand des laufenden Timers (auch eines Entwurfs aus Überrasch mich / Baukasten) in den Einstellungen sichern.
    Nach einem Neustart bietet die Timer-Seite Fortsetzen, Neu starten und Verwerfen an; die schon absolvierte Zeit zählt. */
+var timerMerkUhr = 0;
 function timerLaufMerken(){
   var ps = playerState; if(!ps || !ps.source) return;
   var st = ps.steps[ps.idx]; if(!st || st.phase === "done") return;
@@ -214,7 +215,7 @@ function launchFromSource(source){
 }
 
 function launchPlayer(w, source){
-  var steps = buildSteps(w);
+  var steps = buildSteps(w); breiten = {};
   if(document.getElementById("satzRoot")){   // kommt der Timer aus dem Satz-Training (Weiter mit …): dessen Seite räumen, sie läge sonst über dem Timer
     studioPauseStop(); if(satzUhr){ clearInterval(satzUhr); satzUhr = 0; }
     app.innerHTML = "";
@@ -223,7 +224,7 @@ function launchPlayer(w, source){
     workout: w, steps: steps, idx: 0,
     running: true, paused: false,
     endAt: 0, remainingMs: steps[0].duration*1000,
-    rafId: null, source: source, bloc: blocTimerVon(source)
+    tickId: null, source: source, bloc: blocTimerVon(source)
   };
   if(playerState.bloc) stPlanAktiv = playerState.bloc.plan;   // Test 10, V1: es gelten die Werte dieses BLOCs
   document.getElementById("playerRoot").innerHTML = playerTemplate();
@@ -293,30 +294,55 @@ function playerTemplate(){
 /* Fortschrittsring (modernes Design): zwei Halbkreise, die sich hinter einer Halbmaske drehen.
    Der Ring zeigt die Restzeit ab 12 Uhr im Uhrzeigersinn; bewegt wird nur per rotate (transform),
    ein Punkt am Ende sorgt für die runde Kappe. */
+/* Ring (Kevin 28.12.: „manchmal hakt noch der Timer“): jedes bewegte Teil ist eine eigene Ebene, die der Grafikchip als fertige Animation dreht
+   (nur transform und opacity). Der Code setzt einmal an und gleicht jede Sekunde ab; ist er kurz beschäftigt (Übungswechsel, Speichern, Figur), läuft der Ring weiter.
+   r/l: Halbbögen in je einer halben Maske, k: Kappe am laufenden Ende, a: Kappe oben, n: Kappe unten (deckt die Naht bei 6 Uhr ab, solange beide Hälften gefüllt sind) */
+var RING_TEILE = {
+  r:[{ transform:"rotate(180deg)" }, { transform:"rotate(180deg)", offset:.5 }, { transform:"rotate(0deg)" }],
+  l:[{ transform:"rotate(180deg)", opacity:1 }, { transform:"rotate(0deg)", opacity:1, offset:.5 }, { transform:"rotate(0deg)", opacity:0, offset:.501 }, { transform:"rotate(0deg)", opacity:0 }],
+  k:[{ transform:"rotate(360deg)", opacity:1 }, { transform:"rotate(.5deg)", opacity:1, offset:.9986 }, { transform:"rotate(0deg)", opacity:0 }],
+  a:[{ opacity:1 }, { opacity:1, offset:.9986 }, { opacity:0 }],
+  n:[{ opacity:1 }, { opacity:1, offset:.497 }, { opacity:0, offset:.498 }, { opacity:0 }]
+};
+function ringBogen(){
+  function teil(k, inhalt){ return '<svg viewBox="0 0 120 120" data-r="'+k+'">'+inhalt+'</svg>'; }
+  return '<span class="ring-h ring-re">'+teil("r", '<path class="ring-half" d="M60 114A54 54 0 0 1 60 6"/>')+'</span>'+
+    '<span class="ring-h ring-li">'+teil("l", '<path class="ring-half" d="M60 6A54 54 0 0 1 60 114"/>')+'</span>'+
+    teil("a", '<circle class="ring-cap" cx="60" cy="6" r="3"/>')+teil("k", '<circle class="ring-cap" cx="60" cy="6" r="3"/>')+teil("n", '<circle class="ring-cap" cx="60" cy="114" r="3"/>');
+}
 function ringHTML(){
-  return '<svg class="ring2" viewBox="0 0 120 120" aria-hidden="true">'+
-    '<defs><clipPath id="rc-r"><rect x="60" y="0" width="61" height="120"/></clipPath>'+
-      '<clipPath id="rc-l"><rect x="-1" y="0" width="61" height="120"/></clipPath></defs>'+
-    '<circle class="ring-bg" cx="60" cy="60" r="54"></circle>'+
-    '<g clip-path="url(#rc-r)"><path class="ring-half" id="pl-ring-r" d="M60 114A54 54 0 0 1 60 6"/></g>'+
-    '<g clip-path="url(#rc-l)"><path class="ring-half" id="pl-ring-l" d="M60 6A54 54 0 0 1 60 114"/></g>'+
-    '<circle class="ring-cap" id="pl-ring-c0" cx="60" cy="6" r="3"/>'+
-    '<circle class="ring-cap" id="pl-ring-c1" cx="60" cy="6" r="3"/>'+
-    '<circle class="ring-cap ring-seam" id="pl-ring-c2" cx="60" cy="114" r="3"/>'+   // deckt die Naht bei 6 Uhr ab
-  '</svg>';
+  return '<div class="ring2" id="pl-ring" aria-hidden="true"><svg class="ring-spur" viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="54"></circle></svg>'+ringBogen()+'</div>';
 }
-function ringSet(frac){
-  var r = document.getElementById("pl-ring-r");
-  if(!r) return;
-  var a = clamp(frac, 0, 1)*360;
-  r.setAttribute("transform", "rotate("+Math.min(a, 180).toFixed(2)+" 60 60)");
-  document.getElementById("pl-ring-l").setAttribute("transform", "rotate("+Math.max(0, a-180).toFixed(2)+" 60 60)");
-  var c1 = document.getElementById("pl-ring-c1");
-  c1.setAttribute("transform", "rotate("+a.toFixed(2)+" 60 60)");
-  var sichtbar = a > .5 ? "1" : "0";
-  c1.style.opacity = sichtbar; document.getElementById("pl-ring-c0").style.opacity = sichtbar;
-  document.getElementById("pl-ring-c2").style.opacity = a > 181 ? "1" : "0";
+/* Ring ansetzen: Dauer und Rest in ms; laeuft = false hält ihn an. Läuft er schon richtig, passiert nichts. */
+function ringLauf(host, dauer, rest, laeuft){
+  if(!host) return;
+  dauer = Math.max(1, dauer); rest = clamp(rest, 0, dauer);
+  var soll = dauer - rest, an = host._an;
+  if(!host.animate){   // sehr alte Webansicht: einmal je Sekunde setzen
+    var w = rest/dauer*360;
+    host.querySelectorAll("[data-r]").forEach(function(el){ var k = el.getAttribute("data-r");
+      if(k !== "a" && k !== "n") el.style.transform = "rotate("+(k === "r" ? Math.min(w, 180) : k === "l" ? Math.max(0, w - 180) : w)+"deg)";
+      if(k === "n") el.style.opacity = w > 181 ? 1 : 0; });
+    return;
+  }
+  if(!an || host._dauer !== dauer){
+    if(an) an.forEach(function(a){ a.cancel(); });
+    an = host._an = [].map.call(host.querySelectorAll("[data-r]"), function(el){ var a = el.animate(RING_TEILE[el.getAttribute("data-r")], { duration:dauer, fill:"both" }); a.pause(); a.currentTime = soll; return a; });
+    host._dauer = dauer;
+  }
+  an.forEach(function(a){
+    if(!laeuft && a.playState !== "paused") a.pause();
+    if(!laeuft || Math.abs((+a.currentTime || 0) - soll) > 60) a.currentTime = soll;
+    if(laeuft && rest > 0 && a.playState !== "running") a.play();
+  });
 }
+/* Ring im Timer auf den Stand des laufenden Schritts bringen */
+function ringStand(){
+  var ps = playerState, st = ps && ps.steps[ps.idx];
+  if(st && st.phase !== "done") ringLauf(document.getElementById("pl-ring"), st.duration*1000, ps.paused ? ps.remainingMs : ps.endAt - Date.now(), !ps.paused);
+}
+/* Bis zum nächsten Wechsel der angezeigten Sekunde (ms) */
+function bisSekunde(rest){ return rest > 0 ? Math.max(1, rest - (Math.ceil(rest/1000) - 1)*1000) : 1; }   // abgelaufen: gleich wieder nachsehen
 var UA_FLAG_BG = "linear-gradient(rgba(0,0,0,.2), rgba(0,0,0,.2)), var(--ua-flag) center / cover no-repeat";
 /* Phasenfarbe weich überblenden: neue Farbfläche blendet über der alten ein (nur opacity) */
 function phaseBg(color){
@@ -414,8 +440,8 @@ function enterStep(idx, opt){
   phaseBg(ua ? UA_FLAG_BG : pv.bg);
   var body = document.getElementById("pl-body");
   body.innerHTML = stepBodyHTML(step);
-  body.classList.remove("step-in"); void body.offsetWidth; body.classList.add("step-in");   // neuer Schritt blendet ein
-  ringSet(1);
+  var zweit = body.classList.contains("step-in");   // neuer Schritt blendet ein: zwei gleiche Animationen im Wechsel – so muss der Browser zum Neustarten nicht zwischendurch das Layout rechnen
+  body.classList.toggle("step-in", !zweit); body.classList.toggle("step-in2", zweit);
   // Fitnessstudio-Übung im Timer: Satz direkt eintragen (Gewicht × Wiederholungen); danach steht der neue letzte Satz unter dem Namen
   var kgBtn = document.querySelector("#pl-body [data-plkg]");
   if(kgBtn) kgBtn.addEventListener("click", function(){
@@ -432,7 +458,7 @@ function enterStep(idx, opt){
 
   if(step.phase!=="done"){
     playerState.endAt = (opt.startAt || Date.now()) + step.duration*1000;
-    setTimeout(timerLaufMerken, 0);   // B-03: Stand sichern (übersteht Neuladen und Abstürze)
+    clearTimeout(timerMerkUhr); timerMerkUhr = setTimeout(timerLaufMerken, 450);   // B-03: Stand sichern (übersteht Neuladen und Abstürze); erst wenn der neue Schritt eingeblendet ist
     playerState.remainingMs = playerState.endAt - Date.now();
     playerState.paused = false;
     document.getElementById("pl-next").innerHTML = nextStepPreview(idx);
@@ -481,20 +507,22 @@ function enterStep(idx, opt){
     var againBtn = doneBody.querySelector("[data-again]");
     if(againBtn) againBtn.addEventListener("click", function(){
       var source = playerState.source;
-      if(playerState.rafId) cancelAnimationFrame(playerState.rafId);
+      tickStop();
       launchFromSource(source);
     });
   }
   updateProgress();
 }
 
+/* Breiten im Timer ändern sich nur mit dem Fenster: einmal messen statt bei jedem Schritt (Messen direkt nach dem Umbau erzwingt jedes Mal ein eigenes Layout) */
+var breiten = {};   // geleert beim Start (launchPlayer) und wenn sich das Fenster ändert (resize in js/20-walzen-start.js)
+function breiteGemerkt(was, messen){ return breiten[was] || (breiten[was] = messen()); }
 function updateDots(step){
   var wrap = document.getElementById("pl-dots");
   if(!wrap) return;
   /* So groß wie der Platz erlaubt (bis 34 px); bei vielen Wiederholungen kleiner, notfalls zweireihig */
   var n = step.totalReps, gap = n > 12 ? 6 : 10;
-  var host = wrap.parentNode.clientWidth ? wrap.parentNode : wrap.closest(".player-mid");   // pl-b ist im Hochformat display:contents
-  var avail = Math.min(host.clientWidth - 70, 340);
+  var avail = Math.min(breiteGemerkt("punkte", function(){ return wrap.parentNode.clientWidth || wrap.closest(".player-mid").clientWidth; }) - 70, 340);   // pl-b ist im Hochformat display:contents
   var size = Math.max(14, Math.min(34, Math.floor((avail - (n-1)*gap)/n)));
   wrap.style.gap = gap+"px";
   var html = "";
@@ -545,7 +573,7 @@ function updateSatzPunkte(step){
 }
 function kreiseZeichnen(wrap, n, cur, bald, text){
   wrap.style.display = "";
-  var avail = Math.max(60, (wrap.parentNode.clientWidth || 220) - 4), gap = n > 12 ? 5 : 8;
+  var avail = Math.max(60, (breiteGemerkt("kreise", function(){ return wrap.parentNode.clientWidth; }) || 220) - 4), gap = n > 12 ? 5 : 8;
   var size = Math.max(6, Math.min(14, Math.floor((avail - (n-1)*gap)/n)));
   wrap.setAttribute("aria-label", text);
   wrap.style.gap = gap+"px";
@@ -573,11 +601,14 @@ function updateExDots(step){
     return '<button type="button" class="'+cls+'" data-plgo="'+u.start+'" aria-label="'+esc(u.nr+". "+u.name+", "+t(alle ? "satzPillSaetzeOk" : "satzPillSaetze", { n:done, m:u.works.length }))+'">'+u.nr+
       '<i class="satz-pill-bar"><em style="width:'+Math.round(done/Math.max(1, u.works.length)*100)+'%"></em></i></button>';
   }).join("");
-  var alt = wrap.querySelector(".satz-leiste"), x = alt ? alt.scrollLeft : 0;
+  var ps = playerState, x = ps.leisteX || 0;   // Stelle der alten Leiste (beim Wischen gemerkt)
   wrap.innerHTML = '<div class="satz-punkte satz-leiste">'+pills+'</div>';   // wie im Satz-Training: Nummer und Balken
   var leiste = wrap.querySelector(".satz-leiste"), an = leiste.querySelector(".an");
-  leiste.scrollLeft = x;
-  if(an) leiste.scrollTo({ left:Math.max(0, an.offsetLeft - (leiste.clientWidth - an.offsetWidth)/2), behavior:"smooth" });
+  requestAnimationFrame(function(){   // gesammelt mit dem Layout des neuen Schritts
+    if(x) leiste.scrollLeft = x;
+    leiste.addEventListener("scroll", function(){ ps.leisteX = leiste.scrollLeft; }, { passive:true });
+    if(an) leiste.scrollTo({ left:Math.max(0, an.offsetLeft - (leiste.clientWidth - an.offsetWidth)/2), behavior:"smooth" });
+  });
 }
 
 function updateProgress(){

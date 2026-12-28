@@ -319,7 +319,8 @@
   background:url("img/hoehenlinien-dunkel.svg") center/220% auto no-repeat, linear-gradient(150deg, rgba(58,55,51,.85), rgba(30,29,28,.8)); }
 :root[data-stil="ivory"] .satz-ring .sr-svg{ position:absolute; inset:9px; width:calc(100% - 18px); height:calc(100% - 18px); transform:rotate(-90deg); }
 :root[data-stil="ivory"] .satz-ring .sr-spur{ fill:none; stroke:rgba(255,255,255,.1); stroke-width:3.2; }
-:root[data-stil="ivory"] .satz-ring .sr-fort{ fill:none; stroke:var(--accent); stroke-width:3.6; stroke-linecap:round; stroke-dasharray:100; stroke-dashoffset:0; transition:stroke-dashoffset .3s linear; }
+:root[data-stil="ivory"] .satz-ring .sr-fort{ position:absolute; inset:9px; }
+:root[data-stil="ivory"] .satz-ring .ring-half{ stroke:var(--accent); stroke-width:3.6; } :root[data-stil="ivory"] .satz-ring .ring-cap{ fill:var(--accent); r:1.8px; }
 :root[data-stil="ivory"] .satz-ring .sr-in{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; color:#fff; text-align:center; padding:0 18%; }
 :root[data-stil="ivory"] .satz-ring .sr-k{ font-size:10px; letter-spacing:.24em; font-weight:600; text-transform:uppercase; opacity:.72; line-height:1.3; }
 :root[data-stil="ivory"] .satz-ring .sr-zahl{ font-size:clamp(48px, 17vw, 70px); font-weight:200; line-height:.95; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
@@ -398,11 +399,12 @@
 :root[data-stil="ivory"]:not([data-glas]) .run-bg ~ * .ttl{ color:inherit !important; text-shadow:none !important; }
 :root[data-stil="ivory"]:not([data-glas]) .run-bg ~ .topbar{ color:var(--tr-text) !important; }
 /* Akzent und farbige Flächen */
-:root[data-stil="ivory"]:not([data-glas]) :is(.run-weiss, .player, .satz-root) :is(.btn-primary, .btn-primary *, .run-iv.lauf, .run-iv.lauf *, .st-ok.an, .st-ok.an *, .satz-los:not(.zusatz), .satz-los:not(.zusatz) *, .run-rund.haupt, .run-rund.haupt *, .ctrl-btn.main, .ctrl-btn.main *, .iv-weiter){ color:#fff !important; }
+:root[data-stil="ivory"]:not([data-glas]) :is(.run-weiss, .player, .satz-root) :is(.btn-primary, .btn-primary *, .run-iv.lauf, .run-iv.lauf *, .st-ok.an, .st-ok.an *, .satz-los:not(.zusatz), .satz-los:not(.zusatz) *, .run-rund.haupt, .run-rund.haupt *, .ctrl-btn.main, .ctrl-btn.main *){ color:#fff !important; }
 :root[data-stil="ivory"]:not([data-glas]) :is(.player .pl-logo, .bloc-quer, .satz-ring.vorbei .sr-zahl, .rf-titel, .satz-logo, .satz-ende-logo){ color:var(--accent) !important; }
 :root[data-stil="ivory"]:not([data-glas]) :is(.run-weiss, .player, .satz-root) .btn-danger{ color:#b8321a !important; border-color:rgba(184,50,26,.45) !important; background:rgba(255,253,249,.55) !important; }
+:root[data-stil="ivory"]:not([data-glas]) .iv-weiter{ color:var(--tr-text); }   /* „Nächster Abschnitt“ war im Hellen weiß auf weiß */
 /* Glas-Flächen: hell statt weiß-transparent auf dunkel */
-:root[data-stil="ivory"]:not([data-glas]) :is(.run-weiss, .player, .satz-root) :is(.btn-secondary, .ctrl-btn:not(.main), .run-gps, .run-iv:not(.lauf), .run-raster > div, .run-rund:not(.haupt), .exit, .pl-prog, .sr-skip, .satz-tab, .satz-zaehler, .st-offen, .satz-pause, .satz-weiter, .satz-los.zusatz, .run-karte){
+:root[data-stil="ivory"]:not([data-glas]) :is(.run-weiss, .player, .satz-root) :is(.btn-secondary, .ctrl-btn:not(.main), .run-gps, .run-iv:not(.lauf), .run-raster > div, .run-rund:not(.haupt), .exit, .pl-prog, .sr-skip, .satz-tab, .satz-zaehler, .st-offen, .satz-pause, .satz-weiter, .satz-los.zusatz, .run-karte, .iv-weiter, .ab-gps){
   background:var(--tr-glas) !important; border-color:var(--tr-rand) !important; box-shadow:0 1px 0 rgba(255,255,255,.9) inset, 0 6px 18px rgba(90,72,48,.10); }
 :root[data-stil="ivory"]:not([data-glas]) .player .ctrl-btn.main{ background:var(--iv-aktiv-bg) !important; border-color:var(--iv-aktiv-bg) !important; }
 :root[data-stil="ivory"]:not([data-glas]) .player .ctrl-btn.main span{ color:var(--iv-aktiv-text) !important; }
@@ -460,9 +462,10 @@
 :root[data-stil="ivory"][data-glas] .satz-ring .sr-lu::before{ background:linear-gradient(150deg, rgba(58,55,51,.85), rgba(30,29,28,.8)); }
 /* Übungsleiste oben in Timer und Satz-Training als schlichte Kästchen (Kevin 2026-12-07, Vorlage: helle Kachel = aktuelle Übung, die übrigen grau):
    keine Nummer, kein Balken, kein Glasrahmen. Die Regel .satz-tab für die Satz-Tabelle darf hier nicht greifen. */
-:root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-punkte.satz-leiste{ gap:10px; padding:2px 16px 6px; justify-content:center; }
+:root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-punkte.satz-leiste{ gap:10px; padding:2px 16px 6px; justify-content:flex-start; }
 :root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-punkt.satz-tab{ flex:0 0 34px; width:34px; min-width:34px; height:34px; margin:0; padding:0; border:0 !important; border-radius:7px;
   background:rgba(255,255,255,.2) !important; box-shadow:none !important; font-size:0; color:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; transition:background .25s; }
+:root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-leiste > .satz-tab:first-child{ margin-left:auto; } :root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-leiste > .satz-tab:last-child{ margin-right:auto; }   /* mittig über auto-Ränder: mit justify-content:center waren bei vielen Übungen die ersten abgeschnitten und nicht erreichbar */
 :root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-punkt.satz-tab.fertig{ background:rgba(255,255,255,.38) !important; }
 :root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-punkt.satz-tab.an{ background:rgba(255,255,255,.78) !important; }
 :root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-tab .satz-pill-bar{ display:none; }
@@ -524,8 +527,11 @@
 :root[data-stil="ivory"][data-glas] .player .rep-dots span.done{ background:var(--accent); opacity:1; }
 :root[data-stil="ivory"][data-glas] .player .rep-dots span.now{ background:var(--accent); opacity:1; animation:satzPuls 1.3s ease-in-out infinite; }
 /* Laufender Satz im Timer: kräftiges Orange, das ruhig pulsiert (Kevin 17.12.: „nicht gedämpft, sondern kräftig, aber pulsierend“) - hebt sich so von den erledigten ab */
-@keyframes satzPuls{ 0%,100%{ opacity:1; transform:scaleY(1); box-shadow:0 0 0 0 rgba(255,90,54,0); } 50%{ opacity:.72; transform:scaleY(1.45); box-shadow:0 0 10px 1px rgba(255,90,54,.55); } }
-@media (prefers-reduced-motion: reduce){ :root[data-stil="ivory"] .player .rep-dots span.now{ animation:none; } }
+@keyframes satzPuls{ 0%,100%{ opacity:1; transform:scaleY(1); } 50%{ opacity:.72; transform:scaleY(1.45); } }
+@keyframes satzSchein{ 0%,100%{ opacity:0; } 50%{ opacity:1; } }   /* der Schein als eigene Ebene: ein pulsierender box-shadow würde bei jedem Bild neu gezeichnet */
+:root[data-stil="ivory"] .player .rep-dots span.now{ position:relative; }
+:root[data-stil="ivory"] .player .rep-dots span.now::after{ content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:0 0 10px 1px rgba(255,90,54,.75); animation:satzSchein 1.3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce){ :root[data-stil="ivory"] .player .rep-dots span.now{ animation:none; } :root[data-stil="ivory"] .player .rep-dots span.now::after{ content:none; } }
 
 /* ---------- Schrift vereinheitlicht (Kevin 2026-12-07: „Schrift generell vereinheitlichen, wo sinnvoll“) ----------
    Systemschrift bleibt (keine geladenen Schriften, kein Server). Regeln: große Zahlen dünn (200) mit Tabellenziffern und enger Laufweite,

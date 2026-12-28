@@ -12,12 +12,12 @@ function advanceIfDue(){
   while(steps[idx] && steps[idx].phase!=="done" && startAt + steps[idx].duration*1000 <= now){
     startAt += steps[idx].duration*1000; idx++; skipped++;
   }
-  if(playerState.rafId) cancelAnimationFrame(playerState.rafId);
+  tickStop();
   enterStep(idx, { startAt:startAt, quiet: skipped > 0 });
   if((skipped > 0 || spaet) && playerState && !playerState.paused) planAudio(true);   // Tonplan an die echte Position anpassen (auch bei nur einem abgelaufenen Schritt)
   return true;
 }
-/* Im Hintergrund läuft requestAnimationFrame nicht - ein Intervall hält die Logik
+/* Im Hintergrund werden Zeitgeber gebremst - ein Intervall hält die Logik
    (Schrittwechsel, Vibration, Ansagen, Tonplan verlängern) trotzdem am Laufen. */
 var bgTicker = null;
 function startBgTicker(){
@@ -30,6 +30,7 @@ function startBgTicker(){
 function stopBgTicker(){ if(bgTicker){ clearInterval(bgTicker); bgTicker = null; } }
 /* Beim Drehen des Handys die Wiederholungs-Quadrate an die neue Breite anpassen */
 window.addEventListener("resize", function(){
+  breiten = {};
   if(playerState && playerState.steps[playerState.idx]) updateDots(playerState.steps[playerState.idx]);
 });
 /* Zurück aus dem Hintergrund (andere App, gesperrter Bildschirm): Anzeige sofort richtigstellen, dann - sobald der Audio-Takt
@@ -43,7 +44,7 @@ document.addEventListener("visibilitychange", beimWiederkehren);
 window.addEventListener("pageshow", beimWiederkehren);
 window.addEventListener("focus", beimWiederkehren);
 var audioPruefAm = 0;
-/* Sicherheitsnetz im Bildlauf: läuft der Audio-Takt aus dem Gleichschritt (Context erst nach dem Plan angelaufen,
+/* Sicherheitsnetz im Sekundentakt: läuft der Audio-Takt aus dem Gleichschritt (Context erst nach dem Plan angelaufen,
    Kopfhörer-Wechsel), wird neu geplant; geprüft wird höchstens einmal pro Sekunde */
 function audioDriftPruefen(){
   var jetzt = Date.now();
@@ -52,31 +53,29 @@ function audioDriftPruefen(){
   if(Math.abs(audioAbweichung()) > 0.15) planAudio(true);
 }
 
+/* Takt der Anzeige: genau einmal je Sekunde, im Moment des Wechsels (bisSekunde). Dazwischen gibt es nichts zu tun – der Ring läuft von selbst (ringLauf). */
+function tickStop(){ if(playerState && playerState.tickId){ clearTimeout(playerState.tickId); playerState.tickId = null; } }
 function tickLoop(){
-  if(playerState.rafId) cancelAnimationFrame(playerState.rafId);
-  var bildAm = 0, sekJetzt = null, pulsJetzt = null, balkenAm = 0;
-  function frame(){
-    if(!playerState || playerState.paused){ return; }
-    var jetzt = Date.now();
-    if(jetzt - bildAm < 30){ playerState.rafId = requestAnimationFrame(frame); return; }   // der Ring braucht keine 60 oder 120 Bilder je Sekunde; geändert wird nur, was sich ändert
-    bildAm = jetzt;
-    var step = playerState.steps[playerState.idx];
-    if(!step || step.phase==="done") return;
-    if(advanceIfDue()) return;
+  tickStop();
+  var ps = playerState, sek = null, puls = null;
+  function tick(){
+    ps.tickId = null;
+    if(playerState !== ps || ps.paused) return;
+    var step = ps.steps[ps.idx];
+    if(!step || step.phase === "done" || advanceIfDue()) return;
     audioDriftPruefen();
-    var remaining = playerState.endAt - Date.now();
-    playerState.remainingMs = remaining;
-    var remSec = Math.ceil(remaining/1000);
-    var timeEl = document.getElementById("pl-time");
-    if(timeEl && remSec !== sekJetzt){ timeEl.textContent = fmtTime(remSec); sekJetzt = remSec; }
-    ringSet(step.duration ? remaining / (step.duration*1000) : 0);
-    // letzte 3 Sekunden: Ring pulsiert im Sekundentakt
-    var rw = document.getElementById("pl-ringwrap"), puls = remaining <= 3000 && remaining > 0;
-    if(rw && puls !== pulsJetzt){ rw.classList.toggle("pulse", puls); pulsJetzt = puls; }
-    if(jetzt - balkenAm > 240){ balkenAm = jetzt; updateProgress(); }
-    playerState.rafId = requestAnimationFrame(frame);
+    var rest = ps.remainingMs = ps.endAt - Date.now(), s = Math.ceil(rest/1000);
+    if(s !== sek){
+      sek = s;
+      var zeit = document.getElementById("pl-time"), rw = document.getElementById("pl-ringwrap");
+      if(zeit) zeit.textContent = fmtTime(s);
+      ringStand();
+      if(rw && puls !== (s <= 3)){ puls = s <= 3; rw.classList.toggle("pulse", puls); }   // letzte 3 Sekunden: Ring pulsiert im Sekundentakt
+      updateProgress();
+    }
+    ps.tickId = setTimeout(tick, bisSekunde(rest));
   }
-  frame();
+  tick();
 }
 
 function bindPlayPause(){
@@ -97,7 +96,8 @@ function bindPlayPause(){
       timerLaufMerken();
       schedCancel();
       btn.querySelector("span").innerHTML = ICON_PLAY;
-      if(playerState.rafId) cancelAnimationFrame(playerState.rafId);
+      ringStand();
+      tickStop();
       timerAnzeigeMelden();
     }
   };
@@ -137,11 +137,11 @@ function playerRootKlick(e){
     var plGo = e.target.closest("[data-plgo]");
     if(plGo && playerState){   // Übungsleiste: zu dieser Übung springen (Reihenfolge frei)
       var ziel = +plGo.getAttribute("data-plgo");
-      if(ziel >= 0 && ziel < playerState.steps.length && ziel !== playerState.idx){ if(playerState.rafId) cancelAnimationFrame(playerState.rafId); enterStep(ziel, { manual:true, sprung:true }); }
+      if(ziel >= 0 && ziel < playerState.steps.length && ziel !== playerState.idx){ tickStop(); enterStep(ziel, { manual:true, sprung:true }); }
       return;
     }
     if(e.target.closest("[data-skip]")){
-      if(playerState.rafId) cancelAnimationFrame(playerState.rafId);
+      tickStop();
       enterStep(playerState.idx+1, { manual:true });
     }
     if(e.target.closest("[data-restart]")){
@@ -151,7 +151,7 @@ function playerRootKlick(e){
       playerState.paused = false;
       var ppBtn = document.getElementById("pl-playpause");
       if(ppBtn) ppBtn.querySelector("span").innerHTML = ICON_PAUSE;
-      if(playerState.rafId) cancelAnimationFrame(playerState.rafId);
+      tickStop();
       planAudio(true);
       tickLoop();
       timerAnzeigeMelden();
@@ -173,7 +173,7 @@ function exitPlayer(){
   stopBgTicker();
   if(playerState && playerState.steps[playerState.idx].phase!=="done") logHistory(true);
   if(!satz) timerLaufVergessen();   // B-03: beendet - nichts mehr fortzusetzen
-  if(playerState && playerState.rafId) cancelAnimationFrame(playerState.rafId);
+  tickStop();
   playerState = null;
   timerAnzeigeMelden();   // Anzeige in der Benachrichtigungsleiste weg
   releaseWakeLock();

@@ -1169,19 +1169,25 @@ input[type="range"]{ width:100%; height:32px; accent-color:var(--accent); cursor
 .pl-bg{ position:absolute; inset:0; animation:plBgIn .55s ease both; }
 @keyframes plBgIn{ from{ opacity:0; } to{ opacity:1; } }
 
-.ring-wrap svg.ring2{ transform:none; overflow:visible; }
+.ring2{ position:absolute; inset:0; }
+.ring-h{ position:absolute; top:0; bottom:0; width:50%; overflow:hidden; }
+.ring-re{ left:50%; } .ring-li{ left:0; }
+.ring-wrap .ring2 svg, .sr-fort svg{ position:absolute; top:0; left:0; width:100%; height:100%; transform:none; overflow:visible; }
+.ring-wrap .ring2 .ring-h svg, .sr-fort .ring-h svg{ width:200%; } .ring-wrap .ring2 .ring-re svg, .sr-fort .ring-re svg{ left:-100%; }
+.ring2 [data-r], .sr-fort [data-r]{ will-change:transform, opacity; }
+.player svg.pl-illu, .player svg.pl-vorschau{ will-change:transform; }   /* die Figur zeichnet sich neu, ohne den Hintergrund mitzuziehen */
 .ring-half{ fill:none; stroke:currentColor; stroke-width:6; }
-.ring-cap{ fill:currentColor; transition:opacity .2s ease; }
-.ring-cap.ring-seam{ transition:none; }
+.ring-cap{ fill:currentColor; }
 .ring-wrap{ will-change:transform; }
 .ring-wrap.pulse{ animation:ringPulse 1s cubic-bezier(.2,.7,.3,1) infinite; }
-.ring-wrap.pulse .ring-bg{ animation:ringGlow 1s ease-out infinite; }
+.ring-wrap.pulse .ring-spur{ animation:ringGlow 1s ease-out infinite; }
 @keyframes ringPulse{ 0%{ transform:scale(1); } 16%{ transform:scale(1.05); } 100%{ transform:scale(1); } }
 @keyframes ringGlow{ 0%{ opacity:1; } 16%{ opacity:.35; } 100%{ opacity:1; } }
-.player-mid.step-in{ animation:stepIn .35s ease both; }
+.player-mid.step-in{ animation:stepIn .35s ease both; } .player-mid.step-in2{ animation:stepIn2 .35s ease both; }
+@keyframes stepIn2{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
 @keyframes stepIn{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
 @media (prefers-reduced-motion: reduce){
-  .pl-bg, .ring-wrap.pulse, .ring-wrap.pulse .ring-bg, .player-mid.step-in{ animation:none; }
+  .pl-bg, .ring-wrap.pulse, .ring-wrap.pulse .ring-spur, .player-mid.step-in, .player-mid.step-in2{ animation:none; }
 }
 /* Mülleimer direkt in der Liste (eigene Workouts, Timer-Workouts, Blöcke) */
 .trash-btn{ width:44px; height:44px; flex-shrink:0; border:none; border-radius:50%; background:none; color:var(--danger);
@@ -2580,7 +2586,7 @@ details > summary{ min-height:44px; box-sizing:border-box; }
 /* Logbuch zugeklappt: die drei größten Steigerungen */
 .stat-fort > summary{ flex-wrap:wrap; } .stat-fort > summary > b{ display:flex; align-items:center; min-height:44px; }
 .sf-vorschau{ flex:1 0 100%; display:block; }
-.fk:has(> .fk-stern) .sf-vorschau{ flex-basis:calc(100% + 44px); margin-right:-44px; }   /* der Stern braucht nur in der Titelzeile Platz */
+.fk.mit-stern .sf-vorschau{ flex-basis:calc(100% + 44px); margin-right:-44px; }   /* der Stern braucht nur in der Titelzeile Platz */
 .stat-fort[open] .sf-vorschau{ display:none; }
 .sf-vorschau > span{ display:grid; grid-template-columns:minmax(0, 1fr) 72px 58px; align-items:center; gap:12px; padding:9px 0; border-top:1px solid var(--border); }
 .sf-vorschau > span > b{ font-size:14px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }

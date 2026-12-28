@@ -5,6 +5,17 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-29 · Timer flüssiger, Überrasch mich mit 1 × 60 s (Fassung 2026-12-29-1)
+Kevin 28.12.: „trotz 60 s Zeit und 15 s Pause kommen 3 × 60 s Übungen“, „manchmal hakt noch der Timer ein wenig“.
+- **Überrasch mich mit Zeit:** Jede Übung kommt einmal (Übungen je Seite einmal je Seite), die Dauer füllen mehr verschiedene Übungen. Ab 17 Plätzen (gut 20 min) läuft dieselbe Liste in Runden. Die Intensität bestimmt nur noch die Auswahl, `SP_RUNDEN` und `spDauerTreffen` sind weg.
+- **Keine Höchstleistungs-Übungen im Zufall** (`SP_PROFI`, js/13): Muscle-up, Planche, Front Lever, Dragon Flag, Handstand-Druck, Skin the Cat kommen nur, wenn sie einen Stern haben. Nordic Curl, Pistol Squat, L-Sit und Ähnliches kommen nur bei „Intensiv“, „Locker“ lässt alle Übungen der Stufe „schwer“ weg. In fertigen Workouts stehen sie weiterhin (Calisthenics Skills und die Stufen „Kraft“/„Advanced“).
+- **Timer-Ring** (`ringLauf`, js/19): läuft als Animation im Grafikchip und wartet nicht mehr auf den restlichen Code. Die Ziffern wechseln genau zur vollen Sekunde (`bisSekunde`, js/20) statt nach einer Abfrage alle 30 ms. Die Satzpause im BLOC (js/22) nutzt denselben Ring; sie wurde nur alle 300 ms abgefragt, dadurch dauerten die Sekunden mal 0,9 und mal 1,2 s.
+- **Stilregeln:** Drei `:has()`-Regeln ließen bei jeder Textänderung irgendwo in der App die ganze Seite neu berechnen (rund 360 statt 55 Elemente). Umgeschrieben, eine Prüfung achtet künftig darauf.
+- **Übungswechsel:** keine erzwungenen Zwischenlayouts mehr, der Zwischenstand wird erst nach dem Einblenden gesichert. **Figuren** zeichnen auf Android 30 gleichmäßige Bilder je Sekunde und in den Haltezeiten gar nichts.
+- **Intervall-Lauf im hellen Design:** „Nächster Abschnitt“ (war weiß auf weiß) und der Hinweis „GPS gerade ungenau“ sind lesbar.
+- **Übungsleiste im Timer und Satz-Training:** Bei mehr als etwa acht Übungen waren die ersten links abgeschnitten und nicht erreichbar.
+- **Gemessen** im Android-Emulator mit vierfach gebremstem Prozessor, alt und neu abwechselnd: laufende Übung 12 und 15 → 48 und 59 Bilder je Sekunde, Aussetzer über 0,1 s in 9 s 21–23 → 0–1; Übungswechsel 38–40 → 50 Bilder je Sekunde, Rechenzeit je Wechsel etwa 400 → 75 ms. Auf einem echten Handy noch nicht gemessen. Uhr-Apps unverändert.
+
 ## 2026-12-28 · Töne, Tempo, Taktgeber, Nachtragen, Überrasch mich (Fassung 2026-12-28-1)
 Rückmeldungen von Kevin und Testpersonen (andere Android-Handys, Huawei, Samsung).
 - **Töne auf Android** (`Klaenge.java`, `js/18-audio.js`): Alle Signale spielt die App jetzt selbst als fertige Klangdateien über Android ab (28 Ogg in `android/app/src/main/assets/klaenge/`, gebaut mit `scripts/klaenge-bauen.mjs`). Vorher rechnete die Webansicht sie beim Abspielen aus; das blieb auf manchen Handys stumm und stockte auf anderen. Der ganze Timer wird vorab geplant und läuft auch bei ausgeschaltetem Bildschirm. Steht die Medienlautstärke auf 0, sagt BLOC das. Im Browser werden die Klänge einmal vorgerechnet.
