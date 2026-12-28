@@ -355,8 +355,8 @@ function renderSettings(){
       '<div class="range-row"><div class="label">'+t("volume")+' <span id="f-volume-label">'+Math.round(s.volume*100)+'%</span></div>'+
       '<input type="range" id="f-volume" min="0" max="100" step="5" value="'+Math.round(s.volume*100)+'">'+
       '<div class="range-scale"><span>0</span><span>100</span></div></div>'+
-      toggleRow("f-voice",t("voice"), "", s.voice !== false)+
-      toggleRow("f-rpe", t("rpeSetting"), "", !!anstrengungModus())+
+      toggleRow("f-voice",t("voice"), t("voiceDesc"), s.voice === true)+
+      toggleRow("f-rpe", t("rpeSetting")+rpeInfoHTML("rpe-einst"), "", !!anstrengungModus())+
       (anstrengungModus() ? '<div class="seg-row rpe-wahl" role="group">'+["rpe", "rir"].map(function(m){
         return '<button type="button" data-rpemodus="'+m+'" class="'+(anstrengungModus() === m ? "active" : "")+'">'+(m === "rpe" ? t("rpeName") : t("rirName"))+'</button>'; }).join("")+'</div>'+faqLinkHTML("rpe") : "")+
     '</div>'+

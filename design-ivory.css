@@ -28,7 +28,6 @@
 /* ---------- Hintergrund: geblurrtes Bild + Höhenlinien ---------- */
 :root[data-stil="ivory"]:not([data-glas]){ background:var(--bg); }
 :root[data-stil="ivory"]:not([data-glas]) .glas-bg{ background:#f3ede2; }
-:root[data-stil="ivory"]:not([data-glas]) .glas-bg i{ filter:blur(30px) sepia(.35) saturate(.7); opacity:.8; }
 :root[data-stil="ivory"]:not([data-glas]) .glas-bg::after{
   background:url("img/hoehenlinien-hell.svg") center top/cover no-repeat,
     radial-gradient(60% 40% at 0% 35%, rgba(255,140,90,.16), transparent 70%),
@@ -129,7 +128,6 @@
   linear-gradient(180deg, rgba(10,10,12,.62), rgba(10,10,12,.42) 45%, rgba(10,10,12,.68)); }
 :root[data-stil="ivory"]:not([data-glas]) .run-bg::after{ background:url("img/hoehenlinien-hell.svg") center top/cover no-repeat,
   linear-gradient(180deg, rgba(247,243,236,.72), rgba(245,240,231,.55) 45%, rgba(243,237,227,.8)) !important; }
-:root[data-stil="ivory"]:not([data-glas]) .run-bg i{ filter:blur(26px) sepia(.3) saturate(.75) brightness(1.05) !important; }
 :root[data-stil="ivory"] .run-hero, :root[data-stil="ivory"] .run-weiss, :root[data-stil="ivory"] .run-item.list-item.entry{
   background:var(--iv-glas); border:1px solid var(--iv-rand); box-shadow:var(--iv-schatten); border-radius:28px 28px 28px 10px;
   -webkit-backdrop-filter:blur(18px) saturate(120%); backdrop-filter:blur(18px) saturate(120%); }
@@ -638,3 +636,20 @@ button, input, select, textarea{ font-family:inherit; }   /* sonst zeigen PC und
 .lib-card .name{ hyphens:manual; -webkit-hyphens:manual; overflow-wrap:anywhere; }   /* „Schultern Ein-stieg“: Namen am Leerzeichen umbrechen */
 label.gross-anf::first-letter{ text-transform:uppercase; }   /* EN: „Sets · Reps · Rest“ */
 label.gross-anf{ display:block; }
+
+/* ---------- Ruhige Darstellung (data-ruhig, js/00-geraet.js: Android und Geräte mit wenig Speicher, Kevin 28.12.: „läuft stockend“) ----------
+   Laufende Unschärfe hinter Karten und Leisten, Fotofilter, Schein und Mischmodi muss das Handy bei jedem Bild neu rechnen. Hinter den Karten liegt ohnehin ein unscharfes Foto:
+   ohne Unschärfe sehen sie gleich aus. Nur was über scrollendem Inhalt liegt, wird dafür deckender. */
+:root[data-ruhig] *, :root[data-ruhig] *::before, :root[data-ruhig] *::after{ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+:root[data-ruhig][data-stil="ivory"][data-glas] .tabbar .pille{ background:rgba(30,33,38,.97); }
+:root[data-ruhig][data-stil="ivory"]:not([data-glas]) .tabbar .pille{ background:linear-gradient(145deg, rgba(255,253,249,.98), rgba(245,240,230,.97)); }
+:root[data-ruhig][data-layout="new"][data-glas] .topbar{ background:linear-gradient(rgba(16,20,25,.96) 62%, rgba(16,20,25,0)); -webkit-mask-image:none; mask-image:none; }
+:root[data-ruhig] .run-bg ~ .run-dock{ background:rgba(26,29,34,.94); }
+:root[data-ruhig][data-stil="ivory"]:not([data-glas]) .run-bg ~ .run-dock{ background:rgba(251,248,242,.97); }
+:root[data-ruhig] .wb-leiste{ background:var(--bg); }
+:root[data-ruhig] :is(.tk .tk-foto, .area-tile .at-foto, .pa-opt.pa-foto img, .ort-foto .of-bild, .ort-thumb img, .fk-rubriken i, .builder-neu::after){ filter:none !important; }
+:root[data-ruhig] .builder-neu::after{ filter:none !important; }
+:root[data-ruhig] :is(.tk .tk-foto, .at-foto)::before, :root[data-ruhig] :is(.tk .tk-foto, .at-foto)::after{ mix-blend-mode:normal !important; }
+:root[data-ruhig] .tk .tk-foto::before{ opacity:.14 !important; }
+:root[data-ruhig] .player .ring2, :root[data-ruhig] .sr-bar, :root[data-ruhig] .fav-stern{ filter:none !important; }
+:root[data-ruhig] .kk-filter.kk-glow::before{ filter:none; opacity:.35; }

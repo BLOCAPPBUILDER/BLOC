@@ -369,7 +369,7 @@ function kkLueckeUebung(d, zone){
   return best;
 }
 function kkLueckeVorschlag(zone){
-  var s = state.db.settings, p = spGespeichert(2);
+  var s = state.db.settings, p = spStandard(2);
   p.zonen = [zone]; p.dur = Math.min(p.dur || 20, 20); delete p.anzahl;
   var d = buildSurprise(p);
   if(!d){ showToast(t("spNone")); return; }

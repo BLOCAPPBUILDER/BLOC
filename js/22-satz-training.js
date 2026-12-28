@@ -136,6 +136,21 @@ function satzAendern(id, q, kg, w){
   save();
   return true;
 }
+/* Eingetragenen Satz ganz löschen (Kevin 28.12., Wunsch eines Nutzers): das Arbeitsgewicht folgt der Runde; mit dem letzten Satz verschwindet die Runde */
+function satzLoeschen(id, q){
+  var l = studioOffen(studioEintrag(id)), i = satzBasisN(id) + q;
+  if(!l || !l.s[i]) return false;
+  var en = studioSchreib(id), g = studioEintragAlle(id);
+  l.s.splice(i, 1);
+  if(l.s.length){ var ak = rundeArbeitsKg(l); if(ak != null) en.kg = ak; }
+  else {
+    var o = {}; o[id] = [l]; g.log.splice(g.log.indexOf(l), 1); ntVerlaufWeg(o);
+    if(l.kgVor !== undefined) en.kg = l.kgVor; else { delete en.kg; delete g.kg; }
+  }
+  if(en.kg !== undefined) studioSpiegeln(id);
+  studioPR = null; trainingNachSatz(id); save();
+  return true;
+}
 /* Gewichtsvorschlag, Variante A „Minimal“ (2026-11-22, Kevin): Etikett mit X über dem passenden Feld, rotes i rechts unter der Figur öffnet die Erklärung.
    Gewicht und Wiederholungen übernimmt das Etikett direkt; Plateau, Satz mehr und Übungswechsel erst nach der Erklärung. */
 function satzTippAmKg(tp){ return ["kg", "runter", "pause", "assist", "assistRunter"].indexOf(tp.art) > -1 && tp.kg != null; }
@@ -421,13 +436,13 @@ function satzKarteHTML(id, i, n){
         '<div class="satz-feld">'+satzFeldKopf(t(zeitE ? (bs && satzReps(bs) > 1 ? "zkGesamtS" : "planArbeit") : "stReps"), tp, !tippKg, hatFigur)+'<div class="satz-zaehler"><button type="button" data-wminus aria-label="&minus;">&minus;</button>'+
           '<input type="number" inputmode="numeric" class="satz-w" value="'+(bs ? bs[1] : zeitE ? zeitStart : v.wdh)+'" aria-label="'+esc(t(zeitE ? "planArbeit" : "stReps"))+'"><button type="button" data-wplus aria-label="&plus;">&plus;</button></div></div>'+
       '</div>')+
-      (anstrengungModus() && !bs && !iv ? '<div class="satz-rpe" role="group" aria-label="'+esc(t("rpeTitel"))+'"><span>'+(anstrengungModus() === "rir" ? "RIR" : "RPE")+'</span>'+[6, 7, 8, 9, 10].map(function(r){
+      (anstrengungModus() && !bs && !iv ? '<div class="satz-rpe" role="group" aria-label="'+esc(t("rpeTitel"))+'"><span>'+(anstrengungModus() === "rir" ? "RIR" : "RPE")+rpeInfoHTML("rpe-satz")+'</span>'+[6, 7, 8, 9, 10].map(function(r){
         var an = satzKontext.rpe[id] === r; return '<button type="button" class="'+(an ? 'an' : '')+'" data-satzrpe="'+r+'" aria-pressed="'+an+'">'+(anstrengungModus() === "rir" ? 10 - r : r)+'</button>'; }).join("")+'</div>' : '')+
       (!koerper && !zeitE && !bs ? '<div class="sg-pct" data-sgpct="'+esc(id)+'"></div>' : '')+   // „≈ x % deines Maximums“
     '</div><div class="satz-aktion">'+
       '<div class="satz-pause" hidden><span>'+esc(t("stPause"))+'</span><b></b><button type="button" data-satzskip>'+esc(t("stSkip"))+'</button></div>'+
       (fertig && i < n-1 && !bs ? '<button type="button" class="satz-weiter" data-satzweiter>'+esc(t("satzNaechste"))+' ›</button>' : '')+   // bei der letzten Übung übernimmt der Fertig-Knopf unten
-      (bs ? '<button type="button" class="satz-los" data-satzset>'+esc(t("satzSpeichernN", { n:bearb + 1 }))+'</button><button type="button" class="satz-los zusatz" data-satzabbruch>'+esc(t("cancel"))+'</button>'
+      (bs ? '<button type="button" class="satz-los" data-satzset>'+esc(t("satzSpeichernN", { n:bearb + 1 }))+'</button><div class="satz-zwei"><button type="button" class="satz-los zusatz" data-satzweg>'+ICON_TRASH+' '+esc(t("satzLoeschenN", { n:bearb + 1 }))+'</button><button type="button" class="satz-los zusatz" data-satzabbruch>'+esc(t("cancel"))+'</button></div>'
           : iv ? '<button type="button" class="satz-los'+(fertig ? ' zusatz' : '')+'" data-satziv>'+(fertig ? '+ '+esc(t("satzNr", { n:h.s.length+1 })) : '▶ '+esc(t("satzIvLos")))+'</button>'
           : '<button type="button" class="satz-los'+(fertig ? ' zusatz' : '')+'" data-satzset>'+(fertig ? '+ ' : '')+esc(t("satzEintragenN", { n:(h ? h.s.length : 0)+1 }))+'</button>')+
     '</div></section>';
@@ -698,6 +713,13 @@ function renderSatzTraining(planId, start, offene){   // offene: ist die Übung 
       karteNeu(i); pauseZeigen();
     }); });
     if((a = k.querySelector("[data-satzabbruch]"))) a.addEventListener("click", function(){ tipp(); satzKontext.bearbeiten = null; karteNeu(i); pauseZeigen(); });
+    if((a = k.querySelector("[data-satzweg]"))) a.addEventListener("click", function(){
+      var be = satzKontext.bearbeiten, h = satzHeute(id); if(!be) return;
+      satzKontext.bearbeiten = null; tipp();
+      if(satzLoeschen(id, be.q)) showToast(t("satzGeloescht"));
+      if(h && be.q === h.s.length - 1) studioPauseStop();   // der gerade eingetragene war ein Versehen: seine Pause auch
+      karteNeu(i); pauseZeigen(); punkteFertig(); fertigKnopf(true);
+    });
     if((a = k.querySelector("[data-satziv]"))) a.addEventListener("click", function iv(ok){
       if(satzFelderLeer(koerper ? null : kgIn, wIn, satzZeitArt(id))) return;
       if(ok !== true && !koerper && satzKgStopp(id, kgIn, function(){ iv(true); })) return;

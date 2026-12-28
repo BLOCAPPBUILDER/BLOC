@@ -5,6 +5,23 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-28 · Töne, Tempo, Taktgeber, Nachtragen, Überrasch mich (Fassung 2026-12-28-1)
+Rückmeldungen von Kevin und Testpersonen (andere Android-Handys, Huawei, Samsung).
+- **Töne auf Android** (`Klaenge.java`, `js/18-audio.js`): Alle Signale spielt die App jetzt selbst als fertige Klangdateien über Android ab (28 Ogg in `android/app/src/main/assets/klaenge/`, gebaut mit `scripts/klaenge-bauen.mjs`). Vorher rechnete die Webansicht sie beim Abspielen aus; das blieb auf manchen Handys stumm und stockte auf anderen. Der ganze Timer wird vorab geplant und läuft auch bei ausgeschaltetem Bildschirm. Steht die Medienlautstärke auf 0, sagt BLOC das. Im Browser werden die Klänge einmal vorgerechnet.
+- **Übungskatalog, Filter und BLOC-Bau öffnen schneller** (`katFuellen`, js/11b): Zugeklappte Bereiche enthalten je Übung nur noch eine Hülle mit Namen und Suchtext; Bild, Stern und Werte kommen beim Aufklappen oder Suchen dazu. Gemessen im Browser mit vierfach gebremstem Prozessor: Katalog öffnen 1.341 → 195 ms, Filter tippen 1.549 → 179 ms, BLOC-Bau öffnen 1.374 → 217 ms, Seite mit 1.336 statt 14.843 Elementen.
+- **Öffnen der App:** Die Figur einer Übung wird erst gezeichnet, wenn sie gebraucht wird (`illuFaul`, js/02), nicht mehr alle 654 beim Start.
+- **Weniger Glas** (`js/00-geraet.js`, `design-ivory.css`): Android und Geräte mit wenig Speicher bekommen deckende Flächen statt laufend verwischtem Glas (`data-ruhig`); die unscharfen Hintergründe sind fertige Bilder (`img/bg-*.webp`, `scripts/hintergruende-bauen.mjs`).
+- **Gerät erkennen:** Kennt die Webansicht `color-mix()` oder `:has()` nicht (Huawei), schreibt BLOC die Regeln beim Start um. Querformat des Timers neu geordnet. Status- und Navigationsleiste folgen der Seite (`BlocFensterPlugin.java`). Übungskacheln stehen auf jedem Handy zu dritt nebeneinander.
+- **Akustischer Taktgeber** (`js/16f-taktgeber.js`, `Taktgeber.java`): läuft ab dem Start durchgehend, solange man langsamer ist als die Zielpace, und wird bis 20 s/km Rückstand stufenlos schneller, danach bleibt er gleich. Einstellen lassen sich nur an/aus und die Lautstärke. Schwelle und Klangwahl sind weg.
+- **Lauf beenden** fragt: Speichern · Nicht speichern (8 s „Rückgängig“) · Weiter aufzeichnen.
+- **Training nachtragen und bearbeiten** (`js/12b-nachtragen.js`): Tag, Beginn, Dauer, Übungen und Sätze frei wählbar. Einstiege: Kalender (Tag, verpasster Termin, Training antippen) und die Karte „Gespeicherte Trainings“ im Fortschritt. Der Termin am gewählten Tag gilt als erledigt. Beim Ändern ziehen Logbuch, Kurzverlauf, Wochensummen, Arbeitsgewicht und Rekorde mit.
+- **Satz löschen:** im laufenden Training und in gespeicherten Trainings den Satz antippen, dann „Satz … löschen“.
+- **Überrasch mich:** neuer Schritt 4 „Zeiten & Sprachansagen“ mit Zeit (ab Werk 1 Minute, 15 s Pause) oder Wiederholungen (3 × 12, 60 s Pause; ergibt einen BLOC mit Sätzen). Die Intensität bestimmt nur noch die Runden (2, 3 oder 4). Die Auswahl beginnt jedes Mal leer, ebenso die Filter beim Bauen eines BLOCs.
+- **Sprachansagen** sind ab Werk aus und werden einmalig ausgeschaltet; Schalter in den Einstellungen, auf dem Deckblatt und in Überrasch mich.
+- **RPE/RIR** hat ein i mit Erklärung. **Sicherungs-Hinweis** erst nach 30 Tagen Nutzung.
+- **Übungsbilder:** 365 Bilder ohne gezackten weißen Rand, zusammen ein Drittel kleiner. Liegestütz mit Tiefe zählt als Dip-Barren / Parallettes und steht nicht mehr bei Körpergewicht.
+- **Geprüft:** Einheitstest und Schnelltest, neue Prüfungen zu allen Punkten; Töne auf einem Android-Testgerät auch bei ausgeschaltetem Bildschirm. Uhr-Apps unverändert.
+
 ## 2026-12-26 · Begonnener Ersatz bleibt bis zum Ende (Fassung 2026-12-26-3)
 Kevin 26.12.: Die Gegenrichtung zu 26-2 genauso lösen.
 - **Vorher:** Sätze mit dem Ersatz gemacht, dann „Rücksicht auf“ mitten im Training aus- oder umgeschaltet: Der Ersatz verschwand, seine Sätze fehlten im gespeicherten Training und kamen erst später als eigenes Training dazu.

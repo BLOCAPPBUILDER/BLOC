@@ -54,8 +54,12 @@ function audioDriftPruefen(){
 
 function tickLoop(){
   if(playerState.rafId) cancelAnimationFrame(playerState.rafId);
+  var bildAm = 0, sekJetzt = null, pulsJetzt = null, balkenAm = 0;
   function frame(){
     if(!playerState || playerState.paused){ return; }
+    var jetzt = Date.now();
+    if(jetzt - bildAm < 30){ playerState.rafId = requestAnimationFrame(frame); return; }   // der Ring braucht keine 60 oder 120 Bilder je Sekunde; geändert wird nur, was sich ändert
+    bildAm = jetzt;
     var step = playerState.steps[playerState.idx];
     if(!step || step.phase==="done") return;
     if(advanceIfDue()) return;
@@ -64,12 +68,12 @@ function tickLoop(){
     playerState.remainingMs = remaining;
     var remSec = Math.ceil(remaining/1000);
     var timeEl = document.getElementById("pl-time");
-    if(timeEl) timeEl.textContent = fmtTime(remSec);
+    if(timeEl && remSec !== sekJetzt){ timeEl.textContent = fmtTime(remSec); sekJetzt = remSec; }
     ringSet(step.duration ? remaining / (step.duration*1000) : 0);
     // letzte 3 Sekunden: Ring pulsiert im Sekundentakt
-    var rw = document.getElementById("pl-ringwrap");
-    if(rw) rw.classList.toggle("pulse", remaining <= 3000 && remaining > 0);
-    updateProgress();
+    var rw = document.getElementById("pl-ringwrap"), puls = remaining <= 3000 && remaining > 0;
+    if(rw && puls !== pulsJetzt){ rw.classList.toggle("pulse", puls); pulsJetzt = puls; }
+    if(jetzt - balkenAm > 240){ balkenAm = jetzt; updateProgress(); }
     playerState.rafId = requestAnimationFrame(frame);
   }
   frame();

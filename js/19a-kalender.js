@@ -179,7 +179,7 @@ function kalWoandersHTML(tag){
   }).join("");
   return laeufe+einheitenListe().filter(function(x){ var e = x && x.tag === tag && x.termin ? kalFinde(x.termin) : null; return e && e.tag !== tag && (x.ex || []).length; }).map(function(x){
     var e = kalFinde(x.termin);
-    return '<div class="kal-frei" style="--kc:var(--text-dim)"><i class="ke-balken"></i><span class="ke-text"><b>'+esc(x.name || t("trFrei"))+'</b><small>'+
+    return '<div class="kal-frei" role="button" tabindex="0" data-kaltr="'+esc(x.id)+'" style="--kc:var(--text-dim)"><i class="ke-balken"></i><span class="ke-text"><b>'+esc(x.name || t("trFrei"))+'</b><small>'+
       esc(t(e.tag > tag ? "kalFuerVor" : "kalFuerNach", { d:kalTagKurz(e.tag) })+" · "+satzName(x.saetze || 0))+'</small></span></div>';
   }).join("");
 }
@@ -262,7 +262,7 @@ function kalFreiHTML(tag){   // Trainings ohne Termin: kleine Zeile mit Häkchen
     return '<div class="kal-frei kal-frei-lauf" style="--kc:var(--run-color, #e5573f)"><i class="ke-balken"></i><span class="ke-text"><b>'+esc(kalLaufName(x))+'</b><small>'+
       esc(t("kalOhnePlan")+" · "+kalLaufText(x))+'</small></span></div>';
   }).join("")+ab.frei.map(function(x){
-    return '<div class="kal-frei" style="--kc:var(--text-dim)"><i class="ke-balken"></i><span class="ke-text"><b>'+esc(x.name || t("trFrei"))+'</b><small>'+
+    return '<div class="kal-frei" role="button" tabindex="0" data-kaltr="'+esc(x.id)+'" style="--kc:var(--text-dim)"><i class="ke-balken"></i><span class="ke-text"><b>'+esc(x.name || t("trFrei"))+'</b><small>'+
       esc(t("kalOhnePlan")+" · "+satzName(x.saetze || 0))+'</small></span></div>';
   }).join("")+kalWoandersHTML(tag);
 }
@@ -566,6 +566,11 @@ function renderKalender(){
       var p = app.querySelector(".kal-panel"); if(p && p.scrollIntoView) p.scrollIntoView({ block:"nearest", behavior:"smooth" });
     });
   });
+  app.querySelectorAll("[data-kaltr]").forEach(function(el){   // Training ohne eigenen Termin: antippen zeigt es (ändern, löschen)
+    function auf(){ var x = einheitenListe().filter(function(q){ return q.id === el.getAttribute("data-kaltr"); })[0]; if(x) openTrainingDetail(x, kalNeu); }
+    el.addEventListener("click", auf);
+    el.addEventListener("keydown", function(ev){ if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); auf(); } });
+  });
   app.querySelectorAll("[data-kaleid]").forEach(function(el){
     function los(){ var e = kalFinde(el.getAttribute("data-kaleid")); if(e) kalEintragMenue(e); }
     el.addEventListener("click", los);
@@ -578,7 +583,9 @@ function kalTagText(tag){
   return kalTagDatum(tag).toLocaleDateString(currentLang() === "en" ? "en-GB" : "de-DE", { weekday:"long", day:"numeric", month:"long" });
 }
 function kalEintragMenue(e){
-  var o = kalAufloesen(e), acts = [];
+  var o = kalAufloesen(e), acts = [], tr = ntZumTermin(e), nq = !tr && !kalErledigt(e) && e.tag <= kalTagKey(Date.now()) ? ntTermin(e) : null;
+  if(tr) acts.push({ ico:ICON_EDIT, label:t("ntAnsehen"), fn:function(){ openTrainingDetail(tr, kalNeu); } });
+  if(nq) acts.push({ ico:ICON_EDIT, label:t("ntTitel"), fn:function(){ ntOeffnen(nq, e.tag, e.id, kalNeu); } });   // schon gemacht, nur nicht eingetragen
   if(kalVerpasst(e)) acts.push({ ico:P_PLAY, label:t("kalNachholen"), fn:function(){ kalVerschiebe(e.id, kalTagKey(Date.now())); kalNeu(); } });
   if(o.ok) acts.push({ ico:P_PLAY, label:t("kalStart"), fn:function(){ kalStarten(e); } });
   acts.push({ ico:ICON_EDIT, label:t("kalVerschieben"), fn:function(){ kalVerschiebenMenue(e); } });
@@ -599,7 +606,7 @@ function kalVerschiebenMenue(e){
   openActionSheet(t("kalVerschieben"), acts);
 }
 /* Auswahl mit Suche: items = [{ id, name, sub }] */
-function kalPicker(titel, items, onPick){
+function kalPicker(titel, items, onPick, onZu){   // onZu (optional): Abbrechen oder daneben getippt
   var root = document.getElementById("overlayRoot");
   root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet re-pick" role="dialog" aria-label="'+esc(titel)+'">'+
     '<h3>'+esc(titel)+'</h3>'+searchHTML("", "kp", t("wsSearchPh"))+
@@ -617,8 +624,9 @@ function kalPicker(titel, items, onPick){
     b.addEventListener("click", los);
     b.addEventListener("keydown", function(e){ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); los(); } });
   });
-  root.querySelector("[data-reclose]").addEventListener("click", zu);
-  root.querySelector(".confirm-overlay").addEventListener("click", function(e){ if(e.target.classList.contains("confirm-overlay")) zu(); });
+  function ab(){ zu(); if(onZu) onZu(); }
+  root.querySelector("[data-reclose]").addEventListener("click", ab);
+  root.querySelector(".confirm-overlay").addEventListener("click", function(e){ if(e.target.classList.contains("confirm-overlay")) ab(); });
 }
 function kalRunSheet(tag, rad){
   var root = document.getElementById("overlayRoot");
@@ -641,7 +649,7 @@ function kalRunSheet(tag, rad){
 /* „Hinzufügen“ an einem Tag: genau ein Teil je Eintrag – BLOC (Nach Sätzen), Workout aus dem Katalog, TrainingsBLOC oder Run */
 function kalHinzuMenue(tag){
   function fertig(art, ref){ kalHinzu(tag, { art:art, ref:ref }); kalNeu(); }
-  openActionSheet(kalTagText(tag), [
+  openActionSheet(kalTagText(tag), (tag <= kalTagKey(Date.now()) ? [{ ico:ICON_EDIT, label:t("ntTitel"), fn:function(){ ntMenue(tag, kalNeu); } }] : []).concat([
     { ico:HOME_ICON.timer, label:t("kalBloc"), fn:function(){
       var items = stPlaene().filter(function(p){ return !p.entwurf; }).map(function(p){ return { id:p.id, name:p.name, sub:planAnzahl(stPlanIds(p).length) }; });
       kalPicker(t("kalBloc"), items, function(id){ fertig("plan", id); });
@@ -673,7 +681,7 @@ function kalHinzuMenue(tag){
     } },
     { ico:HOME_ICON.run, label:t("kalRun"), fn:function(){ kalRunSheet(tag); } },
     { ico:HOME_ICON.bike, label:t("bikeTitle"), fn:function(){ kalRunSheet(tag, true); } }
-  ]);
+  ]));
 }
 
 /* ---------- Woche kopieren ---------- */

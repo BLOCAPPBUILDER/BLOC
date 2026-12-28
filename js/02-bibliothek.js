@@ -455,10 +455,10 @@ function suchRang(titel, q){
 function uebKachel(o){
   var gewaehlt = o.nr && o.nr.length;
   return '<div class="fig-karte wb-kachel'+(gewaehlt ? ' gewaehlt' : '')+(o.klasse ? ' '+o.klasse : '')+(/^(weighted-)?russian-twists?$/.test(o.bild || "") ? ' ua-kachel' : '')+'" role="button" tabindex="0" '+o.attr+
-      (o.q ? ' data-q="'+esc(o.q)+'"' : '')+' style="--cat:'+(o.cat || 'var(--accent)')+'"'+(o.nr ? ' aria-pressed="'+!!gewaehlt+'"' : '')+'>'+
+      (o.q ? ' data-q="'+esc(o.q)+'"' : '')+' style="--cat:'+(o.cat || 'var(--accent)')+'"'+(o.nr ? ' aria-pressed="'+!!gewaehlt+'"' : '')+(o.kurz ? ' data-spaet="1"><span class="fig-name">'+esc(o.name)+'</span></div>' : '>'+
     '<span class="fig-bild">'+(ILLU[o.bild] ? illuHTML(o.bild, "fig-illu") : '<span class="st-ohne">'+(o.ico || svgIcon(EQUIP_ICON.none))+'</span>')+
       (gewaehlt ? '<span class="wb-nr">'+o.nr.join("·")+'</span>' : '')+(o.innen || '')+'</span>'+
-    '<span class="fig-name">'+esc(o.name)+'</span>'+(o.unter || '')+'</div>';
+    '<span class="fig-name">'+esc(o.name)+'</span>'+(o.unter || '')+'</div>');   // kurz: nur die Hülle für einen zugeklappten Bereich (katFuellen, js/11b-katalog.js)
 }
 /* Antippen und Enter/Leertaste für Kacheln (Knöpfe in der Kachel, z. B. Info und Stern, zählen nicht) */
 function kachelKlick(root, sel, fn){
@@ -737,13 +737,17 @@ Object.keys(ILLU_VIEW2).forEach(function(id){
   if(v.p){ var r = gelenkeRichten(v.p.filter(Boolean)); v.p = [ r[0], v.p[1] ? r[1] : v.p[1] ]; }
 });
 var ILLU = {}, ILLU2 = {};
+/* Kevin 28.12. („läuft stockend“): die Figuren aller 620 Übungen zu zeichnen war der größte Brocken beim Öffnen der App. Jede entsteht jetzt erst, wenn sie zum ersten Mal gebraucht wird. */
+function illuFaul(o, id, bauen){
+  Object.defineProperty(o, id, { configurable:true, enumerable:true, get:function(){
+    var v = bauen(); Object.defineProperty(o, id, { value:v, writable:true, enumerable:true, configurable:true }); return v;
+  } });
+}
 Object.keys(ILLU_POSES).forEach(function(id){
-  var pp = ILLU_POSES[id];
-  ILLU[id] = [ qSVG(pp[0]), pp[1] ? qSVG(pp[1]) : null ];
+  illuFaul(ILLU, id, function(){ var pp = ILLU_POSES[id]; return [ qSVG(pp[0]), pp[1] ? qSVG(pp[1]) : null ]; });
 });
 Object.keys(ILLU_VIEW2).forEach(function(id){
-  var v = ILLU_VIEW2[id];
-  ILLU2[id] = [ qSVG(v.p[0]), v.p[1] ? qSVG(v.p[1]) : null ];
+  illuFaul(ILLU2, id, function(){ var v = ILLU_VIEW2[id]; return [ qSVG(v.p[0]), v.p[1] ? qSVG(v.p[1]) : null ]; });
 });
 function illuStillHTML(exId, cls){
   var p = ILLU[exId];

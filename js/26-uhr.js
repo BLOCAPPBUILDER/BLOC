@@ -917,7 +917,7 @@ if(IST_NATIV){
   speichereDB = save;
   document.addEventListener("visibilitychange", function(){ if(!document.hidden){ uhrSaetzeAbholen().then(uhrLaeufeHolen); uhrSync(true); } });
   setTimeout(function(){ uhrSaetzeAbholen().then(uhrLaeufeHolen); uhrSync(true); }, 2500);   // erst ein liegen gebliebener Stopp, dann die Läufe
-  setTimeout(function(){ if(state.db.settings.sound !== false && typeof nativTimerKlaenge === "function") nativTimerKlaenge(); }, 8000);   // Klänge bereitlegen, damit ein Timer der Uhr über Handy oder Box klingt (UhrTonService)
+  setTimeout(function(){ if(state.db.settings.sound !== false) klangNativ("klangStand", {}); }, 3000);   // Klang und Lautstärke merken und laden: der erste Ton kommt sofort, und ein Timer der Uhr klingt über Handy oder Box genauso (UhrTonService)
 }
 
 /* ---------- Lauf: Uhr als Anzeige und Fernbedienung (Variante A) ----------

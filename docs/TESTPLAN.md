@@ -7,7 +7,9 @@ Diese Liste vor einer neuen Fassung kurz auf einem echten Handy durchgehen (Andr
 ## Töne und Sprache
 - [ ] Timer starten: Arbeits-, Pausen- und Block-Pausen-Ton kommen pünktlich (kein Verspäten nach einigen Minuten).
 - [ ] Tick in den letzten 3 Sekunden hörbar, auch bei leiser Musik einer anderen App (Musik läuft weiter).
-- [ ] Sprachansagen an: Übungsname wird angesagt; aus: bleibt still.
+- [ ] Töne auf mindestens einem Samsung- und einem Huawei-Handy: alle Signale hörbar, sauber, auch bei ausgeschaltetem Bildschirm. Medienlautstärke auf 0: Hinweis erscheint.
+- [ ] Sprachansagen (ab Werk aus) an: Übungsname wird angesagt; aus: bleibt still.
+- [ ] Run mit Ziel „Tempo“: Der Taktgeber klickt ab dem Start, je langsamer desto schneller (bis 20 s/km Rückstand), bei Zielpace oder schneller still.
 - [ ] Run: „Los!“ nach dem Countdown, Ansage nach jedem Kilometer (Sprache = App-Sprache), Hörprobe klingt wie erwartet.
 - [ ] Intervall-Lauf: Signal und „Laufen!“/„Gehen!“ beim Wechsel, Tick vor dem Wechsel.
 - [ ] iPhone: Stummschalter an = keine Töne (erwartet, steht in den Einstellungen).

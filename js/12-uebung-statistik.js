@@ -1414,12 +1414,13 @@ function statTrainingsHTML(){
   return '<details class="card stat-karte stat-kal stat-falt stat-trainings" data-statfalt="trainings"'+(statOffen.trainings ? ' open' : '')+'><summary><b>'+esc(t("trStatTitel"))+'</b><span class="sk-sub">'+esc(t("trStatSub", { n:alle.length }))+'</span><span class="sk-chev">'+ICON_CHEV+'</span></summary>'+
     gruppen+
     '<details class="tr-gr" data-statfalt="trg-datum"'+(statOffen["trg-datum"] ? ' open' : '')+'><summary><b>'+esc(t("statTrDatum"))+'</b><span class="sk-sub">'+alle.length+'</span><span class="sk-chev">'+ICON_CHEV+'</span></summary>'+
-    trainingsZeilenHTML(alle.slice(0, trAnzahl.stat))+trMehrHTML("stat", alle.length)+'</details></details>';
+    '<button type="button" class="nt-plus" data-ntneu>+ '+esc(t("ntTitel"))+'</button>'+trainingsZeilenHTML(alle.slice(0, trAnzahl.stat))+trMehrHTML("stat", alle.length)+'</details></details>';
 }
 function statTrainingsBinden(neu){
   app.querySelectorAll("[data-trmehr]").forEach(function(b){
     b.addEventListener("click", function(e){ e.stopPropagation(); var k = b.getAttribute("data-trmehr"); trAnzahl[k] += 20; neu(); });
   });
+  app.querySelectorAll("[data-ntneu]").forEach(function(b){ b.addEventListener("click", function(){ ntMenue(kalTagKey(Date.now()), neu); }); });
   app.querySelectorAll("[data-trdetail]").forEach(function(b){
     b.addEventListener("click", function(){
       var x = null, id = b.getAttribute("data-trdetail");
@@ -1480,7 +1481,7 @@ function einheitRekordeNeu(ids){
 }
 /* Training löschen: mit seinen Runden, dem Eintrag im Kurzverlauf und dem davon abhängigen Arbeitsgewicht. Andere Trainings bleiben. */
 function einheitLoeschen(x){
-  var weg = {}, hist = state.db.history || [];
+  var weg = {};
   (x.ex || []).forEach(function(a){
     var tr = einheitRunden(x, a), g = studioEintragAlle(a.id);
     if(!tr.length || !g) return;
@@ -1488,16 +1489,7 @@ function einheitLoeschen(x){
     g.log = g.log.filter(function(l){ return weg[a.id].indexOf(l) < 0; });
   });
   var ids = Object.keys(weg);
-  function trifft(l, h){ var von = h.studio, bis = von + (+h.dur || 0)*1000; return l.at <= bis && (l.letzte || l.zuAt || l.at) >= von; }
-  state.db.history = hist.filter(function(h){
-    if(!h || !h.studio) return true;
-    var vorher = (h.ex || []).length;
-    h.ex = (h.ex || []).filter(function(id){
-      if(!weg[id] || !weg[id].some(function(l){ return trifft(l, h); })) return true;
-      return ((studioEintragAlle(id) || {}).log || []).some(function(l){ return trifft(l, h); });
-    });
-    return !vorher || h.ex.length > 0;
-  });
+  ntVerlaufWeg(weg);
   ids.forEach(function(id){ einheitKgNeu(id, weg[id]); });
   state.db.settings.einheiten = einheitenListe().filter(function(e){ return e.id !== x.id; });
   einheitRekordeNeu(ids);
@@ -1517,6 +1509,14 @@ function einheitSatzAendern(x, i, j, kg, w){
   save();
   return true;
 }
+/* Satz eines gespeicherten Trainings löschen; mit dem letzten Satz geht die Übung. false: es war der letzte Satz des Trainings (dann das Training löschen) */
+function einheitSatzLoeschen(x, i, j){
+  var ex = JSON.parse(JSON.stringify(x.ex)), a = ex[i]; if(!a || !a.s[j]) return true;
+  a.s.splice(j, 1); if(!a.s.length) ex.splice(i, 1);
+  if(!ex.length) return false;
+  trainingEintragen({ start:ntStart(x), dauer:x.dauer || 0, plan:x.plan, name:x.name, ex:ex, notiz:x.notiz }, x);
+  return true;
+}
 function trainingUebungenAendernHTML(ex, wahl){
   return ex.map(function(x, i){
     var e = findExercise(x.id);
@@ -1533,14 +1533,14 @@ function openTrainingDetail(x, neu, wahl){
   var editor = ws ? '<div class="tr-edit"><b>'+esc(t("trSatzAendern", { u:wEx ? tplText(wEx.name) : wa.id, n:wahl.j + 1 }))+'</b><div class="st-eingabe'+(ohneKg ? ' tr-eins' : '')+'">'+
       (ohneKg ? '' : '<div class="st-feld"><label for="tr-kg">'+esc(t("stKg"))+'</label><div class="stepper st-step"><button type="button" data-kgminus aria-label="&minus;">&minus;</button><input type="text" inputmode="decimal" id="tr-kg" value="'+esc(studioKg(ws[0]))+'"><button type="button" data-kgplus aria-label="&plus;">&plus;</button></div></div>')+
       '<div class="st-feld"><label for="tr-w">'+esc(t(sek ? (satzReps(ws) > 1 ? "zkGesamtS" : "planArbeit") : "stReps"))+'</label><div class="stepper st-step"><button type="button" data-wminus aria-label="&minus;">&minus;</button><input type="number" inputmode="numeric" id="tr-w" value="'+ws[1]+'"><button type="button" data-wplus aria-label="&plus;">&plus;</button></div></div>'+
-    '</div><div class="btn-row"><button type="button" class="btn btn-secondary" data-trabbruch>'+esc(t("cancel"))+'</button><button type="button" class="btn btn-primary" data-trsatzok>'+esc(t("satzSpeichernN", { n:wahl.j + 1 }))+'</button></div></div>' : '';
+    '</div><div class="btn-row mit-weg"><button type="button" class="btn btn-secondary" data-trsatzweg aria-label="'+esc(t("satzLoeschenN", { n:wahl.j + 1 }))+'">'+ICON_TRASH+'</button><button type="button" class="btn btn-secondary" data-trabbruch>'+esc(t("cancel"))+'</button><button type="button" class="btn btn-primary" data-trsatzok>'+esc(t("satzSpeichernN", { n:wahl.j + 1 }))+'</button></div></div>' : '';
   root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet tr-sheet" role="dialog" aria-label="'+esc(t("trTitel"))+'">'+
     '<h3>'+esc(x.name || t("trFrei"))+'</h3><p>'+esc(tag)+'</p>'+
     trainingZahlenHTML({ ex:x.ex, saetze:x.saetze, vol:x.vol, wdh:x.wdh, dauer:x.dauer, rek:x.rek })+trainingUebungenAendernHTML(x.ex, wahl)+
     (ws ? editor : '<p class="tr-satz-hinweis">'+esc(t("trSatzHinweis"))+'</p>')+
     (x.notiz ? '<p class="tr-notiz">'+esc(x.notiz)+'</p>' : '')+
-    (ws ? '' : '<div class="btn-row"><button class="btn btn-secondary" data-cancel>'+esc(t("close"))+'</button>'+
-    '<button class="btn btn-secondary" data-trdel>'+ICON_TRASH+' '+esc(t("del"))+'</button></div>')+'</div></div>';
+    (ws ? '' : '<div class="btn-row mit-weg"><button class="btn btn-secondary" data-trdel aria-label="'+esc(t("del"))+'">'+ICON_TRASH+'</button><button class="btn btn-secondary" data-cancel>'+esc(t("close"))+'</button>'+
+    '<button class="btn btn-primary" data-trbearb>'+svgIcon(ICON_EDIT)+' '+esc(t("ntAendern"))+'</button></div>')+'</div></div>';
   function zu(){ root.innerHTML = ""; }
   root.querySelector(".confirm-overlay").addEventListener("click", function(ev){ if(ev.target.classList.contains("confirm-overlay")) zu(); });
   root.querySelectorAll("[data-tredit]").forEach(function(b){ b.addEventListener("click", function(){
@@ -1556,6 +1556,10 @@ function openTrainingDetail(x, neu, wahl){
     root.querySelector("[data-wminus]").addEventListener("click", function(){ wIn.value = Math.max(1, (parseInt(wIn.value) || 0) - wSchritt); });
     root.querySelector("[data-wplus]").addEventListener("click", function(){ wIn.value = Math.min(wMax, (parseInt(wIn.value) || 0) + wSchritt); });
     root.querySelector("[data-trabbruch]").addEventListener("click", function(){ openTrainingDetail(x, neu); });
+    root.querySelector("[data-trsatzweg]").addEventListener("click", function(){
+      if(!einheitSatzLoeschen(x, wahl.i, wahl.j)){ confirmSheet(t("trDelQ"), t("ntLetzter"), t("del"), function(){ einheitLoeschen(x); if(neu) neu(); }, function(){ openTrainingDetail(x, neu); }); return; }
+      showToast(t("satzGeloescht")); if(neu) neu(); openTrainingDetail(x, neu);
+    });
     root.querySelector("[data-trsatzok]").addEventListener("click", function(){
       if(satzFelderLeer(kgIn, wIn, sek)) return;
       var kg = kgWert(), w = Math.max(1, Math.min(wMax, parseInt(wIn.value) || 1));
@@ -1566,6 +1570,7 @@ function openTrainingDetail(x, neu, wahl){
     return;
   }
   root.querySelector("[data-cancel]").addEventListener("click", zu);
+  root.querySelector("[data-trbearb]").addEventListener("click", function(){ openNachtragen({ x:x, nachher:neu }); });
   root.querySelector("[data-trdel]").addEventListener("click", function(){
     confirmSheet(t("trDelQ"), t("trDelText"), t("del"), function(){
       einheitLoeschen(x);

@@ -2787,10 +2787,10 @@ G("incline-push-up", "Erhöhte Liegestütze (Hände auf Bank)", "Incline Push-up
   "Abs and glutes tight, neck long.|Elbows about 45° to your body.", "Letting the hips sag or poking the head forward.",
   "brust", null, "liegestütz schräg erhöht");
 G("deficit-push-up", "Liegestütze mit Tiefe (Deficit)", "Deficit Push-up", "arms", 3, 30, 0,
-  "Hände erhöht, Brust sinkt unter Handhöhe", "Hands raised, chest drops below hand height", 60, 3, 3, "none",
+  "Hände auf Griffen, Brust sinkt unter Handhöhe", "Hands on handles, chest drops below hand height", 60, 3, 3, "dip",
   ["Brust", "Vordere Schulter, Trizeps, Rumpf", "Chest", "Front delts, triceps, core"],
-  "Die Hände auf zwei stabile Erhöhungen (Hantelscheiben, Griffe, Blöcke) stellen, Körper gerade.|Die Brust tief zwischen die Hände absenken, bis du Dehnung spürst.|Kraftvoll hochdrücken und oben die Schultern stabil halten.",
-  "Put your hands on two sturdy raised surfaces (plates, handles, blocks), body straight.|Lower your chest deep between your hands until you feel a stretch.|Push up powerfully and keep your shoulders stable at the top.",
+  "Die Hände auf Liegestützgriffe oder Parallettes setzen (im Studio gehen auch zwei Hantelscheiben), Körper gerade.|Die Brust tief zwischen die Hände absenken, bis du Dehnung spürst.|Kraftvoll hochdrücken und oben die Schultern stabil halten.",
+  "Put your hands on push-up handles or parallettes (at the gym, two weight plates work too), body straight.|Lower your chest deep between your hands until you feel a stretch.|Push up powerfully and keep your shoulders stable at the top.",
   "Schulterblätter bleiben stabil, Bauch fest.|Nur so tief, wie die Schulter angenehm bleibt.", "Mit rundem Rücken oder wackeligen Unterlagen arbeiten.",
   "Shoulder blades stay stable, core firm.|Only as deep as your shoulders stay comfortable.", "Rounded back or wobbly supports.",
   "brust", null, "liegestütz tief erhöht deficit");

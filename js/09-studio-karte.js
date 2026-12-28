@@ -999,7 +999,7 @@ function renderStudioKarte(id){
         return '<button type="button" class="fc-chip'+(studioSatzTypWahl === ty ? ' on' : '')+'" data-sttyp="'+ty+'" aria-pressed="'+(studioSatzTypWahl === ty)+'">'+esc(t("satzTypLang_"+ty))+'</button>'; }).join("")+'</div>'+
       '<button type="button" class="st-typ-faq" data-faqauf="satzarten">'+esc(t("satzTypFaq"))+' ›</button></details>'+
       // Anstrengung des nächsten Satzes (RPE oder RIR, in den Einstellungen einschaltbar); nochmal antippen nimmt die Angabe zurück
-      (anstrengungModus() ? '<div class="st-typen st-rpe" role="group" aria-label="'+esc(t("rpeTitel"))+'"><span>'+esc(anstrengungModus() === "rir" ? "RIR" : "RPE")+'</span>'+
+      (anstrengungModus() ? '<div class="st-typen st-rpe" role="group" aria-label="'+esc(t("rpeTitel"))+'"><span>'+esc(anstrengungModus() === "rir" ? "RIR" : "RPE")+rpeInfoHTML("rpe-karte")+'</span>'+
         [6, 7, 8, 9, 10].map(function(r){
           return '<button type="button" class="fc-chip'+(studioRpeWahl === r ? ' on' : '')+'" data-strpe="'+r+'" aria-pressed="'+(studioRpeWahl === r)+'">'+(anstrengungModus() === "rir" ? 10 - r : r)+'</button>'; }).join("")+'</div>' : '')+
       // Übungen ohne Gewicht tragen nur die Wiederholungen ein (kein Gewichtsfeld, kein Schritt, kein Scheibenrechner)
@@ -1164,9 +1164,10 @@ function studioPauseStart(id, sek){
   studioPauseTonPlan();
 }
 function studioPauseTonPlan(){
-  if(!studioPause || !state.db.settings.sound || !audioCtx()) return;
-  for(var k=3; k>=1; k--) if(studioPause.ende - k*1000 > Date.now()) schedNotes(tickNotes(), studioPause.ende - k*1000);
-  schedNotes(currentSoundStyle().work, studioPause.ende);
+  if(!studioPause || !state.db.settings.sound || lautstaerke() <= 0) return;
+  var toene = [3, 2, 1].map(function(k){ return { at:studioPause.ende - k*1000, art:"tick" }; }).filter(function(x){ return x.at > Date.now(); }).concat({ at:studioPause.ende, art:"work" });
+  if(schedNativ(toene) || !audioCtx()) return;
+  toene.forEach(function(x){ schedKlang(x.art, x.at); });
 }
 /* Zurück aus dem Hintergrund: der Audio-Takt stand still, die Töne der Satzpause neu an die Wanduhr binden */
 document.addEventListener("visibilitychange", function(){

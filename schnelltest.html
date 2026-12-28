@@ -55,6 +55,7 @@
   function $(s) { return D.querySelector(s); }
   function $$(s) { return Array.prototype.slice.call(D.querySelectorAll(s)); }
   function klick(s) { var el = typeof s === "string" ? $(s) : s; if (!el) throw new Error("nicht gefunden: " + s); el.click(); return el; }
+  function auf(s) { var d = $(s).closest("details.kat-gr"); if (d && !d.open) d.querySelector("summary").click(); return s; }   // Bereich aufklappen: Bild und Stern einer Kachel entstehen erst dabei
   function pruefe(b, text) { if (!b) throw new Error(text); }
   function sichtbar(el) { return el && el.style.display !== "none" && !el.hidden && el.offsetParent !== null; }
   function eingeben(el, wert) { el.value = wert; el.dispatchEvent(new W.Event("input", { bubbles: true })); el.dispatchEvent(new W.Event("change", { bubbles: true })); }
@@ -360,11 +361,12 @@
       await bis(function () { return $("[data-spgo]"); }, 3000, "Einstellungen");
       pruefe(!$('[data-spmain="stretch"]'), "Stretch-Kachel ist noch da");
       pruefe($$("[data-spgrp]").length === 7 && $('[data-spgrp="bauch"]') && !$("[data-spmain]") && $('[data-spcat="cardio"]'), "erwartet 7 Muskel-Chips (Rumpf / Bauch eine Gruppe, Beine und Po getrennt) und Cardio statt Kategorie-Kacheln, gefunden " + $$("[data-spgrp]").length);
-      // kein Ort mehr: Schritt 1 Trainingsart (drei Karten, Standard Körpergewicht), Schritt 2 Ausrüstung (sieben Chips), Schritt 3 Muskel
+      // kein Ort mehr: Schritt 1 Trainingsart (drei Karten, Standard Körpergewicht), Schritt 2 Ausrüstung (sieben Chips), Schritt 3 Muskel, Schritt 4 Zeiten & Sprachansagen (28.12.)
       pruefe(!$("#overlayRoot [data-bauort]") && !$("#overlayRoot [data-katort]") && !$("#overlayRoot [data-spequip]") && !$("#overlayRoot [data-sport]"), "Überrasch mich: Ort oder alte Ausrüstungs-Chips stehen noch im Fenster");
-      pruefe($$("#overlayRoot .ort-foto[data-sptrain]").length === 3 && (W.state.db.settings.surprise || $$("#overlayRoot [data-sptrain].on").length === 0), "Überrasch mich: drei Karten der Trainingsart, beim ersten Mal nichts vorausgewählt");
+      pruefe($$("#overlayRoot .ort-foto[data-sptrain]").length === 3 && $$("#overlayRoot [data-sptrain].on").length === 0, "Überrasch mich: drei Karten der Trainingsart, nichts vorausgewählt");
       pruefe($$("#overlayRoot [data-spausr]").length === 9 && $$("#overlayRoot [data-spausr].on").length === 0, "Überrasch mich: neun Ausrüstungs-Chips, keiner gewählt");
-      pruefe($$("#overlayRoot .bau-schritt.af-schritt").length === 3, "Überrasch mich: drei Schritte erwartet, gefunden " + $$("#overlayRoot .bau-schritt.af-schritt").length);
+      pruefe($("#sp-work").value === "60" && $("#sp-rest").value === "15", "Überrasch mich: ab Werk 1 Minute und 15 s Pause");
+      pruefe($$("#overlayRoot .bau-schritt.af-schritt").length === 4, "Überrasch mich: vier Schritte erwartet, gefunden " + $$("#overlayRoot .bau-schritt.af-schritt").length);
       klick("[data-spgo]");
       await bis(function () { return $$(".wb-ablauf").length >= 2; }, 3000, "Übungen im Deckblatt");
       var vorher = $$(".wb-ablauf .fig-name").map(function (x) { return x.textContent; }).join();
@@ -677,10 +679,10 @@
       pruefe($$("[data-studio][data-ortfremd]").length > 20 && $$("[data-studio][data-ortfremd]").every(function (c) { return c.style.display === "none"; }), "Ohne Suche zeigt der Katalog nur die gewählte Trainingsart");
       await trainNur(["studio"]);   // die folgenden Schritte brauchen die Fitnessstudio-Übungen
       await bis(function () { return $('[data-sttrain="studio"].on') && !$('[data-sttrain="body"].on') && $("#st-q"); }, 2000, "Trainingsart Fitnessstudio im Übungskatalog");
-      klick('[data-studio="butterfly"] [data-exfav]');
+      klick(auf('[data-studio="butterfly"]') + ' [data-exfav]');
       var favZeile = await bis(function () { return $('details[data-katgr="fav"]'); }, 2000, "Bereich „Meine Übungen“");
       pruefe(favZeile.querySelector('[data-studio="butterfly"]:not([data-ortfremd])') && $$("details.kat-gr")[0] === favZeile, "Stern: Butterfly steht nicht oben");
-      klick(favZeile.querySelector('[data-exfav]'));
+      auf('details[data-katgr="fav"] [data-studio]'); klick(favZeile.querySelector('[data-exfav]'));
       W.scrollTo(0, 2000);
       klick('[data-studio="leg-press"]:not([data-ortfremd])');
       var kg = await bis(function () { return $("#st-kg"); }, 3000, "Karte");
@@ -720,7 +722,7 @@
       klick('[data-wbex="burpees"]');
       klick("[data-wbordnen]");
       pruefe($$(".wb-mini").length === 3, "Ordnen verliert Übungen");
-      klick('[data-wbex="plank"] [data-exfav]');
+      klick(auf('[data-wbex="plank"]') + ' [data-exfav]');
       pruefe($('[data-wbex="plank"] .ex-fav.on'), "Stern lässt sich nicht setzen");
       klick('[data-wbex="plank"] [data-exfav]');
       pruefe($(".wb-leiste [data-tocover]") && !$(".wb-leiste [data-tocover]").disabled, "Start-Leiste fehlt");
@@ -777,6 +779,7 @@
       pruefe($$(".bau-schritt").length === 2 && !$("[data-bauart]"), "Baukasten: zwei Überschriften, keine Knöpfe Nach Zeit/Sätzen");
       W.go("#mybuild/new");
       await bis(function () { return $$("[data-wbex]").length > 50; }, 3000, "Übungskacheln");
+      auf("[data-wbex]");
       pruefe(!$("button[data-exinfo]") && $(".wb-kachel .wb-i"), "Das „i“ soll nur ein Hinweis sein, kein Knopf");
       klick('[data-wbex="air-squats"]');
       pruefe(!$("#overlayRoot .info-sheet") && $$(".wb-kachel.gewaehlt").length === 1, "Ein Tipp wählt die Übung aus und öffnet keine Info");
@@ -841,6 +844,8 @@
       await zuMeine();
       klick(await bis(function () { return $("[data-plan]"); }, 3000, "Plan"));
       klick(await bis(function () { return $("[data-planedit]"); }, 3000, "Bearbeiten"));
+      await bis(function () { return $(".air-filter") && $("details.kat-gr [data-planex]"); }, 3000, "Plan-Bau");
+      auf('[data-planex="bench-press"]');
       await bis(function () { return $(".air-filter") && $$("[data-planex] .st-mus").length > 20; }, 3000, "Filter und Angaben im Plan-Bau");
       var alle = $$("[data-planex]").length;
       await filterAuf();
@@ -1092,6 +1097,7 @@
       await bis(function () { return !W.document.getElementById("run-dunkel"); }, 3500, "Abdunkeln: 2 s halten weckt auf");
       pruefe(said.length === 1 && /1 Kilometer/.test(said[0]) && /Pace/.test(said[0]) && /pro Kilometer/.test(said[0]), "Ansage bei 1 km fehlt oder falsch: " + said.join("|"));
       klick("[data-runend]");
+      (await bis(function () { return W.document.querySelector("#run-ende-frage [data-ja]"); }, 2000, "Frage beim Beenden, ob gespeichert werden soll")).click();
       await bis(function () { return /^#rundetail/.test(W.location.hash) && $(".run-fertig"); }, 3000, "Lauf-Detail mit Abschlusskarte");
       pruefe(/erster Lauf/.test($(".run-fertig").textContent), "Abschlusskarte ohne Highlight");
       pruefe($$(".run-kms .rk").length >= 1 && /\/km/.test($(".run-kms").textContent), "Pace je Kilometer fehlt");
@@ -1140,6 +1146,7 @@
       for (var j = 0; j < 4; j++) { lat += 10 / 111320; ts += 2000; cb({ coords: { latitude: lat, longitude: 11, accuracy: 8, speed: 3 }, timestamp: ts }); }
       await bis(function () { return !/Auto-Pause/.test($("#run-gps").textContent) && /Pause/.test($("[data-runpause]").textContent) && !/Weiter/.test($("[data-runpause]").textContent); }, 3000, "Weiter von selbst nach Bewegung");
       klick("[data-runend]");
+      (await bis(function () { return W.document.querySelector("#run-ende-frage [data-ja]"); }, 2000, "Frage beim Beenden, ob gespeichert werden soll")).click();
       await bis(function () { return /^#rundetail/.test(W.location.hash); }, 3000, "Lauf-Detail");
       var rr = daten().settings.runs.filter(function (r) { return r.iv; })[0];
       pruefe(rr && rr.iv.lauf === 60 && rr.pause > 3000, "Intervall/Pausenzeit nicht gespeichert: " + JSON.stringify(rr && { iv: rr.iv, p: rr.pause }));
@@ -1287,15 +1294,15 @@
       }
       function artenVon(ids) { return ids.map(function (id) { return W.exTrainArt(W.findExercise(id)); }); }
       function exIds(d) { return d.items.map(function (it) { return it.ex; }); }
-      // 1) gespeicherte Einstellung im alten Format (equips: ["none"], kein Ort, keine Trainingsart): Körpergewicht, keine Studio-Geräte
+      // 1) eine früher gespeicherte Auswahl gilt nicht mehr (28.12.: das Fenster beginnt immer leer); Körpergewicht zieht keine Studio-Geräte
       await surpriseAuf();
-      pruefe($$("#overlayRoot [data-sptrain]").length === 3 && $$("#overlayRoot [data-sptrain].on").length === 1 && $('#overlayRoot [data-sptrain="body"].on'), "Überrasch mich: aus dem alten Format soll Körpergewicht gewählt sein");
+      pruefe($$("#overlayRoot [data-sptrain]").length === 3 && $$("#overlayRoot [data-sptrain].on").length === 0, "Überrasch mich: es soll nichts vorausgewählt sein");
+      await trainNur(["body"], "sptrain");
       pruefe(!$('#overlayRoot [data-spequip]') && $$("#overlayRoot [data-spausr]").length === 9, "Überrasch mich: alte Ausrüstungs-Chips (data-spequip) stehen noch da, neun neue (data-spausr) erwartet");
       var cf = await surpriseGo("Körpergewicht");
       pruefe(cf && cf.items.length > 2 && cf.items.every(function (it) { return !W.exIstStudio(W.findExercise(it.ex)); }), "Überrasch mich mit Körpergewicht zieht Geräteübungen");
       pruefe(artenVon(exIds(cf)).every(function (a) { return a === "body"; }), "Überrasch mich mit Körpergewicht zieht Übungen mit Ausrüstung: " + artenVon(exIds(cf)).join());
-      var gesp = daten().settings.surprise;
-      pruefe(gesp && gesp.train && gesp.train.join() === "body" && !gesp.orte && !gesp.ort, "Überrasch mich speichert die Trainingsart, nicht mehr den Ort: " + JSON.stringify(gesp));
+      pruefe(daten().settings.surprise === undefined, "Überrasch mich merkt sich die Auswahl nicht: " + JSON.stringify(daten().settings.surprise));
       // 2) Fitnessstudio: nur Übungen dieser Art
       await surpriseAuf();
       await trainNur(["studio"], "sptrain");
@@ -1379,7 +1386,7 @@
       pruefe(beide.train.slice().sort().join() === "body,studio", "Alte Orte Fitnessstudio + Freiluft werden zu Fitnessstudio + Körpergewicht: " + JSON.stringify(beide.train));
       var bi = ziehen(neuP({ orte: ["studio", "frei"], equips: ["none"] }));
       pruefe(bi.every(function (id) { var a = W.exTrainArt(W.findExercise(id)); return a === "studio" || a === "body"; }), "Beide alten Orte ziehen Stangenübungen");
-      // Das Fenster zeigt die umgerechnete Wahl und speichert sie im neuen Format
+      // Seit 2026-12-28-1 beginnt das Fenster immer leer: eine früher gespeicherte Wahl zählt nicht mehr
       var db = JSON.parse(W.localStorage.getItem(KEY));
       db.settings.surprise = neuP({ orte: ["frei"], equips: ["none"] }); db.settings.stTrain = []; db.settings.stAusr = [];
       W.localStorage.setItem(KEY, JSON.stringify(db));
@@ -1387,7 +1394,8 @@
       zuWorkout();
       await zuBaukasten();
       klick(await bis(function () { return $("[data-surprise]"); }, 3000, "Überrasch mich"));
-      await bis(function () { return $('#overlayRoot [data-sptrain="body"].on') && $$("#overlayRoot [data-sptrain].on").length === 1; }, 2000, "Altes Format: Körpergewicht gewählt");
+      await bis(function () { return $$("#overlayRoot [data-sptrain]").length > 2; }, 2000, "Fenster offen");
+      pruefe(!$$("#overlayRoot [data-sptrain].on").length, "Überrasch mich beginnt nicht leer");
       klick("#overlayRoot [data-cancel]");
     }],
     ["Ruhige Farbwelt: Symbole schwarz/weiß, Startseite ohne farbige Kontur, Suche unterscheidet den Ort", async function () {

@@ -118,7 +118,7 @@ function gpsClear(h){
 }
 
 /* Timer im Hintergrund (nur App): ein eigener Vordergrund-Dienst zeigt den laufenden Timer in der Benachrichtigungsleiste
-   (Phase, Übung, Restzeit) und hält die App wach, damit die vorgeplanten Signaltöne auch in einer anderen App oder bei
+   (Phase, Übung, Restzeit) und hält die App wach, damit die eingeplanten Signaltöne (klangNativ in js/18-audio.js) auch in einer anderen App oder bei
    gesperrtem Bildschirm klingen. Musik anderer Apps läuft weiter. schritte: [{ name, ende (Wanduhr ms) }]; ohne Angaben: Anzeige weg. */
 var nativTimerAn = false;
 function nativTimerAnzeige(d){
@@ -135,19 +135,6 @@ function nativTimerAnzeige(d){
     nativTimerAn = true; los();
   }catch(e){}
   return true;
-}
-/* Klänge für den Timer-Dienst: einmal je Klangstil/Lautstärke/Raum gerendert und abgelegt (klaengeRendern in js/18-audio.js). Liefert ein Promise mit dem Schlüssel. */
-var nativKlangFertig = "", nativKlangLaeuft = null;
-function nativTimerKlaenge(){
-  var bt = nativPlugin("BlocTimer");
-  if(!bt || typeof klaengeRendern !== "function") return Promise.resolve("");
-  var k = klangSchluessel();
-  if(k === nativKlangFertig) return Promise.resolve(k);
-  if(nativKlangLaeuft && nativKlangLaeuft.k === k) return nativKlangLaeuft.p;
-  var p = klaengeRendern().then(function(d){ return bt.klaenge({ klang:k, dateien:d }); }).then(function(){ nativKlangFertig = k; return k; })
-    .catch(function(e){ console.error("BLOC: Klänge für den Timer-Dienst", e); return ""; });
-  nativKlangLaeuft = { k:k, p:p };
-  return p;
 }
 /* Pause/Weiter aus der Benachrichtigung oder am Kopfhörer: der Timer-Knopf wird gedrückt, als hätte man ihn selbst angetippt */
 (function(){
