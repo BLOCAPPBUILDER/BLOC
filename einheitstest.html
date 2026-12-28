@@ -350,61 +350,56 @@
     gleich(e.sag.length >= 2, true, "Ansagen am Kilometer: " + e.sag.length); wahr(/zu langsam|too slow/.test(e.sag[0]), "Kilometer 1 nennt den Abstand: " + e.sag[0]);
     gleich([typeof W.runTeilDong, typeof W.abTeilHinweis], ["undefined", "undefined"], "alter Gong ist weg");
   }); });
-  /* Akustischer Taktgeber: Lauf mit ivSim, je Sekunde die gespielte Stufe */
+  /* Akustischer Taktgeber (28.12.: durchgehend, stufenlos bis 20 s/km, nur an/aus): Lauf mit ivSim, je Sekunde die Klicks je Sekunde */
   function taktSim(v, tempo, o, einst) {
     var alt = W.taktSpiele, l = []; o = o || {};
-    W.state.db.settings.takt = einst || { ab: 5, laut: 100, klang: "holz" };
-    W.taktSpiele = function (st) { l.push(st); };
-    try { var e = ivSim(v, tempo, Object.assign({}, o, { jede: function (r, i) { if (o.vor) o.vor(r, i); W.taktTick(r); } })); e.stufen = l; return e; } finally { W.taktSpiele = alt; }
+    W.state.db.settings.takt = einst || { an: true, laut: 100 };
+    W.taktSpiele = function (je) { l.push(je); };
+    try { var e = ivSim(v, tempo, Object.assign({}, o, { jede: function (r, i) { if (o.vor) o.vor(r, i); W.taktTick(r); } })); e.takte = l; return e; } finally { W.taktSpiele = alt; }
   }
-  test("Akustischer Taktgeber: ab 5, 10, 15 und 20 s/km Rückstand je eine Stufe; der Regler schneidet unten ab", function () {
-    gleich([-20, 0, 4.9, 5, 9.9, 10, 14.9, 15, 19.9, 20, 90].map(function (d) { return W.taktStufe(d, 5); }), [0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4], "ab 5");
-    gleich([5, 9.9, 10, 15, 20].map(function (d) { return W.taktStufe(d, 10); }), [0, 0, 2, 3, 4], "ab 10: Stufe 2 ist die erste");
-    gleich([10, 15, 20].map(function (d) { return W.taktStufe(d, 20); }), [0, 0, 4], "ab 20"); gleich(W.taktStufe(90, 0), 0, "Aus");
-    var st = W.TAKT_STUFEN; var rr = { art: "lauf", takt: 7, start: 0, pausenMs: 0, pauseAb: 60000, ziel: { pace: 330 }, tv: [], verlauf: [] }; W.taktTick(Object.assign(rr, { pauseAb: 0 })); gleich(rr.takt, 7, "der Zeitstempel des Sekundentakts bleibt unberührt");
-    for (var i = 1; i < 4; i++) wahr(st[i].n > st[i - 1].n && st[i].laut > st[i - 1].laut && st[i].hoch > st[i - 1].hoch, "Stufe " + (i + 1) + " schneller, lauter, höher");
+  test("Akustischer Taktgeber: je größer der Rückstand, desto schneller, ab 20 s/km bleibt der Takt gleich", function () {
+    gleich([-20, 0].map(W.taktRate), [0, 0], "Zielpace oder schneller: still");
+    var l = [1, 5, 10, 15, 20, 40, 200].map(W.taktRate); for (var i = 1; i < 5; i++) wahr(l[i] > l[i - 1], "Stufenlos schneller: " + l.join());
+    gleich([l[4], l[5], l[6]], [W.TAKT_MAX, W.TAKT_MAX, W.TAKT_MAX], "ab 20 s/km konstant"); wahr(l[0] > W.TAKT_MIN && l[0] < 1.3, "beginnt ruhig");
+    var rr = { art: "lauf", takt: 7, start: 0, pausenMs: 0, pauseAb: 0, ziel: { pace: 330 }, tv: [], verlauf: [] }, alt = W.taktSpiele; W.taktSpiele = function () {}; try { W.taktTick(rr); } finally { W.taktSpiele = alt; } gleich(rr.takt, 7, "der Zeitstempel des Sekundentakts bleibt unberührt");
   });
-  test("Akustischer Taktgeber: still auf Zielpace und schneller, klickt bei Rückstand, still in Pause, ohne Vorgabe, beim Rad und stumm", function () { raWelt(function () {
-    var ziel = { ziel: { pace: 330 }, max: 240 }, z = function (p) { return function () { return 1000 / p; }; }, nach = function (e) { return e.stufen.slice(60); }, alle = function (e, w) { return nach(e).every(function (q) { return q === w; }); };
-    wahr(alle(taktSim(null, z(330), ziel), 0), "genau Zielpace"); wahr(alle(taktSim(null, z(300), ziel), 0), "schneller");
-    wahr(alle(taktSim(null, z(337), ziel), 1), "7 s zurück"); wahr(alle(taktSim(null, z(342), ziel), 2), "12 s zurück"); wahr(alle(taktSim(null, z(347), ziel), 3), "17 s zurück"); wahr(alle(taktSim(null, z(360), ziel), 4), "30 s zurück");
-    gleich(taktSim(null, z(360), ziel).stufen.slice(0, 9).join(""), "000000000", "die ersten Sekunden bleiben still");
-    wahr(alle(taktSim(null, z(342), ziel, { ab: 15, laut: 100, klang: "holz" }), 0), "Regler ab 15: 12 s zurück ist still"); wahr(alle(taktSim(null, z(360), ziel, { ab: 0, laut: 100, klang: "holz" }), 0), "Aus");
-    var auf = taktSim(null, function (c, i) { return 1000 / (i < 120 ? 360 : 326); }, ziel).stufen, still = auf.indexOf(0, 119) - 119; wahr(auf[118] === 4 && still > 0 && still <= 15, "aufgeholt: still nach " + still + " s");
-    wahr(taktSim(null, z(360), { ziel: { pace: 0 }, max: 120 }).stufen.every(function (q) { return !q; }), "ohne Zielpace"); wahr(taktSim(null, z(360), Object.assign({ stumm: 1 }, ziel)).stufen.every(function (q) { return !q; }), "stumm");
-    wahr(taktSim(null, z(360), Object.assign({ vor: function (r) { r.art = "rad"; } }, ziel)).stufen.every(function (q) { return !q; }), "Rad");
-    var steht = taktSim(null, function (c, i) { return i < 100 ? 1000 / 360 : 0; }, ziel).stufen; gleich([steht[95], steht[steht.length - 1]], [4, 0], "wer stehen bleibt, hört nichts mehr");
-    wahr(taktSim(null, z(360), { ziel: { pace: 330, km: 0.3 }, max: 240 }).stufen.slice(-30).every(function (q) { return !q; }), "geplante Strecke geschafft: still");
+  test("Akustischer Taktgeber: läuft ab der ersten Sekunde, bleibt bei Rückstand an, still auf Zielpace, in Pause, ohne Vorgabe, beim Rad, stumm und aus", function () { raWelt(function () {
+    var ziel = { ziel: { pace: 330 }, max: 240 }, z = function (p) { return function () { return 1000 / p; }; }, nach = function (e) { return e.takte.slice(60); }, still = function (e) { return nach(e).every(function (q) { return !q; }); };
+    var l = taktSim(null, z(360), ziel).takte; wahr(l.every(function (q) { return q > 0; }), "30 s zurück: von der ersten Sekunde an ohne Unterbrechung"); gleich(l[0], W.TAKT_MIN, "beginnt mit dem Grundtakt"); nah(l[120], W.TAKT_MAX, .11, "30 s zurück: schnellster Takt");
+    wahr(still(taktSim(null, z(330), ziel)), "genau Zielpace"); wahr(still(taktSim(null, z(300), ziel)), "schneller");
+    var m = [335, 340, 345, 350].map(function (q) { var a = nach(taktSim(null, z(q), ziel)); wahr(a.every(function (x) { return x > 0; }), q + ": durchgehend"); return a.reduce(function (x, y) { return x + y; }, 0) / a.length; });
+    for (var i = 1; i < 4; i++) wahr(m[i] > m[i - 1] + .3, "je 5 s mehr Rückstand schneller: " + m.map(function (q) { return q.toFixed(2); }));
+    var auf = taktSim(null, function (c, k) { return 1000 / (k < 120 ? 360 : 322); }, ziel).takte, w = auf.indexOf(0, 119) - 119; wahr(auf[118] > 3.5 && w > 0 && w <= 18, "aufgeholt: still nach " + w + " s");
+    wahr(still(taktSim(null, z(360), ziel, { an: false, laut: 100 })), "aus"); wahr(still(taktSim(null, z(360), { ziel: { pace: 0 }, max: 120 })), "ohne Zielpace"); wahr(still(taktSim(null, z(360), Object.assign({ stumm: 1 }, ziel))), "stumm");
+    wahr(still(taktSim(null, z(360), Object.assign({ vor: function (r) { r.art = "rad"; } }, ziel))), "Rad"); wahr(taktSim(null, z(360), { ziel: { pace: 330, km: 0.3 }, max: 240 }).takte.slice(-30).every(function (q) { return !q; }), "geplante Strecke geschafft: still");
   }); });
   test("Akustischer Taktgeber: in Intervallen nur während der Belastung", function () { raWelt(function () {
     var v = { n: 3, art: "s", wert: 60, pace: 250, pArt: "s", pWert: 60, gang: "trab", eArt: "s", ein: 60, aArt: "s", aus: 0 }, wo = [];
     var e = taktSim(v, function (c) { return c && c.a === "iv" ? 1000 / 280 : 2.4; }, { vor: function (r) { var c = W.abAkt(r); wo.push(c ? c.a : ""); } });
-    var iv = e.stufen.filter(function (q, i) { return wo[i] === "iv"; }), rest = e.stufen.filter(function (q, i) { return wo[i] !== "iv"; });
-    wahr(iv.filter(function (q) { return q === 4; }).length > 60, "zu langsam im Intervall: klickt"); wahr(rest.length > 100 && rest.every(function (q) { return !q; }), "Einlaufen und Pausen bleiben still");
+    var iv = e.takte.filter(function (q, i) { return wo[i] === "iv"; }), rest = e.takte.filter(function (q, i) { return wo[i] !== "iv"; });
+    wahr(iv.length > 100 && iv.every(function (q) { return q > 0; }), "zu langsam im Intervall: klickt durchgehend"); wahr(rest.length > 100 && rest.every(function (q) { return !q; }), "Einlaufen und Pausen bleiben still");
   }); });
-  test("Akustischer Taktgeber: springendes GPS-Tempo lässt den Klick nicht flattern; ohne GPS-Tempo zählt die Strecke", function () { raWelt(function () {
+  test("Akustischer Taktgeber: springendes GPS-Tempo reißt den Takt nicht ab; ohne GPS-Tempo zählt die Strecke", function () { raWelt(function () {
     var seed = 5; function g() { function u() { return (seed = (seed * 16807) % 2147483647) / 2147483647; } return Math.sqrt(-2 * Math.log(u())) * Math.cos(6.28318 * u()); }
-    function l(d) { var dr = 0; return taktSim(null, function () { dr = .8 * dr + g() * .05; return 1000 / (330 + d) + dr; }, { ziel: { pace: 330 }, max: 900 }).stufen.slice(60); }
-    function wechsel(x) { return x.reduce(function (a, q, i) { return a + (i && q !== x[i - 1] ? 1 : 0); }, 0) / (x.length / 60); }
-    var schnell = l(-6), lahm = l(25); wahr(schnell.filter(function (q) { return q; }).length < schnell.length * .05, "6 s schneller: praktisch still"); wahr(lahm.filter(function (q) { return q >= 3; }).length > lahm.length * .9, "25 s zurück: klickt schnell"); wahr(wechsel(l(12)) < 4, "wenige Wechsel");
-    var r = { art: "lauf", tv: [], verlauf: [{ t: 40000, d: 100 }, { t: 55000, d: 141 }, { t: 69000, d: 180 }], start: 0, pausenMs: 0, pauseAb: 70000 }; nah(W.taktTempo(r, 25000), 80 / 29, .01, "Strecke der letzten 30 s");
+    function l(d) { var dr = 0; return taktSim(null, function () { dr = .8 * dr + g() * .05; return 1000 / (330 + d) + dr; }, { ziel: { pace: 330 }, max: 900 }).takte.slice(60); }
+    function sprung(x) { return x.reduce(function (a, q, i) { return Math.max(a, i ? Math.abs(q - x[i - 1]) : 0); }, 0); }
+    var schnell = l(-15), lahm = l(25); wahr(schnell.filter(function (q) { return q; }).length < schnell.length * .05, "15 s schneller: praktisch still"); wahr(lahm.every(function (q) { return q > 1.5; }), "25 s zurück: klickt durchgehend zügig"); wahr(sprung(lahm) < .8, "gleitend: " + sprung(lahm));
+    var r = { art: "lauf", tv: [], verlauf: [{ t: 40000, d: 100 }, { t: 55000, d: 141 }, { t: 69000, d: 180 }], start: 0, pausenMs: 0, pauseAb: 70000 }; nah(W.taktTempo(r, 25000), 39 / 14, .01, "Strecke der letzten 20 s");
   }); });
-  test("Akustischer Taktgeber: Klang läuft als nahtlose Schleife, Lautstärke wirkt und übersteuert nie", function () {
-    ["holz", "tropfen"].forEach(function (k) { var vor = 0; [1, 2, 3, 4].forEach(function (st) {
-      var d = W.taktPuffer(st, k, 100, 44100), laut = W.taktPuffer(st, k, 200, 44100), leise = W.taktPuffer(st, k, 20, 44100), m = function (x) { return x.reduce(function (a, q) { return Math.max(a, Math.abs(q)); }, 0); };
-      nah(d.length / 44100, 1 / W.TAKT_STUFEN[st - 1].n, .001, k + " " + st + " Länge"); nah(d[0], d[d.length - 1], .01, k + " " + st + " kein Sprung an der Naht"); wahr(m(d) > vor, k + " " + st + " lauter als die Stufe davor"); vor = m(d);
-      wahr(m(laut) > m(d) && m(laut) < 1 && m(leise) < m(d) * .3, k + " " + st + " Lautstärke: " + [m(leise), m(d), m(laut)].map(function (q) { return q.toFixed(2); }));
-    }); });
+  test("Akustischer Taktgeber: Klick beginnt und endet ohne Knacken, Lautstärke wirkt und übersteuert nie", function () {
+    var d = W.taktKlick(100, 44100), m = function (x) { return x.reduce(function (a, q) { return Math.max(a, Math.abs(q)); }, 0); }, laut = W.taktKlick(200, 44100), leise = W.taktKlick(20, 44100);
+    nah(d[0], 0, .001, "Anfang"); nah(d[d.length - 1], 0, .01, "Ende"); wahr(m(laut) > m(d) && m(laut) < 1 && m(leise) < m(d) * .3, [m(leise), m(d), m(laut)].join());
   });
-  test("Akustischer Taktgeber: Voreinstellung, kaputte Werte und Regler im Fenster (gespeichert erst mit Übernehmen)", function () { raWelt(function (s) {
-    var alt = s.takt; try {
-      delete s.takt; gleich(W.taktEinst(), { ab: 5, laut: 100, klang: "holz" }, "Voreinstellung Holz ab 5 s"); s.takt = { ab: 7, laut: 900, klang: "x" }; gleich(W.taktEinst(), { ab: 5, laut: 100, klang: "holz" }, "kaputt"); s.takt = { ab: 0, laut: 60, klang: "tropfen" }; gleich(W.taktEinst(), { ab: 0, laut: 60, klang: "tropfen" }, "Aus bleibt Aus");
-      delete s.takt; var box = W.document.createElement("div"), e = W.taktEinst(); box.innerHTML = W.taktHTML(e); W.taktBinden(box, e);
-      function zieh(id, v) { var x = box.querySelector(id); x.value = v; x.dispatchEvent(new W.Event("input")); }
-      zieh("#takt-ab", 3); zieh("#takt-laut", 150); box.querySelector('[data-taktklang="tropfen"]').click(); gleich(e, { ab: 15, laut: 150, klang: "tropfen" }, "Regler"); gleich(s.takt, undefined, "noch nicht gespeichert");
-      gleich([box.querySelector("#takt-laut-wert").textContent, box.querySelector('[data-taktklang="holz"]').getAttribute("aria-pressed")], ["150 %", "false"], "Anzeige"); zieh("#takt-ab", 0); gleich([box.querySelector(".takt-mehr").hidden, box.querySelector("#takt-ab-wert").textContent], [true, W.t("runAus")], "Aus klappt den Rest zu");
-      W.taktSetzen(e); gleich(W.taktEinst().ab, 0, "gespeichert");
-    } finally { if (alt === undefined) delete s.takt; else s.takt = alt; }
+  test("Akustischer Taktgeber: ab Werk an, nur ein Schalter und die Lautstärke; alte Einstellungen gelten weiter", function () { raWelt(function (s) {
+    var alt = s.takt, ton = s.sound; try {
+      delete s.takt; s.sound = true; gleich(W.taktEinst(), { an: true, laut: 100 }, "Voreinstellung an"); s.sound = false; gleich(W.taktEinst().an, false, "Töne aus: auch der Taktgeber"); s.sound = true;
+      s.takt = { ab: 0, laut: 60, klang: "tropfen" }; gleich(W.taktEinst(), { an: false, laut: 60 }, "früher aus"); s.takt = { ab: 15, laut: 900 }; gleich(W.taktEinst(), { an: true, laut: 100 }, "früher ab 15 s");
+      delete s.takt; var box = W.document.createElement("div"), e = W.taktEinst(), pr = W.taktProbe; W.taktProbe = function () {}; try {
+        box.innerHTML = W.taktHTML(e); W.taktBinden(box, e); gleich([box.querySelectorAll("input").length, box.querySelectorAll("[data-taktklang], #takt-ab").length], [2, 0], "kein Schwellen-Regler, keine Klangwahl");
+        var l = box.querySelector("#takt-laut"); l.value = 150; l.dispatchEvent(new W.Event("input")); gleich([e.laut, box.querySelector("#takt-laut-wert").textContent, s.takt], [150, "150 %", undefined], "Regler, noch nicht gespeichert");
+        var a = box.querySelector("#takt-an"); a.checked = false; a.dispatchEvent(new W.Event("change")); gleich([e.an, box.querySelector(".takt-mehr").hidden], [false, true], "aus"); W.taktSetzen(e); gleich(W.taktEinst(), { an: false, laut: 150 }, "gespeichert");
+      } finally { W.taktProbe = pr; }
+    } finally { s.sound = ton; if (alt === undefined) delete s.takt; else s.takt = alt; }
   }); });
   test("Läufer auf der Uhr: Abstand zur Zielpace in Metern, je Intervall neu, in Pausen keiner", function () { raWelt(function () {
     function r(o) { return Object.assign({ art: "lauf", start: 0, pausenMs: 0, pauseAb: 600000, tZ: 600000, dist: 1800, ziel: { pace: 330 }, tv: [] }, o || {}); }
@@ -1178,16 +1173,17 @@
     wahr(/Training 1/.test(d.textContent) && !/TrainingsBLOC/.test(d.textContent), "Schaubild und Legende nennen Training");
   });
   test("Sicherungs-Erinnerung: selten (60 Tage ohne Datei, Schnappschuss vorhanden, × ruht 30 Tage)", function () {
-    var s = W.state.db.settings, tag = 86400000, alt = { z: W.snapZeit, ex: s.lastExport, bis: s.backupTipBis, bl: W.state.db.blocks, it: W.installTipHTML };
+    var s = W.state.db.settings, tag = 86400000, alt = { z: W.snapZeit, ex: s.lastExport, bis: s.backupTipBis, bl: W.state.db.blocks, it: W.installTipHTML, seit: s.seit };
     try {
       W.installTipHTML = function () { return ""; };   // der Installationshinweis hat Vorrang und hängt vom Browser ab
-      W.state.db.blocks = [{ id: "t" }]; W.snapZeit = Date.now(); s.backupTipBis = 0;
+      W.state.db.blocks = [{ id: "t" }]; W.snapZeit = Date.now(); s.backupTipBis = 0; s.seit = Date.now() - 100 * tag;
       s.lastExport = Date.now() - 20 * tag; gleich(W.backupTipHTML(), "", "vor 20 Tagen gesichert: keine Karte");
       s.lastExport = Date.now() - 70 * tag; wahr(/data-backup-now/.test(W.backupTipHTML()), "70 Tage ohne Datei: Karte");
+      delete s.lastExport; s.seit = Date.now() - 29 * tag; gleich(W.backupTipHTML(), "", "nie gesichert, 29 Tage dabei: keine Karte"); s.seit = Date.now() - 31 * tag; wahr(/data-backup-now/.test(W.backupTipHTML()), "nach 30 Tagen: Karte"); s.lastExport = Date.now() - 70 * tag;
       s.backupTipBis = Date.now() + 10 * tag; gleich(W.backupTipHTML(), "", "weggeklickt: ruht");
       s.backupTipBis = 0; W.snapZeit = 0; gleich(W.backupTipHTML(), "", "noch kein Schnappschuss: keine Karte");
       W.snapZeit = Date.now(); W.state.db.blocks = []; gleich(W.backupTipHTML(), "", "ohne eigene Inhalte: keine Karte");
-    } finally { W.installTipHTML = alt.it; W.snapZeit = alt.z; s.lastExport = alt.ex; s.backupTipBis = alt.bis; W.state.db.blocks = alt.bl; }
+    } finally { W.installTipHTML = alt.it; W.snapZeit = alt.z; s.lastExport = alt.ex; s.backupTipBis = alt.bis; W.state.db.blocks = alt.bl; s.seit = alt.seit; }
   });
 
   test("Cardio und Griffe: die Gruppe Cardio & Ausdauer besteht aus den Ausdauerübungen (Battle Ropes sind entfernt), alles vollständig und zweisprachig, Griff-Angabe als Paar, keine Doppelten", function () {
@@ -2510,7 +2506,7 @@
   function ivSim(v, tempo, o) {
     o = o || {}; var echt = W.Date.now, jetzt = 1795000000000, seed = 9, alt = { b: W.phaseBeep, v: W.vibrate, s: W.runSag, d: W.playNotes, a: W.runAnzeige, m: W.runMedien }, lat = 51.5, dong = 0, sag = [], d0 = 0, r, i, nach = 0, leer = function () {};
     function rnd() { return (seed = (seed * 16807) % 2147483647) / 2147483647; } function g() { return Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(6.28318 * rnd()); }
-    W.Date.now = function () { return jetzt; }; W.phaseBeep = W.vibrate = W.runAnzeige = W.runMedien = leer; W.runSag = function (x) { sag.push(x); }; W.playNotes = function () { dong++; };
+    W.Date.now = function () { return jetzt; }; W.vibrate = W.runAnzeige = W.runMedien = leer; W.runSag = function (x) { sag.push(x); }; W.playNotes = leer; W.phaseBeep = function (x) { if (x === "dong") dong++; };
     try {
       r = W.run = { id: "sim", start: jetzt, pauseAb: 0, pausenMs: 0, dist: 0, pts: [], letzte: null, splits: [], tZ: 0, verlauf: [], gps: null, fehler: 0, stumm: !!o.stumm, gesagt: [], n: 0, sumAcc: 0, hm: 0, alt: null, hRef: null, hasAlt: false, lastMove: jetzt, auto: false, art: "lauf", iv: null, ziel: o.ziel || null, typ: o.ziel ? "tempo" : "intervall", ab: o.ziel ? null : W.abNeu(v) };
       for (i = 0; i < (o.max || 5000) && nach < 3; i++) {
@@ -4501,7 +4497,11 @@
       wahr(weg && weg.querySelector(".info-i"), "Beinstrecken ausgegraut mit i");
       klick(W.document.querySelector("[data-planedit]")); await warte(50);
       var kachel = W.document.querySelector('[data-planex="bulgarian-split-squats"]');
-      wahr(kachel && kachel.querySelector(".rs-punkt"), "Baukasten: gesperrte Kachel mit Punkt");
+      wahr(kachel && kachel.hasAttribute("data-spaet") && /Bulgarische/.test(kachel.textContent), "zugeklappter Bereich: nur die Hülle mit Namen");
+      W.document.querySelectorAll("details.kat-gr:not([open]) > summary").forEach(function(sm){ sm.click(); });   // Bild, Punkt und Werte kommen beim Aufklappen (2026-12-28-1)
+      for(var hn = 0; hn < 400 && W.document.querySelector("[data-planex][data-spaet]"); hn++) await warte(30);
+      wahr(!W.document.querySelector("[data-planex][data-spaet]"), "alle Kacheln gefüllt");
+      wahr(kachel.querySelector(".rs-punkt") && kachel.querySelector(".fig-bild svg"), "Baukasten: gesperrte Kachel mit Punkt");
       wahr(!W.document.querySelector('[data-planex="push-ups"] .rs-punkt'), "freie Kachel ohne Punkt");
       klick(kachel); wahr(W.stPlanIdsRoh(p2).indexOf("bulgarian-split-squats") > -1, "gesperrte Übung bleibt wählbar");
     } finally { dbZurueck(db); }
@@ -5220,6 +5220,83 @@
     wahr(!grau([]) && !grau(["body"]) && !grau(["body", "studio"]) && grau(["studio"]) && grau(["cali"]), "Chip grau ohne Körpergewicht");
     var r = W.ausrTipp(["studio"], [], "heim", "body"); gleich([r.train, r.ausr], [["studio", "body"], ["heim"]], "Antippen nimmt Körpergewicht dazu");
     gleich(W.ausrBereinigt(["studio"], ["heim", "band"]), ["band"], "Körpergewicht abgewählt: „Zuhause“ fällt heraus, das Band bleibt"); gleich(W.ausrBereinigt(["body"], ["heim"]), ["heim"], "bei Körpergewicht bleibt es");
+  });
+  /* ---------- 2026-12-28-1: Nachtragen und Bearbeiten, Satz löschen, Überrasch mich mit Werten, Zurücksetzen, Ansagen aus, 30 Tage, Klänge, Gerät ---------- */
+  function quelle(d) { var x = new XMLHttpRequest(); x.open("GET", "./" + d + "?q=" + Date.now(), false); x.send(); return x.responseText; }
+  function ntWelt(fn) {   // frische Trainingsdaten, danach alles zurück
+    var s = W.state.db.settings, k = ["einheiten", "studio", "kalender", "stPlaene", "statW", "runs", "surprise"], alt = {}, h = W.state.db.history, pl = W.stPlanAktiv, tage = W.histKeepDays;
+    k.forEach(function (x) { alt[x] = s[x]; }); s.einheiten = []; s.studio = {}; s.kalender = { e: [] }; s.stPlaene = [{ id: "ntP", name: "Oberkörper", ids: ["bench-press", "lat-pulldown", "push-ups"], updatedAt: 1 }]; s.statW = {}; s.runs = []; W.state.db.history = []; W.stPlanAktiv = null;
+    try { fn(s, 864e5); } finally { k.forEach(function (x) { if (alt[x] === undefined) delete s[x]; else s[x] = alt[x]; }); W.state.db.history = h; W.stPlanAktiv = pl; W.document.getElementById("overlayRoot").innerHTML = ""; W.save(); }
+  }
+  test("Nachtragen: das Training steht am gewählten Tag, hakt dort den Termin ab, ohne „Nachgeholt am …“", function () { ntWelt(function (s, D) {
+    var tag = W.kalTagKey(Date.now() - 3 * D); W.kalHinzu(tag, { art: "plan", ref: "ntP" });
+    var x = W.trainingEintragen({ start: W.ntMs(tag, "18:00"), dauer: 3000, plan: "ntP", name: "Oberkörper", ex: [{ id: "bench-press", s: [[60, 10], [60, 9]] }, { id: "push-ups", s: [[0, 40, "n", 0, 1]] }], notiz: "gut" });
+    gleich([x.tag, new Date(x.von).getHours(), x.dauer, x.saetze, x.vol, x.notiz], [tag, 18, 3000, 3, 1140, "gut"], "Eintrag");
+    gleich([W.kalErledigt(W.kalAn(tag)[0]), W.kalWoherText(W.kalAn(tag)[0])], [true, ""], "Termin am selben Tag abgehakt"); gleich(W.ntZumTermin(W.kalAn(tag)[0]).id, x.id, "vom Termin zum Training");
+    gleich([W.state.db.history.length, W.state.db.history[0].at, s.studio["bench-press"].log.length, s.studio["bench-press"].log[0].b], [1, x.von, 1, "ntP"], "Kurzverlauf und Logbuch");
+    gleich(W.trainingEintragen({ start: Date.now() + 5 * D, dauer: 600, plan: "", name: "", ex: [{ id: "push-ups", s: [[0, 10]] }] }).at <= Date.now(), true, "nie in der Zukunft");
+  }); });
+  test("Training bearbeiten: Tag, Zeit, Sätze und Übungen ziehen überall mit; Rekorde und Arbeitsgewicht stimmen", function () { ntWelt(function (s, D) {
+    var t3 = W.kalTagKey(Date.now() - 3 * D), t5 = W.kalTagKey(Date.now() - 5 * D); W.kalHinzu(t3, { art: "plan", ref: "ntP" });
+    var x = W.trainingEintragen({ start: W.ntMs(t3, "18:00"), dauer: 3000, plan: "ntP", name: "Oberkörper", ex: [{ id: "bench-press", s: [[60, 10], [60, 9]] }, { id: "push-ups", s: [[0, 12]] }] });
+    var y = W.trainingEintragen({ start: Date.now() - 72e5, dauer: 1800, plan: "", name: "", ex: [{ id: "bench-press", s: [[62.5, 8]] }] }); gleich([y.rek, W.studioArbeitsKg("bench-press")], [1, 62.5], "neueres Training ist der Rekord");
+    W.trainingEintragen({ start: W.ntMs(t5, "07:30"), dauer: 3600, plan: "ntP", name: "Oberkörper", ex: [{ id: "bench-press", s: [[70, 8], [60, 9]] }, { id: "lat-pulldown", s: [[50, 12]] }] }, x);
+    gleich([W.einheitenListe().length, x.tag, new Date(x.von).getHours() * 60 + new Date(x.von).getMinutes(), x.dauer], [2, t5, 450, 3600], "verschoben, kein zweites Training");
+    gleich([y.rek, W.studioArbeitsKg("bench-press")], [0, 62.5], "das alte war schwerer: Rekord neu gerechnet"); gleich([s.studio["push-ups"].log.length, s.studio["bench-press"].log.length, s.studio["lat-pulldown"].log.length], [0, 2, 1], "Logbuch");
+    gleich(W.state.db.history.map(function (h) { return h.dur + ":" + h.ex.join("+"); }), ["3600:bench-press+lat-pulldown", "1800:bench-press"], "Kurzverlauf"); gleich(W.kalErledigt(W.kalAn(t3)[0]), false, "der Termin am alten Tag ist wieder offen");
+    gleich(W.einheitSatzLoeschen(x, 0, 0), true, "Satz weg"); gleich([JSON.stringify(x.ex[0].s), x.saetze, W.einheitRunden(x, x.ex[0]).length, y.rek], ["[[60,9]]", 2, 1, 1], "ohne den 70er zählt der andere wieder");
+    W.einheitSatzLoeschen(x, 1, 0); gleich(x.ex.length, 1, "mit dem letzten Satz geht die Übung"); gleich(W.einheitSatzLoeschen(x, 0, 0), false, "letzter Satz: das Fenster fragt nach dem ganzen Training"); W.einheitLoeschen(x); gleich([W.einheitenListe().length, s.studio["bench-press"].log.length], [1, 1], "gelöscht");
+  }); });
+  test("Nachtragen: ältere Trainings zählen in der richtigen Woche, auch nach dem Verschieben; Workout und Lauf", function () { ntWelt(function (s, D) {
+    var a = Date.now() - 60 * D, b = Date.now() - 80 * D, x = W.trainingEintragen({ start: a, dauer: 1800, plan: "", name: "", ex: [{ id: "push-ups", s: [[0, 10]] }] }), w = s.statW;
+    gleich([w[W.wocheKey(a)].bn, w[W.wocheKey(a)].bs, W.state.db.history.length], [1, 1800, 0], "Wochensumme"); W.trainingEintragen({ start: b, dauer: 2400, plan: "", name: "", ex: x.ex }, x);
+    gleich([w[W.wocheKey(a)].bn, w[W.wocheKey(b)].bn, w[W.wocheKey(b)].bs], [0, 1, 2400], "verschoben");
+    var tag = W.kalTagKey(Date.now() - D), e = W.kalHinzu(tag, { art: "lib", ref: W.LIB_WORKOUTS[0].id }) || W.kalAn(tag)[0], q = W.ntTermin(e); gleich(q.art, "workout", "Katalog-Workout"); W.workoutEintragen({ start: W.ntMs(tag, "09:00"), dauer: 900, quelle: q.quelle, ex: q.ex, termin: e.id }); gleich(W.kalErledigt(W.kalAn(tag)[0]), true, "Workout hakt den Termin ab");
+    var r = W.laufEintragen({ start: W.ntMs(tag, "07:00"), dauer: 1800, km: 5 }); gleich([r.dist, r.dur, s.runs.length, W.state.db.history.filter(function (h) { return h.b === "run"; }).length], [5000, 1800000, 1, 1], "Lauf");
+  }); });
+  test("Fenster „Training nachtragen“: Vorgaben aus dem BLOC, Satz dazu und weg, Zukunft wird abgelehnt", function () { ntWelt(function (s, D) {
+    var root = W.document.getElementById("overlayRoot"), tag = W.kalTagKey(Date.now() - D), k = function (q) { root.querySelector(q).click(); };
+    W.ntOeffnen({ art: "saetze", plan: "ntP" }, tag); gleich([root.querySelector("#nt-tag").value, root.querySelectorAll(".nt-ex").length], [tag, 3], "Tag und Übungen");
+    var n = root.querySelectorAll('[data-ntex="0"] .nt-satz').length; k('[data-ntsatz="0"]'); gleich(root.querySelectorAll('[data-ntex="0"] .nt-satz').length, n + 1, "ein Satz mehr"); k('[data-ntsatzweg="0:0"]'); k('[data-ntsatzweg="0:0"]'); gleich(root.querySelectorAll('[data-ntex="0"] .nt-satz').length, n - 1, "zwei weniger"); k('[data-ntexweg="2"]');
+    root.querySelector("#nt-tag").value = W.kalTagKey(Date.now() + 2 * D); k("[data-ntok]"); gleich(s.einheiten.length, 0, "Zukunft: nichts gespeichert"); root.querySelector("#nt-tag").value = tag; k("[data-ntok]"); gleich([s.einheiten.length, s.einheiten[0].ex.length, root.innerHTML], [1, 2, ""], "gespeichert, Fenster zu");
+  }); });
+  test("Satz-Training: ein versehentlicher Satz lässt sich ganz löschen, mit dem letzten verschwindet die Runde", function () { ntWelt(function (s, D) {
+    var n = Date.now(); s.studio = { "bench-press": { kg: 60, log: [{ at: n - 3 * D, letzte: n - 3 * D, zu: true, zuAt: n - 3 * D, s: [[55, 10]] }, { at: n - 6e4, letzte: n - 1000, kgVor: 55, s: [[60, 10], [60, 8], [60, 7]] }] } };
+    gleich(W.satzLoeschen("bench-press", 1), true, "gelöscht"); gleich(JSON.stringify(s.studio["bench-press"].log[1].s), "[[60,10],[60,7]]", "der mittlere ist weg"); W.satzLoeschen("bench-press", 0); W.satzLoeschen("bench-press", 0);
+    gleich([s.studio["bench-press"].log.length, W.studioArbeitsKg("bench-press")], [1, 55], "Runde weg, Gewicht wie davor"); gleich(W.satzLoeschen("bench-press", 0), false, "nichts mehr zu löschen");
+  }); });
+  test("Überrasch mich: ab Werk 1 Minute und 15 s Pause bzw. 3 × 12, eigene Werte gelten für alle Übungen", function () { ntWelt(function (s) {
+    [1, 2, 3].forEach(function (l) { var d = W.buildSurprise({ dur: 20, level: l, train: ["body"], avoid: false }); wahr(d.items.length > 2 && d.items.every(function (i) { return i.work === 60 && i.rest === 15; }) && d.blockRest === 15, "Stufe " + l + ": " + JSON.stringify(d.items)); nah(W.workoutDuration(W.draftRun(d)) / 60, 20, 2.5, "Dauer Stufe " + l); });
+    var e = W.buildSurprise({ dur: 20, level: 2, train: ["body"], avoid: false, zeit: { work: 40, rest: 20 } }); wahr(e.items.every(function (i) { return i.work === 40 && i.rest === 20; }), "eigene Zeiten"); gleich(W.spWerte({ zeit: { work: "x", rest: -5 }, wdh: { saetze: 99 } }), { zeit: { work: 60, rest: 0 }, wdh: { saetze: 20, wdh: 12, pause: 60 } }, "Unsinn bereinigt");
+    var go = W.go; W.go = function () {}; try { var p = { dur: 20, level: 2, train: ["body"], avoid: false, einheit: "wdh" }, d2 = W.buildSurprise(p); gleich(W.spPlanErstellen(d2, p), true, "BLOC angelegt"); } finally { W.go = go; }
+    var q = W.stPlanFind(W.stPlanAktiv); gleich([q.entwurf, W.planStartArt(q)], [true, "saetze"], "Entwurf mit Sätzen"); W.stPlanIds(q).forEach(function (id) { var z = W.studioZiel(id); gleich([z.saetze, W.HALTE_UEBUNG.test(id) ? 12 : z.wdh, W.satzPauseSek(id)], [3, 12, 60], id); });
+  }); });
+  test("Überrasch mich und BLOC bauen beginnen jedes Mal ohne alte Auswahl", function () { ntWelt(function (s) {
+    var root = W.document.getElementById("overlayRoot"); s.surprise = { dur: 45, train: ["studio"], ausr: ["kh"], cats: [], level: 3 };
+    W.openSurprise(); gleich([root.querySelectorAll("[data-sptrain].on, [data-spausr].on").length, root.querySelector("#sp-dur").value, root.querySelectorAll(".af-schritt").length, root.querySelector("#sp-work").value, root.querySelector("#sp-rest").value], [0, "20", 4, "60", "15"], "nichts vorausgewählt, vier Schritte");
+    root.querySelector('[data-sptrain="body"]').click(); root.querySelector('[data-speinheit="wdh"]').click(); gleich([root.querySelector("#sp-saetze").value, root.querySelector("#sp-wdh").value], ["3", "12"], "Wiederholungen"); root.querySelector("[data-cancel]").click();
+    W.openSurprise(); gleich([root.querySelectorAll("[data-sptrain].on").length, !!root.querySelector("#sp-work")], [0, true], "nach dem Verlassen wieder Standard"); root.innerHTML = "";
+    var b = W.stPlanBauen, w = W.filterBauWar; try { W.stPlanAktiv = "ntP"; W.stPlanBauen = true; W.filterNachBau("katalog"); s.stTrain = ["body"]; s.stAusr = ["kh"]; s.stZonen = ["brust"]; W.filterNachBau("katalog"); gleich(s.stTrain, ["body"], "beim Bauen bleibt die Wahl"); W.stPlanBauen = false; W.filterNachBau("katalog"); gleich([s.stTrain, s.stAusr, s.stZonen], [undefined, undefined, undefined], "nach dem Bauen leer"); } finally { W.stPlanBauen = b; W.filterBauWar = w; }
+  }); });
+  test("Ansagen der Übungen sind ab Werk aus; der Hinweis zur Sicherung kommt erst nach 30 Tagen; RPE und RIR haben ein i", function () { ntWelt(function (s, D) {
+    var seit = s.seit, ex = s.lastExport, bis = s.backupTipBis; try {
+      gleich([/voice:false, voiceMix:true, voiceV:1/.test(quelle("js/01-basis.js")), /if\(!db\.settings\.voiceV\)/.test(quelle("js/01-basis.js"))], [true, true], "Voreinstellung und einmaliges Ausschalten");
+      delete s.seit; s.einheiten = [{ id: "a", at: Date.now() - 40 * D, ex: [] }, { id: "b", at: Date.now() - 400 * D, ex: [], hand: 1 }]; nah(W.nutzungSeit(), Date.now() - 40 * D, 5000, "wer schon da ist: ältester Eintrag, Nachgetragenes zählt nicht");
+      s.seit = Date.now() - 29 * D; gleich(W.backupTipHTML(), "", "vor 30 Tagen kein Hinweis"); wahr(W.rpeInfoHTML("x").indexOf("RIR") > 0, "Info zu RPE und RIR");
+    } finally { if (seit === undefined) delete s.seit; else s.seit = seit; }
+  }); });
+  test("Klänge: alle Signale sind vorgerechnet als Dateien in der App, und jedes ergibt einen hörbaren Ton ohne Übersteuern", function () {
+    ["work", "rest", "blockrest", "prep", "done", "tick", "dong"].forEach(function (a) { var n = W.klangNoten(a); wahr(n && n.length, a + " hat Töne"); });
+    var alt = W.klangWeb, l = []; W.klangWeb = function (a) { l.push(a); return true; }; try { W.phaseBeep("work"); W.phaseBeep("dong"); gleich(l, ["work", "dong"], "ein Weg für alle Töne"); } finally { W.klangWeb = alt; }
+  });
+  test("Lauf beenden fragt nach: Speichern, Nicht speichern (mit Rückgängig) oder Weiter aufzeichnen", function () { raWelt(function () {
+    var root = W.document.getElementById("overlayRoot"), alt = { b: W.runBeenden, p: W.runPause }, l = []; W.run = { id: "q", art: "lauf", start: Date.now() - 6e5, dist: 2000, pausenMs: 0, pauseAb: 0 };
+    W.runBeenden = function (x) { l.push(x); }; W.runPause = function () { l.push("pause"); W.run.pauseAb = W.run.pauseAb ? 0 : Date.now(); };
+    try { [["data-ja", ["pause", true]], ["data-nein", ["pause", false]], ["data-weiter", ["pause", "pause"]]].forEach(function (q) { l = []; W.run.pauseAb = 0; W.runEndeFragen(); root.querySelector("[" + q[0] + "]").click(); gleich([l, root.innerHTML], [q[1], ""], q[0]); }); } finally { W.runBeenden = alt.b; W.runPause = alt.p; W.run = null; root.innerHTML = ""; }
+  }); });
+  test("Gerät: alte Webansicht bekommt ausgerechnete Farben und Klassen statt :has; Kacheln immer zu dritt", function () {
+    gleich(W.altMix("a{color:color-mix(in srgb, red 30%, transparent)}", function () { return "rgb(255, 0, 0)"; }), "a{color:rgba(255,0,0,0.3)}", "Farbe mit Deckkraft"); var n = W.ALT.regeln.length; wahr(/^\.x\.alt-h\d+ b\{\}$/.test(W.altHas(".x:has(.y) b{}")), "Klasse statt :has"); W.ALT.regeln.length = n;
+    wahr(/\.fig-grid\{[^}]*repeat\(3,/.test(quelle("app.css")), "drei Spalten"); gleich(W.findExercise("deficit-push-up").equip.join(), "dip", "Liegestütz mit Tiefe braucht ein Gerät"); gleich(W.exTrainArt(W.findExercise("deficit-push-up")), "cali", "nicht bei Körpergewicht");
   });
   test("Zuhause 2: „Überrasch mich“, Gewichtung und Tauschen ziehen Haushalts-Übungen nur mit „Zuhause“ und Körpergewicht", function () {
     function drin(tr, au) { return W.stGenPool({ train: tr, ausr: au }).filter(function (ex) { return ex.equip.indexOf("heim") > -1; }).length; }

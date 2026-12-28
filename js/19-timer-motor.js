@@ -80,10 +80,9 @@ function timerToene(){
   }
   return out;
 }
-/* Wechsel in den Hintergrund und zurück: Ton-Übergabe an den Dienst bzw. zurück an die Seite */
+/* Wechsel in den Hintergrund: der Dienst bekommt alle kommenden Schritte und schaltet die Anzeige selbst weiter (die Töne plant planAudio schon beim Start) */
 document.addEventListener("visibilitychange", function(){
   if(!playerState || typeof IST_NATIV === "undefined" || !IST_NATIV) return;
-  if(document.visibilityState === "hidden" && !playerState.paused && typeof nativTimerAn !== "undefined" && nativTimerAn) schedCancel();
   timerAnzeigeMelden();
 });
 /* Cover für die Medien-Anzeige (Uhren mit Musiksteuerung), aufgebaut wie Timer/Intervall der BLOC-Uhr-App (UhrCover.java):
@@ -113,29 +112,22 @@ function timerAnzeigeMelden(){
   if(typeof nativTimerAnzeige !== "function" || !IST_NATIV) return;
   var ps = playerState, st = ps && ps.steps[ps.idx];
   if(!st || st.phase === "done"){ nativTimerAnzeige(null); return; }
-  var titel = "BLOC · "+(ps.workout.name || t("tabTimer")), schritte = [], toene = [];
+  var titel = "BLOC · "+(ps.workout.name || t("tabTimer")), schritte = [], hinten = document.visibilityState === "hidden", viele = hinten ? 400 : 3;   // sichtbar meldet sich die Seite bei jedem Schritt: drei reichen, das spart bei jedem Wechsel viel Rechenzeit
   if(ps.paused){
     var s = Math.ceil(Math.max(0, ps.remainingMs)/1000);
     schritte.push({ name:timerAnzeigeText(st)+" · "+t("infoPaused")+" · "+Math.floor(s/60)+":"+String(s%60).padStart(2, "0"), ende:0,
                     cover:timerCover(st, ps.steps[ps.idx+1], ps.steps.exCount, Math.floor(s/60)+":"+String(s%60).padStart(2, "0")) });
   } else {
     var ende = ps.endAt;
-    for(var i = ps.idx; i < ps.steps.length && schritte.length < 400; i++){
+    for(var i = ps.idx; i < ps.steps.length && schritte.length < viele; i++){
       var x = ps.steps[i];
       if(x.phase === "done") break;
       if(i > ps.idx) ende += x.duration*1000;
-      if(x.duration > 0) schritte.push({ name:timerAnzeigeText(x), ende:ende, dauer:x.duration*1000, cover:timerCover(x, ps.steps[i+1], ps.steps.exCount) });
+      if(x.duration > 0) schritte.push({ name:timerAnzeigeText(x), ende:ende, dauer:x.duration*1000, cover:schritte.length < 40 ? timerCover(x, ps.steps[i+1], ps.steps.exCount) : null });   // die Übergabe an Android ist auf 1 MB begrenzt
     }
-    toene = timerToene();
   }
-  var d = { titel:titel, pause:!!ps.paused, fertig:t("doneTitle"), schritte:schritte, txtPause:t("pause"), txtWeiter:t("timerWeiter"), laut:1 };
-  /* App im Hintergrund: der Dienst spielt die Töne selbst (Android hält den WebView-Ton an); sichtbar: wieder die Seite */
-  var hinten = document.visibilityState === "hidden" && !ps.paused && state.db.settings.sound;
-  if(!hinten || typeof nativTimerKlaenge !== "function"){ d.ton = false; nativTimerAnzeige(d); return; }
-  nativTimerKlaenge().then(function(k){
-    if(!playerState || document.visibilityState !== "hidden") return;
-    d.ton = !!k; d.klang = k; d.toene = toene; nativTimerAnzeige(d);
-  });
+  var d = { titel:titel, pause:!!ps.paused, fertig:t("doneTitle"), schritte:schritte, txtPause:t("pause"), txtWeiter:t("timerWeiter") };
+  nativTimerAnzeige(d);
 }
 
 function workoutForSource(source){
@@ -238,14 +230,13 @@ function launchPlayer(w, source){
   leistenFarbeAbgleichen();   // Statusleiste dunkel wie der Timer
   bindPlayerControls();
   progChipBinden(document.getElementById("playerRoot"), programmRefAusQuelle(source), exitPlayer);
-  var ctx = audioCtx();   // noch im Tipp freischalten (iOS)
+  var ctx = IST_NATIV ? null : audioCtx();   // noch im Tipp freischalten (iOS)
   if(ctx && ctx.state==="suspended") try{ ctx.resume(); }catch(e){}
   schedCancel();
   rememberLastRun(w, source);
   enterStep(0, { manual:true });
   requestWakeLock();
   startBgTicker();
-  if(typeof nativTimerKlaenge === "function" && IST_NATIV) nativTimerKlaenge();   // Klänge für den Hintergrund schon vorbereiten
 }
 
 
@@ -416,7 +407,6 @@ function enterStep(idx, opt){
   el.style.setProperty("--phase-bg", pv.bg);
   el.style.setProperty("--phase-text", pv.text);
   el.setAttribute("data-phase", step.phase); el.classList.toggle("fig-platz", step.phase === "rest" && !!step.ex && !!ILLU[step.ex]);
-  el.style.setProperty("--pl-foto", "url(img/neu-p-freiluft-meer.jpg)");   // helles, bläuliches, geblurrtes Foto (Meer) hinter dem Glas
   // Ukraine Twist: während der ganzen Übung die wehende Flagge als Hintergrund
   var ua = /^(weighted-)?russian-twists?$/.test(step.ex || "") && (step.phase === "work" || step.phase === "rest");
   el.classList.toggle("ua", ua);

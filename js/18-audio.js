@@ -211,7 +211,7 @@ function tone(n, at){
   if(!state.db.settings.sound) return null;
   var ctx = audioCtx();
   if(!ctx) return null;
-  if(ctx.state==="suspended" || ctx.state==="interrupted") try{ ctx.resume(); }catch(e){}   // „interrupted“: iOS nach App-Wechsel oder Anruf
+  if((ctx.state==="suspended" || ctx.state==="interrupted") && !ctx.startRendering) try{ ctx.resume(); }catch(e){}   // „interrupted“: iOS nach App-Wechsel oder Anruf
   var level = (n.v==null?0.7:n.v) * (state.db.settings.volume!=null ? state.db.settings.volume : 1);
   if(level<=0) return null;
   var now = at != null ? Math.max(at, ctx.currentTime) : ctx.currentTime, durS = n.dur/1000, att = (n.att||8)/1000, end = now + durS;
@@ -305,8 +305,15 @@ function tickNotes(style){
   }
   return style._tickLaut;
 }
-function tick(){ playNotes(tickNotes()); }
-function phaseBeep(kind){ playNotes(kind === "tick" ? tickNotes() : currentSoundStyle()[kind]); }
+/* Ein Signalton sofort: in der App spielt ihn Android (Klaenge.java), im Browser der vorgerechnete Klang, solange der noch fehlt die Live-Erzeugung.
+   art: work, rest, blockrest, prep, done, tick, dong */
+function phaseBeep(art){
+  var s = state.db.settings;
+  if(!s.sound || lautstaerke() <= 0) return;
+  if(klangNativ("klangSpiele", { art:art })) return;
+  if(!klangWeb(art)) playNotes(klangNoten(art));
+}
+function lautstaerke(){ var v = state.db.settings.volume; return v != null ? v : 1; }
 function vibrate(pattern){
   if(!state.db.settings.vibration) return;
   if(navigator.vibrate) try{ navigator.vibrate(pattern); }catch(e){}
@@ -317,10 +324,12 @@ function vibrate(pattern){
    ein Signalton per setTimeout käme dann zu spät oder gar nicht. Deshalb werden alle Töne
    der nächsten Minuten (Phasenwechsel + Countdown-Piepsen) direkt im Audio-Takt eingeplant.
    Die Audio-Engine spielt sie pünktlich ab, auch wenn die Seite selbst gerade nicht rechnet.
-   Pause, Weiter, "Phase neu", Lautstärke: Plan verwerfen und neu erstellen. */
+   Pause, Weiter, "Phase neu", Lautstärke: Plan verwerfen und neu erstellen.
+   In der App (Kevin 28.12.: auf schwächeren Handys knackte es oder blieb still) bekommt Android die Liste mit allen Zeiten und spielt sie selbst. */
 var AUDIO_HORIZON_MS = 10*60*1000;
 var sched = { list:[], upto:-1 };   // list: { at, node }; upto: letzter eingeplanter Schritt
 function schedCancel(){
+  if(sched.nativ){ sched.nativ = false; klangNativ("klangPlan", { toene:[] }); }
   var now = actx ? actx.currentTime : 0;
   sched.list.forEach(function(x){ if(x.at > now + 0.02) try{ x.node.disconnect(); }catch(e){} });
   sched.list = [];
@@ -337,29 +346,42 @@ function schedNotes(notes, wallMs){
     if(g) sched.list.push({ at:at, node:g });
   });
 }
+/* Einen Klang zur Wanduhr-Zeit einplanen: der vorgerechnete ist ein einziger Baustein, live sind es je Ton Dutzende */
+function schedKlang(art, wallMs){ if(!klangWeb(art, wallMs)) schedNotes(klangNoten(art), wallMs); }
+/* Töne mit Wanduhr-Zeit [{ at, art }] übergeben (Satzpause); true = Android spielt sie */
+function schedNativ(toene){
+  if(!klangNativ("klangPlan", { toene:toene })) return false;
+  sched.nativ = toene.length > 0;
+  return true;
+}
 function schedCountdown(endMs, step){
   if(step.phase==="done") return;   // Countdown-Pieps sind immer an (nicht mehr einstellbar)
   for(var k=3;k>=1;k--){
     var at = endMs - k*1000;
-    if(step.duration > k && at >= Date.now() - 50) schedNotes(tickNotes(), at);
+    if(step.duration > k && at >= Date.now() - 50) schedKlang("tick", at);
   }
 }
 /* full=true: alles Künftige neu planen (Countdown des laufenden Schritts inklusive);
    full=false: nur hinten anhängen, wenn der Plan zur Neige geht */
 function planAudio(full){
   if(!playerState || playerState.paused) return;
-  if(document.visibilityState === "hidden" && typeof nativTimerAn !== "undefined" && nativTimerAn && IST_NATIV) return;   // im Hintergrund spielt der Timer-Dienst der App die Töne
+  if(IST_NATIV){   // ein Plan bis zum Ende des Trainings; neu nur, wenn sich etwas ändert
+    if(!full && sched.nativ) return;
+    if(!state.db.settings.sound || lautstaerke() <= 0) schedCancel(); else schedNativ(timerToene());
+    return;
+  }
   if(!state.db.settings.sound || !audioCtx()) return;
+  klangVorrechnen();
   var steps = playerState.steps, i = playerState.idx;
   if(full) schedCancel();
   else if(sched.upto > -1 && sched.upto - i >= 4) return;
-  var style = currentSoundStyle(), horizon = Date.now() + AUDIO_HORIZON_MS;
+  var horizon = Date.now() + (klangDa() ? AUDIO_HORIZON_MS : 60000);   // live erzeugte Töne kosten auch vor ihrem Einsatz Rechenzeit: nur die nächste Minute
   if(full) schedCountdown(playerState.endAt, steps[i]);
   var tEnd = playerState.endAt;
   for(var j=i+1; j<steps.length; j++){
     var st = steps[j];
     if(j > sched.upto){
-      schedNotes(style[st.phase], tEnd);
+      schedKlang(st.phase, tEnd);
       schedCountdown(tEnd + st.duration*1000, st);
       sched.upto = j;
     }
@@ -381,6 +403,7 @@ function audioAbweichung(){
 }
 /* Erst planen, wenn der Audio-Takt wirklich läuft (nach 1,5 s trotzdem, falls resume() hängt - iOS ohne neue Berührung) */
 function audioBereit(fn){
+  if(IST_NATIV){ fn(); return; }
   var ctx = audioCtx();
   if(!ctx || ctx.state === "running"){ fn(); return; }
   var fertig = false;
@@ -405,37 +428,68 @@ document.addEventListener("visibilitychange", function(){
 });
 
 
-/* ============ Klänge für den Timer-Dienst der App (Test am Handy 2026-11-19) ============
-   Im Hintergrund hält Android den WebView-Ton an. Damit die Signaltöne trotzdem kommen, rendert die Seite jeden Klang des gewählten Stils
-   einmal vorab mit derselben Klangerzeugung (tone) in einen OfflineAudioContext und gibt ihn als WAV an den nativen Dienst, der ihn dann
-   selbst abspielt (nativTimerKlaenge in js/00-native.js). Nur in der App; nichts verlässt das Gerät. */
-var KLANG_ARTEN = ["work", "rest", "blockrest", "prep", "done", "tick"];
-function klangSchluessel(){
-  var s = state.db.settings;
-  return ("k-" + (s.soundStyle || "klangschale") + "-" + (s.space ? 1 : 0) + "-" + Math.round((s.volume != null ? s.volume : 1)*100)).toLowerCase().replace(/[^a-z0-9-]/g, "");
-}
-function klangNoten(art){ var st = currentSoundStyle(); return art === "tick" ? tickNotes(st) : (st[art] || st.work || []); }
-function klangWavBase64(noten){
-  var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-  if(!OAC || !noten || !noten.length) return Promise.resolve("");
-  var rate = 32000, ende = noten.reduce(function(m, n){ return Math.max(m, (n.d || 0)/1000 + (n.dur || 500)/1000); }, 0);
-  var len = Math.ceil(rate*Math.min(8, ende + 1.2)), off = new OAC(1, len, rate);
-  var altCtx = actx, altBus = audioBus, altWaves = chipWaves;
-  actx = off; audioBus = null; chipWaves = {};
+/* ============ Vorgerechnete Klänge ============
+   Jeder Klang besteht aus vielen Teiltönen mit Hall. Live erzeugt kostet das auf schwächeren Handys so viel Rechenzeit, dass es knackt oder still bleibt.
+   Deshalb wird jeder Klang einmal fertig gerechnet (dieselbe Klangerzeugung, tone) und danach nur noch abgespielt:
+   im Browser hier (klangVorrechnen), in der App liegen dieselben Klänge als Dateien bei (scripts/klaenge-bauen.mjs → assets/klaenge) und Android spielt sie. */
+var KLANG_ARTEN = ["work", "rest", "blockrest", "prep", "done", "tick", "dong"], KLANG_MAX_S = 5.8;   // 5,8 s Stereo passen in SoundPool (1 MB je Klang); der Rest ist unhörbar leise
+function klangSchluessel(){ var s = state.db.settings; return (SOUND_STYLES[s.soundStyle] ? s.soundStyle : "klangschale") + "-" + (s.space ? 1 : 0); }
+function klangNoten(art){ var st = currentSoundStyle(); return art === "dong" ? [bowlHit(294, 0, .85, 2600)] : art === "tick" ? tickNotes(st) : (st[art] || st.work || []); }
+/* Einen Klang bei voller Lautstärke in einen Puffer rechnen (Stereo); am Ende 0,3 s ausgeblendet */
+function klangRechnen(art, rate){
+  var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext, noten = klangNoten(art), s = state.db.settings;
+  var ende = noten.reduce(function(m, n){ return Math.max(m, (n.d || 0)/1000 + (n.dur || 500)/1000); }, 0) + (s.space ? 1.2 : .1);
+  var len = Math.ceil(rate*Math.min(KLANG_MAX_S, ende)), off = new OAC(2, len, rate);
+  var alt = { c:actx, b:audioBus, w:chipWaves, v:s.volume, t:s.sound };
+  actx = off; audioBus = null; chipWaves = {}; s.volume = 1; s.sound = true;
   try{ noten.forEach(function(n){ tone(n, (n.d || 0)/1000); }); }
-  finally{ actx = altCtx; audioBus = altBus; chipWaves = altWaves; }
-  return off.startRendering().then(function(buf){
-    var d = buf.getChannelData(0), n = d.length, wav = new DataView(new ArrayBuffer(44 + n*2));
-    function txt(o, s){ for(var i = 0; i < s.length; i++) wav.setUint8(o + i, s.charCodeAt(i)); }
-    txt(0, "RIFF"); wav.setUint32(4, 36 + n*2, true); txt(8, "WAVE"); txt(12, "fmt "); wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true);
-    wav.setUint32(24, rate, true); wav.setUint32(28, rate*2, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true); txt(36, "data"); wav.setUint32(40, n*2, true);
-    for(var i = 0; i < n; i++){ var v = Math.max(-1, Math.min(1, d[i])); wav.setInt16(44 + i*2, v < 0 ? v*0x8000 : v*0x7fff, true); }
-    var bytes = new Uint8Array(wav.buffer), s = "";
-    for(var j = 0; j < bytes.length; j += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(j, j + 0x8000));
-    return btoa(s);
+  finally{ actx = alt.c; audioBus = alt.b; chipWaves = alt.w; s.volume = alt.v; s.sound = alt.t; }
+  return new Promise(function(ok, nein){
+    off.oncomplete = function(e){ ok(e.renderedBuffer); };   // ältere Browser kennen nur dieses Ereignis
+    var p = off.startRendering(); if(p && p.catch) p.catch(nein);
+  }).then(function(buf){
+    var aus = Math.min(buf.length, Math.round(rate*.3));
+    for(var k = 0; k < 2; k++){ var d = buf.getChannelData(k); for(var i = 0; i < aus; i++) d[buf.length - 1 - i] *= i/aus; }
+    return buf;
   });
 }
-function klaengeRendern(){
-  var o = {};
-  return Promise.all(KLANG_ARTEN.map(function(art){ return klangWavBase64(klangNoten(art)).then(function(b){ if(b) o[art] = b; }); })).then(function(){ return o; });
+var klangPuffer = { k:"", fertig:{}, laeuft:"" };
+function klangDa(){ return klangPuffer.k === klangSchluessel() && KLANG_ARTEN.every(function(a){ return klangPuffer.fertig[a]; }); }
+/* Browser: alle Klänge des gewählten Stils nacheinander rechnen, danach den Tonplan darauf umstellen */
+function klangVorrechnen(){
+  var k = klangSchluessel(), ctx = audioCtx();
+  if(IST_NATIV || !ctx || klangDa() || klangPuffer.laeuft === k || !(window.OfflineAudioContext || window.webkitOfflineAudioContext)) return;
+  var p = klangPuffer = { k:k, fertig:{}, laeuft:k };
+  KLANG_ARTEN.reduce(function(v, art){
+    return v.then(function(){ return klangPuffer === p && k === klangSchluessel() ? klangRechnen(art, ctx.sampleRate).then(function(b){ p.fertig[art] = b; }) : null; });
+  }, Promise.resolve()).then(function(){
+    p.laeuft = "";
+    if(klangPuffer === p && klangDa() && playerState && !playerState.paused) planAudio(true);
+  }).catch(function(e){ console.error("BLOC: Klänge vorrechnen", e); });   // laeuft bleibt gesetzt: kein zweiter Versuch, die Live-Erzeugung springt ein
+}
+/* Vorgerechneten Klang abspielen (jetzt oder zur Wanduhr-Zeit); false = noch nicht da */
+function klangWeb(art, wallMs){
+  var ctx = audioCtx(), buf = klangPuffer.k === klangSchluessel() && klangPuffer.fertig[art];
+  if(!ctx || !buf){ klangVorrechnen(); return false; }
+  if(ctx.state === "suspended" || ctx.state === "interrupted") try{ ctx.resume(); }catch(e){}
+  var at = wallMs == null ? 0 : ctx.currentTime + (wallMs - Date.now())/1000;
+  if(wallMs != null && at < ctx.currentTime - 0.08) return true;   // schon vorbei
+  var q = ctx.createBufferSource(), g = ctx.createGain();
+  g.gain.value = lautstaerke(); q.buffer = buf; q.connect(g); g.connect(ctx.destination); q.start(Math.max(0, at));
+  if(wallMs != null) sched.list.push({ at:at, node:g });
+  return true;
+}
+/* App: Android spielt (BlocTimerPlugin → Klaenge.java). Stil, Raum und Lautstärke gehen jedes Mal mit. Liefert false im Browser. */
+var klangLeiseGesagt = false;
+function klangNativ(was, d){
+  var bt = IST_NATIV ? nativPlugin("BlocTimer") : null;
+  if(!bt) return false;
+  d.klang = klangSchluessel(); d.laut = lautstaerke();
+  try{
+    bt[was](d).then(function(r){   // Medienlautstärke des Handys steht auf null: dann hört man trotz allem nichts
+      if(r && r.stumm && !klangLeiseGesagt && (was === "klangSpiele" || (d.toene && d.toene.length))){ klangLeiseGesagt = true; showToast(t("tonHandyStumm")); }
+      else if(r && r.stumm === false) klangLeiseGesagt = false;
+    }).catch(function(e){ console.error("BLOC: Töne", e); });
+  }catch(e){}
+  return true;
 }

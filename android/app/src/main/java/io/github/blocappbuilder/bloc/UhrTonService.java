@@ -1,11 +1,8 @@
 package io.github.blocappbuilder.bloc;
 
 import android.content.Context;
-import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
-import android.media.SoundPool;
-import android.media.ToneGenerator;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -14,25 +11,17 @@ import com.google.android.gms.wearable.MessageEvent;
 import com.google.android.gms.wearable.Wearable;
 import com.google.android.gms.wearable.WearableListenerService;
 
-import java.io.File;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * Töne und Lautstärke für die BLOC-Uhr-App: läuft ein Timer nur auf der Uhr, spielt das Handy die Signaltöne – über den Lautsprecher, die Box oder den Kopfhörer,
  * die gerade verbunden sind. Funktioniert auch, wenn BLOC auf dem Handy nicht offen ist (Play-Dienste wecken den Dienst). Musik läuft weiter (kein Audio-Fokus).
- *  - /bloc/ton       „plan|Uhrzeit der Uhr|tick@Zeit|…“ = Töne zu diesen Zeiten (Countdown), „stopp“ = Plan weg; sonst Art: work, rest, blockrest, prep, done, tick (Klänge der App aus dem Cache, sonst ein einfacher Ton); „bereit“ lädt nur vor
+ *  - /bloc/ton       „plan|Uhrzeit der Uhr|tick@Zeit|…“ = Töne zu diesen Zeiten (Countdown), „stopp“ = Plan weg; sonst Art: work, rest, blockrest, prep, done, tick (Klänge der App, Klaenge); „bereit“ lädt nur vor
  *  - /bloc/ton/sprache „de|Text“ = Ansage eines Laufs, den die Uhr allein misst (Sprecher)
  *  - /bloc/ton/laut  „?“ = Stand melden, „+1“ / „-1“ = Medienlautstärke ändern; Antwort /bloc/ton/stand „Stufe|Höchstwert|Ausgabe“
  * Nimmt nur Nachrichten der eigenen App an (gleiche Kennung und Signatur); gespeichert wird nichts.
  */
 public class UhrTonService extends WearableListenerService {
-    private static SoundPool pool;
-    private static String geladen = "";
-    private static final Map<String, Integer> klaenge = new HashMap<>();
-    private static final Map<Integer, Boolean> fertig = new HashMap<>();
-    private static int wartet = 0;
     private static final Handler haupt = new Handler(Looper.getMainLooper());
     private static final Object PLAN = new Object();
 
@@ -133,45 +122,9 @@ public class UhrTonService extends WearableListenerService {
         return a;
     }
 
+    /** Klang und Lautstärke wie zuletzt in der App eingestellt; „bereit“ lädt nur vor */
     private static void spiele(Context c, String art) {
-        try {
-            laden(c);
-            if (art.equals("bereit")) return;
-            Integer id = klaenge.get(art);
-            if (id == null) { einfach(art); return; }
-            if (Boolean.TRUE.equals(fertig.get(id))) pool.play(id, 1, 1, 1, 0, 1);
-            else wartet = id;   // noch beim Laden: gleich danach
-        } catch (Exception ignored) { }
-    }
-
-    private static void laden(Context c) {
-        File[] dateien = new File(c.getCacheDir(), "bloc-klang").listFiles();
-        if (dateien == null || dateien.length == 0) return;
-        StringBuilder kennung = new StringBuilder();
-        for (File f : dateien) kennung.append(f.getName()).append(f.lastModified());
-        if (pool != null && kennung.toString().equals(geladen)) return;
-        if (pool != null) pool.release();
-        klaenge.clear();
-        fertig.clear();
-        pool = new SoundPool.Builder().setMaxStreams(4).setAudioAttributes(new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
-        pool.setOnLoadCompleteListener((p, id, status) -> {
-            if (status != 0) return;
-            fertig.put(id, true);
-            if (wartet == id) { wartet = 0; p.play(id, 1, 1, 1, 0, 1); }
-        });
-        for (File f : dateien) {
-            String n = f.getName();
-            if (n.endsWith(".wav")) klaenge.put(n.substring(n.lastIndexOf('-') + 1, n.length() - 4), pool.load(f.getAbsolutePath(), 1));
-        }
-        geladen = kennung.toString();
-    }
-
-    /** Die App hat noch keine Klänge abgelegt: schlichter Signalton */
-    private static void einfach(String art) {
-        ToneGenerator t = new ToneGenerator(AudioManager.STREAM_MUSIC, 80);
-        int ms = art.equals("tick") ? 60 : art.equals("done") ? 700 : 300;
-        t.startTone(art.equals("work") ? ToneGenerator.TONE_DTMF_9 : ToneGenerator.TONE_DTMF_1, ms);
-        new Handler(Looper.getMainLooper()).postDelayed(t::release, ms + 200);
+        Klaenge.stand(c, "", 0);
+        if (!art.equals("bereit")) Klaenge.spiele(art);
     }
 }

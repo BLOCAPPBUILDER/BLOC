@@ -39,7 +39,7 @@ function defaultDB(){
     myWorkouts: [],   // eigene Workouts aus Bibliotheksübungen - getrennt von den Timer-Workouts
     customEx: [],     // selbst angelegte Übungen
     history: [],      // nur Übungen der letzten 14 Tage { at, ex:[ids] } - für „Überrasch mich“
-    settings: { theme:"system", sound:true, soundStyle:"klangschale", space:true, vibration:true, keepAwake:true, countIn:true, volume:0.6, voice:true, voiceMix:true }
+    settings: { theme:"system", sound:true, soundStyle:"klangschale", space:true, vibration:true, keepAwake:true, countIn:true, volume:0.6, voice:false, voiceMix:true, voiceV:1 }
   };
 }
 /* Frischer Start (nichts gespeichert, oder „Alles zurücksetzen“): Aussehen „New“ in Dunkel.
@@ -278,6 +278,7 @@ function dbAusRoh(parsed){
   /* Sprachansagen halten auf den meisten Handys Musik anderer Apps (Spotify) an -
      deshalb einmalig aus; wer sie will, schaltet sie bewusst wieder ein */
   if(!db.settings.voiceMix){ db.settings.voice = false; db.settings.voiceMix = true; }
+  if(!db.settings.voiceV){ db.settings.voice = false; db.settings.voiceV = 1; }   // Kevin 28.12.: Ansagen der Übungen sind ab Werk aus (vorher bei neuen Geräten an)
   delete db.settings.lockScreen;   // „Anzeige auf dem Sperrbildschirm“ gibt es nicht mehr
   migrateExIds(db);
   dbMigrieren(db, +parsed.v || 1);
@@ -687,6 +688,7 @@ function infoIHTML(id, text, opt){
       (opt.knopf ? '<button type="button" class="ii-aktion" data-infoiaktion>'+esc(opt.knopf)+'</button>' : '')+'</span></span>';
 }
 function infoIZu(ausser){
+  document.querySelectorAll(".card.hat-lasche").forEach(function(el){ el.classList.remove("hat-lasche"); });
   document.querySelectorAll(".info-i.offen").forEach(function(el){ if(el === ausser) return; el.classList.remove("offen"); var k = el.querySelector(".ii-knopf"); if(k) k.setAttribute("aria-expanded", "false"); });
 }
 document.addEventListener("click", function(e){
@@ -703,6 +705,7 @@ document.addEventListener("click", function(e){
   infoIZu(ii);
   var auf = !ii.classList.contains("offen");
   ii.classList.toggle("offen", auf); ii.classList.remove("akut");
+  var ka = ii.closest(".card"); if(ka) ka.classList.toggle("hat-lasche", auf);   // die Karte mit der offenen Lasche liegt über der nächsten
   var la = ii.querySelector(".ii-lasche");   // die Lasche bleibt ganz im Bild
   if(la){ la.style.translate = ""; if(auf){ var links = ii.getBoundingClientRect().left + la.offsetLeft, rechts = links + la.offsetWidth, rand = 12, dx = 0, bw = document.documentElement.clientWidth || window.innerWidth; if(rechts > bw - rand) dx = bw - rand - rechts; if(links + dx < rand) dx = rand - links; if(dx) la.style.translate = dx + "px 0"; } }   // ohne Skalierung gemessen (die Lasche zieht gerade auf)
   e.target.closest(".ii-knopf").setAttribute("aria-expanded", auf ? "true" : "false");

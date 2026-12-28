@@ -507,7 +507,7 @@ function favRondellStart(){
       var a = Math.PI/2 - d*STEP, x = CX + Math.cos(a)*RX, y = CY + Math.sin(a)*RY;
       var tiefe = (Math.sin(a) + 1)/2, sc = .6 + .4*tiefe, unscharf = Math.pow(1 - tiefe, 1.6)*3.6;   // Nachbarn größer und schärfer (Kevin 2026-12-06: „Nachbarn besser sehen“), ganz hinten bleibt es unscharf
       s.style.transform = "translate("+x.toFixed(1)+"px,"+(y - KUGEL/2).toFixed(1)+"px) scale("+sc.toFixed(3)+")";
-      s.firstChild.style.filter = unscharf > .15 ? "blur("+unscharf.toFixed(2)+"px)" : "none";   // nur die Kugel wird unscharf, der Name bleibt lesbar
+      if(!GERAET_RUHIG) s.firstChild.style.filter = unscharf > .15 ? "blur("+unscharf.toFixed(2)+"px)" : "none";   // nur die Kugel wird unscharf, der Name bleibt lesbar
       /* Name auch bei den beiden Nachbarn (Kevin 2026-12-09: „Nachbarn links und rechts lesen“): sichtbar bis Abstand 1, danach aus; nur auf der vorderen Bahnhälfte, schmaler am Rand */
       var txt = s.lastChild, ad = Math.abs(d);
       txt.style.opacity = (Math.max(0, Math.min(1, 2 - ad)) * Math.max(0, Math.min(1, (tiefe - .15)/.2))).toFixed(2);

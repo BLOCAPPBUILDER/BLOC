@@ -414,7 +414,7 @@
 /* ---------- Run-Seite (Modern, 2026-10-16): das Läuferfoto liegt geblurrt hinter der ganzen Seite (dunkel: Gegenlicht-Läufer, hell: Waldweg),
    darüber weiße Karten; während des Laufens steht alles in einer weißen Karte. Der Kopf hat kein eigenes Foto mehr. ---------- */
 :root[data-layout="new"] .run-bg{ position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; }
-:root[data-layout="new"] .run-bg i{ position:absolute; inset:-40px; background-size:cover; background-position:50% 45%; filter:blur(26px) brightness(.66) saturate(1.25); }
+:root[data-layout="new"] .run-bg i{ position:absolute; inset:0; background:url("img/bg-lauf.webp") center/cover no-repeat; }   /* schon fertig verwischt und abgedunkelt (scripts/hintergruende-bauen.mjs): ein Filter würde bei jedem Bild neu gerechnet */
 :root[data-layout="new"] .run-bg::after{ content:""; position:absolute; inset:0;
   background:linear-gradient(180deg, rgba(10,10,12,.62), rgba(10,10,12,.42) 45%, rgba(10,10,12,.68)); }
 :root[data-layout="new"] .kopf-bereich.klar{ min-height:0; background:none; border-radius:0; padding:calc(env(safe-area-inset-top) + 12px) 16px 10px; gap:14px; }
@@ -578,7 +578,7 @@
 :root[data-layout="new"] .run-weiss .run-knoepfe{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 :root[data-layout="new"] .run-weiss .run-knoepfe .run-ende{ grid-column:auto; }
 /* Hintergrundfoto (geblurrt, abgedunkelt) hinter dem Training in Modern */
-:root[data-layout="new"] .player::after{ content:""; position:absolute; inset:-30px; z-index:-1; pointer-events:none; background:var(--pl-foto) center/cover no-repeat; filter:blur(24px) brightness(.66) saturate(1.25); opacity:.95; }
+:root[data-layout="new"] .player::after{ content:""; position:absolute; inset:-30px; z-index:-1; pointer-events:none; background:url("img/bg-timer.webp") center/cover no-repeat; }
 
 /* Plan: einklappbare Tipps, mehrere Workouts je Tag, Überblick als Raster (Wochen × Tage) */
 :root[data-layout="new"] .kp-klapp > summary{ list-style:none; display:flex; align-items:center; justify-content:space-between; gap:10px; cursor:pointer; font-weight:700; font-size:15px; }
@@ -724,7 +724,7 @@
 
 /* ---------- Training nach Sätzen (js/22-satz-training.js): Glas-Bereich, nach links/rechts wischen ---------- */
 .satz-root{ position:fixed; inset:0; z-index:60; display:flex; flex-direction:column; color:#f4f4f6; background:#0b0d10; overflow:hidden; }
-.satz-bg{ position:absolute; inset:-30px; z-index:0; background:url(img/neu-p-freiluft-meer.jpg) center/cover no-repeat; filter:blur(26px) brightness(.55) saturate(1.2); }
+.satz-bg{ position:absolute; inset:0; z-index:0; }
 .satz-root > *:not(.satz-bg){ position:relative; z-index:1; }
 .satz-top{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:max(14px, env(safe-area-inset-top)) 14px 6px; }
 .satz-top .exit{ width:44px; height:44px; border-radius:50%; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.12); color:#fff; font-size:24px; display:grid; place-items:center; -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); cursor:pointer; }
@@ -884,7 +884,6 @@ body:has(.kal-nav) #app{ touch-action:pan-y; }   /* waagerechte Wischer gehören
 }
 /* Run: exakt derselbe Ausschnitt wie hinter dem Timer (zentriert, gleiche Unschärfe, Helligkeit und Sättigung); nur eine hauchzarte Abdeckung */
 :root[data-layout="new"] .run-bg{ background:#0b0d10; }
-:root[data-layout="new"] .run-bg i{ inset:-30px; background-position:center; background-repeat:no-repeat; filter:blur(11px) brightness(.66) saturate(1.25); opacity:.95; }
 :root[data-layout="new"] .run-bg::after, :root[data-layout="new"]:has(.run-weiss) .run-bg::after{ background:rgba(8,10,14,.1) !important; }
 /* Run-Start: Eigener Lauf und Intervall-Lauf einklappbar, Kalorien in der Kachel oben rechts */
 :root[data-layout="new"] details.run-klapp > summary{ list-style:none; cursor:pointer; margin:0; }
@@ -947,8 +946,9 @@ body:has(.kal-nav) #app{ touch-action:pan-y; }   /* waagerechte Wischer gehören
 /* Querformat: das BLOC-Zeichen bleibt sichtbar - im Timer und beim Laufen (oben neben den runden Knöpfen) */
 .bloc-quer{ display:none; }
 @media (orientation: landscape) and (max-height: 560px){
-  /* Querformat: das Zeichen (doppelt so groß) steht mittig zwischen dem Kreis und den Kästchen, weiter oben */
-  :root[data-layout="new"] .player .pl-logo, :root[data-layout="new"] .player[data-phase] .pl-logo{ display:block; position:absolute; top:30%; left:calc(24px + min(58vh, 240px) + (100vw - 48px - min(58vh, 240px))*.2); transform:translate(-50%, -50%); margin:0; font-size:36px; z-index:3; }
+  /* Querformat: Zeichen und Kästchen nebeneinander in der Kopfzeile. Frei gesetzt lag das Zeichen auf flachen Bildschirmen auf den Kästchen (Kevin 28.12., Huawei) */
+  :root[data-layout="new"] .player-top .pl-mitte{ flex-direction:row; align-items:center; justify-content:flex-start; padding:0 0 0 14px; }
+  :root[data-layout="new"] .player .pl-logo, :root[data-layout="new"] .player[data-phase] .pl-logo{ display:block; margin:0; font-size:26px; flex:none; }
   :root[data-layout="new"] .bloc-quer{ display:block; position:fixed; top:24px; right:76px; z-index:5; pointer-events:none; font-family:var(--f-brand, "Helvetica Neue","Arial Black",Arial,sans-serif); font-size:20px; font-weight:900; letter-spacing:.22em; line-height:1; color:var(--accent); text-shadow:0 2px 14px rgba(0,0,0,.35); }
 }
 /* Training: leichter Schimmer auf den Fotokarten - feine helle Kante und ein weicher Lichtstreifen, der beim Öffnen einmal darüber gleitet */
@@ -967,7 +967,6 @@ body:has(.kal-nav) #app{ touch-action:pan-y; }   /* waagerechte Wischer gehören
 @keyframes kachel-schimmer{ from{ background-position:130% 0, 0 0; } to{ background-position:-30% 0, 0 0; } }
 @media (prefers-reduced-motion: reduce){ :root[data-layout="new"] .training-seite .area-tile.zeile::after{ animation:none; background-position:50% 0, 0 0; } }
 /* Run-Startseite: Hintergrundfoto weniger weichgezeichnet (Timer und Lauf behalten die stärkere Unschärfe) */
-:root[data-layout="new"]:has(.run-hero) .run-bg i{ filter:blur(11px) brightness(.66) saturate(1.25); }
 /* Timer (Liste): derselbe Hintergrund und dieselbe Glas-Optik wie auf Run - Karten halbtransparent mit Blur, helle Schrift in jedem Modus */
 :root[data-layout="new"]:has(.run-bg){ --surface:rgba(255,255,255,.12); --surface-2:rgba(255,255,255,.14); --border:rgba(255,255,255,.22); }
 :root[data-layout="new"]:has(.run-bg) #app .card, :root[data-layout="new"]:has(.run-bg) #app .list-item.entry, :root[data-layout="new"]:has(.run-bg) #app .tpl-item,
@@ -1131,7 +1130,7 @@ body:has(.kal-nav) #app{ touch-action:pan-y; }   /* waagerechte Wischer gehören
 :root[data-layout="new"][data-glas] .glas-bg{ display:block; position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; }
 :root[data-layout="new"][data-glas] body:has(#app .run-bg) .glas-bg{ display:none; }   /* die Run-Seite bringt ihren eigenen Hintergrund mit */
 :root[data-layout="new"][data-glas] .glas-bg{ background:#0b0d10; }
-:root[data-layout="new"][data-glas] .glas-bg i{ position:absolute; inset:-30px; background:url("img/neu-p-freiluft-meer.jpg") center/cover no-repeat; filter:blur(11px) brightness(.52) saturate(1.25); opacity:.95; }   /* im Dunkel etwas ruhiger (2026-10-24): brightness .66 → .52; Timer, Satz-Training und Run haben eigene, unveränderte Hintergründe */
+:root[data-layout="new"][data-glas] .glas-bg i{ position:absolute; inset:0; background:url("img/bg-dunkel.webp") center/cover no-repeat; }   /* im Dunkel etwas ruhiger (2026-10-24): brightness .66 → .52; Timer, Satz-Training und Run haben eigene, unveränderte Hintergründe */
 :root[data-layout="new"][data-glas] .glas-bg::after{ content:""; position:absolute; inset:0; background:rgba(8,10,14,.2); }
 /* Kopfzeilen ohne dunklen Schleier (auch auf Training, dort mit Zurück-Knopf) */
 :root[data-layout="new"][data-glas] .topbar{ background:linear-gradient(rgba(12,14,18,.86) 62%, rgba(12,14,18,0)); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); -webkit-mask-image:linear-gradient(#000 82%, transparent); mask-image:linear-gradient(#000 82%, transparent); box-shadow:none; border:0; }   /* weich und leicht verwischt: beim Scrollen scheint kein Text durch, ohne harte Kante */
@@ -1354,7 +1353,7 @@ body:has(.kal-nav) #app{ touch-action:pan-y; }   /* waagerechte Wischer gehören
 .prot-info li{ margin:6px 0; }
 
 /* Timer-Seite (Blöcke und Workouts aufbauen, unter Tools): im Dunkel derselbe Hintergrund wie die übrigen Seiten (2026-10-24); Run und das laufende Training bleiben wie sie sind */
-:root[data-layout="new"] .run-bg.timer-bg i{ inset:-30px; background-position:center; filter:blur(11px) brightness(.52) saturate(1.25); opacity:.95; }
+:root[data-layout="new"] .run-bg.timer-bg i{ background-image:url("img/bg-dunkel.webp"); }
 :root[data-layout="new"] .run-bg.timer-bg::after{ background:rgba(8,10,14,.2); }
 .prot-verteil{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:6px; }
 .prot-verteil div{ background:color-mix(in srgb, var(--text) 6%, transparent); border-radius:12px; padding:8px; text-align:center; }
@@ -1444,7 +1443,7 @@ body.prot-sheet-offen{ overflow:hidden; }
 :root[data-layout="new"]:not([data-glas]) body{ background:transparent; }
 :root[data-layout="new"]:not([data-glas]) .glas-bg{ display:block; position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; background:#fbfbfa; }
 :root[data-layout="new"]:not([data-glas]) body:has(#app .run-bg) .glas-bg{ display:none; }
-:root[data-layout="new"]:not([data-glas]) .glas-bg i{ position:absolute; inset:-60px; background:url("img/neu-hell-hintergrund.jpg") 50% 100%/240% auto no-repeat; filter:blur(30px) saturate(1.05); }
+:root[data-layout="new"]:not([data-glas]) .glas-bg i{ position:absolute; inset:0; background:url("img/bg-hell.webp") center/cover no-repeat; }
 :root[data-layout="new"]:not([data-glas]) .glas-bg::after{ content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,.66) 55%, rgba(255,255,255,.72)); }
 :root[data-layout="new"]:not([data-glas]) .kopf-neu{ -webkit-mask-image:linear-gradient(180deg, #000 66%, transparent 100%); mask-image:linear-gradient(180deg, #000 66%, transparent 100%); }
 :root[data-layout="new"]:not([data-glas]) .kopf-neu::after{ background:linear-gradient(180deg, rgba(255,255,255,0) 45%, rgba(255,255,255,.4) 85%, rgba(255,255,255,.6) 100%); }
@@ -1891,7 +1890,7 @@ body.prot-sheet-offen{ overflow:hidden; }
 
 
 /* Satz-Training aufgeräumt (2026-11-21, Kevin, Version 1): Küste sichtbar, schmale Übungsleiste, ruhige Karte, Hauptknopf unten. Nur im Satz-Training, der Timer behält seine Leisten. */
-.satz-root .satz-bg{ inset:0; background:linear-gradient(180deg, rgba(8,14,20,.5) 0, rgba(8,14,20,.18) 26%, rgba(8,14,20,.42) 55%, rgba(8,14,20,.8) 100%), url(img/neu-p-freiluft-meer.jpg) center/cover no-repeat; filter:brightness(.82) saturate(1.05); }
+.satz-root .satz-bg{ background:linear-gradient(rgba(0,0,0,.18), rgba(0,0,0,.18)), linear-gradient(180deg, rgba(8,14,20,.5) 0, rgba(8,14,20,.18) 26%, rgba(8,14,20,.42) 55%, rgba(8,14,20,.8) 100%), url(img/neu-p-freiluft-meer.jpg) center/cover no-repeat; }
 :is(.satz-root, .pl-leiste-wrap) .satz-punkte.satz-leiste{ gap:6px; padding:0 16px 4px; }
 :is(.satz-root, .pl-leiste-wrap) .satz-punkt.satz-tab{ flex:1 0 44px; width:auto; min-width:44px; height:44px; padding:0; border:0; border-radius:0; background:none; color:rgba(255,255,255,.66); font:inherit; font-size:12px; font-weight:700; display:flex; flex-direction:column; justify-content:center; gap:6px; transform:none; }
 :is(.satz-root, .pl-leiste-wrap) .satz-punkt.satz-tab.an{ color:#fff; background:none; transform:none; }
@@ -2186,7 +2185,7 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 @media (max-width:340px){ .run-weiss:has(#run-linse){ --linse:196px; } .run-knoepfe.rund{ gap:18px; } }
 /* Ansagen: Haken zum Abhaken */
 /* Akustischer Taktgeber im Fenster „Vorgabe“ */
-.takt{ border-top:1px solid color-mix(in srgb, currentColor 14%, transparent); padding:12px 0 2px; font-size:15px; } .takt-z{ display:flex; align-items:center; gap:8px; min-height:32px; } .takt-z b{ margin-left:auto; } .takt input[type=range]{ width:100%; margin:4px 0 2px; accent-color:var(--text); } .takt .run-ziel-marken{ margin-bottom:8px; } .takt .btn{ width:100%; }
+.takt{ border-top:1px solid color-mix(in srgb, currentColor 14%, transparent); padding:12px 0 2px; font-size:15px; } .takt-z{ display:flex; align-items:center; gap:8px; min-height:32px; } .takt-z b, .takt-z .switch{ margin-left:auto; } .takt input[type=range]{ width:100%; margin:4px 0 2px; accent-color:var(--text); }
 .ans-chips.aus{ opacity:.55; }
 .ans-chips{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0 10px; }
 .ans-chip{ min-height:46px; display:flex; align-items:center; gap:10px; padding:0 12px; border-radius:999px; border:1px solid color-mix(in srgb, currentColor 40%, transparent); background:transparent; color:inherit; font:inherit; font-size:14px; text-align:left; cursor:pointer; }
@@ -2307,3 +2306,55 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 .run-kachel.reihe > span{ flex:1; }
 .run-kachel .rk-i{ flex:0 0 auto; width:30px; height:30px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:color-mix(in srgb, var(--accent) 16%, transparent); color:var(--accent); font-style:normal; }
 .run-kachel .rk-i svg{ width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+/* „Lauf speichern?“ */
+.ref-k{ display:flex; flex-direction:column; } .ref-k > *{ width:100%; margin:0 0 10px; } .ref-k .ghost{ min-height:44px; border:0; background:none; color:inherit; font:inherit; opacity:.8; cursor:pointer; }
+/* Timer im Querformat: X, Zeichen, Übungskästchen und Lautstärke in einer Zeile, der Ring passt auch auf flache Bildschirme */
+@media (orientation: landscape) and (max-height: 560px){
+  :root[data-layout="new"] .player[data-phase] .pl-leiste-wrap{ position:absolute; top:12px; left:210px; right:76px; z-index:2; }
+  :root[data-layout="new"] .player[data-phase] .pl-leiste-wrap .satz-punkte.satz-leiste{ flex-wrap:nowrap; overflow-x:auto; padding:0; scrollbar-width:none; }
+  :root[data-layout="new"] .player[data-phase] .ring-wrap, :root[data-layout="new"] .player.fig-platz[data-phase] .ring-wrap, :root[data-layout="new"] .player[data-phase] .ring-wrap.mit-figur{ width:min(62vh, 236px); height:min(62vh, 236px); margin:0; }
+}
+/* Training nachtragen und bearbeiten (js/12b-nachtragen.js) */
+.nt-zeit{ display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,.9fr); gap:8px; margin:10px 0 12px; }
+.nt-zeit:has(#nt-km){ grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+.nt-zeit label{ display:flex; flex-direction:column; gap:4px; margin:0; min-width:0; font-size:12px; font-weight:600; color:var(--text-dim); }
+.nt-zeit input{ width:100%; min-width:0; min-height:44px; margin:0; padding:8px 10px; border:1px solid var(--border); border-radius:12px; background:var(--surface-2); color:var(--text); font:inherit; font-size:15px; font-weight:600; box-sizing:border-box; }
+.nt-sheet textarea{ padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:var(--surface-2); color:var(--text); font:inherit; font-size:14px; box-sizing:border-box; resize:vertical; }
+.btn-row.mit-weg{ display:grid; grid-template-columns:56px minmax(0,1fr) minmax(0,1fr); }
+.btn-row.mit-weg > :first-child{ padding:0; }
+.btn-row.mit-weg svg{ width:18px; height:18px; vertical-align:-3px; }
+.nt-ex{ border-top:1px solid var(--border); }
+.nt-ex summary{ display:flex; align-items:center; gap:10px; min-height:52px; padding:6px 2px; cursor:pointer; list-style:none; }
+.nt-ex summary::-webkit-details-marker{ display:none; }
+.nt-ex summary > span:first-child{ flex:1; min-width:0; }
+.nt-ex summary b{ display:block; font-size:14.5px; }
+.nt-ex summary small{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text-dim); font-size:12.5px; }
+.nt-ex[open] summary .sk-chev{ transform:rotate(90deg); }
+.nt-satz{ display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.nt-nr{ flex:none; width:34px; font-size:13px; font-weight:700; color:var(--text-dim); }
+.nt-nr small{ display:block; font-size:10px; font-weight:600; }
+.nt-satz label{ flex:1; min-width:0; display:flex; align-items:center; gap:5px; margin:0; }
+.nt-satz label i{ flex:none; font-style:normal; font-size:12.5px; color:var(--text-dim); }
+.nt-satz input{ flex:1; width:100%; min-width:0; min-height:44px; margin:0; padding:6px 8px; border:1px solid var(--border); border-radius:12px; background:var(--surface-2); color:var(--text); font:inherit; font-size:15px; font-weight:700; text-align:center; box-sizing:border-box; }
+.nt-x{ flex:none; width:44px; height:44px; padding:0; border:0; background:none; color:var(--text-dim); cursor:pointer; }
+.nt-x svg{ width:18px; height:18px; }
+.nt-fuss{ display:flex; justify-content:space-between; gap:8px; padding-bottom:8px; }
+.nt-fuss button, .nt-plus{ min-height:44px; padding:8px 14px; border:1px solid var(--border); border-radius:999px; background:none; color:var(--text); font:inherit; font-size:13.5px; font-weight:600; cursor:pointer; }
+.nt-fuss .nt-weg{ border-color:transparent; color:var(--text-dim); }
+.nt-plus{ display:block; width:100%; margin:10px 0; border-style:dashed; }
+.kal-frei[data-kaltr]{ cursor:pointer; }
+.satz-zwei{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.satz-zwei .satz-los svg{ width:16px; height:16px; vertical-align:-3px; }
+/* Hülle einer Übungskachel, bis ihr Bild da ist */
+.fig-karte[data-spaet]{ min-height:150px; }
+/* Überrasch mich, Schritt 4: Zeiten & Sprachansagen */
+.sp-werte{ display:grid; gap:10px; margin-bottom:16px; }
+.sp-werte .seg-row{ margin:0; }
+.sp-werte .toggle-row{ border:0; padding:4px 0; }
+.satz-rpe span{ opacity:1; }
+.satz-rpe > span{ display:inline-flex; align-items:center; }
+.satz-rpe .info-i, .satz-rpe .ii-lasche, .satz-rpe .ii-text{ margin:0; }
+.satz-rpe .ii-knopf{ min-width:0; height:auto; border:0; }
+.satz-rpe .ii-lasche, .st-rpe .ii-lasche{ top:auto; bottom:calc(100% + 6px); }   /* unten am Bildschirm: nach oben aufziehen */
+.card.hat-lasche{ position:relative; z-index:20; overflow:visible; }
+.ii-text{ white-space:pre-line; }

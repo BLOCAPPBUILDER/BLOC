@@ -224,12 +224,24 @@ function applyTheme(){
   if(t === "dark" || (!THEME_BAR_COLORS[t] && systemDunkel)) root.setAttribute("data-glas", "1");
   else root.removeAttribute("data-glas");
   leistenFarbeAbgleichen();
+  if(typeof altZeichnen === "function") altZeichnen();
 }
 /* Statusleiste des Handys: Im Dunkel sind Timer und Satz-Training tiefer (Glas auf dunklem Foto) - solange sie offen sind, ist auch die
    Leiste so dunkel. Im Hellen sind sie seit 2026-12-07 hell (Ivory mit Höhenlinien) und die Leiste bleibt hell. Sonst passt sie zum gewählten Design. Die App kann die Farbe nur über das
    Meta-Feld theme-color setzen. */
 var LEISTE_TRAINING = "#0b0d10";
+/* App: Android kennt theme-color nicht, dort setzt BlocFensterPlugin die Farbe. Sie entspricht dem oberen Rand der Seite (Kevin 28.12.: weiße Balken um die dunkle App) */
+var leisteNativ = "";
+function leisteNativSetzen(){
+  var p = IST_NATIV ? nativPlugin("BlocFenster") : null; if(!p) return;
+  var d = themeIstDunkel(), pr = document.getElementById("playerRoot"), f = !d ? "#f6f2e9" :
+    document.querySelector(".satz-root") ? "#1b242e" : (pr && pr.innerHTML) || document.querySelector("#app .run-bg") ? "#2c3d49" : document.querySelector("#app .topbar") ? "#11151a" : "#202a34";
+  if(f === leisteNativ) return;
+  leisteNativ = f;
+  p.leisten({ farbe:f, dunkel:d }).catch(function(){ leisteNativ = ""; });
+}
 function leistenFarbeAbgleichen(){
+  leisteNativSetzen();
   var meta = document.querySelector('meta[name="theme-color"]');
   if(!meta) return;
   var pr = document.getElementById("playerRoot");
@@ -338,6 +350,14 @@ function tabLeiste(route){
    nie mitten in der Bedienung: Wer um Mitternacht gerade filtert, verliert seine Auswahl nicht. Sortierung A–Z bleibt stehen. */
 var FILTER_FELDER = ["stGruppen", "stArten", "stGeraete", "stTrain", "stAusr", "stSchw", "stZonen", "wsRegionen", "wsZonen", "buildCats", "buildCat", "buildEquips", "buildZonen"];
 var filterTagOffen = true;
+/* Kevin 28.12.: Wer das Bauen eines BLOCs beginnt oder verlässt, fängt ohne Filter an (Trainingsart, Ausrüstung, Muskel) - wie bei „Überrasch mich“ */
+var filterBauWar = "";
+function filterNachBau(route){
+  var an = stPlanAktiv && stPlanBauen ? "plan:"+stPlanAktiv : route === "mybuild" ? "zeit" : "";
+  if(route === "exedit" || route === "studio" || an === filterBauWar) return;   // kurz zur Übungskarte oder zu einer neuen Übung: die Wahl bleibt
+  filterBauWar = an;
+  FILTER_FELDER.forEach(function(k){ delete state.db.settings[k]; });
+}
 function filterTagPruefen(){
   var s = state.db.settings, heute = kalTagKey(new Date());
   if(s.filterTag === heute) return false;
@@ -407,6 +427,7 @@ function render(){
       timerUnterbrochen = { route:tl2.route, id:tl2.id || "", lauf:true };
     }
   }
+  filterNachBau(route);
   if((route === "home" || route === "training" || route === "kalender") && typeof kalTerminVerlassen === "function") kalTerminVerlassen();
   tabLeiste(route);
   if(route==="home" || route==="training"){   // Filter und aufklappbare Bereiche (Air-Filter, Studio-Filter, Studio-Timer) beginnen bei jedem neuen Besuch zugeklappt

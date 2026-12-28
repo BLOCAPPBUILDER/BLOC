@@ -1,7 +1,6 @@
 package io.github.blocappbuilder.bloc;
 
 import android.content.Intent;
-import android.util.Base64;
 
 import androidx.core.content.ContextCompat;
 
@@ -14,15 +13,10 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 import org.json.JSONObject;
 
-import java.io.File;
-import java.io.FileOutputStream;
-import java.util.Iterator;
-
 /**
  * Brücke zum Timer-Dienst (BlocTimerService).
- * zeigen({ titel, pause, fertig, ton, klang, laut, txtPause, txtWeiter, modus:"timer"|"lauf", laufStart, schritte:[{ name, ende, dauer }], toene:[{ at, art }] })
- *   startet bzw. aktualisiert die Anzeige; mit ton:true spielt der Dienst die Töne (App im Hintergrund).
- * klaenge({ klang, dateien:{ work:"<base64 WAV>", … } }) legt die vorab gerenderten Klänge im App-Cache ab (nur lokal).
+ * zeigen({ titel, pause, fertig, txtPause, txtWeiter, modus:"timer"|"lauf", laufStart, schritte:[{ name, ende, dauer }] }) startet bzw. aktualisiert die Anzeige.
+ * klangStand / klangSpiele / klangPlan: Signaltöne (Klaenge).
  * stoppen() nimmt alles weg. Ereignis „aktion“ ({ a:"pause"|"weiter" }): Knopf in der Benachrichtigung oder am Kopfhörer.
  */
 @CapacitorPlugin(name = "BlocTimer")
@@ -56,15 +50,6 @@ public class BlocTimerPlugin extends Plugin {
                 enden[i] = s.optLong("ende", 0);
                 dauern[i] = s.optLong("dauer", 0);
             }
-            JSArray toene = call.getArray("toene", new JSArray());
-            int m = Math.min(toene.length(), 2000);
-            long[] cueAt = new long[m];
-            String[] cueArt = new String[m];
-            for (int i = 0; i < m; i++) {
-                JSONObject c = toene.getJSONObject(i);
-                cueAt[i] = c.optLong("at", 0);
-                cueArt[i] = c.optString("art", "");
-            }
             Intent it = new Intent(getContext(), BlocTimerService.class);
             it.putExtra(BlocTimerService.X_TITEL, call.getString("titel", "BLOC"));
             it.putExtra(BlocTimerService.X_NAMEN, namen);
@@ -73,12 +58,6 @@ public class BlocTimerPlugin extends Plugin {
             it.putExtra(BlocTimerService.X_DAUERN, dauern);
             it.putExtra(BlocTimerService.X_PAUSE, Boolean.TRUE.equals(call.getBoolean("pause", false)));
             it.putExtra(BlocTimerService.X_FERTIG, call.getString("fertig", ""));
-            it.putExtra(BlocTimerService.X_TON, Boolean.TRUE.equals(call.getBoolean("ton", false)));
-            it.putExtra(BlocTimerService.X_CUE_AT, cueAt);
-            it.putExtra(BlocTimerService.X_CUE_ART, cueArt);
-            it.putExtra(BlocTimerService.X_KLANG, call.getString("klang", ""));
-            Double laut = call.getDouble("laut", 1.0);
-            it.putExtra(BlocTimerService.X_LAUT, laut == null ? 1f : (float) Math.max(0, Math.min(1, laut)));
             it.putExtra(BlocTimerService.X_TXT_PAUSE, call.getString("txtPause", "Pause"));
             it.putExtra(BlocTimerService.X_TXT_WEITER, call.getString("txtWeiter", "Weiter"));
             it.putExtra(BlocTimerService.X_MODUS, call.getString("modus", "timer"));
@@ -99,29 +78,48 @@ public class BlocTimerPlugin extends Plugin {
         }
     }
 
-    /** Klänge als WAV ablegen: <cache>/bloc-klang/<klang>-<art>.wav (alte Klänge anderer Stile werden gelöscht) */
+    /** klangStand({ klang, laut }) merkt und lädt den Klangstil; klangSpiele({ …, art }) spielt sofort; klangPlan({ …, toene:[{ at, art }] }) ersetzt den Plan (leer = weg).
+     *  Antwort: stumm = Medienlautstärke des Handys steht auf null */
     @PluginMethod
-    public void klaenge(PluginCall call) {
+    public void klangStand(PluginCall call) { klangMerken(call); klangAntwort(call); }
+
+    @PluginMethod
+    public void klangSpiele(PluginCall call) {
+        klangMerken(call);
+        String art = call.getString("art", "");
+        if (art != null && art.matches("[a-z]{1,20}")) Klaenge.spiele(art);
+        klangAntwort(call);
+    }
+
+    @PluginMethod
+    public void klangPlan(PluginCall call) {
         try {
-            String klang = call.getString("klang", "");
-            JSObject dateien = call.getObject("dateien", new JSObject());
-            if (klang == null || !klang.matches("[a-z0-9-]{1,60}")) { call.reject("ungültiger Name"); return; }
-            File ordner = new File(getContext().getCacheDir(), "bloc-klang");
-            if (!ordner.exists() && !ordner.mkdirs()) { call.reject("Ordner"); return; }
-            File[] alt = ordner.listFiles();
-            if (alt != null) for (File f : alt) if (!f.getName().startsWith(klang + "-")) f.delete();
-            Iterator<String> it = dateien.keys();
-            while (it.hasNext()) {
-                String art = it.next();
-                if (!art.matches("[a-z]{1,20}")) continue;
-                byte[] wav = Base64.decode(dateien.getString(art), Base64.DEFAULT);
-                if (wav.length > 2_000_000) continue;
-                try (FileOutputStream o = new FileOutputStream(new File(ordner, klang + "-" + art + ".wav"))) { o.write(wav); }
+            JSArray toene = call.getArray("toene", new JSArray());
+            int m = Math.min(toene.length(), 2000);
+            long[] at = new long[m];
+            String[] art = new String[m];
+            for (int i = 0; i < m; i++) {
+                JSONObject c = toene.getJSONObject(i);
+                at[i] = c.optLong("at", 0);
+                art[i] = c.optString("art", "");
             }
-            call.resolve();
+            if (m > 0) klangMerken(call);
+            Klaenge.plan(at, art);
+            klangAntwort(call);
         } catch (Exception e) {
-            call.reject("Klänge nicht gespeichert: " + e.getMessage());
+            call.reject("Töne nicht geplant: " + e.getMessage());
         }
+    }
+
+    private void klangMerken(PluginCall call) {
+        Double l = call.getDouble("laut", 0.6);
+        Klaenge.stand(getContext(), call.getString("klang", ""), l == null ? 0.6f : l.floatValue());
+    }
+
+    private void klangAntwort(PluginCall call) {
+        JSObject o = new JSObject();
+        o.put("stumm", Klaenge.handyStumm(getContext()));
+        call.resolve(o);
     }
 
     @PluginMethod
@@ -136,6 +134,7 @@ public class BlocTimerPlugin extends Plugin {
     @Override
     protected void handleOnDestroy() {
         if (instanz == this) instanz = null;
+        Klaenge.plan(new long[0], new String[0]);
         getContext().stopService(new Intent(getContext(), BlocTimerService.class));
     }
 }

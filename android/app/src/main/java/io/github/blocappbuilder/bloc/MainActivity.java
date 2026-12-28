@@ -14,11 +14,13 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(BlocDateiPlugin.class);   // vor super.onCreate: BLOC-Dateien von außen (.bloc antippen)
         registerPlugin(BlocTimerPlugin.class);
+        registerPlugin(BlocFensterPlugin.class); // Farbe der Status- und Navigationsleiste
         registerPlugin(BlocSprachePlugin.class); // Ansagen bei Lauf und Fahrt, auch bei dunklem Display
         registerPlugin(BlocUhrPlugin.class);
         registerPlugin(BlocGarminPlugin.class);   // Garmin-Uhren (Connect IQ) über Garmin Connect     // BLOC-Uhr-App (Wear OS): Daten zur Uhr, Sätze zurück
         registerPlugin(BlocPulsPlugin.class);    // Puls aus Health Connect (Uhr), nur lesen   // Timer-Anzeige in der Benachrichtigungsleiste, hält den Timer im Hintergrund am Laufen
         super.onCreate(savedInstanceState);
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);   // Lautstärketasten: immer die Medien (dort klingen Töne und Ansagen), nicht der Klingelton
         // Schriftgröße wie in der Web-App: der WebView folgt sonst der Schriftgröße des Systems und macht alle Texte größer
         WebView wv = getBridge().getWebView();
         wv.getSettings().setTextZoom(100);

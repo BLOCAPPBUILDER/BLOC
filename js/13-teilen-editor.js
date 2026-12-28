@@ -504,7 +504,8 @@ function renderDraftPage(d, cfg){
   // Position(en) jeder Übung im Ablauf - für die blaue Markierung der Kacheln
   var pos = {};
   d.items.forEach(function(it, i){ (pos[it.ex] = pos[it.ex] || []).push(i+1); });
-  function kachel(ex){
+  function kachel(ex, kurz){
+    if(kurz) return uebKachel({ kurz:true, bild:ex.id, name:tplText(ex.name), attr:'data-wbex="'+ex.id+'"', q:exSearchText(ex), cat:exFarbe(ex), nr:pos[ex.id] || [] });
     return uebKachel({ bild:ex.id, name:tplText(ex.name), attr:'data-wbex="'+ex.id+'"', q:exSearchText(ex), cat:exFarbe(ex), nr:pos[ex.id] || [],
       unter:kachelMuskel(ex)+(gymSatzKachel(ex.id) ? '<span class="st-sub an">'+esc(gymSatzKachel(ex.id))+'</span>' : ''),   // Fitnessstudio-Übung: nur was eingetragen bzw. selbst als Ziel gesetzt wurde
       innen:'<span class="wb-i" aria-hidden="true">i</span>'+exFavBtn(ex.id) });   // das i zeigt nur: lange drücken = Info
@@ -550,10 +551,10 @@ function renderDraftPage(d, cfg){
     '<label for="d-br">'+t("myRest")+'</label>'+
     '<select id="d-br">'+rests.sort(function(a,b){return a-b;}).map(function(v){
       return '<option value="'+v+'"'+(v===d.blockRest?' selected':'')+'>'+v+' s</option>'; }).join("")+'</select>'+
-    (cfg.cover ? '<div class="opt-sep"></div>'+toggleRow("c-voice", t("voice"), t("voiceDesc"), s.voice !== false) : '');
+    (cfg.cover ? '<div class="opt-sep"></div>'+toggleRow("c-voice", t("voice"), t("voiceDesc"), s.voice === true) : '');
   var optOpen = !!s.coverOpts;
   var optSummary = (d.mode==="uniform" ? t("modeUniform")+' '+timingText({ reps:d.reps, work:d.work, rest:d.rest }, false) : t("modeIndividual"))+
-    SEP+t("optRestShort", { n:d.blockRest })+(cfg.cover ? SEP+t(s.voice !== false ? "optVoiceOn" : "optVoiceOff") : '');
+    SEP+t("optRestShort", { n:d.blockRest })+(cfg.cover ? SEP+t(s.voice === true ? "optVoiceOn" : "optVoiceOff") : '');
   var optionsHTML = '<div class="card opt-card">'+
       '<div class="opt-head" data-opttoggle role="button" tabindex="0" aria-expanded="'+optOpen+'">'+
         '<div><div class="opt-title">'+t("optTitle")+'</div><div class="opt-sum">'+optSummary+'</div></div>'+
@@ -589,7 +590,7 @@ function renderDraftPage(d, cfg){
     var bereichHTML = bereiche.filter(function(b){ return je[b.id]; }).map(function(b){
       var gew = je[b.id].filter(function(ex){ return pos[ex.id]; }).length;
       return katZeileHTML("b-"+b.id, katIcon(b.id), b.name, je[b.id].length,
-        '<div class="fig-grid">'+je[b.id].map(function(ex){ return kachel(ex); }).join("")+'</div>', katOffenStd("b-"+b.id, false),
+        '<div class="fig-grid">'+je[b.id].map(function(ex){ return kachel(ex, !katOffenStd("b-"+b.id, false)); }).join("")+'</div>', katOffenStd("b-"+b.id, false),
         gew ? '<span class="kat-n">'+esc(t("katGewaehlt", { n:gew }))+'</span>' : '', je[b.id].every(exIstStudio));
     }).join("");
     palHTML = '<div class="section-title">'+t("wbWaehlen")+'</div>'+
@@ -731,6 +732,7 @@ function renderDraftPage(d, cfg){
     langDruck(el, function(){ openExInfo(id, false); });
     el.addEventListener("keydown", function(e){ if(e.target === el && (e.key === "i" || e.key === "I")){ e.preventDefault(); openExInfo(id, false); } });
   });
+  function sternTipp(e){ e.stopPropagation(); toggleExFav(e.currentTarget.getAttribute("data-exfav")); neu(); }
   on("[data-exfav]", function(el, e){ e.stopPropagation(); toggleExFav(el.getAttribute("data-exfav")); neu(); });   // Stern: steht dann oben
 
   // Übung im Ablauf: Aktionen
@@ -771,7 +773,8 @@ function renderDraftPage(d, cfg){
   on("[data-bfreset]", function(){ s.buildCats = []; s.buildEquips = []; s.buildZonen = []; save(); neu(); });
   wsRegionBinden(neu);
   var bq = app.querySelector("#b-q");
-  katBinden(function(){ return buildQuery; });   // die Körperregionen der Übungsauswahl klappen auf und zu
+  katBinden(function(){ return buildQuery; }, function(el){ return kachel(findExercise(el.getAttribute("data-wbex"))); },
+    function(el){ el.querySelectorAll("[data-exfav]").forEach(function(b){ b.addEventListener("click", sternTipp); }); });   // die Körperregionen der Übungsauswahl klappen auf und zu
   function bSuchen(){ applySearch(app.querySelector("#dz-pal") || app, buildQuery); katSuche(buildQuery, false); }
   if(bq){
     bSuchen();
@@ -808,7 +811,7 @@ function renderDraftPage(d, cfg){
     on("[data-go]", function(){
       if(!d.items.length) return;
       // Sprachausgabe im Tipp freischalten (iOS erlaubt sie sonst nicht)
-      if(window.speechSynthesis && s.voice !== false){
+      if(window.speechSynthesis && s.voice === true){
         tonMischen(true);   // erst mischen, dann sprechen - sonst hält iOS die Musik an
         try{ var u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); }catch(e){}
       }
@@ -886,11 +889,20 @@ function openTimingSheet(d, i, onDone){
 }
 
 /* „Überrasch mich“: Dauer, Körperbereiche, Schwierigkeit, Ausrüstung */
-var SP_TIMING = {
-  1: { reps:4, work:30, rest:15, blockRest:60 },
-  2: { reps:6, work:30, rest:10, blockRest:45 },
-  3: { reps:6, work:40, rest:10, blockRest:30 }
-};
+/* Kevin 28.12.: Zeiten und Wiederholungen wählt man selbst (Schritt 4 „Zeiten & Sprachansagen“); voreingestellt sind 1 Minute mit 15 s Pause bzw. 3 × 12.
+   Die Intensität bestimmt nur noch, wie viele Runden jede Übung bekommt. */
+var SP_RUNDEN = { 1:2, 2:3, 3:4 }, SP_ZEIT = { work:60, rest:15 }, SP_WDH = { saetze:3, wdh:12, pause:60 };
+function spZahl(v, std, min, max){ v = Math.round(+v); return isFinite(v) ? clamp(v, min, max) : std; }
+function spWerte(p){   // die eingestellten Werte, fehlende oder unmögliche durch die Voreinstellung ersetzt
+  var z = p.zeit || {}, w = p.wdh || {};
+  return { zeit:{ work:spZahl(z.work, SP_ZEIT.work, 5, 600), rest:spZahl(z.rest, SP_ZEIT.rest, 0, 300) },
+           wdh:{ saetze:spZahl(w.saetze, SP_WDH.saetze, 1, 20), wdh:spZahl(w.wdh, SP_WDH.wdh, 1, 100), pause:spZahl(w.pause, SP_WDH.pause, 0, 600) } };
+}
+function spTiming(p){
+  var w = spWerte(p);
+  if(p.einheit === "wdh") return { reps:w.wdh.saetze, work:clamp(w.wdh.wdh*3, 15, 120), rest:w.wdh.pause, blockRest:w.wdh.pause, fest:true };   // etwa 3 s je Wiederholung, wie im BLOC
+  return { reps:SP_RUNDEN[p.level] || SP_RUNDEN[2], work:w.zeit.work, rest:w.zeit.rest, blockRest:w.zeit.rest };
+}
 function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j = Math.floor(Math.random()*(i+1)); var x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
 /* Einordnung jeder Übung für den Generator, abgeleitet aus den Hauptmuskeln (EX_MUSCLES):
    Bereich "lower" / "upper" / "core" / "full" und Bewegungsmuster "push" / "pull" / "". */
@@ -981,10 +993,30 @@ function spTrainZahlenFuer(ausr){
   });
   return n;
 }
-/* Gespeicherte Auswahl von „Überrasch mich“: was man einmal gewählt hat, bleibt; beim ersten Mal ist nichts vorausgewählt (Kevin 15.12.) */
-function spGespeichert(level){
-  var s = state.db.settings;
-  return spNormalize(JSON.parse(JSON.stringify(s.surprise || { dur:20, mains:[], cats:[], level:level || 2, train:[], ausr:[] })));
+/* Auswahl von „Überrasch mich“: beginnt jedes Mal von vorn, nichts wird gemerkt (Kevin 28.12.; vorher blieb die letzte Wahl stehen) */
+function spStandard(level){
+  delete state.db.settings.surprise; delete state.db.settings.surpriseAnzahl;
+  return spNormalize({ dur:20, mains:[], cats:[], level:level || 2, train:[], ausr:[], einheit:"zeit", zeit:Object.assign({}, SP_ZEIT), wdh:Object.assign({}, SP_WDH) });
+}
+/* Wahl „Wiederholungen“: das Ergebnis ist ein neuer BLOC mit Sätzen (Entwurf, gespeichert wird er dort). Halteübungen bleiben bei der Zeit. */
+function spPlanErstellen(d, p){
+  var w = spWerte(p).wdh, ids = [], q = { id:uid(), name:d.name, ids:ids, updatedAt:Date.now(), entwurf:true, standard:"saetze", werte:{} }, alt = stPlanAktiv;
+  d.items.forEach(function(it){ var ex = findExercise(it.ex); if(ex && ex.main !== "stretch" && ids.indexOf(it.ex) < 0) ids.push(it.ex); });
+  if(!ids.length) return false;
+  katPlanAufraeumen();
+  stPlaene().push(q); stPlanAktiv = q.id;
+  try{
+    ids.forEach(function(id){
+      var e = studioAlle()[id] || (studioAlle()[id] = { log:[] }), v = studioWerteKopie(e), halt = HALTE_UEBUNG.test(String(id));
+      v.ziel = { saetze:w.saetze, wdh:w.wdh }; v.pause = w.pause; v.einheit = halt ? "zeit" : "wdh";
+      if(halt) v.timer = { reps:w.saetze, work:halteSek(id) || findExercise(id).workSec || 30, rest:w.pause };
+      q.werte[id] = v;
+    });
+  } finally { stPlanAktiv = alt; }
+  save();
+  stPlanHerkunft = planHerkunftVon(); stPlanAktiv = q.id; stPlanBauen = false; stPlanSel = -1; stPlanQuery = "";
+  go("#katalog");
+  return true;
 }
 /* Fitnessstudio antippen wählt dessen Geräte gleich mit, ohne die Sondertools Band und Sprungseil; abwählen, was fehlt. Erspart das Durchklicken (Kevin 15.12.) */
 function spStudioGeraete(trAlt, tr, ausr){
@@ -1032,7 +1064,7 @@ function spLueckenSchliessen(picked, pool, recent, avoidRecent){
 function spDuration(it){ return it.reps*it.work + Math.max(0, it.reps-1)*it.rest; }
 function buildSurprise(p){
   p = spNormalize(p);
-  var tm = SP_TIMING[p.level] || SP_TIMING[2];
+  var tm = spTiming(p);
   var mains = p.mains.length ? p.mains.slice() : ["kraft","ausdauer","rumpf","stange"];   // ohne Kategorie-Wahl: alles außer Dehnen (Stange nur mit passender Ausrüstung)
   var fokus = p.cats.filter(function(c){ return c !== "stretch"; });   // nur noch Cardio
   var zonen = kkNorm(p.zonen);   // gewählte Muskel-Zonen (Figur und Chips)
@@ -1166,7 +1198,7 @@ function buildSurprise(p){
   var d = { key:"surprise:", src:"surprise", name:"", mode:"individual",
             reps:tm.reps, work:tm.work, rest:tm.rest, blockRest:tm.blockRest,
             items:items, _params:p };
-  if(!anzahl) spDauerTreffen(d, total, tm);
+  if(!anzahl && !tm.fest) spDauerTreffen(d, total, tm);
   d.name = t("spName", { n:Math.max(1, Math.round(workoutDuration(draftRun(d))/60)) });
   return d;
 }
@@ -1195,7 +1227,7 @@ function spDauerTreffen(d, ziel, tm){
   }
 }
 var spFeinZeigen = false;   // nach dem Aufklappen einmal an die Feinauswahl scrollen
-var spFeinOffen = false;   // Feinauswahl in „Überrasch mich“ aufgeklappt (bleibt so, solange die App offen ist)
+var spFeinOffen = false;   // Feinauswahl in „Überrasch mich“ aufgeklappt (beginnt bei jedem Öffnen zugeklappt)
 /* Das Zusammenstell-Fenster des Baukastens („Überrasch mich“): zwei Wege mit je eigenem Inhalt - Zufall (Dauer, Bereiche, Ausrüstung)
    und Nach Gewichtung (Regler je Muskelgruppe, ergibt einen Plan). „Selber bauen“ hat kein Fenster: es führt gleich in die Übungsauswahl
    (renderKatalogBaukasten, Ort und Art stehen dort schon). twId: ein Timer-Workout wird gefüllt (nur Zufall, mit Anzahl der Übungen).
@@ -1203,8 +1235,9 @@ var spFeinOffen = false;   // Feinauswahl in „Überrasch mich“ aufgeklappt (
 function openSurprise(twId, modusStart){
   var s = state.db.settings, tw = twId ? findWorkout(twId) : null;
   var pn = s.niveau;   // Vorbelegung aus dem Profil, solange noch nichts eigenes gespeichert ist: nur das Niveau → Intensität; sonst ist nichts vorausgewählt
-  var p = spGespeichert(pn === "einsteiger" ? 1 : pn === "erfahren" ? 3 : 2);
-  if(tw) p.anzahl = s.surpriseAnzahl || 8; else delete p.anzahl;
+  var p = spStandard(pn === "einsteiger" ? 1 : pn === "erfahren" ? 3 : 2);
+  if(tw) p.anzahl = 8;
+  spFeinOffen = false;
   var modus = !tw && modusStart === "gewicht" ? "gewicht" : "zufall";
   var g = { w:{ brust:15, ruecken:15, schulter:10, arme:10, bauch:14, beine:24, po:12 }, n:8 };   // Regler von „Nach Gewichtung“
   var root = document.getElementById("overlayRoot");
@@ -1232,6 +1265,21 @@ function openSurprise(twId, modusStart){
     return filterSchrittHTML(1, t("trSchritt1"))+trainFotosHTML("data-sptrain", p.train, spTrainZahlen())+
       ausrSchrittHTML(2, p.ausr, p.train).replace(/<\/div>$/, fremdIHTML()+'</div>')+ausrChipsHTML("data-spausr", p.ausr, p.train);   // mit dem kleinen i zum Grau (js/07-studio.js)
   }
+  /* Schritt 4 wie die Karte „Zeiten & Sprachansagen“ eines BLOCs: Zeit oder Wiederholungen, je mit eigenen Werten für alle Übungen. Ein Timer-Workout kennt nur Zeit */
+  function werteHTML(){
+    var w = spWerte(p), zeit = tw || p.einheit !== "wdh";
+    return filterSchrittHTML(4, t("optTitle"))+'<div class="sp-werte">'+
+      (tw ? '' : '<div class="seg-row" role="group" aria-label="'+esc(t("planEinheit"))+'">'+["zeit", "wdh"].map(function(m){ var an = (m === "zeit") === zeit;
+        return '<button type="button" data-speinheit="'+m+'" class="'+(an ? 'active' : '')+'" aria-pressed="'+an+'">'+esc(t(m === "zeit" ? "planEinheitZeit" : "planEinheitWdh"))+'</button>'; }).join("")+'</div>')+
+      (zeit ? tpZeile(t("timerZeitS"), "sp-work", w.zeit.work, 5, 600, 5, "work")+tpZeile(t("timerPauseS"), "sp-rest", w.zeit.rest, 0, 300, 5, "rest")
+            : tpZeile(t("planSaetze"), "sp-saetze", w.wdh.saetze, 1, 20, 1, "saetze")+tpZeile(t("planEinheitWdh"), "sp-wdh", w.wdh.wdh, 1, 100, 1, "wdh")+tpZeile(t("timerPauseS"), "sp-pause", w.wdh.pause, 0, 600, 15, "pause"))+
+      (zeit ? toggleRow("sp-voice", t("voice"), t("voiceDesc"), s.voice === true) : '')+'</div>';
+  }
+  function werteLesen(){
+    var z = p.einheit === "wdh" && !tw ? p.wdh : p.zeit;
+    root.querySelectorAll(".sp-werte [data-feld]").forEach(function(el){ z[el.getAttribute("data-feld")] = el.querySelector("input").value; });
+    var w = spWerte(p); p.zeit = w.zeit; p.wdh = w.wdh;
+  }
   function zufallHTML(){
     return (tw ? '<div class="tm-hint" style="margin-top:0">'+esc(t("spFillHint", { n:tw.name || t("untitled") }))+'</div>'+
             '<label>'+t("spCount")+'</label><div class="sp-chips">'+[4,6,8,10,12,15].map(function(v){
@@ -1239,7 +1287,7 @@ function openSurprise(twId, modusStart){
           : '<div class="sp-dur"><div class="sp-dur-kopf"><label>'+t("spDur")+'</label><b id="sp-dur-wert">'+p.dur+' Min</b></div><input type="range" id="sp-dur" min="10" max="60" step="5" value="'+p.dur+'" aria-label="'+esc(t("spDur"))+'"><div class="run-ziel-marken" aria-hidden="true"><span>10</span><span>30</span><span>60 Min</span></div></div>')+
       trainAusrHTML()+filterSchrittHTML(3, t("trSchritt3"))+
       kkMuskelHTML("data-spzone", "data-spgrp", p.zonen, { glow:p.cats.indexOf("cardio") > -1, ohneLabel:true,
-        extra:filterChip("data-spcat", "cardio", p.cats.indexOf("cardio") > -1, catIcon("cardio"), t("katCardio")) })+
+        extra:filterChip("data-spcat", "cardio", p.cats.indexOf("cardio") > -1, catIcon("cardio"), t("katCardio")) })+werteHTML()+
       // Fokus, Intensität und die Regeln sind selten nötig: zugeklappt, die Zusammenfassung zeigt die aktuelle Wahl
       '<button type="button" class="sp-more'+(spFeinOffen?' open':'')+'" data-spmore aria-expanded="'+spFeinOffen+'">'+
         '<span><b>'+t("spMore")+'</b><small>'+esc(feinText())+'</small></span>'+ICON_CHEV+'</button>'+
@@ -1270,6 +1318,12 @@ function openSurprise(twId, modusStart){
       if(sh && mb) sh.scrollTop += mb.getBoundingClientRect().top - sh.getBoundingClientRect().top - 72;
     }
     function on(sel, fn){ root.querySelectorAll(sel).forEach(function(b){ b.addEventListener("click", function(){ fn(b); draw(); }); }); }
+    var spw = root.querySelector(".sp-werte");
+    if(spw){
+      bindSteppers(spw, werteLesen); spw.querySelectorAll(".stepper input").forEach(function(i){ i.addEventListener("change", werteLesen); });
+      var spv = spw.querySelector("#sp-voice"); if(spv) spv.addEventListener("change", function(){ s.voice = spv.checked; save(); });
+    }
+    on("[data-speinheit]", function(b){ p.einheit = b.getAttribute("data-speinheit"); });
     root.querySelectorAll("[data-kkmodus]").forEach(function(b){ b.addEventListener("click", function(){ setTimeout(draw, 0); }); });   // Detailansicht: erst speichert der globale Handler, dann zeichnet das Fenster neu
     on("[data-spmodus]", function(b){ modus = b.getAttribute("data-spmodus"); });
     on("[data-spmore]", function(){ spFeinOffen = !spFeinOffen; spFeinZeigen = spFeinOffen; });
@@ -1293,11 +1347,7 @@ function openSurprise(twId, modusStart){
         if(genPlanErstellen(g, p)) root.innerHTML = "";
         return;
       }
-      if(tw){ s.surpriseAnzahl = p.anzahl; var q = JSON.parse(JSON.stringify(p)); delete q.anzahl; s.surprise = q; }
-      else s.surprise = p;
-      save();
-      delete p.orte; delete p.ort; delete p.equips; if(!tw) s.surprise = p; else { var q2 = JSON.parse(JSON.stringify(p)); delete q2.anzahl; s.surprise = q2; }
-      save();
+      werteLesen();
       var d = buildSurprise(p);
       if(!d && ausrFremd().length){   // B-02: statt der stummen Meldung das i aufziehen, mit „Fitnessstudio dazunehmen“
         var ii = root.querySelector('[data-infoi="sp-ausrfremd"] .ii-knopf');
@@ -1307,6 +1357,7 @@ function openSurprise(twId, modusStart){
       if(!d){ showToast(t("spNone")); return; }
       if(tw){ root.innerHTML = ""; timerWorkoutFuellen(tw, d); return; }
       root.innerHTML = "";
+      if(p.einheit === "wdh"){ spPlanErstellen(d, p); return; }
       coverDraft = d;
       go("#cover/surprise");
     });

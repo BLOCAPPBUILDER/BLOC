@@ -64,8 +64,18 @@ und Mobility & Stretch immer unten.
 **Was ein „Training“ ist:** Alle Timer-Einträge mit höchstens 60 Minuten Abstand gelten als ein Besuch; die Trainingszeit
 läuft vom ersten Start bis zum Ende des letzten Timers (`besuche()` in `js/01-basis.js`). Läufe zählen einzeln.
 
-**Timer:** Vollbild mit Fortschrittsring, Figur der Übung, Sprachansagen, Töne im Voraus geplant.
+**Nachtragen und bearbeiten:** `js/12b-nachtragen.js` (Kalender, Karte „Gespeicherte Trainings“); nachgetragene Einträge tragen `hand:1`.
+
+**Timer:** Vollbild mit Fortschrittsring, Figur der Übung, Sprachansagen (ab Werk aus), Töne im Voraus geplant.
+In der Android-App spielt `Klaenge.java` fertige Klangdateien (`android/app/src/main/assets/klaenge/`, neu bauen mit
+`node scripts/klaenge-bauen.mjs`), im Browser rechnet `js/18-audio.js` sie einmal vor.
 Musik anderer Apps läuft weiter.
+
+**Akustischer Taktgeber** (Ziel „Tempo“ im Lauf, `js/16f-taktgeber.js`, `Taktgeber.java`): klickt ab dem Start, solange man langsamer
+ist als die Zielpace, bis 20 s/km Rückstand stufenlos schneller. Einstellbar: an/aus und Lautstärke.
+
+**Tempo der App:** `js/00-geraet.js` erkennt Android, schwache Geräte und alte Webansichten (`data-ruhig`: deckende Flächen statt Glas).
+Zugeklappte Katalogbereiche enthalten nur Hüllen (`data-spaet`), gefüllt wird beim Aufklappen (`katFuellen`, `js/11b-katalog.js`).
 
 **Figuren:** Strichfiguren als Skelett mit Gelenken (`ILLU_POSES`/`ILLU_SEQ` in `daten.js`).
 

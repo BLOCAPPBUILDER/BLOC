@@ -8,8 +8,6 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
-import android.media.AudioAttributes;
-import android.media.SoundPool;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -23,49 +21,37 @@ import android.support.v4.media.session.PlaybackStateCompat;
 import androidx.core.app.NotificationCompat;
 
 import java.io.File;
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * Timer im Hintergrund: Vordergrund-Dienst mit Medien-Anzeige (wie bei Musik-Apps: Workout-Name, Phase, Fortschrittsbalken, Pause-Knopf).
- * Solange die App nicht sichtbar ist, spielt der Dienst die Signaltöne selbst (die Klänge rendert die Web-Seite vorab als WAV, siehe klaenge());
- * Musik anderer Apps läuft weiter (kein Audio-Fokus, SoundPool mischt sich dazu). Ein Teil-Wecker (PARTIAL_WAKE_LOCK) hält die CPU wach,
+ * Die Signaltöne spielt Klaenge nach einem Plan, den die Seite beim Start übergibt. Ein Teil-Wecker (PARTIAL_WAKE_LOCK) hält die CPU wach,
  * damit die Töne auch bei ausgeschaltetem Bildschirm pünktlich kommen - nur solange ein Timer läuft. Es wird nichts gespeichert oder übertragen.
  */
 public class BlocTimerService extends Service {
     static final String KANAL = "bloc_timer_medien";
     static final int NR = 4711;
     static final String X_TITEL = "titel", X_NAMEN = "namen", X_ENDEN = "enden", X_DAUERN = "dauern", X_PAUSE = "pause", X_FERTIG = "fertig",
-        X_TON = "ton", X_CUE_AT = "cueAt", X_CUE_ART = "cueArt", X_KLANG = "klang", X_LAUT = "laut",
         X_TXT_PAUSE = "txtPause", X_TXT_WEITER = "txtWeiter", X_MODUS = "modus", X_LAUF_START = "laufStart",
         X_COVER = "cover";
     static final String AKTION_PAUSE = "io.github.blocappbuilder.bloc.TIMER_PAUSE", AKTION_WEITER = "io.github.blocappbuilder.bloc.TIMER_WEITER";
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private String titel = "BLOC", fertig = "", klang = "", txtPause = "Pause", txtWeiter = "Weiter";
+    private String titel = "BLOC", fertig = "", txtPause = "Pause", txtWeiter = "Weiter";
     private String[] namen = new String[0];
     private String[] coverJson = new String[0];
     private UhrCover cover;
     private String coverSchluessel = "";
     private android.graphics.Bitmap coverBild;
     private long[] enden = new long[0], dauern = new long[0];
-    private boolean pause = false, ton = false;
-    private long[] cueAt = new long[0];
-    private String[] cueArt = new String[0];
-    private float laut = 1f;
+    private boolean pause = false;
     private boolean lauf = false;     // Lauf/Rad: Zeit zählt hoch (laufStart = Wanduhr, bei der die Laufzeit 0 wäre), Text kommt fertig von der Seite
     private long laufStart = 0;
     private final Runnable weiter = this::anzeigen;
-    private final Runnable tonTakt = this::toeneSpielen;
-    private int naechsterCue = 0;
 
     /** der laufende Dienst (nur Haupt-Thread) */
     static BlocTimerService aktiv = null;
 
     private MediaSessionCompat sitzung;
-    private SoundPool pool;
-    private final Map<String, Integer> klaenge = new HashMap<>();
-    private String geladenerKlang = "";
     private PowerManager.WakeLock wach;
 
     @Override
@@ -103,14 +89,6 @@ public class BlocTimerService extends Service {
             pause = intent.getBooleanExtra(X_PAUSE, false);
             String f = intent.getStringExtra(X_FERTIG);
             fertig = f != null ? f : "";
-            ton = intent.getBooleanExtra(X_TON, false);
-            long[] ca = intent.getLongArrayExtra(X_CUE_AT);
-            String[] cr = intent.getStringArrayExtra(X_CUE_ART);
-            cueAt = ca != null ? ca : new long[0];
-            cueArt = cr != null && cr.length == cueAt.length ? cr : new String[cueAt.length];
-            String k = intent.getStringExtra(X_KLANG);
-            klang = k != null ? k : "";
-            laut = intent.getFloatExtra(X_LAUT, 1f);
             String tp = intent.getStringExtra(X_TXT_PAUSE); if (tp != null) txtPause = tp;
             String tw = intent.getStringExtra(X_TXT_WEITER); if (tw != null) txtWeiter = tw;
             lauf = "lauf".equals(intent.getStringExtra(X_MODUS));
@@ -118,7 +96,6 @@ public class BlocTimerService extends Service {
         }
         vordergrund();
         planen();
-        toenePlanen();
         wachHalten(lauf || !pause);   // Lauf und Fahrt: auch in der Pause, sonst schläft die Seite bei dunklem Display ein (Uhr, Ansagen, Auto-Pause)
         return START_NOT_STICKY;   // wird die App beendet, soll kein Timer von selbst wieder auftauchen
     }
@@ -142,10 +119,8 @@ public class BlocTimerService extends Service {
     public void onDestroy() {
         if (aktiv == this) aktiv = null;
         handler.removeCallbacks(weiter);
-        handler.removeCallbacks(tonTakt);
         wachHalten(false);
         if (sitzung != null) { sitzung.setActive(false); sitzung.release(); sitzung = null; }
-        if (pool != null) { pool.release(); pool = null; }
         super.onDestroy();
     }
 
@@ -277,50 +252,6 @@ public class BlocTimerService extends Service {
         k.setSound(null, null);
         k.enableVibration(false);
         nm.createNotificationChannel(k);
-    }
-
-    /* ---------- Töne im Hintergrund ---------- */
-    private void klaengeLaden() {
-        if (klang.isEmpty() || klang.equals(geladenerKlang)) return;
-        if (pool == null) {
-            AudioAttributes aa = new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)   // Lautstärke wie Medien, ohne Audio-Fokus: Musik läuft weiter
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
-            pool = new SoundPool.Builder().setMaxStreams(6).setAudioAttributes(aa).build();
-        }
-        klaenge.clear();
-        File ordner = new File(getCacheDir(), "bloc-klang");
-        File[] dateien = ordner.listFiles();
-        if (dateien != null) for (File f : dateien) {
-            String name = f.getName();
-            if (name.startsWith(klang + "-") && name.endsWith(".wav")) {
-                String art = name.substring(klang.length() + 1, name.length() - 4);
-                klaenge.put(art, pool.load(f.getAbsolutePath(), 1));
-            }
-        }
-        geladenerKlang = klang;
-    }
-
-    private void toenePlanen() {
-        handler.removeCallbacks(tonTakt);
-        if (!ton || pause || cueAt.length == 0) return;
-        klaengeLaden();
-        long jetzt = System.currentTimeMillis();
-        naechsterCue = 0;
-        while (naechsterCue < cueAt.length && cueAt[naechsterCue] < jetzt - 150) naechsterCue++;
-        if (naechsterCue < cueAt.length) Stille.fuer(Math.min(120000, Math.max(0, cueAt[naechsterCue] - jetzt) + 4000));
-        if (naechsterCue < cueAt.length) handler.postDelayed(tonTakt, Math.max(0, cueAt[naechsterCue] - jetzt));
-    }
-
-    private void toeneSpielen() {
-        long jetzt = System.currentTimeMillis();
-        while (naechsterCue < cueAt.length && cueAt[naechsterCue] <= jetzt + 15) {
-            Integer id = klaenge.get(cueArt[naechsterCue]);
-            if (id != null && pool != null && cueAt[naechsterCue] > jetzt - 1500) pool.play(id, laut, laut, 1, 0, 1f);
-            naechsterCue++;
-        }
-        if (ton && !pause && naechsterCue < cueAt.length) Stille.fuer(Math.min(120000, Math.max(0, cueAt[naechsterCue] - jetzt) + 4000));   // die Box darf bis zum nächsten Ton nicht einschlafen
-        if (ton && !pause && naechsterCue < cueAt.length) handler.postDelayed(tonTakt, Math.max(0, cueAt[naechsterCue] - System.currentTimeMillis()));
     }
 
     private void wachHalten(boolean an) {

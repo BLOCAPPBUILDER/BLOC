@@ -243,6 +243,8 @@ function zeitSummeKurz(sek){ return sek < 120 ? Math.round(sek)+" s" : (Math.rou
 function rundeNachZeit(l){ return arbeitsSaetze(l).some(function(x){ return x[4] === 1; }); }
 function logNachZeit(log){ return !!log.length && rundeNachZeit(log[log.length-1]); }   // zählt die Übung gerade nach Zeit? (letzte Runde)
 /* RPE/RIR je Satz (Einstellungen › Training, settings.anstrengung = "rpe" | "rir" | ""): der Satz trägt als vierte Stelle die RPE (6–10; RIR = 10 − RPE) */
+/* Kevin 28.12.: das i erklärt RPE und RIR überall dort, wo man sie sieht (Einstellungen, Satz-Training, Übungskarte) */
+function rpeInfoHTML(id){ return infoIHTML(id, t("rpeInfo")); }
 function anstrengungModus(){ var a = state.db.settings.anstrengung; return a === "rpe" || a === "rir" ? a : ""; }
 function anstrengungText(rpe){ return anstrengungModus() === "rir" ? "RIR "+(10 - rpe) : "RPE "+rpe; }
 function satzText(x){   // „40×12“, ohne Gewicht „12 Wdh.“, bei besonderen Sätzen mit Kürzel davor („Aufw. 20×10“), mit Anstrengung „40×12 @ RPE 8“
@@ -463,13 +465,15 @@ function studioFilterAlt(){
 var STUDIO_GRUPPEN_ICON = { beine:CAT_ICON.legs, brust:'<path d="M4 8c2.5-2 5.5-2 8 0 2.5-2 5.5-2 8 0v5c-2 3-5.5 4-8 1.5C9.5 17 6 16 4 13z"/>',
   ruecken:CAT_ICON.back, schulter:'<circle cx="12" cy="6" r="2.5"/><path d="M4 18c0-5 3.5-8.5 8-8.5s8 3.5 8 8.5"/>', arme:CAT_ICON.arms,
   bauch:'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h7M12 8.5v7"/>', rumpf:CAT_ICON.core, po:'<path d="M5 14c0-4 3-7 7-7s7 3 7 7c0 3-3 5-7 3-4 2-7 0-7-3z"/>', lh:CAT_ICON.weight, frei:EQUIP_ICON.kb, stange:EQUIP_ICON.bar, band:EQUIP_ICON.band, air:HOME_ICON.lib, eigene:'<path d="M12 5v14M5 12h14"/>' };
-function studioKachel(id){
+function studioKachel(id, kurz){   // kurz: nur die Hülle für einen zugeklappten Bereich (katFuellen, js/11b-katalog.js)
   var ex = findExercise(id);
   if(!ex) return "";
+  var kopf = '<div class="fig-karte st-kachel'+(/^(weighted-)?russian-twists?$/.test(id) ? ' ua-kachel' : '')+'" role="button" tabindex="0" data-studio="'+id+'" data-q="'+esc(exSearchText(ex))+'" style="--cat:'+studioFarbe(ex)+'"';
+  if(kurz) return kopf+' data-spaet="1"><span class="fig-name">'+esc(tplText(ex.name))+'</span></div>';
   var e = studioEintragAlle(id), last = e && e.log && e.log.length ? e.log[e.log.length-1] : null;
   var la = last ? arbeitsSaetze(last) : [], sub = la.length ? (la[0][0] > 0 ? studioKg(la[0][0])+" kg · " : "")+la.length+" × "+(la[0][4] === 1 ? satzZeitZahl(la[0]).replace("×", " × ")+"\u00a0s" : la[0][1]) : t("stNoData");
   if(studioNurBlock(ex) && !la.length && zielGesetzt(id)){ sub = satzKurz(id).replace("×", " × "); last = null; }   // ohne Eintrag das selbst gesetzte Ziel: „3 × 12“ bzw. „3 × 40 s“
-  return '<div class="fig-karte st-kachel'+(/^(weighted-)?russian-twists?$/.test(id) ? ' ua-kachel' : '')+'" role="button" tabindex="0" data-studio="'+id+'" data-q="'+esc(exSearchText(ex))+'" style="--cat:'+studioFarbe(ex)+'">'+
+  return kopf+'>'+
     '<span class="fig-bild">'+(ILLU[id] ? illuHTML(id, "fig-illu") : '<span class="st-ohne">'+(ex.custom ? exSymbol(ex) : svgIcon(EQUIP_ICON.gym || EQUIP_ICON.db))+'</span>')+exFavBtn(id)+'</span>'+
     '<span class="fig-name">'+esc(tplText(ex.name))+'</span>'+kachelMuskel(ex)+(sub === t("stNoData") ? '' : '<span class="st-sub'+(last ? ' an' : '')+'">'+esc(sub)+'</span>')+
     (last ? wochenKurve(studioWochen(id), "st-spark") : '')+'</div>';
@@ -1049,7 +1053,7 @@ function planZeitKarteHTML(p){
       '<button type="button" data-pzzeit="alle" class="'+(m === "alle" ? 'active' : '')+'" aria-pressed="'+(m === "alle")+'">'+esc(t("modeUniform"))+'</button>'+
       '<button type="button" data-pzzeit="je" class="'+(m === "je" ? 'active' : '')+'" aria-pressed="'+(m === "je")+'">'+esc(t("modeIndividual"))+'</button></div>'+
     (m === "alle" ? zeitKastenHTML("pa", w) : '<div class="tm-hint">'+esc(t("planZeitJeHint"))+'</div>')+
-    '<div class="opt-sep"></div>'+toggleRow("pa-voice", t("voice"), t("voiceDesc"), state.db.settings.voice !== false)+'</div>';
+    '<div class="opt-sep"></div>'+toggleRow("pa-voice", t("voice"), t("voiceDesc"), state.db.settings.voice === true)+'</div>';
 }
 function planZeitKarteBinden(p, neu){
   var k = app.querySelector(".pz-zeiten"); if(!k) return;
@@ -1396,6 +1400,7 @@ function renderStudioPlan(){
   if(!p){ stPlanAktiv = null; stPlanBauen = false; return renderKatalog(); }
   var ids = stPlanIds(p), pos = {}, html;
   ids.forEach(function(id, i){ pos[id] = [i+1]; });
+  var planKachelVoll = null;
   var hw = stPlanBauen ? hinweise("planbau", ["planTippen"]) : hinweise("planzeilen", ["planZeilenHint"]);
   html = topbar(p.name, { back:"#katalog", right:hw.knopf+(stPlanBauen ? lupeHTML("pl", stPlanQuery) : "") });
   if(stPlanBauen){
@@ -1426,19 +1431,21 @@ function renderStudioPlan(){
             '<button type="button" class="del" data-plandelsel>'+ICON_TRASH+' '+esc(t("planRaus"))+'</button>'+
             '<button type="button" data-planmv="1" aria-label="'+esc(t("moveRight"))+'"'+(stPlanSel === ids.length-1 ? ' disabled' : '')+'>&#9654;</button></div>' : '') : '')+'</div>'+suchFeldHTML(stPlanQuery, "pl", t("stSearch"), true);
     if(rest.length) gruppen = gruppen.concat([{ id:"rest", name:t("planSonst"), ids:rest, immer:true }]);
-    function planKachel(id){
+    function planKachel(id, kurz){
       var ex = findExercise(id);
       // Angaben wie bei Übungen: letzter Satz bzw. Zeit unter dem Namen
+      if(kurz && ex) return uebKachel({ kurz:true, bild:id, name:tplText(ex.name), attr:'data-planex="'+id+'"', q:exSearchText(ex), cat:studioFarbe(ex), nr:pos[id] || [] });
       return ex ? uebKachel({ bild:id, name:tplText(ex.name), attr:'data-planex="'+id+'"', q:exSearchText(ex), cat:studioFarbe(ex), nr:pos[id] || [], innen:schonKachelHTML(ex),
         unter:studioUnter(id) }) : "";
     }
+    planKachelVoll = planKachel;
     gruppen.forEach(function(g){
       if(!g.immer && fGr.length && fGr.indexOf(g.id) < 0) return;
       var gids = g.immer ? g.ids : g.ids.filter(artOk);
       if(!gids.length) return;
       var gewaehlt = gids.filter(function(id){ return pos[id]; }).length;
       html += katZeileHTML("pl-"+g.id, katIcon(g.id), g.name, gids.length,
-        '<div class="fig-grid">'+gids.map(planKachel).join("")+'</div>', katOffenStd("pl-"+g.id, !!g.immer),
+        '<div class="fig-grid">'+gids.map(function(id){ return planKachel(id, !katOffenStd("pl-"+g.id, !!g.immer)); }).join("")+'</div>', katOffenStd("pl-"+g.id, !!g.immer),
         gewaehlt ? '<span class="kat-n">'+esc(t("katGewaehlt", { n:gewaehlt }))+'</span>' : '',
         gids.every(function(id){ return exIstStudio(findExercise(id)); }));
     });
@@ -1565,7 +1572,7 @@ function renderStudioPlan(){
     var fgB = selArr(sb.stGruppen).filter(function(id){ return gv[id]; });
     filterB = !!(fgB.length || studioTrainWahl().length || studioAusrWahl().length || studioSchwWahl().length || kkNorm(sb.stZonen).length);
     studioFilterBinden(fgB, studioTrainWahl(), studioAusrWahl(), kkNorm(sb.stZonen), neu);
-    katBinden(function(){ return stPlanQuery; });
+    katBinden(function(){ return stPlanQuery; }, function(el){ return planKachelVoll(el.getAttribute("data-planex")); });
     var q = app.querySelector("#pl-q");
     if(q){
       var suchen = function(){

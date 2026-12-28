@@ -105,15 +105,37 @@ function katZeileHTML(id, ico, name, n, inhalt, offen, extra, gym){
     '<span class="sag-ico">'+svgIcon(ico)+'</span><b>'+esc(name)+'</b>'+(extra || '')+
     '<span class="lbl-hint">'+n+'</span><span class="tpl-chev" aria-hidden="true">&#9662;</span></summary>'+inhalt+'</details>';
 }
+/* Kevin 28.12. („läuft stockend“): der Katalog hat über 600 Kacheln, und jede Figur besteht aus vielen Teilen. In zugeklappten Bereichen stehen deshalb nur Hüllen
+   (data-spaet: Name, Suchtext und Bedienung sind da); Bild, Stern und Werte kommen beim Aufklappen oder Suchen dazu, die ersten sofort, der Rest in Häppchen.
+   katSpaet = { voll(Kachel) → ganze Kachel als HTML, binden(Kachel) → Knöpfe darin } gehört zur gerade gezeigten Seite (katBinden). */
+var katSpaet = null, katSpaetUhr = 0, KAT_HAPPEN = 36;
+function katFuellen(q){
+  clearTimeout(katSpaetUhr); katSpaetUhr = 0;
+  if(!katSpaet) return;
+  var n = 0, l = app.querySelectorAll("details.kat-gr[open] [data-spaet]"), vorlage = document.createElement("template");
+  for(var i = 0; i < l.length; i++){
+    var el = l[i];
+    if(el.style.display === "none" || (!q && el.hasAttribute("data-ortfremd"))) continue;
+    if(n++ >= KAT_HAPPEN){ katSpaetUhr = setTimeout(function(){ katFuellen(q); }, 16); return; }
+    vorlage.innerHTML = katSpaet.voll(el);
+    el.removeAttribute("data-spaet"); el.textContent = "";
+    var neu = vorlage.content.firstElementChild;
+    while(neu && neu.firstChild) el.appendChild(neu.firstChild);
+    if(katSpaet.binden) katSpaet.binden(el);
+  }
+}
+document.addEventListener("toggle", function(e){ if(!katSpaetUhr && e.target.open && e.target.classList && e.target.classList.contains("kat-gr")) katFuellen(""); }, true);   // anders als durch Antippen aufgeklappt
 function katOffenStd(id, standard){ return katOffen[id] === undefined ? !!standard : !!katOffen[id]; }
 /* Antippen klappt auf/zu (selbst umgeschaltet, damit der Zustand fürs Neuzeichnen bekannt ist); während einer Suche bleiben alle offen.
    suche: Funktion, die den aktuellen Suchtext liefert (oder weggelassen) */
-function katBinden(suche){
+function katBinden(suche, voll, binden){
+  clearTimeout(katSpaetUhr); katSpaetUhr = 0; katSpaet = voll ? { voll:voll, binden:binden } : null;
   app.querySelectorAll("details.kat-gr > summary").forEach(function(sm){
     sm.addEventListener("click", function(e){
       e.preventDefault();
       if(suche && suche()) return;
       var d = sm.parentNode; d.open = !d.open; katOffen[d.getAttribute("data-katgr")] = d.open;
+      if(d.open) katFuellen("");
     });
   });
 }
@@ -128,6 +150,7 @@ function katSuche(q, standard){
     if(zahl){ if(d._alle === undefined) d._alle = zahl.textContent; zahl.textContent = q ? da.length : d._alle; }
   });
   katSortieren(q);
+  katFuellen(q);
 }
 /* Test 31, 1: Treffer wie in der allgemeinen Suche (suchRang): der Bereich mit dem besten Treffer oben, darin der genaue Name zuerst. Ohne Suche wieder die gewohnte Reihenfolge. */
 function katSortieren(q){
@@ -244,6 +267,7 @@ function katKopfBinden(){
 function renderKatalog(){
   katPlanAufraeumen();
   if(stPlanAktiv && !stPlanFind(stPlanAktiv)){ stPlanAktiv = null; stPlanBauen = false; }
+  filterNachBau("katalog");
   tabLeiste("katalog");   // untere Leiste auf den Listen des Bereichs, nicht im Plan-Bau (Reiterwechsel rendern nicht über render())
   if(stPlanAktiv && stPlanFind(stPlanAktiv)) return renderStudioPlan();
   stPlanAktiv = null; stPlanBauen = false; stPlanHerkunft = null;
@@ -392,7 +416,7 @@ function renderKatalogUebungen(){
   function zeile(id, ico, name, ids, offen, extra, innenPlus){
     var da = ids.filter(hier);   // sichtbar ohne Suche
     var gym = da.length > 0 && da.every(function(i){ return exIstStudio(findExercise(i)); });   // nur Fitnessstudio: hellgrünes Symbol
-    var kacheln = ids.map(function(i){ var k = studioKachel(i); return hier(i) ? k : k.replace("<div ", '<div data-ortfremd="1" '); }).join("");
+    var auf = katOffenStd(id, offen), kacheln = ids.map(function(i){ var k = studioKachel(i, !auf); return hier(i) ? k : k.replace("<div ", '<div data-ortfremd="1" '); }).join("");
     var h = katZeileHTML(id, ico, name, da.length, '<div class="fig-grid">'+kacheln+(innenPlus || "")+'</div>', katOffenStd(id, offen), extra, gym);
     return da.length || !ids.length ? h : h.replace("<details ", '<details data-ortfremd="1" ');
   }
@@ -434,17 +458,18 @@ function renderKatalogUebungen(){
     b.addEventListener("keydown", function(e){ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); oeffnen(); } });
     langDruck(b, function(){ exZuProgramm(b.getAttribute("data-studio")); });   // lange drücken: in ein Workout oder einen Plan legen
   });
-  app.querySelectorAll("[data-exfav]").forEach(function(b){ b.addEventListener("click", function(e){
+  function sternBinden(w){ w.querySelectorAll("[data-exfav]").forEach(function(b){ b.addEventListener("click", function(e){
     e.stopPropagation(); toggleExFav(b.getAttribute("data-exfav"));
     var y = window.scrollY; renderKatalogUebungen(); window.scrollTo(0, y);
-  }); });
+  }); }); }
+  sternBinden(app);
   function neuZeichnen(){ var y = window.scrollY; renderKatalogUebungen(); window.scrollTo(0, y); }
   studioFilterBinden(fGr, fTrain, fAusr, zonen, neuZeichnen);
   var neu = app.querySelector("[data-stnew]");
   if(neu) neu.addEventListener("click", function(){ exEditVorgabe = { equip:["gym"], cats:["weight"], reps:3, work:40, rest:60 }; go("#exedit/new"); });
   var neu2 = app.querySelector("[data-stnew2]");   // oben auf der Seite: eigene Übung anlegen
   if(neu2) neu2.addEventListener("click", function(){ go("#exedit/new"); });
-  katBinden(function(){ return studioQuery; });
+  katBinden(function(){ return studioQuery; }, function(el){ return studioKachel(el.getAttribute("data-studio")); }, sternBinden);
   var q = app.querySelector("#st-q");
   function suchen(){
     applySearch(app, studioQuery);

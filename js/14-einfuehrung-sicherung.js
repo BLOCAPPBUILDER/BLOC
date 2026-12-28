@@ -124,7 +124,7 @@ function openIntro(){
    Gesprochen wird wie beim Lauf über runSag: in der Android-App die Sprachausgabe von Android (BlocSprache), sonst die des Browsers,
    immer mit der englischen Stimme (Kevin 15.12.). Fehlt sie, kommt einmal je Sitzung ein Hinweis statt stiller Ansagen. */
 function voiceOn(){
-  return !!(window.speechSynthesis && playerState && playerState.source && playerState.source.type==="draft" && state.db.settings.voice !== false);
+  return !!(window.speechSynthesis && playerState && playerState.source && playerState.source.type==="draft" && state.db.settings.voice === true);
 }
 function sayEN(text){   // Name bleibt für die Aufrufer; spricht in der App-Sprache
   try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
@@ -223,6 +223,17 @@ function hatEigenes(db){ var x = importInhalt(db); return !!(x && x.summe); }   
    die Datei schützt zusätzlich bei neuem Handy oder gelöschten Website-Daten. Sie erscheint nur, wenn es eigene Inhalte gibt, seit 60 Tagen (oder nie)
    keine Datei gesichert wurde und es schon einen Schnappschuss gibt; × blendet sie für 30 Tage aus. Der Installations-Hinweis hat Vorrang. */
 var BACKUP_TAGE = 60, BACKUP_RUHE_TAGE = 30;
+/* Kevin 28.12.: der Hinweis kommt erst nach 30 Tagen Nutzung. settings.seit = erster Tag mit BLOC; wer schon länger dabei ist, wird am ältesten Eintrag erkannt */
+var BACKUP_AB_TAGE = 30;
+function nutzungSeit(){
+  var s = state.db.settings;
+  if(!(+s.seit > 0)){
+    var a = [Date.now()];
+    [s.einheiten, s.runs, state.db.history].forEach(function(l){ (Array.isArray(l) ? l : []).forEach(function(x){ if(x && +x.at > 1.6e12 && !x.hand) a.push(+x.at); }); });
+    s.seit = a.reduce(function(m, x){ return Math.min(m, x); }); save();
+  }
+  return s.seit;
+}
 /* Test 23, E: Füllstand des Speichers schätzen (alle Schlüssel gegen 5 MB). Ab 80 % einmal pro Woche ein Hinweis auf Heute (settings.speicherWarnAm);
    geschätzt wird beim Start und nach jedem Training (speicherGeprueft = 0), sonst höchstens einmal pro Minute. */
 var SPEICHER_MAX = 5*1024*1024, speicherGeprueft = 0, speicherWert = 0, speicherHinweisJetzt = false;
@@ -252,6 +263,7 @@ function backupTipHTML(){
   if(installTipHTML()) return "";
   if(Date.now() < (state.db.settings.backupTipBis || 0)) return "";
   if(!snapZeit) return "";   // noch kein automatischer Schnappschuss (null = noch nicht nachgesehen, 0 = keiner)
+  if(Date.now() - nutzungSeit() < BACKUP_AB_TAGE*86400000) return "";
   if(!hatEigenes(state.db)) return "";
   var zuletzt = state.db.settings.lastExport || 0;
   if(Date.now() - zuletzt < BACKUP_TAGE*86400000) return "";

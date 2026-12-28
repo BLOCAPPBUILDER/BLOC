@@ -296,7 +296,7 @@ function runAnsage(k){
   var extra = runPaceHinweis(r, k), regulaer = e.every && k % e.every === 0;
   if(!regulaer && !extra) return;
   var txt = regulaer ? runAnsageText(k, r.splits, e, ansLang() !== "en", r.art === "rad", { hm:r.hasAlt ? r.hm : null, puls:runPulsJetzt() }) : "";
-  if(regulaer && !e.inhalt.length){ try{ playNotes([bowlHit(294, 0, .85, 2600)]); }catch(err){} }   // nichts abgehakt: nur ein Dong
+  if(regulaer && !e.inhalt.length){ try{ phaseBeep("dong"); }catch(err){} }   // nichts abgehakt: nur ein Dong
   if(extra) txt += (txt ? " " : "") + extra;
   (r.gesagt || (r.gesagt = [])).push(txt);
   runSag(txt);
@@ -548,6 +548,22 @@ function runLiveAlt(){
   return id;
 }
 setTimeout(runLiveAlt, 3500);
+/* „Lauf speichern?“ beim Beenden: solange gefragt wird, steht die Zeit; „Weiter aufzeichnen“ oder ein Tipp daneben lässt den Lauf weiterlaufen */
+function runEndeFragen(){
+  var r = run; if(!r) return;
+  var selbst = !r.pauseAb; if(selbst) runPause();
+  var root = document.getElementById("overlayRoot");
+  root.innerHTML = '<div class="confirm-overlay" id="run-ende-frage"><div class="confirm-sheet" role="dialog" aria-modal="true" aria-labelledby="ref-t">'+
+    '<h3 id="ref-t">'+esc(t(runIstRad(r) ? "runSaveQRad" : runIstGeh(r) ? "runSaveQGeh" : "runSaveQ"))+'</h3><p>'+esc(runKm(r.dist)+" km · "+fmtUhr(runZeit(r)))+'</p>'+
+    '<div class="ref-k"><button type="button" class="btn btn-primary" data-ja>'+esc(t("runSaveJa"))+'</button><button type="button" class="btn btn-secondary ref-nein" data-nein>'+esc(t("runSaveNein"))+'</button>'+
+    '<button type="button" class="ghost" data-weiter>'+esc(t("runSaveWeiter"))+'</button></div></div></div>';
+  function zu(fn){ root.innerHTML = ""; if(run === r) fn(); }   // inzwischen über die Uhr beendet: nur schließen
+  function weiter(){ zu(function(){ if(selbst && r.pauseAb) runPause(); }); }
+  root.querySelector("[data-ja]").addEventListener("click", function(){ zu(function(){ runBeenden(true); }); });
+  root.querySelector("[data-nein]").addEventListener("click", function(){ zu(function(){ runBeenden(false); }); });
+  root.querySelector("[data-weiter]").addEventListener("click", weiter);
+  root.firstChild.addEventListener("click", function(e){ if(e.target === root.firstChild) weiter(); });
+}
 function runBeenden(speichern){
   var r = run;
   if(!r) return false;
@@ -560,7 +576,10 @@ function runBeenden(speichern){
   run = null;
   runMedien(true);   // Medien-Anzeige weg
   delete state.db.settings.runLive;
-  var ok = speichern ? runSpeichern({ id:r.id, start:r.start, dur:dauer, dist:r.dist, pts:r.pts, splits:r.splits, hm:r.hasAlt ? r.hm : null, pause:pausen, iv:iv, name:r.ziel && r.ziel.name, art:r.art, ende:bis, pausenL:r.pausenL || [], typ:r.typ, ab:abLog }) : (save(), false);
+  var frage = document.getElementById("run-ende-frage"); if(frage) frage.remove();
+  var daten = { id:r.id, start:r.start, dur:dauer, dist:r.dist, pts:r.pts, splits:r.splits, hm:r.hasAlt ? r.hm : null, pause:pausen, iv:iv, name:r.ziel && r.ziel.name, art:r.art, ende:bis, pausenL:r.pausenL || [], typ:r.typ, ab:abLog };
+  var ok = speichern ? runSpeichern(daten) : (save(), false);
+  if(!speichern && r.dist >= 50) toastKnopf(t("runVerworfen"), t("rueckgaengig"), function(){ if(runSpeichern(daten)) go("#rundetail/"+r.id); }, 8000);   // aus Versehen „Nicht speichern“ getippt
   if(ok && !r.stumm && runAnsageEinst().every){ var xs = runById(r.id); if(xs) setTimeout(function(){ runSag(runSchlussText(xs, ansLang() !== "en")); }, 400); }   // Gesamtwerte zum Schluss
   if(ok){ runNeu = r.id; go("#rundetail/"+r.id); } else runSeiteNeu();   // runNeu: Abschlusskarte oben im Detail
   return ok;
@@ -1014,7 +1033,7 @@ function runHoehenlinien(){
    Das laufende Training (Lauf, Timer, Satz-Training) behält in beiden Modi seinen dunklen Hintergrund. */
 function runSeitenHintergrundHTML(){ return themeIstDunkel() ? runHintergrundHTML() : ""; }
 function runHintergrundHTML(klasse){
-  return '<div class="run-bg'+(klasse ? ' '+klasse : '')+'" aria-hidden="true"><i style="background-image:url('+"img/neu-p-freiluft-meer.jpg"+')"></i>'+'</div>';
+  return '<div class="run-bg'+(klasse ? ' '+klasse : '')+'" aria-hidden="true"><i></i></div>';
 }
 /* Strecke mit Zwischenwerten (Modern, Lauf-Details): weiße Linie, Punkte bei jedem Kilometer, daran kleine Glas-Chips „1 km · 5:44“ */
 /* Idee 9 (Kevin 14.12.): Strecke ohne Kartendienst auf BLOCs Höhenlinien. Die Linien (alle 5 Hm) schätzt BLOC aus den eigenen Höhenpunkten des Handys:
@@ -1220,7 +1239,7 @@ function renderRun(){
     var e = runAnsageEinst(), sp = [], k = Math.max(e.every, 1);
     for(var i = 1; i <= k; i++) sp.push(i*372000);
     var probe = runAnsageText(k, sp, e, ansLang() !== "en", runArt() === "rad", { hm:24, puls:148 });
-    if(probe) runSag(probe); else try{ playNotes([bowlHit(294, 0, .85, 2600)]); }catch(err){}
+    if(probe) runSag(probe); else try{ phaseBeep("dong"); }catch(err){}
   });
   var lv = app.querySelector("[data-runlivesave]");
   if(lv) lv.addEventListener("click", function(){
@@ -1234,7 +1253,7 @@ function renderRunLive(){
   var r = run;
   app.innerHTML =
     runHintergrundHTML() + '<div class="bloc-quer" aria-hidden="true">BLOC</div>' +
-    topbar(t(runIstGeh(r) ? "runArtGehen" : runIstRad(r) ? "bikeTitle" : "runTitle"), { back:"#home", right:(runAnsageEinst().every || (taktEinst().ab && (r.ab ? r.ab.plan.some(function(q){ return q.p > 0; }) : taktZiel(r))) ? '<button type="button" class="iconbtn run-laut' + (r.stumm ? ' aus' : '') + '" data-runlaut aria-pressed="' + !!r.stumm + '" aria-label="' + esc(t(r.stumm ? "runStummAus" : "runStummAn")) + '">' + ICON_VOLUME + '</button>' : '') }) +
+    topbar(t(runIstGeh(r) ? "runArtGehen" : runIstRad(r) ? "bikeTitle" : "runTitle"), { back:"#home", right:(runAnsageEinst().every || (taktEinst().an && (r.ab ? r.ab.plan.some(function(q){ return q.p > 0; }) : taktZiel(r))) ? '<button type="button" class="iconbtn run-laut' + (r.stumm ? ' aus' : '') + '" data-runlaut aria-pressed="' + !!r.stumm + '" aria-label="' + esc(t(r.stumm ? "runStummAus" : "runStummAn")) + '">' + ICON_VOLUME + '</button>' : '') }) +
     '<div class="run-weiss">' +
     '<div class="run-gps" id="run-gps"></div>'+(r.ab ? abLiveHTML(true) : '')+(r.iv ? '<div class="run-iv" id="run-iv"></div>' : '')+(runZielZeile(r.ziel) ? '<div class="run-ziel">'+esc(runZielZeile(r.ziel))+'</div>' : '')+
     '<div class="sr-only" aria-live="off"><span id="run-zeit">0:00</span> <span id="run-km">0,00</span></div>'+
@@ -1284,7 +1303,7 @@ function renderRunLive(){
     if(r.stumm){ runStill(); taktAus(); }
     renderRunLive();
   });
-  runHalten(app.querySelector("[data-runend]"), function(){ runBeenden(true); }, RUN_HALTEN_ENDE);   // 1 s halten genügt als Bestätigung: der Lauf wird gleich gespeichert, keine zweite Frage
+  runHalten(app.querySelector("[data-runend]"), runEndeFragen, RUN_HALTEN_ENDE);   // 1 s halten, dann fragt BLOC, ob gespeichert werden soll (Kevin 28.12.)
   runAnzeige();
 }
 /* ============ Lauf verstehen (Phase 2): ein Satz, eine Kurve, drei Werte ============
