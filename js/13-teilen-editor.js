@@ -478,10 +478,15 @@ function wbTauschKandidat(d, i){
   var drin = {}; d.items.forEach(function(it){ drin[it.ex] = true; });
   var p = d._params, reg = exProfile(alt).region;
   var pool = EXERCISES.filter(function(ex){
-    return !drin[ex.id] && !istSkill(ex) && fuerBau(ex) && !ruecksichtAus(ex) && exTrainArt(ex) === exTrainArt(alt) && !libHidden("ex:"+ex.id) && (ex.main === alt.main || (p && p.level === 3 && spIstPuls(alt) && spIstPuls(ex))) && (!p || !p.train || ((spAusrOk(ex, p) || spPulsDazu(ex, p)) && (p.einheit === "wdh" || p.anzahl > 0 || spMitGewicht(ex) === spMitGewicht(alt))));   // jede Trainingsart tauscht gegen dieselbe, Ausrüstung wie bei der Auswahl
+    return !drin[ex.id] && !istSkill(ex) && fuerBau(ex) && !ruecksichtAus(ex) && exTrainArt(ex) === exTrainArt(alt) && !libHidden("ex:"+ex.id) && (ex.main === alt.main || (p && p.level === 3 && spIstPuls(alt) && spIstPuls(ex))) && (!p || !p.train || ((spAusrOk(ex, p) || spPulsDazu(ex, p) || (!spAusrOk(alt, p) && spGehtImmer(ex) && spIstPuls(ex) === spIstPuls(alt))) && (p.einheit === "wdh" || p.anzahl > 0 || spMitGewicht(ex) === spMitGewicht(alt))));   // jede Trainingsart tauscht gegen dieselbe, Ausrüstung wie bei der Auswahl
   });
+  if(p && p.level === 3) pool = pool.filter(function(ex){ return !SP_KLEIN.test(ex.id); });   // Gelenk- und Griffübungen nie bei Intensiv, auch nicht als letzter Ausweg
   if(p && p.train){   // auch getauscht wird nur gegen Passendes für die gewählte Intensität; ein zweiter Burpee kommt bei Mittel nicht dazu
-    pool = spVorrat(pool, p.level, 1);
+    var sonst = {};   // Bereiche, die der Rest des Trainings schon abdeckt
+    d.items.forEach(function(it, k){ var e = k !== i && findExercise(it.ex); if(e) spZonen(e).forEach(function(z){ sonst[z] = true; }); });
+    var luecke = !spStufeOk(alt, p.level) || (!spAusrOk(alt, p) && !spPulsDazu(alt, p)) ? spZonen(alt).filter(function(z){ return !sonst[z]; }) : [],   // eine Lückenfüllerin: am liebsten gegen eine andere für denselben Bereich
+        statt = luecke.length ? pool.filter(function(ex){ return spFuellRang(ex, p.level) <= spFuellRang(alt, p.level) && luecke.every(function(z){ return spZonen(ex).indexOf(z) > -1; }); }) : [];
+    pool = statt.length ? statt : spVorrat(pool, p.level, 1);
     if(p.level === 2 && pool.some(function(ex){ return !istBurpee(ex); })) pool = pool.filter(function(ex){ return !istBurpee(ex); });
   }
   var gleich = pool.filter(function(ex){ return exProfile(ex).region === reg; });
@@ -1193,8 +1198,27 @@ function spStufeOk(ex, level){
 }
 function spIstPuls(ex){ return !ex.custom && exTrainArt(ex) === "body" && /3x?$/.test(spKlasse(ex)); }
 function spPulsTeil(andere){ return andere.every(function(ex){ return exTrainArt(ex) === "body" && !ex.custom; }) ? .8 : 1/3; }
-/* Bei „Intensiv“ kommt das auch, wenn nur Geräte oder der Park gewählt sind: es braucht nichts */
-function spPulsDazu(ex, p){ return p.level === 3 && spIstPuls(ex) && !exAusr(ex).length && fuerBau(ex) && !istSkill(ex) && !ruecksichtAus(ex) && !libHidden("ex:"+ex.id); }
+/* Braucht nichts und geht deshalb überall, auch wenn nur Geräte oder der Park gewählt sind: bei „Intensiv“ die Pulstreiber, sonst zum Füllen leerer Muskelbereiche */
+function spGehtImmer(ex){ return !ex.custom && exTrainArt(ex) === "body" && !exAusr(ex).length && fuerBau(ex) && !istSkill(ex) && !ruecksichtAus(ex) && !libHidden("ex:"+ex.id); }
+function spPulsDazu(ex, p){ return p.level === 3 && spIstPuls(ex) && spGehtImmer(ex); }
+/* Bleibt ein Muskelbereich ganz leer, kommt dafür genau eine Übung aus den anderen Bereichen dazu (Kevin 29.12.: „Dort wo es Lücken gibt nehmen wir welche aus den anderen Bereichen“):
+   aus einer anderen Stufe (ohne Gerät der obere Rücken) oder eine ohne Gerät (im Park die Beine). Ab „Mittel“ nichts Gehaltenes, Geführtes oder Seltenes, bei „Leicht“ nichts Schwereres;
+   bei „Intensiv“ am liebsten aus „Mittel“, sonst etwas, das durchgehend in Bewegung ist. */
+var SP_BEWEGT = ["swimmers", "reverse-snow-angels"];
+function spZonen(ex){ var s = kkSumme([ex.id]); return Object.keys(s).filter(function(z){ return s[z] >= .3 && kkWichtig(z); }); }
+function spFuellRang(ex, level){ var k = spKlasse(ex); if(level === 1) return /1/.test(k) ? 0 : 9; if(spStufeOk(ex, level) && !istBurpee(ex)) return 0; return istBurpee(ex) || !/[12k]/.test(k) ? 9 : /2|k/.test(k) ? 0 : level === 2 || SP_BEWEGT.indexOf(ex.id) > -1 ? 1 : 2; }
+function spFuellen(vorrat, alle, level){
+  var da = {}, aus = [];
+  function merke(ex){ spZonen(ex).forEach(function(z){ da[z] = true; }); }
+  vorrat.forEach(merke);
+  kkReihe().filter(kkWichtig).forEach(function(z){
+    if(da[z]) return;
+    var l = alle.filter(function(ex){ return spFuellRang(ex, level) < 9 && spZonen(ex).indexOf(z) > -1; }), r = Math.min.apply(null, l.map(function(ex){ return spFuellRang(ex, level); }));
+    l = l.filter(function(ex){ return spFuellRang(ex, level) === r; });
+    if(l.length){ var ex = l[Math.floor(Math.random()*l.length)]; aus.push(ex); merke(ex); }
+  });
+  return aus;
+}
 /* Der Vorrat für die gewählte Intensität. Bleibt bei enger Auswahl (z. B. nur Waden ohne Gerät) fast nichts übrig, zählt die Auswahl mehr als die Intensität,
    und zwar in Schritten: erst die Nachbarstufe, ganz zuletzt alles */
 var SP_NOTNAGEL = { 1:[/[12hg]/], 2:[/[23sk]/, /[123sk]/], 3:[/^[2k]$|3/, /[23sk]/] };
@@ -1206,14 +1230,8 @@ function spVorrat(alle, level, mindestens){   // mindestens: beim Tauschen reich
   var gut = alle.filter(function(ex){ return spStufeOk(ex, level) || (!freiDa && spGefuehrt(ex)); });
   if(level === 2){   // höchstens eine besonders harte Übung und ein Burpee, ganz selten etwas Leichtes
     var rest = alle.filter(function(ex){ return gut.indexOf(ex) < 0; });
-    var hart = Math.random() < .5 ? eine(rest.filter(function(ex){ return spKlasse(ex) === "3"; })) : [], leicht = [];
-    if(Math.random() < .15){   // am liebsten für einen Muskel, der sonst leer ausgeht: ohne Gerät ist das der Rücken
-      leicht = rest.filter(function(ex){ return /^[1s]$/.test(spKlasse(ex)); });
-      var zone = function(l){ var z = {}; l.forEach(function(ex){ var s = kkSumme([ex.id]); Object.keys(s).forEach(function(k){ if(s[k] >= .3 && kkWichtig(k)) z[k] = true; }); }); return z; }, da = zone(gut),
-          neu = leicht.filter(function(ex){ return Object.keys(zone([ex])).some(function(k){ return !da[k]; }); });
-      leicht = eine(neu.length ? neu : leicht);
-    }
-    gut = gut.concat(hart, leicht);
+    gut = gut.concat(Math.random() < .5 ? eine(rest.filter(function(ex){ return spKlasse(ex) === "3"; })) : [],
+      Math.random() < .15 ? eine(rest.filter(function(ex){ return /^[1s]$/.test(spKlasse(ex)); })) : []);
     var bur = gut.filter(istBurpee), stern = bur.filter(function(ex){ return isExFav(ex.id); }), bleibt = eine(stern.length ? stern : bur);
     gut = gut.filter(function(ex){ return !istBurpee(ex) || bleibt.indexOf(ex) > -1; });
   }
@@ -1254,7 +1272,13 @@ function buildSurprise(p){
     var pool = EXERCISES.filter(function(ex){
       return !libHidden("ex:"+ex.id) && (spErlaubt(ex, p) || spPulsDazu(ex, p)) && trainMains.indexOf(ex.main) > -1 && ((!zonen.length && !fokus.length) || (zonen.length && zonePasst(ex, zonen)) || (fokus.length && catMatch(fokus, ex.cats)));
     });
-    pool = spVorrat(pool, p.level);
+    var fuell = [];
+    var alle = pool; pool = spVorrat(alle, p.level, Math.max(4, anzahl ? 0 : Math.ceil(plaetze/5)));   // lange Trainings brauchen mehr verschiedene Übungen, sonst werden es zu viele Runden
+    if(!zonen.length && !fokus.length && trainMains.indexOf("kraft") > -1){   // ein Bereich ohne passende Übung bekommt eine aus den anderen Stufen; dann ist sie die einzige leichte
+      var sicher = pool.filter(function(ex){ return p.level !== 2 || !/^[1s]$/.test(spKlasse(ex)) || isExFav(ex.id); });   // das zufällige Leichte zählt nicht; Geführtes, das nur gewählt ist, schon
+      fuell = spFuellen(sicher, alle.concat(EXERCISES.filter(function(ex){ return spGehtImmer(ex) && trainMains.indexOf(ex.main) > -1 && alle.indexOf(ex) < 0; })), p.level);
+      if(fuell.length) pool = sicher.concat(fuell.filter(function(ex){ return sicher.indexOf(ex) < 0; }));
+    }
     if(!pool.length && !stretchPool.length) return null;
     gew = !!tm.einmal && !anzahl && pool.some(spMitGewicht);
     if(gew){ n = (trainSec + tm.blockRest) / platz1; tol = Math.min(1, 75 / platz1); }   // keine Runden (im BLOC steht jede Übung einmal), dafür zählt die echte Dauer; gut eine Minute daneben ist in Ordnung
@@ -1362,7 +1386,18 @@ function buildSurprise(p){
   if(p.level === 2 && picked.some(istBurpee)) pool = pool.filter(function(ex){ return !istBurpee(ex); });   // Mittel: nur einer
   if(grundAn) spLueckenSchliessen(picked, pool, recent, avoidRecent, gr);   // nach der Burpee-Regel, damit sie keine Lücke mehr reißt
   if(tm.einmal && !anzahl && picked.length) spPlaetzeAngleichen(picked, pool, n, recent, p.level, gr, tol);   // Tausch „je Seite“ gegen einfach lässt einen Platz frei: sonst wäre das Workout zu kurz
-  var gemischt = !!gew && picked.some(spMitGewicht), runden = tm.einmal && !anzahl && picked.length && !gemischt ? clamp(Math.round(plaetze / belegt()), 1, 5) : 1, items = [];
+  // der Lückenfüller muss auch wirklich drankommen: er ersetzt eine Übung, ohne die kein Bereich leer wird
+  function leer(l){ var sum = kkSumme(l.map(function(ex){ return ex.id; })); return kkReihe().filter(function(z){ return kkWichtig(z) && (sum[z] || 0) < .3; }); }
+  if(picked.length && !anzahl) fuell.forEach(function(f){
+    var vorher = leer(picked);
+    if(picked.indexOf(f) > -1 || !spZonen(f).some(function(z){ return vorher.indexOf(z) > -1; })) return;
+    for(var i = picked.length - 1; i >= 0; i--){
+      var neu = picked.slice(); neu[i] = f;
+      if(!isExFav(picked[i].id) && !istBurpee(picked[i]) && !spLetztesGewicht(picked, picked[i]) && leer(neu).every(function(z){ return vorher.indexOf(z) > -1; })){ picked[i] = f; return; }
+    }
+    picked.push(f);
+  });
+  var gemischt = !!gew && picked.some(spMitGewicht), runden = tm.einmal && !anzahl && picked.length && !gemischt ? clamp(Math.round(plaetze / belegt()), 1, 8) : 1, items = [];
   items = spItems(picked, p, runden, gemischt);
 
   /* Dehnübungen: passend zu den trainierten Bereichen, jede nur einmal, 10 s zum Umsetzen */
@@ -1410,11 +1445,17 @@ function buildFokus(w, p){
   var topf = {}, mitGewicht = false, je = {}, iso = {}, picked = [], zeit = 0;
   var dabei = stGenPool(p);
   if(p.level === 3) EXERCISES.forEach(function(ex){ if(spPulsDazu(ex, p) && dabei.indexOf(ex) < 0) dabei.push(ex); });
+  function haupt(ex){ var v = mgVerteilung(ex), best = null; Object.keys(v).forEach(function(g){ if(best === null || v[g] > v[best]) best = g; }); return best; }
   shuffle(spVorrat(dabei, p.level)).sort(function(a, b){ return (recent[a.id] ? 1 : 0) - (recent[b.id] ? 1 : 0); }).forEach(function(ex){
-    var v = mgVerteilung(ex), best = null;
-    Object.keys(v).forEach(function(g){ if(best === null || v[g] > v[best]) best = g; });
+    var best = haupt(ex);
     if(!best || !(w[best] > 0)) return;
     (topf[best] = topf[best] || []).push(ex); if(spMitGewicht(ex)) mitGewicht = true;
+  });
+  // ein gewählter Regler zählt mehr als die Intensität: gibt es für die Gruppe fast nichts, kommt Leichteres dazu (ohne Gerät: der Rücken)
+  gruppen.forEach(function(g){
+    var l = topf[g.id] || [], mehr = l.length > 2 ? [] : shuffle(dabei.filter(function(ex){ return haupt(ex) === g.id && l.indexOf(ex) < 0 && !istBurpee(ex) && !/[hg]/.test(spKlasse(ex)); }));
+    mehr.sort(function(a, b){ return (/[23]/.test(spKlasse(b)) ? 1 : 0) - (/[23]/.test(spKlasse(a)) ? 1 : 0); });
+    if(mehr.length) topf[g.id] = l.concat(mehr.slice(0, 3 - l.length));
   });
   // Intensiv: in jeder Muskelgruppe ist etwa jede dritte Übung ein Pulstreiber (nur mit Körpergewicht: vier von fünf); Leicht: jede zweite ein geführtes Gerät
   var nurKoerper = p.level === 3 && spPulsTeil(Object.keys(topf).reduce(function(l, g){ return l.concat(topf[g]); }, []).filter(function(ex){ return !spIstPuls(ex); })) > .5;

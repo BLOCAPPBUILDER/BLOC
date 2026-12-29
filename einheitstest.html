@@ -3684,8 +3684,8 @@
     } finally { W.state.db.history = hAlt; W.coverDraft = cd; if (tl === undefined) delete s.timerLauf; else s.timerLauf = tl; }
   });
 
-  test("B-07: Überrasch mich ausgewogen – 200 Workouts (20 Min, feste Zufallszahlen): vier von fünf Grundmustern, keine doppelte Isolation, keine Lücke außer dem Rücken", function () {
-    var alt = W.Math.random, z = W.state.db.settings.spZahl, unter4 = 0, iso = 0, luecke = [], wichtig = W.kkReihe().filter(function (z) { return W.kkWichtig(z) && z !== "ruecken"; });   // Kevin 29.12.: „nur heben“ (Prone Y-Raise …) bei Mittel ganz selten, ohne Gerät trainiert sonst nichts den Rücken
+  test("B-07: Überrasch mich ausgewogen – 200 Workouts (20 Min, feste Zufallszahlen): vier von fünf Grundmustern, keine doppelte Isolation, keine Lücke", function () {
+    var alt = W.Math.random, z = W.state.db.settings.spZahl, unter4 = 0, iso = 0, luecke = [], wichtig = W.kkReihe().filter(W.kkWichtig);
     gleich(W.paMuster("side-plank-hip-dip"), "", "Hüft-Dips im Stütz sind kein Drücken");
     gleich(W.paMuster("incline-db-press"), "hDruck", "Prüfliste: Schrägbankdrücken mit Kurzhantel ist Drücken");
     gleich(W.exGrundMuster(W.findExercise("jump-squats")), "", "Sprungkniebeuge (Ausdauer) zählt nicht als Kraftmuster");
@@ -5667,16 +5667,28 @@
       var ids = d.items.map(function (i) { return i.ex; }).filter(function (x, i, a) { return a.indexOf(x) === i; }), ex = ids.map(f), was = tr + ": " + ids.join(" "), kl = ex.map(W.spKlasse), bur = ex.filter(W.istBurpee).length; n++;
       if (l === 1) { gleich(bur, 0, "kein Burpee – " + was); if (tr[0] === "studio") { gef += ex.filter(W.spGefuehrt).length; alle += ex.length; } return; }
       gleich(kl.filter(function (x) { return /[hg]/.test(x); }), [], "nichts Geführtes, nichts Gehaltenes – " + was);
-      if (l === 2) { wahr(bur < 2, "höchstens ein Burpee – " + was); wahr(kl.filter(function (x) { return x === "3"; }).length < 2, "höchstens eine besonders harte – " + was); var le = kl.filter(function (x) { return /^[1s]$/.test(x); }).length; wahr(le < 2, "höchstens eine leichte – " + was); selten += le; return; }
-      gleich(ids.filter(function (id) { return !W.spStufeOk(f(id), 3); }), [], "nur Passendes – " + was);
+      if (l === 2) { wahr(bur < 2, "höchstens ein Burpee – " + was); wahr(kl.filter(function (x) { return x === "3"; }).length < 2, "höchstens eine besonders harte – " + was); var le = kl.filter(function (x) { return /^[1s]$/.test(x); }).length; wahr(le < 2, "höchstens eine leichte – " + was); selten += ex.filter(function (x) { return /^[1s]$/.test(W.spKlasse(x)) && W.spZonen(x).indexOf("ruecken") < 0; }).length; return; }
+      var fremd = ids.filter(function (id) { return !W.spStufeOk(f(id), 3); }); wahr(fremd.length <= (art ? 3 : 2) && fremd.every(function (id) { return W.spFuellRang(f(id), 3) < 2; }), "nur Passendes und höchstens Lückenfüller (" + fremd + ") – " + was);
       var puls = ex.filter(W.spIstPuls).length; if (tr[0] === "body") wahr(puls >= ex.length * .6, "fast nur Pulstreiber (" + puls + " von " + ex.length + ") – " + was); else if (!art) wahr(puls >= 1 && puls * 2 <= ex.length + 1, "Pulstreiber gemischt (" + puls + ") – " + was);
       if (tr[0] === "studio") { gewSeen += ex.filter(W.spMitGewicht).length; }
     }); });
     if (l === 1) wahr(gef * 4 > alle, "geführte Geräte kommen oft: " + gef + " von " + alle); if (l === 2) wahr(selten * 5 < n, "Leichtes ganz selten: " + selten + " in " + n + " Trainings"); if (l === 3) wahr(gewSeen > n / 2, "Gewichte bleiben dabei");
   }); }); });
+  test("Überrasch mich · Leere Muskelbereiche füllt eine Übung aus den anderen Bereichen (Kevin 29.12.): Körpergewicht, Zuhause und Park ohne Lücke", function () { ntWelt(function () {
+    var f = W.findExercise, wichtig = W.kkReihe().filter(W.kkWichtig);
+    [[["body"], []], [["body"], ["heim"]], [["cali"], []]].forEach(function (q) { [1, 2, 3].forEach(function (l) { for (var k = 0; k < 5; k++) {
+      var p = { dur: 20, level: l, train: q[0], ausr: q[1], avoid: false }, d = W.buildSurprise(p), ids = d.items.map(function (i) { return i.ex; }), s = W.kkSumme(ids.filter(function (x, i) { return ids.indexOf(x) === i; }));
+      gleich(wichtig.filter(function (z) { return (s[z] || 0) < .3; }), [], q + " Stufe " + l + ": " + ids.join(" "));
+      ids.forEach(function (id, i) { var ex = f(id); wahr(!W.istSkill(ex) && (W.spAusrOk(ex, W.spNormalize(p)) || W.spGehtImmer(ex)), id + " passt zur Ausrüstung"); if (l > 1) wahr(!/[hg]/.test(W.spKlasse(ex)), id + ": nichts Gehaltenes");
+        var allein = W.spZonen(ex).filter(function (z) { return !ids.some(function (o, k) { return k !== i && W.spZonen(f(o)).indexOf(z) > -1; }); });
+        if (l > 1 && W.spKlasse(ex) === "1" && allein.length) { var c = W.wbTauschKandidat(d, i); wahr(c && W.spFuellRang(c, l) <= W.spFuellRang(ex, l), id + " → " + (c && c.id) + ": tauschbar gegen Gleichwertiges"); } });
+    } }); });
+    // lange Trainings mit enger Auswahl treffen die Dauer (Brust, intensiv lag 10 min daneben)
+    [["brust", 3], ["ruecken", 2]].forEach(function (q) { var d = W.buildSurprise({ dur: 45, level: q[1], train: ["body"], zonen: [q[0]], avoid: false }), min = W.workoutDuration(W.draftRun(d)) / 60; wahr(Math.abs(min - 45) < 3.5, q + ": " + min.toFixed(1) + " statt 45 min"); });
+  }); });
   test("Überrasch mich · Intensität: enge Auswahl zählt mehr – nur Maschinen gewählt, nur Waden; Tauschen bleibt in der Stufe", function () { ntWelt(function () {
     var f = W.findExercise;
-    [2, 3].forEach(function (l) { var d = W.buildSurprise({ dur: 30, level: l, train: ["studio"], ausr: ["maschine"], avoid: false }); wahr(d.items.some(function (i) { return W.spGefuehrt(f(i.ex)); }), "nur Maschinen: dann kommen sie auch bei Stufe " + l); });
+    [2, 3].forEach(function (l) { var d = W.buildSurprise({ dur: 30, level: l, train: ["studio"], ausr: ["maschine"], avoid: false }); wahr(d.items.some(function (i) { return W.spGefuehrt(f(i.ex)); }), "nur Maschinen: dann kommen sie auch bei Stufe " + l); if (l === 2) gleich(d.items.map(function (i) { return i.ex; }).filter(function (id) { return W.exTrainArt(f(id)) !== "studio"; }), [], "nur Maschinen: kein Lückenfüller, Maschinen decken alles ab"); });
     [1, 2, 3].forEach(function (l) { var d = W.buildSurprise({ dur: 20, level: l, train: ["body"], zonen: ["waden"], avoid: false }); wahr(d && d.items.length > 1, "Waden, Stufe " + l); wahr(l < 3 || d.items.every(function (i) { return !/^[1hs]$/.test(W.spKlasse(f(i.ex))); }), "Waden intensiv ohne Leichtes"); });
     for (var q = 0; q < 6; q++) { var p = { dur: 30, level: 3, train: ["studio"], avoid: false }, d = W.buildSurprise(p); d.items.forEach(function (it, i) { var ex = W.wbTauschKandidat(d, i); if (!ex) { wahr(!W.spIstPuls(f(it.ex)), it.ex + ": Pulstreiber lassen sich tauschen"); return; } wahr(W.spStufeOk(ex, 3), it.ex + " → " + ex.id); gleich(W.spIstPuls(ex), W.spIstPuls(f(it.ex)), it.ex + " → " + ex.id + ": gleiche Sorte"); }); }
   }); });

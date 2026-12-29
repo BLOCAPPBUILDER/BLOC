@@ -5,6 +5,14 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-29 · Überrasch mich: leere Muskelbereiche werden gefüllt (Fassung 2026-12-29-7)
+
+- **Lückenfüller** (`spFuellen`, js/13): Gibt es für einen Muskelbereich bei der gewählten Intensität keine Übung, kommt genau eine aus den anderen Bereichen dazu. Ohne Gerät ist das der obere Rücken bei Mittel und Intensiv, im Calisthenic-Park sind es die Beine (Übungen ohne Gerät gehen überall). Keine Skills, ab Mittel nichts Gehaltenes oder Geführtes; bei Intensiv am liebsten etwas aus Mittel, sonst Swimmers oder Reverse Snow Angels.
+- Damit entfällt die Folge aus Fassung -6: Körpergewicht, Zuhause und Park sind auf allen drei Stufen ohne Lücke in der Muskelkarte.
+- **Nach Schwerpunkt:** Gibt es für eine gewählte Muskelgruppe fast keine Übung, füllt BLOC auf bis zu drei auf.
+- Tauschen: Ein Lückenfüller wird am liebsten gegen eine Übung für denselben Bereich getauscht.
+- Lange Trainings mit enger Auswahl treffen die Dauer besser (45 min nur Brust, intensiv lag bis zu 10 Minuten daneben).
+
 ## 2026-12-29 · Überrasch mich: Intensität neu geordnet (Fassung 2026-12-29-6)
 
 - **Eigene Einteilung** (`SP_KLASSEN`, daten.js; `spKlasse`, `spStufeOk`, `spVorrat`, js/13), unabhängig von `EX_LEVEL` (wie schwer eine Übung zu lernen ist). Plan-Assistent und Ersatz bei Rücksicht rechnen weiter mit `EX_LEVEL`.
