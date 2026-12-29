@@ -5,6 +5,14 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-29 · Minutenrunden: Workouts mit einer Minute je Übung (Fassung 2026-12-29-4)
+
+- **Acht neue fertige Workouts ohne Geräte** (`minute-…`, daten.js): jede Übung einmal 60 s, 10 s zum Wechseln, eine Runde statt mehrerer Sätze. Einstieg (9 min), Ganzkörper (15 min), Ganzkörper lang (20 min), Ganzkörper intensiv (15 min), Oberkörper (12 min), Beine & Po (13 min), Bauch & Core (10 min), Cardio ohne Sprünge (10 min).
+- Keine Skills, keine Möbel (höchstens eine Wand). Übungen je Seite laufen links und rechts je eine Minute. Keins teilt mehr als ein Drittel seiner Übungen mit einem vorhandenen Workout.
+- Studienlage mit Grenzen in quellen.html ([43], [44]); der Text am Workout verweist für mehr Muskelaufbau auf BLOCs mit mehreren Sätzen.
+- **16 doppelte Workouts aus dem Katalog genommen** (`LIB_WORKOUT_WEG`, daten.js, dort je mit Grund): Cardio Express, Cardio Power, Tabata Beine, Bauch & Core Basis, Bauch & Core Advanced, Bauch komplett, Bodyweight Basic, Bodyweight Advanced, Rücken Basis, Beine Basis, Beine & Po, Arme ohne Geräte, Brust (Körpergewicht), Full Body mit Gewicht, Kettlebell Conditioning, Rücken Zugkraft. Als Favorit, Termin oder in einem Programm funktionieren sie weiter. Der Uhr-Katalog fasst 150 Workouts, mit den neuen wären es 153 gewesen; jetzt sind es 137.
+- Überrasch mich, Calisthenic-Park auf mittlerer Stufe: Die Burpee-Regel (jedes zweite Training) brachte den Burpee-Klimmzug, obwohl er nur für „Intensiv“ gedacht ist. Behoben.
+
 ## 2026-12-29 · Überrasch mich: Sätze, Zeit und Gewicht gemischt (Fassung 2026-12-29-3)
 
 - **Schritt 4:** Bei „Zeit“ lassen sich jetzt auch die Sätze einstellen (ab Werk 1). Die Pause ist ab Werk 10 s (vorher 15 s).

@@ -1279,6 +1279,7 @@ function buildSurprise(p){
     if(st.spZahl % 2 === 0 && !zonen.length && !picked.some(istBurpee)){
       var bur = EXERCISES.filter(function(ex){
         return istBurpee(ex) && spErlaubt(ex, p) && !libHidden("ex:"+ex.id) &&
+          (p.level === 3 || isExFav(ex.id) || !SP_NUR_INTENSIV.test(ex.id)) &&   // Burpee-Klimmzug: nur „Intensiv“ oder mit Stern, wie im übrigen Zufall
           (p.level !== 1 || (EX_INT[ex.id] || 2) < 3);   // locker: nur die sanften
       });
       var frisch = bur.filter(function(ex){ return !recent[ex.id]; });
