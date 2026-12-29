@@ -1345,6 +1345,7 @@ input[type="range"]{ width:100%; height:32px; accent-color:var(--accent); cursor
 .kat-gr[open] > summary{ border-bottom:1px solid color-mix(in srgb, var(--text) 6%, transparent); }
 .kat-gr{ --hue:var(--text); }   /* nur Schwarz/Weiß: die Farbe tragen Ort-Schalter und Kacheln (Freiluft blau, Fitnessstudio orange) */
 .kat-gr[data-katgr="fav"]{ --hue:#f2b01e; }
+.kat-gr:is([data-katgr="skills"], [data-katgr="b-skills"], [data-katgr="pl-skills"]){ margin-top:26px; overflow:visible; }   /* abgesetzt vom klassischen Katalog; die Lasche des kleinen i darf überstehen */
 
 
 /* Studio: Filterkasten zum Einklappen */

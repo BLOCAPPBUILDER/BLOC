@@ -1446,7 +1446,7 @@ function renderStudioPlan(){
       var gewaehlt = gids.filter(function(id){ return pos[id]; }).length;
       html += katZeileHTML("pl-"+g.id, katIcon(g.id), g.name, gids.length,
         '<div class="fig-grid">'+gids.map(function(id){ return planKachel(id, !katOffenStd("pl-"+g.id, !!g.immer)); }).join("")+'</div>', katOffenStd("pl-"+g.id, !!g.immer),
-        gewaehlt ? '<span class="kat-n">'+esc(t("katGewaehlt", { n:gewaehlt }))+'</span>' : '',
+        (gewaehlt ? '<span class="kat-n">'+esc(t("katGewaehlt", { n:gewaehlt }))+'</span>' : '')+katSkillI(g.id),
         gids.every(function(id){ return exIstStudio(findExercise(id)); }));
     });
     html += '<div class="empty" data-noresult style="display:none;padding:30px 20px;">'+esc(t("stNone"))+'</div>'+

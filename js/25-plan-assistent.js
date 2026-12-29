@@ -309,7 +309,7 @@ function schonErsatz(alt, liste, belegt){
   if(wunsch) return wunsch;
   EXERCISES.forEach(function(ex){
     var art2 = exTrainArt(ex);
-    if(belegt[ex.id] || !schonArtPasst(alt, ex) || (art2 !== art && !(art === "cali" && art2 === "body")) || ex.custom || ruecksichtAus(ex, liste) || libHidden("ex:"+ex.id)) return;
+    if(belegt[ex.id] || istSkill(ex) || !schonArtPasst(alt, ex) || (art2 !== art && !(art === "cali" && art2 === "body")) || ex.custom || ruecksichtAus(ex, liste) || libHidden("ex:"+ex.id)) return;
     if(exAusr(ex).some(function(g){ return ausr.indexOf(g) < 0; })) return;
     if(!stufeOk && schonBrauchtStufe(ex) && !schonTreppeOk(ex, liste)) return;
     if(liste.indexOf("ellbogen") > -1 && paTopGruppe(ex) === "arme") return;   // Fachprüfung 17.12.: bei Ellbogen keine Arm-Übung als Ersatz (Curl statt Trizeps fordert den Ellbogen genauso), sonst fällt sie weg
@@ -689,7 +689,7 @@ function paAusgeschlossen(ex, a){
   var id = ex.id, imp = a.impact === "schonend" || a.niveau === "gar" || a.alter === "65", l = [];
   if(imp) l.push(PA_AUS.impact);
   a.einschr.forEach(function(e){ if(PA_AUS[e]) l.push(PA_AUS[e]); });
-  if((PA_NIE.test(id) && !PA_HEIM_OK[id]) || PA_SPEZIAL.test(id)) return true;
+  if(istSkill(id) || (PA_NIE.test(id) && !PA_HEIM_OK[id]) || PA_SPEZIAL.test(id)) return true;
   if(ex.main !== "stretch" && a.einschr.indexOf("ruecken") > -1 && PA_RUECKEN_DREH.test(id)) return true;   // Test 16, J: vorsichtige Vorauswahl, kein Verbot von Rotation
   if(a.alter === "65" && id === "lunge-with-rotation") return true;
   if(a.einschr.indexOf("knie") > -1 && /squat/.test(id) && !/chair|box|bench/.test(id)) return true;   // Prüfliste Knie (Kevin 14.12.): Kniebeugen nur als Option (Hinweis info7), nicht automatisch im Plan

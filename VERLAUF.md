@@ -5,6 +5,15 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-29 · Skills getrennt vom klassischen Katalog (Fassung 2026-12-29-2)
+Kevin 29.12.: Übungen, die man erst lange üben muss, „losgelöst von dem klassischen Katalog“, bei Calisthenics und Advanced ja, „aber nicht in den Programmen“, nicht bei Überrasch mich, „man kann sie ja händisch hinzufügen“.
+- **Eigener Bereich „Skills“** (`SKILL_IDS`, js/02) am Ende von Übungskatalog, BLOC-Bau und Plan-Bau, mit kleinem i: 19 Übungen (Froschstand, Krähe, Wandlauf, drei Handstand-Übungen, zwei Planche-Übungen, einarmiger Liegestütz, zwei L-Sits, Windshield Wipers, Dragon Flag, Front Lever, Skin the Cat, Archer-Klimmzug, Muscle-up, Pistol Squat, Shrimp-Kniebeuge). Beim Muskel stehen sie nicht mehr doppelt. Der Filter „Calisthenic-Park“ zeigt jetzt auch die Skills ohne Stange.
+- **Aus 14 fertigen Workouts ersetzt** durch Übungen für dieselben Muskeln mit demselben Gerät (z. B. Dragon Flag → Beinheber oder Reverse Crunch, Pistol Squat → mit Festhalten, Front Lever → Inverted Rows, Handstand → Hindu-Liegestütz, Liegestütz mit Schulterberührung und Y-Raise). Sätze, Wiederholungen und Texte sind angepasst (Praxisfestlegung nach dem vorhandenen Aufbau). Nur „Calisthenics Skills“ enthält sie noch.
+- **Nie automatisch:** Überrasch mich (auch nicht mit Stern), Plan-Assistent, Tauschen, Ersatz bei Rücksicht, Lücken-Vorschlag und Tipp zur nächsten Stufe lassen Skills weg. „Leichter / Schwerer“ in der Übungsinfo zeigt sie weiter. Schon gespeicherte BLOCs bleiben, wie sie sind.
+- **Überrasch mich trifft die Dauer:** Eine Übung je Seite belegt zwei Plätze. Tauschte die Burpee-Regel oder der Lückenschluss sie gegen eine einfache, fehlte ein Platz: rund 3 von 100 Workouts waren zu kurz, bei 45 und 60 Minuten bis zu 4 Minuten. `spPlaetzeAngleichen` füllt sie jetzt auf (gemessen: höchstens 15 s Abweichung).
+- **Übungsbild** Trizepsdrücken am Seil: der letzte ausgefranste weiße Rand ist weg, die Kabel sind nachgezeichnet (bei der Runde vom 28.12. ausgelassen, weil das Glätten das Kabel entfernte). Alle 620 Bilder nachgemessen.
+- **Querformat** auf alter Webansicht (Huawei) in drei Fenstergrößen nachgestellt: Bis 2026-12-26-3 lag das Logo über der Übungsleiste, seit 2026-12-28-1 überlappt nichts mehr. Auf dem echten Gerät noch nicht geprüft.
+
 ## 2026-12-29 · Timer flüssiger, Überrasch mich mit 1 × 60 s (Fassung 2026-12-29-1)
 Kevin 28.12.: „trotz 60 s Zeit und 15 s Pause kommen 3 × 60 s Übungen“, „manchmal hakt noch der Timer ein wenig“.
 - **Überrasch mich mit Zeit:** Jede Übung kommt einmal (Übungen je Seite einmal je Seite), die Dauer füllen mehr verschiedene Übungen. Ab 17 Plätzen (gut 20 min) läuft dieselbe Liste in Runden. Die Intensität bestimmt nur noch die Auswahl, `SP_RUNDEN` und `spDauerTreffen` sind weg.

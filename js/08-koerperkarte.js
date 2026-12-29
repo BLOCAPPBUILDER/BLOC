@@ -361,7 +361,7 @@ function kkLueckeUebung(d, zone){
   var arten = {}; d.items.forEach(function(it){ var ex = findExercise(it.ex); if(ex) arten[exTrainArt(ex)] = 1; });
   var best = null, bestP = -1;
   EXERCISES.forEach(function(ex){
-    if(drin[ex.id] || ex.custom || !fuerBau(ex) || (ex.main !== "kraft" && ex.main !== "rumpf") || libHidden("ex:"+ex.id) || ruecksichtAus(ex)) return;
+    if(drin[ex.id] || ex.custom || istSkill(ex) || !fuerBau(ex) || (ex.main !== "kraft" && ex.main !== "rumpf") || libHidden("ex:"+ex.id) || ruecksichtAus(ex)) return;
     if(!kkTeile(ex).haupt[zone] || exAusr(ex).some(function(g){ return !ausr[g]; })) return;
     var p = (arten[exTrainArt(ex)] ? 3 : 0) + (Object.keys(kkTeile(ex).haupt).length === 1 ? 2 : 0) + ((ex.level || 2) <= 2 ? 1 : 0);
     if(p > bestP || (p === bestP && ex.id < best.id)){ best = ex; bestP = p; }

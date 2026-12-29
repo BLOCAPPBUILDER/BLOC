@@ -477,7 +477,7 @@ function wbTauschKandidat(d, i){
   var drin = {}; d.items.forEach(function(it){ drin[it.ex] = true; });
   var p = d._params, reg = exProfile(alt).region;
   var pool = EXERCISES.filter(function(ex){
-    return !drin[ex.id] && fuerBau(ex) && !ruecksichtAus(ex) && exTrainArt(ex) === exTrainArt(alt) && !libHidden("ex:"+ex.id) && ex.main === alt.main && (!p || !p.train || spAusrOk(ex, p));   // jede Trainingsart tauscht gegen dieselbe, Ausrüstung wie bei der Auswahl
+    return !drin[ex.id] && !istSkill(ex) && fuerBau(ex) && !ruecksichtAus(ex) && exTrainArt(ex) === exTrainArt(alt) && !libHidden("ex:"+ex.id) && ex.main === alt.main && (!p || !p.train || spAusrOk(ex, p));   // jede Trainingsart tauscht gegen dieselbe, Ausrüstung wie bei der Auswahl
   });
   var gleich = pool.filter(function(ex){ return exProfile(ex).region === reg; });
   var wahl = gleich.length ? gleich : pool;
@@ -585,13 +585,13 @@ function renderDraftPage(d, cfg){
     hw = hinweise("bau", ["wbTippen"]);
     // Nach Körperregionen geordnet wie im Katalog und im Plan-Bau: Brust, Rücken, Schultern, Arme, Bauch & Rumpf, Beine & Po, Cardio, Eigene
     var je = {};
-    palListe.forEach(function(ex){ var g = katGruppeVon(ex); (je[g] = je[g] || []).push(ex); });
-    var bereiche = KAT_GRUPPEN.map(function(g){ return { id:g.id, name:t(g.key) }; }).concat([{ id:"eigene", name:t("stOwn") }]);
+    palListe.forEach(function(ex){ var g = istSkill(ex) ? "skills" : katGruppeVon(ex); (je[g] = je[g] || []).push(ex); });
+    var bereiche = KAT_GRUPPEN.map(function(g){ return { id:g.id, name:t(g.key) }; }).concat([{ id:"eigene", name:t("stOwn") }, { id:"skills", name:t("katSkills") }]);
     var bereichHTML = bereiche.filter(function(b){ return je[b.id]; }).map(function(b){
       var gew = je[b.id].filter(function(ex){ return pos[ex.id]; }).length;
       return katZeileHTML("b-"+b.id, katIcon(b.id), b.name, je[b.id].length,
         '<div class="fig-grid">'+je[b.id].map(function(ex){ return kachel(ex, !katOffenStd("b-"+b.id, false)); }).join("")+'</div>', katOffenStd("b-"+b.id, false),
-        gew ? '<span class="kat-n">'+esc(t("katGewaehlt", { n:gew }))+'</span>' : '', je[b.id].every(exIstStudio));
+        (gew ? '<span class="kat-n">'+esc(t("katGewaehlt", { n:gew }))+'</span>' : '')+katSkillI(b.id), je[b.id].every(exIstStudio));
     }).join("");
     palHTML = '<div class="section-title">'+t("wbWaehlen")+'</div>'+
       bauTrainHTML()+
@@ -1027,7 +1027,7 @@ function spStudioGeraete(trAlt, tr, ausr){
   return neu;
 }
 function spErlaubt(ex, p){
-  if(!fuerBau(ex) || !spAusrOk(ex, p) || ruecksichtAus(ex)) return false;   // B-10: Rücksicht aus dem Profil (auch für die Burpee-Regel)
+  if(istSkill(ex) || !fuerBau(ex) || !spAusrOk(ex, p) || ruecksichtAus(ex)) return false;   // B-10: Rücksicht aus dem Profil (auch für die Burpee-Regel)
   return exTrainArt(ex) !== "cali" || p.train.indexOf("cali") > -1 || selArr(p.cats).indexOf("calis") > -1;
 }
 /* B-07: Nach dem Auswählen bleibende Lücken der Muskelkarte schließen: eine Übung tauschen, wenn danach weniger wichtige Zonen fehlen
@@ -1062,11 +1062,41 @@ function spLueckenSchliessen(picked, pool, recent, avoidRecent){
     picked[best.i] = best.ex;
   }
 }
+/* Bei „Zeit“ belegt eine Übung je Seite zwei Plätze. Burpee-Regel und Lückenschluss tauschen ohne darauf zu achten: hier kommen fehlende Plätze dazu, überzählige fallen weg (nie Sternchen, Burpee, das einzige Grundmuster oder eine Übung, die eine Lücke der Muskelkarte schließt) */
+function spPlaetzeAngleichen(picked, pool, n, recent, level){
+  function gr(ex){ return ex.perSide ? 2 : 1; }
+  function luecken(exs){ var s = kkSumme(exs.map(function(ex){ return ex.id; })); return kkReihe().filter(function(z){ return kkWichtig(z) && (s[z] || 0) < .3; }).length; }
+  for(var lauf = 0; lauf < 6; lauf++){
+    var diff = n - picked.reduce(function(m, ex){ return m + gr(ex); }, 0), best = null;
+    if(!diff) return;
+    if(diff > 0){
+      var iso = {}, letzte = exProfile(picked[picked.length - 1]).region;
+      picked.forEach(function(ex){ var g = exIsoGruppe(ex); if(g) iso[g] = true; });
+      pool.forEach(function(ex){
+        if(picked.indexOf(ex) > -1 || gr(ex) > diff || iso[exIsoGruppe(ex)]) return;
+        var bel = EX_INT[ex.id] || 2, sc = Math.random() - (recent[ex.id] ? 4 : 0) - (exProfile(ex).region === letzte && letzte !== "full" ? 2 : 0) - (level === 3 && bel === 1 || level === 1 && bel === 3 ? 6 : 0) - 3*luecken(picked.concat(ex));
+        if(!best || sc > best.sc) best = { ex:ex, sc:sc };
+      });
+      if(!best) return;
+      picked.push(best.ex);
+    } else {
+      var vorher = luecken(picked), zahl = {};
+      picked.forEach(function(ex){ var g = exGrundMuster(ex); if(g) zahl[g] = (zahl[g] || 0) + 1; });
+      picked.forEach(function(ex, i){
+        var g = exGrundMuster(ex);
+        if(gr(ex) > -diff || isExFav(ex.id) || /burpee/.test(ex.id) || (g && zahl[g] < 2)) return;
+        if(luecken(picked.filter(function(_, k){ return k !== i; })) > vorher) return;
+        best = { i:i };
+      });
+      if(!best) return;
+      picked.splice(best.i, 1);
+    }
+  }
+}
 function spDuration(it){ return it.reps*it.work + Math.max(0, it.reps-1)*it.rest; }
-/* Kevin 28.12.: Hochleistungs-Fertigkeiten (Muscle-up, Handstand-Druck, Planche, Front Lever, Dragon Flag …) zieht der Zufall nie – nur wer sie mit Stern
-   markiert hat, bekommt sie. SP_NUR_INTENSIV hält kaum jemand 60 s durch: nur bei „Intensiv“. „Locker“ lässt alle Übungen der Stufe „schwer“ weg. */
-var SP_NUR_INTENSIV = /nordic|pistol-squats|shrimp|archer|clap-push|windshield|toes-to-bar|l-sit|v-sit|burpee-pull|commando-pull/;
-var SP_PROFI = /planche|front-lever|back-lever|human-flag|muscle-up|skin-the-cat|dragon-flag|handstand|iron-cross/;
+/* Skills (Muscle-up, Handstand, Planche …) zieht der Zufall nie, auch nicht mit Stern (spErlaubt, Kevin 29.12.). SP_NUR_INTENSIV hält kaum jemand 60 s durch:
+   nur bei „Intensiv“ oder mit Stern. „Locker“ lässt alle Übungen der Stufe „schwer“ weg. */
+var SP_NUR_INTENSIV = /nordic|archer|clap-push|toes-to-bar|tuck-l-sit|v-sit|burpee-pull|commando-pull/;
 function buildSurprise(p){
   p = spNormalize(p);
   var tm = spTiming(p);
@@ -1096,8 +1126,8 @@ function buildSurprise(p){
     var pool = EXERCISES.filter(function(ex){
       return !libHidden("ex:"+ex.id) && spErlaubt(ex, p) && trainMains.indexOf(ex.main) > -1 && ((!zonen.length && !fokus.length) || (zonen.length && zonePasst(ex, zonen)) || (fokus.length && catMatch(fokus, ex.cats)));
     });
-    var ohneProfi = pool.filter(function(ex){ return !SP_PROFI.test(ex.id) || isExFav(ex.id); }), sanft = p.level === 3 ? ohneProfi : ohneProfi.filter(function(ex){ return isExFav(ex.id) || (!SP_NUR_INTENSIV.test(ex.id) && (p.level === 2 || (ex.level || 2) < 3)); });
-    if(ohneProfi.length) pool = sanft.length > 3 ? sanft : ohneProfi;
+    var sanft = p.level === 3 ? pool : pool.filter(function(ex){ return isExFav(ex.id) || (!SP_NUR_INTENSIV.test(ex.id) && (p.level === 2 || (ex.level || 2) < 3)); });
+    if(sanft.length > 3) pool = sanft;
     if(!pool.length && !stretchPool.length) return null;
     var fresh = pool.filter(function(ex){ return !recent[ex.id]; }).length;
     var avoidRecent = fresh >= Math.min(n, pool.length);   // nur meiden, wenn genug andere da sind
@@ -1187,6 +1217,7 @@ function buildSurprise(p){
     }
   }
   if(grundAn) spLueckenSchliessen(picked, pool, recent, avoidRecent);   // nach der Burpee-Regel, damit sie keine Lücke mehr reißt
+  if(tm.einmal && !anzahl && picked.length) spPlaetzeAngleichen(picked, pool, n, recent, p.level);   // Tausch „je Seite“ gegen einfach lässt einen Platz frei: sonst wäre das Workout zu kurz
   var runden = tm.einmal && !anzahl && picked.length ? clamp(Math.round(plaetze / belegt()), 1, 5) : 1, items = [];
   for(var ru = 0; ru < runden; ru++) picked.forEach(function(ex){ items.push({ ex:ex.id, reps:tm.einmal && ex.perSide ? 2 : tm.reps, work:tm.work, rest:tm.rest }); });
 

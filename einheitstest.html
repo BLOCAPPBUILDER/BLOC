@@ -234,7 +234,7 @@
       n[art]++;
       wahr(arten.indexOf(art) > -1, "exTrainArten von " + ex.id + " enthält die eigene Art nicht");
       var band = (ex.equip || []).indexOf("band") > -1;
-      gleich(arten, band ? ["studio", "cali"] : [art], "exTrainArten von " + ex.id);
+      gleich(arten, band ? ["studio", "cali"] : art === "body" && W.istSkill(ex) ? ["body", "cali"] : [art], "exTrainArten von " + ex.id);   // Skills zählen auch ohne Stange zu Calisthenics
       // trainPasst folgt exTrainArten: genau die Karten der Liste lassen die Übung durch
       gleich(W.TRAIN_ARTEN.filter(function (a) { return W.trainPasst(ex, [a]); }), W.TRAIN_ARTEN.filter(function (a) { return arten.indexOf(a) > -1; }), "trainPasst von " + ex.id);
       if (!W.libHidden("ex:" + ex.id) && !W.exAusr(ex).some(W.istSonder)) arten.forEach(function (a) { zahlKarte[a]++; });   // Kevin 15.12.: die Karten zählen ohne Sondertools (Band, Sprungseil)
@@ -5280,10 +5280,27 @@
       nah(W.workoutDuration(W.draftRun(d)) / 60, f[0], 1.3, "Dauer – " + was);
     } });
   }); });
-  test("Überrasch mich zieht keine Höchstleistungs-Übungen (Muscle-up, Planche, Dragon Flag …), außer mit Stern; „Locker“ ohne schwere", function () { ntWelt(function (s) {
+  test("Überrasch mich mit Zeit: Tauscht der Generator eine Übung je Seite gegen eine einfache, wird der freie Platz gefüllt (und umgekehrt)", function () { ntWelt(function () {
+    var f = W.findExercise, pool = W.EXERCISES.filter(function (x) { return x.main === "kraft" && !W.istSkill(x) && (x.level || 2) < 3; }), start = ["wall-push-up", "good-mornings", "plank", "prone-y-raise", "bear-crawl"].map(f);
+    function pl(l) { return l.reduce(function (m, x) { return m + (x.perSide ? 2 : 1); }, 0); }
+    var n = pl(start), l = start.slice(); W.spPlaetzeAngleichen(l, pool, n, {}, 2); gleich(l, start, "passt schon: nichts ändert sich");
+    [1, 2, 3].forEach(function (d) { for (var k = 0; k < 5; k++) { l = start.slice(); W.spPlaetzeAngleichen(l, pool, n + d, {}, 2); gleich(pl(l), n + d, d + " Plätze fehlen"); gleich(l.slice(0, 5), start, "das Vorhandene bleibt"); gleich(l.filter(function (x, i) { return l.indexOf(x) !== i; }).length, 0, "nichts doppelt"); } });
+    l = start.concat([f("wall-sit"), f("air-squats")]); var vor = l.slice(); W.spPlaetzeAngleichen(l, pool, pl(vor) - 1, {}, 2); gleich(pl(l), pl(vor) - 1, "ein Platz zu viel"); wahr(l.every(function (x) { return vor.indexOf(x) > -1; }), "nur weggelassen");
+  }); });
+  test("Überrasch mich zieht keine Skills (Muscle-up, Handstand, Planche …), auch nicht mit Stern; „Locker“ ohne schwere", function () { ntWelt(function (s) {
     [["body"], ["cali"], []].forEach(function (tr) { [1, 2, 3].forEach(function (l) { for (var m = 0; m < 2; m++) W.buildSurprise({ dur: 30, level: l, train: tr, avoid: false }).items.forEach(function (i) {
-      wahr(!/muscle-up|planche|front-lever|dragon-flag|handstand|skin-the-cat|human-flag/.test(i.ex), tr + " " + l + ": " + i.ex); if (l === 1) wahr((W.findExercise(i.ex).level || 2) < 3, "locker: " + i.ex); if (l < 3) wahr(!/nordic|pistol-squats|archer|l-sit|toes-to-bar/.test(i.ex), "nur intensiv: " + i.ex); }); }); });
-    var f = W.isExFav; W.isExFav = function (id) { return id === "muscle-ups"; }; try { var da = false; for (var k = 0; k < 6 && !da; k++) da = W.buildSurprise({ dur: 30, level: 3, train: ["cali"], avoid: false }).items.some(function (i) { return i.ex === "muscle-ups"; }); wahr(da, "mit Stern kommt der Muscle-up"); } finally { W.isExFav = f; }
+      wahr(!W.istSkill(i.ex), tr + " " + l + ": " + i.ex); if (l === 1) wahr((W.findExercise(i.ex).level || 2) < 3, "locker: " + i.ex); if (l < 3) wahr(!/nordic|archer|l-sit|toes-to-bar/.test(i.ex), "nur intensiv: " + i.ex); }); }); });
+    var f = W.isExFav; W.isExFav = function (id) { return id === "muscle-ups"; }; try { for (var k = 0; k < 4; k++) wahr(!W.buildSurprise({ dur: 30, level: 3, train: ["cali"], avoid: false }).items.some(function (i) { return i.ex === "muscle-ups"; }), "auch mit Stern kein Muscle-up"); } finally { W.isExFav = f; }
+  }); });
+  test("Skills: eigener Bereich im Katalog, bei Calisthenic-Park dabei, in keinem fertigen Programm außer „Calisthenics Skills“, nie automatisch gewählt", function () { ntWelt(function (s) {
+    var gr = W.katalogGruppen(), sk = gr.filter(function (g) { return g.id === "skills"; })[0]; gleich(sk.ids, W.SKILL_IDS, "alle Skills in ihrem Bereich"); gleich(gr[gr.length - 1].id, "skills", "steht am Ende");
+    gr.forEach(function (g) { if (g !== sk) g.ids.forEach(function (id) { wahr(!W.istSkill(id), id + " steht nur unter Skills, nicht bei " + g.id); }); });
+    W.SKILL_IDS.forEach(function (id) { var ex = W.findExercise(id); wahr(ex && W.trainPasst(ex, ["cali"]), id + " gibt es und gehört zu Calisthenics"); wahr(!W.spErlaubt(ex, W.spNormalize({ train: ["cali", "body"] })), id + " nicht im Zufall"); });
+    W.LIB_WORKOUTS.forEach(function (w) { gleich(w.exercises.filter(function (x, i) { return w.exercises.indexOf(x) !== i || !W.findExercise(x); }), [], w.id + " ohne Doppelte und Unbekannte"); if (w.id !== "calis-skills") gleich(w.exercises.filter(W.istSkill), [], w.id + " ohne Skills"); });
+    Object.keys(W.LIB_WORKOUT_ZIEL).forEach(function (id) { var w = W.LIB_WORKOUTS.filter(function (x) { return x.id === id; })[0]; Object.keys(W.LIB_WORKOUT_ZIEL[id]).forEach(function (e) { wahr(w && w.exercises.indexOf(e) > -1, id + ": Vorgabe für " + e + " passt zu einer Übung"); }); });
+    var d = { items: [{ ex: "pull-ups" }], _params: null }; for (var i = 0; i < 40; i++) { var k = W.wbTauschKandidat(d, 0); wahr(!k || !W.istSkill(k), "Tauschen: " + (k && k.id)); }
+    ["support-hold", "hanging-knee-raise", "pistol-assist", "hollow-hold"].forEach(function (id) { wahr(!W.istSkill(W.studioNaechsteStufe(id) || ""), "nächste Stufe von " + id); });
+    s.infoGelesen = {}; wahr(W.katSkillI("skills").indexOf("info-i") > -1, "kleines i"); s.infoGelesen = { skills: 1 }; gleich(W.katSkillI("skills"), "", "einmal gelesen, dann weg");
   }); });
   test("Timer: Ring läuft als eigene Animation, hält bei Pause an, und die Anzeige wechselt genau zur vollen Sekunde", async function () {
     gleich([W.bisSekunde(5000), W.bisSekunde(4999), W.bisSekunde(4001), W.bisSekunde(300), W.bisSekunde(0), W.bisSekunde(-40)], [1000, 999, 1, 300, 1, 1], "Zeit bis zum nächsten Wechsel");
