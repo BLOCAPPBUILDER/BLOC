@@ -1,4 +1,4 @@
-# Zuordnung der Übungen: Trainingsart und Ausrüstung (erzeugt 2026-10-29; spätere Übungen stehen nur in `daten.js`, zuletzt die Zuhause-Übungen mit Handtuch und Rucksack am 25.12.2026)
+# Zuordnung der Übungen: Trainingsart und Ausrüstung (erzeugt 2026-10-29; spätere Übungen stehen nur in `daten.js`, zuletzt die Zuhause-Übungen mit Handtuch und Rucksack am 25.12.2026; seit 29.12.2026 heißen 57 Übungen gängiger, siehe `NAMEN_GAENGIG`, die Spalte Name zeigt teils noch den alten Namen)
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](FACHPRUEFUNG.md)).
 

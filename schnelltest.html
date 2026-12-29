@@ -144,7 +144,7 @@
         pruefe($$(".intro-punkte i").length === 5 && $$(".intro-punkte i")[i].classList.contains("an"), "Punkt " + (i + 1) + " nicht markiert");
         pruefe(!/\{\w+\}/.test($(".intro-seite p").textContent), "Zahl fehlt: " + $(".intro-seite p").textContent);
         if (i > 2) pruefe(/\d/.test($(".intro-seite p").textContent), "keine Anzahl auf Seite " + (i + 1));
-        if (i === 0) pruefe($$("[data-introlang]").length === 2 && $("[data-introlang].active"), "Sprachwahl fehlt");
+        if (i === 0) { pruefe($$("[data-introlang]").length === 2 && $("[data-introlang].active"), "Sprachwahl fehlt"); var hw = $(".intro-hinweis"); pruefe(hw && /eigene Verantwortung/.test(hw.textContent) && /#haftung$/.test(hw.querySelector("a").href) && $("[data-introweiter]").textContent.trim() === "Alles klar, weiter", "Haftungshinweis fehlt auf Seite 1"); }
         if (i === 1) pruefe($("#i-name") && $("#i-kg") && $("#i-cm"), "Felder Name, Gewicht, Größe fehlen");
         if (i === 2) pruefe($(".intro-schaubild"), "Schaubild fehlt");
         klick("[data-introweiter]");
@@ -1035,7 +1035,9 @@
       W.go("#warmstretch");
       klick(await bis(function () { return $('[data-wsart="warm"]'); }, 3000, "Aufwärmen"));
       klick(await bis(function () { return $("[data-wssurprise]"); }, 3000, "Überrasch mich (Aufwärmen)"));
-      pruefe(!$('#overlayRoot [data-wsspreg]'), "Aufwärmen kennt keine Körperregionen");
+      await bis(function () { return $("#overlayRoot #ws-dur"); }, 2000, "Regler Dauer (Aufwärmen)");
+      pruefe($$('#overlayRoot [data-wsspreg]').length > 4 && !$('#overlayRoot [data-wsspreg="nacken"]') && $("#overlayRoot #ws-rest").value === "10" && $("#overlayRoot #ws-saetze").value === "1", "Aufwärmen: Regionen (ohne Nacken) und Zeiten ab Werk 1 × 40 s / 10 s");
+      klick('#overlayRoot [data-wsspart="dehn"]'); pruefe($("#overlayRoot #ws-saetze").value === "2" && $("#overlayRoot #ws-work").value === "30" && $('#overlayRoot [data-wsspreg="nacken"]'), "Dehnen: 2 × 30 s, Nacken wählbar"); klick('#overlayRoot [data-wsspart="warm"]');
       klick(await bis(function () { return $("#overlayRoot [data-spgo]"); }, 2000, "Los (Aufwärmen)"));
       await bis(function () { return /^#cover/.test(W.location.hash) && $$(".wb-ablauf").length > 0; }, 3000, "Deckblatt Überrasch mich (Aufwärmen)");
       pruefe(W.coverDraft && W.coverDraft.ws === "warm" && W.coverDraft.items.length >= 2, "Überrasch mich (Aufwärmen): " + JSON.stringify(W.coverDraft && W.coverDraft.ws));
@@ -1347,9 +1349,9 @@
       await surpriseAuf("gewicht");
       await trainNur(["body"], "sptrain");
       var planN = daten().settings.stPlaene.length;
-      klick(await bis(function () { return $("#overlayRoot [data-spgo]"); }, 2000, "Plan anlegen"));
-      await bis(function () { return $("[data-planlos]") && daten().settings.stPlaene.length === planN + 1; }, 3000, "Plan nach Gewichtung (Körpergewicht)");
-      var l2 = daten().settings.stPlaene, p2 = l2[l2.length - 1];
+      pruefe($("#overlayRoot #sp-dur"), "Schwerpunkt: Regler Dauer fehlt"); $("#overlayRoot #sp-dur").value = 20; $("#overlayRoot #sp-dur").dispatchEvent(new W.Event("input", { bubbles: true }));
+      var cs = await surpriseGo("Schwerpunkt, Körpergewicht"), p2 = { ids: exIds(cs) };   // ohne Gewicht wie beim Zufall: Workout mit Timer (29.12.)
+      pruefe(daten().settings.stPlaene.length <= planN && Math.abs(W.workoutDuration(W.draftRun(cs)) - 1200) < 90, "Schwerpunkt mit Körpergewicht: 20 min, kein neuer BLOC: " + W.workoutDuration(W.draftRun(cs)));
       pruefe(p2.ids.length > 2 && p2.ids.every(function (id) { return !W.exIstStudio(W.findExercise(id)); }) && artenVon(p2.ids).every(function (a) { return a === "body"; }), "Plan nach Gewichtung (Körpergewicht) enthält Geräte oder Stangen: " + artenVon(p2.ids).join());
       // mehrere Trainingsarten zugleich: Überrasch mich und Nach Gewichtung ziehen aus beiden
       await surpriseAuf();
@@ -2128,18 +2130,19 @@
       for (var d of [0, 2, 4]) klick($('[data-pa-tag="' + d + '"]'));
       await antwort('[data-pa-weiter]');
       await antwort('[data-pa-opt="45"]'); await antwort('[data-pa-weiter]');
-      pruefe($$("[data-pa-opt]").length === 9 && /Geräte/.test($(".pa-titel").textContent), "Geräte zuerst: Keine Geräte und die acht Ausrüstungs-Chips wie im Filter");
+      pruefe($$("[data-pa-opt]").length === 3 && /Trainingsart/.test($(".pa-titel").textContent), "zuerst die Trainingsart wie im Katalog: Fitnessstudio, Calisthenic-Park, Körpergewicht");
+      await antwort('[data-pa-opt="cali"]'); await antwort('[data-pa-weiter]');
+      pruefe($$("[data-pa-opt]").length === 9 && /Geräte/.test($(".pa-titel").textContent), "danach die Geräte: Keine Geräte und die acht Ausrüstungs-Chips wie im Filter");
       pruefe($("[data-pa-weiter]").disabled, "Geräte müssen gewählt werden");
-      await antwort('[data-pa-opt="kh"]'); await antwort('[data-pa-opt="band"]'); await antwort('[data-pa-weiter]');
-      pruefe($$("[data-pa-opt]").length === 3 && /Trainingsart/.test($(".pa-titel").textContent), "Trainingsart wie im Katalog: Fitnessstudio, Calisthenic-Park, Körpergewicht");
-      await antwort('[data-pa-opt="studio"]'); await antwort('[data-pa-opt="cali"]'); await antwort('[data-pa-weiter]');
+      pruefe($('[data-pa-opt="kh"].grau') && !$('[data-pa-opt="band"].grau'), "Park gewählt: Kurzhantel ist grau, Band nicht");
+      await antwort('[data-pa-opt="kh"]'); pruefe(W.paA.train.join() === "studio,cali" && !$('[data-pa-opt="kh"].grau'), "graues Gerät antippen nimmt das Fitnessstudio dazu: " + W.paA.train);
+      await antwort('[data-pa-opt="band"]'); await antwort('[data-pa-weiter]');
       pruefe($$("[data-pa-bereich]").length === 4, "Bereiche: Workout, Run, Bike, Mobility & Stretch (kein Timer)");
       await antwort('[data-pa-bereich="run"]');
       pruefe($$("[data-pa-lauf]").length === 2, "Run: Einsteiger oder regelmäßig");
       await antwort('[data-pa-weiter]');
       await antwort('[data-pa-weiter]');                                                                                          // Einschränkungen: keine
       await antwort('[data-pa-opt="gerne"]'); await antwort('[data-pa-weiter]');
-      await antwort('[data-pa-weiter]');                                                                                          // Sport überspringen
       await bis(function () { return $(".pa-vorschau"); }, 2000, "Übersicht mit Vorschau");
       pruefe(/Trainings pro Woche/.test($(".pa-vorschau").textContent) && $$("[data-pa-sprung]").length >= 11, "Übersicht: Vorschau und Antworten zum Ändern");
       klick($("[data-pa-weiter]"));

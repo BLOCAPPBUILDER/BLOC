@@ -1669,6 +1669,7 @@ body.prot-sheet-offen{ overflow:hidden; }
 .pa-wz b{ font-size:14px; font-weight:600; }
 .pg-info{ margin:2px 0 10px; font-size:12.5px; line-height:1.45; color:var(--text-dim); }
 .bau-karte.bau-plan .bk-ico{ background:color-mix(in srgb, var(--accent) 16%, transparent); color:var(--accent); }
+.pa-opt.grau{ opacity:.45; }   /* gehört zu einer anderen Trainingsart, bleibt antippbar (wie .fc-chip.grau) */
 .pa-opt.aus, .pa-opt:disabled{ opacity:.4; cursor:not-allowed; }
 
 /* Plan-Assistent: Feinschliff nach dem UX-Entwurf */
@@ -1983,8 +1984,8 @@ body.prot-sheet-offen{ overflow:hidden; }
 .ausw > .plan-balance .pb-aus{ min-width:44px; min-height:44px; margin:-10px -10px -10px 0; }
 
 /* Run, Variante C „Daumen-Dock“ (2026-11-22): oben die Distanz, unten alle Bedienelemente; Start in BLOC-Orange */
-.run-dock{ --dock-t:var(--text); position:fixed; left:50%; bottom:calc(10px + env(safe-area-inset-bottom)); z-index:30; box-sizing:border-box; width:min(calc(100% - 20px), 520px); transform:translateX(-50%); display:flex; flex-direction:column; gap:8px; padding:10px; border-radius:26px; color:var(--dock-t); background:color-mix(in srgb, var(--surface) 86%, transparent); border:1px solid var(--border); box-shadow:0 10px 30px rgba(0,0,0,.22); -webkit-backdrop-filter:blur(18px) saturate(140%); backdrop-filter:blur(18px) saturate(140%); }
-.run-bg ~ .run-dock{ --dock-t:#f4f4f6; background:rgba(26,29,34,.62); border-color:rgba(255,255,255,.2); }
+.run-dock{ --dock-t:var(--text); position:fixed; left:50%; bottom:calc(10px + env(safe-area-inset-bottom)); z-index:30; box-sizing:border-box; width:min(calc(100% - 20px), 520px); transform:translateX(-50%); display:flex; flex-direction:column; gap:8px; padding:10px; border-radius:26px; color:var(--dock-t); background:linear-gradient(var(--surface), var(--surface)) var(--bg); border:1px solid var(--border); box-shadow:0 10px 30px rgba(0,0,0,.22); }   /* deckend (Kevin 29.12.): --surface ist im hellen Look selbst durchsichtig, der Text der Seite schien durch */
+.run-bg ~ .run-dock{ --dock-t:#f4f4f6; background:rgba(26,29,34,.97); border-color:rgba(255,255,255,.2); }
 :root[data-layout="new"] .run-dock .run-art > button{ grid-column:auto !important; width:auto !important; }
 :root[data-layout="new"] .run-dock .run-art{ display:grid !important; grid-template-columns:repeat(2, minmax(0, 1fr)) !important; gap:4px; margin:0; padding:3px; border-radius:15px; background:color-mix(in srgb, var(--dock-t) 9%, transparent); }
 .run-dock .run-art button{ min-height:44px; margin:0; border:0; border-radius:12px; background:none; color:var(--dock-t); font-weight:700; }
@@ -1999,7 +2000,8 @@ body.prot-sheet-offen{ overflow:hidden; }
 :root[data-layout="new"] .run-startbtn svg{ color:#fff !important; fill:currentColor; }
 .run-dock-platz{ height:calc(236px + env(safe-area-inset-bottom)); }
 details.run-eigen:not([open]), details.run-opt:not([open]), details.run-ansage:not([open]){ display:none; }
-details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ position:fixed; left:50%; bottom:calc(234px + env(safe-area-inset-bottom)); z-index:31; box-sizing:border-box; width:min(calc(100% - 20px), 520px); max-height:calc(100dvh - 310px); margin:0; overflow-y:auto; transform:translateX(-50%); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); }
+details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ position:fixed; left:50%; bottom:calc(234px + env(safe-area-inset-bottom)); z-index:31; box-sizing:border-box; width:min(calc(100% - 20px), 520px); max-height:calc(100dvh - 310px); margin:0; overflow-y:auto; transform:translateX(-50%); }
+:root[data-layout] :is(details.run-eigen, details.run-opt, details.run-ansage)[open]{ background:linear-gradient(var(--surface), var(--surface)) var(--bg) !important; }
 :root[data-layout="new"] .run-hero.run-mitte{ display:flex !important; flex-direction:column; align-items:center; gap:4px; padding:26px 0 18px; background:none; border:0; box-shadow:none; }
 :root[data-layout="new"] .run-hero.run-mitte .rh-km{ display:flex; align-items:baseline; justify-content:center; gap:8px; margin:0; padding:0; background:none !important; border:0 !important; font-size:clamp(68px, 23vw, 92px); line-height:1; letter-spacing:-.04em; -webkit-backdrop-filter:none; backdrop-filter:none; }
 :root[data-layout="new"] .run-hero.run-mitte .rh-km small{ font-size:20px; letter-spacing:0; }

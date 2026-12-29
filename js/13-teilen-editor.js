@@ -406,7 +406,7 @@ function renderMyBuild(id){
   if(!bauEntwurf || bauEntwurf.key !== id){
     if(id === "new"){
       bauEntwurf = { key:id, neu:true, d:{ id:uid(), name:t("myDefaultName"), mode:"uniform", reps:6, work:30, rest:10, blockRest:60, items:[] } };
-      if(bauNeuWs){ bauEntwurf.d.ws = bauNeuWs; if(bauNeuWs === "dehn") bauEntwurf.d.work = 30; }
+      if(bauNeuWs){ bauEntwurf.d.ws = bauNeuWs; bauEntwurf.d.blockRest = 10; }   // Mobility & Stretch: ab Werk 10 s Pause (Kevin 29.12., vorher 60)
       bauNeuWs = "";
     }
     else { var mw = findMy(id); if(!mw){ goErsetze("#library"); return; } bauEntwurf = { key:id, d:draftCopy(mw) }; }
@@ -480,6 +480,7 @@ function wbTauschKandidat(d, i){
   var pool = EXERCISES.filter(function(ex){
     return !drin[ex.id] && !istSkill(ex) && fuerBau(ex) && !ruecksichtAus(ex) && exTrainArt(ex) === exTrainArt(alt) && !libHidden("ex:"+ex.id) && ex.main === alt.main && (!p || !p.train || (spAusrOk(ex, p) && (p.einheit === "wdh" || p.anzahl > 0 || spMitGewicht(ex) === spMitGewicht(alt))));   // jede Trainingsart tauscht gegen dieselbe, Ausrüstung wie bei der Auswahl
   });
+  if(p && p.train) pool = spVorrat(pool, p.level);   // auch getauscht wird nur gegen Passendes für die gewählte Intensität
   var gleich = pool.filter(function(ex){ return exProfile(ex).region === reg; });
   var wahl = gleich.length ? gleich : pool;
   return wahl.length ? wahl[Math.floor(Math.random()*wahl.length)] : null;
@@ -535,7 +536,7 @@ function renderDraftPage(d, cfg){
   }).join("");
 
   // Zeiten: Vorlagen, einheitlich/individuell, Pause zwischen Übungen (auf dem Deckblatt zugeklappt)
-  var rests = [0,15,30,45,60,90,120];
+  var rests = [0,10,15,30,45,60,90,120];
   if(rests.indexOf(d.blockRest) < 0) rests.push(d.blockRest);
   var optInner =
     '<label>'+t("timesLabel")+'</label>'+
@@ -852,7 +853,7 @@ function renderDraftPage(d, cfg){
     });
     on("[data-rssurprise]", function(){ openSurprise(); });   // Test 25, F
     on("[data-reroll]", function(){
-      var nd = d.ws ? buildWsSurprise(d._params) : buildSurprise(d._params);
+      var nd = d.ws ? buildWsSurprise(d._params) : spNochmal(d._params);
       if(nd && nd.gemischt){ spZeigen(nd, nd._params); return; }
       if(nd){ coverDraft = nd; renderDraftPage(nd, cfg); window.scrollTo(0,0); }
     });
@@ -1171,6 +1172,21 @@ function spDuration(it){ return it.reps*it.work + Math.max(0, it.reps-1)*it.rest
 /* Skills (Muscle-up, Handstand, Planche …) zieht der Zufall nie, auch nicht mit Stern (spErlaubt, Kevin 29.12.). SP_NUR_INTENSIV hält kaum jemand 60 s durch:
    nur bei „Intensiv“ oder mit Stern. „Locker“ lässt alle Übungen der Stufe „schwer“ weg. */
 var SP_NUR_INTENSIV = /nordic|archer|clap-push|toes-to-bar|tuck-l-sit|v-sit|burpee-pull|commando-pull/;
+/* Passt die Übung zur gewählten Intensität? Kevin 29.12.: Knee Push-up und Lateral Step-up gehören nicht zu „Intensiv“. Dort fallen jetzt weg: ohne Gewicht alles von Stufe 1 (auch mit Stern),
+   dazu immer Übungen mit leichter Belastung (EX_INT 1). Mit Gewicht bleibt Stufe 1 dabei: wie hart eine Beinpresse ist, entscheidet das Gewicht. */
+function spStufeOk(ex, level){
+  var st = ex.level || 2;
+  if(level === 3) return (EX_INT[ex.id] || 2) > 1 && (st > 1 || !studioNurBlock(ex));
+  if(isExFav(ex.id)) return true;
+  return !SP_NUR_INTENSIV.test(ex.id) && (level === 2 || st < 3);
+}
+/* Der Vorrat für die gewählte Intensität. Bleibt bei enger Auswahl (z. B. nur Waden ohne Gerät) fast nichts übrig, zählt die Auswahl mehr als die Intensität */
+function spVorrat(alle, level){
+  var gut = alle.filter(function(ex){ return spStufeOk(ex, level); });
+  if(gut.length > 3 || level !== 3) return gut.length > 3 ? gut : alle;
+  var mittel = alle.filter(function(ex){ return (EX_INT[ex.id] || 2) > 1; });
+  return mittel.length > 3 ? mittel : alle;
+}
 function buildSurprise(p){
   p = spNormalize(p);
   var tm = spTiming(p);
@@ -1202,8 +1218,7 @@ function buildSurprise(p){
     var pool = EXERCISES.filter(function(ex){
       return !libHidden("ex:"+ex.id) && spErlaubt(ex, p) && trainMains.indexOf(ex.main) > -1 && ((!zonen.length && !fokus.length) || (zonen.length && zonePasst(ex, zonen)) || (fokus.length && catMatch(fokus, ex.cats)));
     });
-    var sanft = p.level === 3 ? pool : pool.filter(function(ex){ return isExFav(ex.id) || (!SP_NUR_INTENSIV.test(ex.id) && (p.level === 2 || (ex.level || 2) < 3)); });
-    if(sanft.length > 3) pool = sanft;
+    pool = spVorrat(pool, p.level);
     if(!pool.length && !stretchPool.length) return null;
     gew = !!tm.einmal && !anzahl && pool.some(spMitGewicht);
     if(gew){ n = (trainSec + tm.blockRest) / platz1; tol = Math.min(1, 75 / platz1); }   // keine Runden (im BLOC steht jede Übung einmal), dafür zählt die echte Dauer; gut eine Minute daneben ist in Ordnung
@@ -1279,7 +1294,7 @@ function buildSurprise(p){
     if(st.spZahl % 2 === 0 && !zonen.length && !picked.some(istBurpee)){
       var bur = EXERCISES.filter(function(ex){
         return istBurpee(ex) && spErlaubt(ex, p) && !libHidden("ex:"+ex.id) &&
-          (p.level === 3 || isExFav(ex.id) || !SP_NUR_INTENSIV.test(ex.id)) &&   // Burpee-Klimmzug: nur „Intensiv“ oder mit Stern, wie im übrigen Zufall
+          (spStufeOk(ex, p.level) || (p.level === 1 && !SP_NUR_INTENSIV.test(ex.id))) &&   // Burpee-Klimmzug: nur „Intensiv“ oder mit Stern, wie im übrigen Zufall
           (p.level !== 1 || (EX_INT[ex.id] || 2) < 3);   // locker: nur die sanften
       });
       var frisch = bur.filter(function(ex){ return !recent[ex.id]; });
@@ -1300,10 +1315,7 @@ function buildSurprise(p){
   if(grundAn) spLueckenSchliessen(picked, pool, recent, avoidRecent, gr);   // nach der Burpee-Regel, damit sie keine Lücke mehr reißt
   if(tm.einmal && !anzahl && picked.length) spPlaetzeAngleichen(picked, pool, n, recent, p.level, gr, tol);   // Tausch „je Seite“ gegen einfach lässt einen Platz frei: sonst wäre das Workout zu kurz
   var gemischt = !!gew && picked.some(spMitGewicht), runden = tm.einmal && !anzahl && picked.length && !gemischt ? clamp(Math.round(plaetze / belegt()), 1, 5) : 1, items = [];
-  for(var ru = 0; ru < runden; ru++) picked.forEach(function(ex){
-    items.push(gemischt && spMitGewicht(ex) ? { ex:ex.id, reps:gew1.saetze*(ex.perSide ? 2 : 1), work:spWdhSek(gew1.wdh), rest:gew1.pause, after:gew1.pause, je:1, jePause:0, wechsel:SEITEN_WECHSEL }   // links, kurz wechseln, rechts, dann die Satzpause
-      : { ex:ex.id, reps:tm.reps*(tm.einmal && ex.perSide ? 2 : 1), work:tm.work, rest:tm.rest });
-  });
+  items = spItems(picked, p, runden, gemischt);
 
   /* Dehnübungen: passend zu den trainierten Bereichen, jede nur einmal, 10 s zum Umsetzen */
   if(stretchPool.length && stretchBudget > 0){
@@ -1330,6 +1342,51 @@ function buildSurprise(p){
   d.name = t("spName", { n:Math.max(1, Math.round(workoutDuration(draftRun(d))/60)) });
   return d;
 }
+/* Aus den gezogenen Übungen die Einträge des Trainings (Zufall und Schwerpunkt) */
+function spItems(picked, p, runden, gemischt){
+  var tm = spTiming(p), w = spWerte(p).wdh, items = [];
+  for(var ru = 0; ru < runden; ru++) picked.forEach(function(ex){
+    items.push(gemischt && spMitGewicht(ex) ? { ex:ex.id, reps:w.saetze*(ex.perSide ? 2 : 1), work:spWdhSek(w.wdh), rest:w.pause, after:w.pause, je:1, jePause:0, wechsel:SEITEN_WECHSEL }   // links, kurz wechseln, rechts, dann die Satzpause
+      : { ex:ex.id, reps:tm.reps*(tm.einmal && ex.perSide ? 2 : 1), work:tm.work, rest:tm.rest });
+  });
+  return items;
+}
+/* „Nach Schwerpunkt“ (Kevin 29.12.: „muss ähnlich wie bei Random auch ein Zeitschieber sein“): die Regler sagen, welchen Teil der Zeit jede Muskelgruppe bekommt.
+   Dauer, Werte aus Schritt 4 und Intensität gelten wie bei „Zufall“; auch das Ergebnis folgt derselben Regel (spZeigen). w: { gruppe:0–100 } */
+function buildFokus(w, p){
+  p = spNormalize(p);
+  var gruppen = MUSKEL_GRP.filter(function(g){ return (w[g.id] || 0) > 0; }), tot = gruppen.reduce(function(a, g){ return a + w[g.id]; }, 0);
+  if(!tot) return null;
+  var tm = spTiming(p), gw = spWerte(p).wdh, platz = tm.reps*tm.work + (tm.reps - 1)*tm.rest + tm.blockRest, recent = p.avoid === false ? {} : recentExercises(7);
+  function sek(ex){ return tm.einmal && spMitGewicht(ex) ? spGewichtSek(ex, gw) : platz*(tm.einmal && ex.perSide ? 2 : 1); }
+  var topf = {}, mitGewicht = false, je = {}, iso = {}, picked = [], zeit = 0;
+  shuffle(spVorrat(stGenPool(p), p.level)).sort(function(a, b){ return (recent[a.id] ? 1 : 0) - (recent[b.id] ? 1 : 0); }).forEach(function(ex){
+    var v = mgVerteilung(ex), best = null;
+    Object.keys(v).forEach(function(g){ if(best === null || v[g] > v[best]) best = g; });
+    if(!best || !(w[best] > 0)) return;
+    (topf[best] = topf[best] || []).push(ex); if(spMitGewicht(ex)) mitGewicht = true;
+  });
+  /* nur nach Zeit: wie beim Zufall höchstens SP_UEB_MAX verschiedene Übungen, danach Runden */
+  var gesamt = p.dur*60 + tm.blockRest, ziel = tm.einmal && !mitGewicht ? gesamt / Math.ceil(gesamt / platz / SP_UEB_MAX) : gesamt;
+  function passt(ex){ return sek(ex) < 2*(ziel - zeit); }   // dazu nur, was die Dauer näher ans Ziel bringt
+  for(;;){
+    var offen = gruppen.filter(function(g){ return (topf[g.id] || []).some(passt); });
+    if(!offen.length) break;
+    offen.sort(function(a, b){ return (w[b.id]/tot*ziel - (je[b.id] || 0)) - (w[a.id]/tot*ziel - (je[a.id] || 0)); });   // zuerst, wem am meisten Zeit fehlt
+    var g = offen[0].id, l = topf[g].filter(passt), ex = l.filter(function(x){ return sek(x) <= ziel - zeit && !(iso[exIsoGruppe(x)]); })[0] || l.filter(function(x){ return sek(x) <= ziel - zeit; })[0] || l[0];
+    topf[g].splice(topf[g].indexOf(ex), 1);
+    picked.push(ex); zeit += sek(ex); je[g] = (je[g] || 0) + sek(ex);
+    if(exIsoGruppe(ex)) iso[exIsoGruppe(ex)] = true;
+  }
+  if(!picked.length) return null;
+  var gemischt = !!tm.einmal && picked.some(spMitGewicht), runden = tm.einmal && !gemischt ? clamp(Math.round(gesamt / zeit), 1, 5) : 1;
+  p.fokus = Object.assign({}, w);
+  var d = { key:"surprise:", src:"surprise", name:"", mode:"individual", reps:tm.reps, work:tm.work, rest:tm.rest, blockRest:tm.blockRest, items:spItems(picked, p, runden, gemischt), _params:p };
+  if(gemischt) d.gemischt = true;
+  d.name = t("genName", { n:Math.max(1, Math.round(workoutDuration(draftRun(d))/60)) });
+  return d;
+}
+function spNochmal(p){ return p.fokus ? buildFokus(p.fokus, p) : buildSurprise(p); }   // „Neu würfeln“
 var spFeinZeigen = false;   // nach dem Aufklappen einmal an die Feinauswahl scrollen
 var spFeinOffen = false;   // Feinauswahl in „Überrasch mich“ aufgeklappt (beginnt bei jedem Öffnen zugeklappt)
 /* Das Zusammenstell-Fenster des Baukastens („Überrasch mich“): zwei Wege mit je eigenem Inhalt - Zufall (Dauer, Bereiche, Ausrüstung)
@@ -1343,7 +1400,7 @@ function openSurprise(twId, modusStart){
   if(tw) p.anzahl = 8;
   spFeinOffen = false;
   var modus = !tw && modusStart === "gewicht" ? "gewicht" : "zufall";
-  var g = { w:{ brust:15, ruecken:15, schulter:10, arme:10, bauch:14, beine:24, po:12 }, n:8 };   // Regler von „Nach Gewichtung“
+  var g = { w:{ brust:15, ruecken:15, schulter:10, arme:10, bauch:14, beine:24, po:12 } };   // Regler von „Nach Schwerpunkt“
   var root = document.getElementById("overlayRoot");
   var fokusCats = LIB_CATS.filter(function(c){ return c.id!=="stretch" && c.id!=="calis"; });
   function spTrainZahlen(){ return spTrainZahlenFuer(p.ausr); }
@@ -1385,16 +1442,23 @@ function openSurprise(twId, modusStart){
     root.querySelectorAll(".sp-werte [data-spwerte]").forEach(function(g){ var z = p[g.getAttribute("data-spwerte")]; g.querySelectorAll("[data-feld]").forEach(function(el){ z[el.getAttribute("data-feld")] = el.querySelector("input").value; }); });
     var w = spWerte(p); p.zeit = w.zeit; p.wdh = w.wdh;
   }
+  /* Dauer oben als Schieberegler, unten die Feinauswahl: gleich bei Zufall und Schwerpunkt */
+  function dauerHTML(){
+    return '<div class="sp-dur"><div class="sp-dur-kopf"><label for="sp-dur">'+t("spDur")+'</label><b id="sp-dur-wert">'+p.dur+' Min</b></div><input type="range" id="sp-dur" min="10" max="60" step="5" value="'+p.dur+'" aria-label="'+esc(t("spDur"))+'"><div class="run-ziel-marken" aria-hidden="true"><span>10</span><span>30</span><span>60 Min</span></div></div>';
+  }
+  function gewichtHTML(){ return dauerHTML()+trainAusrHTML()+filterSchrittHTML(3, t("trSchritt3"))+genReglerHTML(g)+werteHTML()+feinHTML(); }
   function zufallHTML(){
     return (tw ? '<div class="tm-hint" style="margin-top:0">'+esc(t("spFillHint", { n:tw.name || t("untitled") }))+'</div>'+
             '<label>'+t("spCount")+'</label><div class="sp-chips">'+[4,6,8,10,12,15].map(function(v){
         return '<button type="button" class="fc-chip'+(p.anzahl===v?' on':'')+'" data-spanz="'+v+'">'+v+' '+t("spCountUnit")+'</button>'; }).join("")+'</div>'
-          : '<div class="sp-dur"><div class="sp-dur-kopf"><label>'+t("spDur")+'</label><b id="sp-dur-wert">'+p.dur+' Min</b></div><input type="range" id="sp-dur" min="10" max="60" step="5" value="'+p.dur+'" aria-label="'+esc(t("spDur"))+'"><div class="run-ziel-marken" aria-hidden="true"><span>10</span><span>30</span><span>60 Min</span></div></div>')+
+          : dauerHTML())+
       trainAusrHTML()+filterSchrittHTML(3, t("trSchritt3"))+
       kkMuskelHTML("data-spzone", "data-spgrp", p.zonen, { glow:p.cats.indexOf("cardio") > -1, ohneLabel:true,
-        extra:filterChip("data-spcat", "cardio", p.cats.indexOf("cardio") > -1, catIcon("cardio"), t("katCardio")) })+werteHTML()+
+        extra:filterChip("data-spcat", "cardio", p.cats.indexOf("cardio") > -1, catIcon("cardio"), t("katCardio")) })+werteHTML()+feinHTML();
+  }
+  function feinHTML(){
       // Fokus, Intensität und die Regeln sind selten nötig: zugeklappt, die Zusammenfassung zeigt die aktuelle Wahl
-      '<button type="button" class="sp-more'+(spFeinOffen?' open':'')+'" data-spmore aria-expanded="'+spFeinOffen+'">'+
+    return '<button type="button" class="sp-more'+(spFeinOffen?' open':'')+'" data-spmore aria-expanded="'+spFeinOffen+'">'+
         '<span><b>'+t("spMore")+'</b><small>'+esc(feinText())+'</small></span>'+ICON_CHEV+'</button>'+
       (spFeinOffen ? '<div class="sp-more-body">'+
         '<label>'+t("spLevel")+'</label><div class="seg-row">'+[1,2,3].map(function(l){
@@ -1412,7 +1476,7 @@ function openSurprise(twId, modusStart){
       (ruecksichtText() ? '<div class="sp-ruecksicht">'+esc(ruecksichtText())+infoIHTML("sp-ruecksicht", t("ruecksichtInfo"), { einmal:true })+'</div>' : '')+   // B-10
       (tw ? '' : '<div class="seg-row sp-art sp-wege" role="group">'+wege.map(function(m){
         return '<button type="button" data-spmodus="'+m[0]+'" class="'+(modus === m[0] ? 'active' : '')+'" aria-pressed="'+(modus === m[0])+'">'+esc(t(m[1]))+'</button>'; }).join("")+'</div>')+
-      (modus === "gewicht" ? trainAusrHTML()+filterSchrittHTML(3, t("trSchritt3"))+genReglerHTML(g) : zufallHTML())+
+      (modus === "gewicht" ? gewichtHTML() : zufallHTML())+
       '<div class="btn-row sp-foot"><button class="btn btn-secondary" data-cancel>'+t("cancel")+'</button>'+
       '<button class="btn btn-primary" data-spgo>'+esc(t(modus === "gewicht" ? "genMake" : "spGo"))+'</button></div>'+
     '</div></div>';
@@ -1448,12 +1512,9 @@ function openSurprise(twId, modusStart){
     root.querySelector("[data-cancel]").addEventListener("click", schliessen);
     root.querySelector(".confirm-overlay").addEventListener("click", function(e){ if(e.target.classList.contains("confirm-overlay")) schliessen(); });
     root.querySelector("[data-spgo]").addEventListener("click", function(){
-      if(modus === "gewicht"){   // Plan aus den Reglern
-        if(genPlanErstellen(g, p)) root.innerHTML = "";
-        return;
-      }
-      werteLesen();
-      var d = buildSurprise(p);
+      werteLesen(); delete p.fokus;
+      if(modus === "gewicht" && !Object.keys(g.w).some(function(k){ return g.w[k] > 0; })){ showToast(t("genZero")); return; }
+      var d = modus === "gewicht" ? buildFokus(g.w, p) : buildSurprise(p);
       if(!d && ausrFremd().length){   // B-02: statt der stummen Meldung das i aufziehen, mit „Fitnessstudio dazunehmen“
         var ii = root.querySelector('[data-infoi="sp-ausrfremd"] .ii-knopf');
         if(ii){ ii.scrollIntoView({ block:"center", behavior:"smooth" }); if(!ii.parentNode.classList.contains("offen")) ii.click(); }

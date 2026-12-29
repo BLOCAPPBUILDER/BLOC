@@ -636,4 +636,51 @@ function markFavUsed(source){
   u[k] = Date.now();
   state.db.settings.favUsed = u;
 }
-
+/* ---------- Kommazahlen (Kevin 29.12.: „12,5 oder 12.5“ ließ sich auf seinem Handy nicht eingeben) ----------
+   Welche Tasten eine Zahlentastatur zeigt, entscheidet das Handy; manche haben kein oder nur ein wirkungsloses Komma. Darum steht am angetippten Feld eine kleine Leiste mit
+   Komma, ,25, ,5 und ,75. Sie gilt für jedes Feld mit inputmode="decimal" (Textfeld, kein type=number: das verwirft je nach Sprache Punkt oder Komma). */
+function kommaZahl(v){ var n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : 0; }
+var kommaAn = null;   // { f: Feld, el: Leiste, h: sichtbare Höhe beim Zeigen }
+function kommaWeg(){
+  if(!kommaAn) return;
+  var k = kommaAn; kommaAn = null; k.el.remove();
+  if(k.neu && k.f.isConnected) k.f.dispatchEvent(new Event("change", { bubbles:true }));   // von Hand gesetzte Werte melden beim Verlassen kein „change“
+}
+function kommaSetzen(rest){
+  var f = kommaAn && kommaAn.f; if(!f) return;
+  var alt = String(f.value), ganz = alt.split(/[.,]/)[0].replace(/\D/g, "") || "0", z = currentLang() === "en" ? "." : ",";
+  if(!rest && /[.,]/.test(alt)) return;
+  f.value = ganz + z + rest; kommaAn.neu = true;
+  try{ f.setSelectionRange(f.value.length, f.value.length); }catch(e){}
+  f.dispatchEvent(new Event("input", { bubbles:true }));
+}
+function kommaPlatz(){
+  if(!kommaAn) return;
+  var f = kommaAn.f, vv = window.visualViewport, h = vv ? vv.height : window.innerHeight, oben = vv ? vv.offsetTop : 0;
+  if(!f.isConnected || document.activeElement !== f || h > kommaAn.h + 120) return kommaWeg();   // Feld weg oder Tastatur zugeklappt
+  kommaAn.h = Math.min(kommaAn.h, h);
+  var r = f.getBoundingClientRect(), b = kommaAn.el.offsetWidth, hoch = kommaAn.el.offsetHeight, y = r.bottom + 8;
+  if(r.bottom > oben + h*.55 && r.top - hoch - 8 > oben) y = r.top - hoch - 8;   // unten am Schirm darüber: der Knopf zum Eintragen bleibt frei
+  kommaAn.el.style.top = Math.max(oben + 4, y) + "px";
+  kommaAn.el.style.left = clamp(r.left + r.width/2 - b/2, 8, Math.max(8, window.innerWidth - b - 8)) + "px";
+}
+function kommaZeigen(f){
+  kommaWeg();
+  var el = document.createElement("div"), z = currentLang() === "en" ? "." : ",";
+  el.className = "komma-leiste"; el.setAttribute("role", "group"); el.setAttribute("aria-label", t("kommaLeiste"));
+  el.innerHTML = ["", "25", "5", "75"].map(function(r){ return '<button type="button" tabindex="-1" data-komma="'+r+'">'+z+r+'</button>'; }).join("");
+  ["pointerdown", "mousedown"].forEach(function(e){ el.addEventListener(e, function(ev){ ev.preventDefault(); }); });   // das Feld behält den Fokus, die Tastatur bleibt offen
+  el.addEventListener("click", function(ev){ var b = ev.target.closest("[data-komma]"); ev.stopPropagation(); if(b){ vibrate(8); kommaSetzen(b.getAttribute("data-komma")); } });
+  document.body.appendChild(el);
+  kommaAn = { f:f, el:el, h:window.visualViewport ? visualViewport.height : window.innerHeight, neu:false };
+  f.addEventListener("change", function(){ if(kommaAn && kommaAn.f === f) kommaAn.neu = false; }, { once:true });
+  kommaPlatz();
+}
+document.addEventListener("focusin", function(e){
+  var f = e.target;
+  if(f && f.matches && f.matches('input[inputmode="decimal"]') && ("ontouchstart" in window || navigator.maxTouchPoints > 0)) kommaZeigen(f); else kommaWeg();
+});
+document.addEventListener("focusout", function(){ kommaWeg(); });
+document.addEventListener("click", function(){ setTimeout(kommaPlatz, 0); });
+document.addEventListener("scroll", kommaPlatz, { capture:true, passive:true });
+(window.visualViewport || window).addEventListener("resize", kommaPlatz);

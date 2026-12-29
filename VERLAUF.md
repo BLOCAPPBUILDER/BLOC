@@ -5,6 +5,21 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-29 · Rückmeldung nach dem Training: 12 Punkte (Fassung 2026-12-29-5)
+
+- **Gängige Namen** (`NAMEN_GAENGIG`, daten.js): 57 Übungen heißen jetzt wie im Studio üblich, z. B. Butterfly statt Pec Deck, Butterfly Reverse, Latzug, Beinstrecker, Skull Crusher, Shrugs. Die alten Namen findet die Suche weiter (`EX_SUCH_ALIAS`). Namen mit fremden Marken bleiben ersetzt.
+- **Stufen** (`STUFE_NACH`, `INT_NACH`, daten.js): u. a. High Knees, Butt Kicks und Seilspringen auf Mittel; Beinpresse, Brustpresse, Schulterdrücken (Maschine), Latzug, Rudern (Maschine, Kabel) auf Einsteiger. Diese sechs kamen im Einsteiger-Plan vorher nie vor. In Plänen für Geübte zählen sie weiter wie Stufe 2 (`PA_MASCHINE_GRUND`, js/25).
+- **Überrasch mich · Intensiv** (`spStufeOk`, js/13): ohne Gewicht nie Stufe 1, nie leichte Belastung (`EX_INT` 1), auch nicht mit Stern oder beim Tauschen. Mit Gewicht bleibt jede Stufe dabei, dort entscheidet das Gewicht.
+- **Nach Schwerpunkt** (`buildFokus`, js/13): Schieberegler für die Dauer, Schritt 4 wie beim Zufall; die Regler verteilen die Zeit. Ohne Gewicht läuft das Ergebnis mit Timer, mit Gewicht als BLOC.
+- **Mobility & Stretch · Überrasch mich** (`openWsSurprise`, js/17): Dauer, Bereich, Körperregion mit Figur, Sätze, Zeit, Pause, Sprachansagen. Pause ab Werk 10 s, auch bei neuen eigenen Workouts und den Aufwärm-Workouts.
+- **Kommazahlen** (`kommaZahl`, js/10): Leiste mit Komma, ,25, ,5 und ,75 am angetippten Feld, weil manche Zahlentastaturen kein Komma haben. Kommafelder sind Textfelder.
+- **Erstes Mal im Satz-Training** (`satzZielHTML`, js/22): „Dein Ziel“ mit Wiederholungen oder Zeit und eigenen Werten; nach dem ersten Satz weg.
+- **Trainingsplan:** Kalender-Frage mit großem Knopf (`progKalFrage`, js/21); Karten und Wochen sind bei jedem Besuch eingeklappt.
+- **Plan-Assistent** (js/25): Trainingsart vor Geräten, nicht Passendes ist grau und nimmt beim Antippen seine Trainingsart dazu. Die Frage nach anderem Sport entfällt; alte Pläne behalten die Angabe. Behoben: Wurde ein Ganzkörpertag zu lang, konnte seine einzige Rumpfübung wegfallen.
+- **Run und Bike:** das Startfeld und aufgeklappte Karten sind deckend (`--surface` ist im hellen Look selbst durchsichtig).
+- **Figur „Side Jackknives“** neu gezeichnet (seitlich aufgestützt, Beine heben), Anleitung angepasst.
+- **Erster Start:** nach dem Willkommen ein kurzer Haftungshinweis mit Link auf den ausführlichen Text. Es ist ein Hinweis und keine Freizeichnung: Die gesetzliche Haftung bleibt ausdrücklich unberührt. Anwaltliche Prüfung vor dem Store-Start steht aus.
+
 ## 2026-12-29 · Minutenrunden: Workouts mit einer Minute je Übung (Fassung 2026-12-29-4)
 
 - **Acht neue fertige Workouts ohne Geräte** (`minute-…`, daten.js): jede Übung einmal 60 s, 10 s zum Wechseln, eine Runde statt mehrerer Sätze. Einstieg (9 min), Ganzkörper (15 min), Ganzkörper lang (20 min), Ganzkörper intensiv (15 min), Oberkörper (12 min), Beine & Po (13 min), Bauch & Core (10 min), Cardio ohne Sprünge (10 min).

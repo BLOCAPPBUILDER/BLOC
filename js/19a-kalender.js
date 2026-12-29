@@ -633,7 +633,7 @@ function kalRunSheet(tag, rad){
   root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet" role="dialog" aria-label="'+esc(t(rad ? "kalRadTitel" : "kalRunTitel"))+'">'+
     '<h3>'+esc(t(rad ? "kalRadTitel" : "kalRunTitel"))+'</h3>'+
     '<label for="kr-n">'+esc(t("name"))+'</label><input type="text" id="kr-n" maxlength="40" value="'+esc(t(rad ? "kalRadName" : "kalRunName"))+'">'+
-    '<label for="kr-km">'+esc(t("kalRunZiel"))+'</label><input type="number" id="kr-km" inputmode="decimal" min="0" max="300" step="0.5" value="'+(rad ? 20 : 5)+'">'+
+    '<label for="kr-km">'+esc(t("kalRunZiel"))+'</label><input type="text" id="kr-km" inputmode="decimal" value="'+(rad ? 20 : 5)+'">'+
     '<div class="tm-hint">'+esc(t("kalRunHint"))+'</div>'+
     '<div class="btn-row"><button class="btn btn-secondary" data-cancel>'+esc(t("cancel"))+'</button><button class="btn btn-primary" data-ok>'+esc(t("kalAdd"))+'</button></div></div></div>';
   function zu(){ root.innerHTML = ""; }

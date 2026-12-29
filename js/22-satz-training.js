@@ -375,6 +375,46 @@ function satzIvZurueck(s){
   renderSatzTraining(p.id, ziel);
   if(s.fertig) showToast(t("satzIvEingetragen", { n:satzName(s.fertig) }));
 }
+/* Erstes Mal (Kevin 29.12.): auf der Karte selbst wählen, ob die Übung in Wiederholungen oder nach Zeit läuft, und die eigenen Zielwerte eintragen.
+   Es sind dieselben Werte wie in der BLOC-Karte; sobald ein Satz drin ist, verschwindet das Kästchen. */
+function satzErstesMal(id){ return !satzHeute(id) && !studioLetzte(id, false) && !(studioEintrag(id) || {}).probe; }
+function satzZielHTML(id){
+  if(!satzErstesMal(id)) return "";
+  var zeit = satzZeitArt(id), z = studioZiel(id), tm = studioTimer(id);
+  function feld(art, wert, max, schritt, label){
+    return '<div class="sg-f"><span>'+esc(label)+'</span><div class="sg-zaehler" data-zielfeld="'+art+'" data-max="'+max+'" data-schritt="'+schritt+'"><button type="button" data-zielm aria-label="&minus;">&minus;</button>'+
+      '<input type="text" inputmode="numeric" value="'+wert+'" aria-label="'+esc(t("stGoal")+" "+label)+'"><button type="button" data-zielp aria-label="&plus;">&plus;</button></div></div>';
+  }
+  return '<div class="sg-zeile sz-ziel" role="group" aria-label="'+esc(t("szZielTitel"))+'"><div class="sz-kopf"><b>'+esc(t("szZielTitel"))+'</b>'+
+      '<div class="seg-row pz-einheit" role="group">'+["wdh", "zeit"].map(function(u){ var an = (u === "zeit") === zeit;
+        return '<button type="button" data-zieleinheit="'+u+'" class="'+(an ? 'active' : '')+'" aria-pressed="'+an+'">'+esc(t(u === "zeit" ? "planEinheitZeit" : "planEinheitWdh"))+'</button>'; }).join("")+'</div></div>'+
+    '<div class="sg-felder">'+feld("saetze", z.saetze, 20, 1, t("planSaetze"))+(zeit ? feld("work", tm.work, 600, 5, t("planArbeit")) : feld("wdh", z.wdh, 100, 1, t("stReps")))+'</div></div>';
+}
+/* neu(art): nach einer Änderung ("einheit" oder "wert") die Karte neu aufbauen */
+function satzZielBinden(k, id, neu){
+  var box = k.querySelector(".sz-ziel"); if(!box) return;
+  box.querySelectorAll("[data-zieleinheit]").forEach(function(b){ b.addEventListener("click", function(){
+    var u = b.getAttribute("data-zieleinheit"); if((u === "zeit") === satzZeitArt(id)) return;
+    vibrate(12); einheitSetzen(id, u); neu("einheit");
+  }); });
+  box.querySelectorAll("[data-zielfeld]").forEach(function(f){
+    var art = f.getAttribute("data-zielfeld"), max = +f.getAttribute("data-max"), schritt = +f.getAttribute("data-schritt"), inp = f.querySelector("input"), vor = parseInt(inp.value), min = art === "work" ? 5 : 1;
+    function los(v){
+      v = Math.max(min, Math.min(max, Math.round(v) || vor)); inp.value = v; if(v === vor) return; vor = v;
+      (art === "saetze" && satzBlockVon(id) ? satzBlockVon(id).ids : [id]).forEach(function(x){   // im Supersatz haben alle Übungen gleich viele Runden
+        var e = studioSchreib(x); e.manuell = Date.now();
+        if(art === "work"){ var alt = e.timer || {}; e.timer = {}; ["reps", "work", "rest", "n", "np"].forEach(function(q){ if(alt[q] != null) e.timer[q] = alt[q]; }); e.timer.work = v; }
+        else { e.ziel = e.ziel || {}; e.ziel[art] = v; }
+        studioSpiegeln(x);
+      });
+      save(); neu("wert", art);
+    }
+    f.querySelector("[data-zielm]").addEventListener("click", function(){ vibrate(12); los((parseInt(inp.value) || vor) - schritt); });
+    f.querySelector("[data-zielp]").addEventListener("click", function(){ vibrate(12); los((parseInt(inp.value) || vor) + schritt); });
+    inp.addEventListener("focus", function(){ inp.select(); });
+    inp.addEventListener("change", function(){ los(parseInt(inp.value)); });
+  });
+}
 function satzKarteHTML(id, i, n){
   var ex = findExercise(id);
   if(!ex) return "";
@@ -401,6 +441,7 @@ function satzKarteHTML(id, i, n){
       (!h && satzKontext.wartend.indexOf(id) > -1 ? '<div class="satz-hinweis">'+esc(t("tippWartet"))+'</div>' : '')+
       (satzKontext.leicht ? '<div class="satz-hinweis">'+esc(t("leichtHinweis", { n:z.saetze }))+' <button type="button" class="satz-leicht-aus" data-leichtaus>'+esc(t("leichtAus"))+'</button></div>' : '')+
       (satzKontext.danach && satzKontext.danach[id] ? '<div class="satz-hinweis satz-danach">'+esc(t("leichtDanach", { n:tplText(findExercise(satzKontext.danach[id]).name) }))+'</div>' : '')+
+      satzZielHTML(id)+
       /* Startgewicht beim ersten Mal (Kevin 17.12.): Kästchen statt Textstreifen; Einsteiger sehen den Hinweis und die Zeile eingeklappt */
       (v.erstes && !h && sgMoeglich(id) ? (e.probe ? '<div class="satz-hinweis">'+esc(t("sgProbe"))+'</div>' :
         (trainerNiveau() === "einsteiger" ? '<div class="satz-hinweis">'+esc(t("erstesMalHinweis", { n:b.max }))+'</div>' : '')+sgZeileHTML(id, "karte", trainerNiveau() !== "einsteiger")) :
@@ -413,7 +454,7 @@ function satzKarteHTML(id, i, n){
 
       (function(){ var bl = satzBlockVon(id); if(!bl) return ''; var k2 = bl.ids.indexOf(id), letzte = k2 === bl.ids.length - 1, nx = findExercise(bl.ids[(k2 + 1) % bl.ids.length]);
         return '<div class="satz-hinweis satz-block"><b>'+esc(t(blockArt(bl.ids.length) === "zirkel" ? "blkZirkel" : "blkSuper"))+'</b> · '+(k2 + 1)+'/'+bl.ids.length+' · '+esc(t(letzte ? "blkDannPause" : "blkDanach", { n:nx ? tplText(nx.name) : "" }))+'</div>'; })()+
-      (iv ? '<div class="satz-eingabe'+(koerper ? ' eins' : '')+(tp ? ' mit-tipp' : '')+'">'+
+      (iv ? '<div class="satz-eingabe'+(koerper || satzErstesMal(id) ? ' eins' : '')+(satzErstesMal(id) ? ' sz-doppelt' : '')+(tp ? ' mit-tipp' : '')+'">'+
         (koerper ? '' : '<div class="satz-feld">'+satzFeldKopf(t("stKg"), tp, tippKg, hatFigur)+'<div class="satz-zaehler"><button type="button" data-kgminus aria-label="&minus;">&minus;</button>'+
           '<input type="text" inputmode="decimal" class="satz-kg" value="'+studioKg(v.kg)+'" aria-label="'+esc(t("stKg"))+'"><button type="button" data-kgplus aria-label="&plus;">&plus;</button></div></div>')+
         '<div class="satz-feld">'+satzFeldKopf(t("planArbeit"), tp, !tippKg, hatFigur)+'<div class="satz-zaehler"><button type="button" data-wminus aria-label="&minus;">&minus;</button>'+
@@ -797,6 +838,13 @@ function renderSatzTraining(planId, start, offene){   // offene: ist die Übung 
       studioPauseStop(); renderSatzTraining(p.id, i);
     });
     sgBinden(k, id, function(){ studioPauseStop(); karteNeu(i); });
+    satzZielBinden(k, id, function(art, feld){
+      var gl = k.querySelector(".satz-glas"), y = gl ? gl.scrollTop : 0, bl = satzBlockVon(id);
+      if(art === "einheit") studioPauseStop();
+      (bl && feld === "saetze" ? bl.ids : [id]).forEach(function(x){ var q = ids.indexOf(x); if(q > -1) karteNeu(q); });
+      var neuGl = wisch.children[i].querySelector(".satz-glas"); if(neuGl) neuGl.scrollTop = y;
+      pauseZeigen(); punkteFertig(); fertigKnopf(true);
+    });
     sgProzentBinden(k, id, kgIn, wIn);
     if((a = k.querySelector("[data-satzinfo]"))) a.addEventListener("click", function(){
       openExInfo(id, false, null, { gew:studioVorschlag(id).erstes && !satzHeute(id), nachher:function(){ karteNeu(i); } });

@@ -337,7 +337,15 @@ var WS_REGION_VON = {
   "childs-pose":["ruecken", "huefte"], "sphinx-stretch":["rumpf", "ruecken"], "cobra-lift":["rumpf", "ruecken"],
   "downward-dog":["ruecken", "beine", "schulter"], "spinal-twist":["ruecken", "huefte", "rumpf"], "forward-fold":["ruecken", "beine"],
   "hip-flexor-stretch":["huefte", "beine"], "quad-stretch":["beine", "huefte"], "hamstring-stretch":["beine"], "calf-stretch":["beine"],
-  "figure-four":["huefte"], "pigeon-stretch":["huefte"], "butterfly-stretch":["huefte"], "worlds-greatest":["huefte", "beine", "schulter", "ruecken"]
+  "figure-four":["huefte"], "pigeon-stretch":["huefte"], "butterfly-stretch":["huefte"], "worlds-greatest":["huefte", "beine", "schulter", "ruecken"],
+  /* 29.12.: die 28 neueren Dehnungen und die Aufwärmübungen fehlten, die Auswahl nach Region ließ sie aus */
+  "chin-to-chest-stretch":["nacken"], "ceiling-look-stretch":["nacken"], "neck-rotation":["nacken"], "neck-isometric":["nacken"], "wall-angel":["schulter", "ruecken"], "sleeper-stretch":["schulter"],
+  "stick-external-rotation":["schulter"], "stick-internal-rotation":["schulter"], "thread-the-needle":["ruecken", "schulter"], "lat-stretch":["ruecken", "schulter"], "high-plank-thoracic-rotation":["ruecken", "rumpf"],
+  "seated-trunk-rotation":["ruecken", "rumpf"], "upward-facing-dog":["rumpf", "ruecken"], "seated-rotation-stretch":["huefte", "ruecken"], "knee-to-chest-stretch":["huefte", "ruecken"], "leg-swing":["huefte", "beine"],
+  "hip-90-90-switch":["huefte"], "hip-airplane":["huefte"], "thomas-stretch":["huefte"], "couch-stretch":["beine", "huefte"], "standing-it-band-stretch":["huefte", "beine"], "seated-straddle-stretch":["beine", "huefte"],
+  "warrior-i":["beine", "huefte"], "supine-hamstring-stretch":["beine"], "side-lying-quad-stretch":["beine"], "soleus-stretch":["beine"], "ankle-circles":["beine"], "knee-to-wall-ankle-mobilization":["beine"],
+  "jumping-jacks":["beine", "schulter"], "high-knees":["beine", "huefte"], "fast-feet":["beine"], "lateral-hops":["beine"], "skater-jumps":["beine", "huefte"], "air-squats":["beine", "huefte"], "reverse-lunges":["beine", "huefte"],
+  "good-mornings":["ruecken", "beine"], "bird-dog":["ruecken", "rumpf"], "glute-bridge":["huefte"], "scapular-push-ups":["schulter", "brust"], "plank-steps":["rumpf", "schulter", "arme"], "arm-circles":["schulter", "arme"]
 };
 /* Mobilisation, kein Dehnen: Armkreisen erscheint nur unter Aufwärmen, nicht in den Dehn-Auswahlen */
 var WS_NICHT_DEHNEN = ["arm-circles"];
@@ -348,17 +356,19 @@ function wsUebungen(art){
   var l = art === "warm" ? AUFWAERM_UEBUNGEN.map(findExercise) : EXERCISES.filter(function(ex){ return ex.main === "stretch" && WS_NICHT_DEHNEN.indexOf(ex.id) < 0; });
   return l.filter(function(ex){ return ex && !libHidden("ex:"+ex.id); });
 }
+function wsRegionIcon(r){
+  return { nacken:'<circle cx="12" cy="7" r="3"/><path d="M8 21v-5a4 4 0 0 1 8 0v5"/>', schulter:STUDIO_GRUPPEN_ICON.schulter, arme:CAT_ICON.arms, brust:STUDIO_GRUPPEN_ICON.brust,
+    ruecken:CAT_ICON.back, rumpf:CAT_ICON.core, huefte:'<path d="M6 5c0 6 2 8 6 8s6-2 6-8M9 13l-2 8M15 13l2 8"/>', beine:CAT_ICON.legs }[r];
+}
 /* Filterkarte der Körperregionen (Dehnen), dieselbe Karte wie in Air. anzahl: wie viele Einträge gerade zu sehen sind; art: Wo (Workouts) oder Ex (Übungen) */
 function wsRegionFilterHTML(sel, anzahl, art, zonen, dehn){
   zonen = kkNorm(zonen);
-  var ico = { nacken:'<circle cx="12" cy="7" r="3"/><path d="M8 21v-5a4 4 0 0 1 8 0v5"/>', schulter:STUDIO_GRUPPEN_ICON.schulter, arme:CAT_ICON.arms, brust:STUDIO_GRUPPEN_ICON.brust,
-    ruecken:CAT_ICON.back, rumpf:CAT_ICON.core, huefte:'<path d="M6 5c0 6 2 8 6 8s6-2 6-8M9 13l-2 8M15 13l2 8"/>', beine:CAT_ICON.legs };
   var namen = sel.map(function(r){ return t("rg_"+r); }).concat(zonen.map(kkName));
   return filterKarteHTML({ offen:!!state.db.settings.wsFilterOpen, toggle:"data-wstoggle", reset:"data-wsfreset", n:namen.length,
     summe:namen.length ? namen.join(", ") : t(art === "Ex" ? "afAlleEx" : "afAlleWo"),
     zeigen:filterZeigenText(anzahl, art),
     inhalt:(dehn ? filterChipsHTML(t("afRegion"), "", WS_REGIONEN.map(function(r){
-      return filterChip("data-wsreg", r, sel.indexOf(r) > -1, svgIcon(ico[r]), t("rg_"+r)); }).join("")) : '')+
+      return filterChip("data-wsreg", r, sel.indexOf(r) > -1, svgIcon(wsRegionIcon(r)), t("rg_"+r)); }).join("")) : '')+
       kkFilterHTML("data-wszone", zonen) });
 }
 function wsRegionBinden(neu){

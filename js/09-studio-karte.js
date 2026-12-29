@@ -1,5 +1,5 @@
 "use strict";
-/* Plan nach Gewichtung: Reglerwerte je Muskelgruppe (zusammen 100 %), Anzahl der Übungen, Trainingsart und Ausrüstung; verteilt nach größtem Rest und zieht passende Übungen */
+/* BLOC nach Schwerpunkt: Regler je Muskelgruppe (zusammen 100 %). Daraus zieht buildFokus (js/13-teilen-editor.js) passende Übungen für die gewählte Dauer */
 /* Übungen, aus denen „Plan nach Gewichtung“ zieht: was zur gewählten Trainingsart und Ausrüstung passt, nach derselben Regel wie
    „Überrasch mich“ (spAusrOk: Geräte nur, wenn gewählt); ohne Dehnübungen und ausgeblendete */
 function stGenPool(f){   // f: { train:[...], ausr:[...] }
@@ -8,22 +8,6 @@ function stGenPool(f){   // f: { train:[...], ausr:[...] }
   return EXERCISES.filter(function(ex){
     return ex.main !== "stretch" && !istSkill(ex) && !libHidden("ex:"+ex.id) && spAusrOk(ex, { train:train, ausr:ausr }) && !ruecksichtAus(ex);   // B-10
   });
-}
-function stGenBauen(w, n, f){
-  var tot = MUSKEL_GRP.reduce(function(a, g){ return a + (w[g.id] || 0); }, 0);
-  if(!tot) return [];
-  var q = MUSKEL_GRP.map(function(g){ var raw = (w[g.id] || 0)*n/tot; return { g:g.id, k:Math.floor(raw), rest:raw - Math.floor(raw) }; });
-  var diff = n - q.reduce(function(a, x){ return a + x.k; }, 0);
-  q.slice().sort(function(a, b){ return b.rest - a.rest; }).slice(0, diff).forEach(function(x){ x.k++; });
-  var pools = {};
-  stGenPool(f).forEach(function(ex){
-    var v = mgVerteilung(ex), best = null;
-    Object.keys(v).forEach(function(g){ if(best === null || v[g] > v[best]) best = g; });
-    if(best) (pools[best] = pools[best] || []).push(ex.id);
-  });
-  var aus = [];
-  q.forEach(function(x){ shuffle(pools[x.g] || []).slice(0, x.k).forEach(function(id){ aus.push(id); }); });
-  return aus;
 }
 /* Körpermodell oben: je höher die Gewichtung einer Gruppe, desto kräftiger rot (ab 35 % voll), 0 % bleibt grau; folgt der gewählten Ansicht (grob/fein) */
 function stGenFigurHTML(w){
@@ -37,8 +21,8 @@ function stGenFigurHTML(w){
   });
   return koerperPaar(wert);
 }
-/* Regler für „Nach Gewichtung“ (sitzen im Zusammenstell-Fenster, js/13-teilen-editor.js): Körpermodell, Hinweis, ein Regler je Muskelgruppe und die Zahl der Übungen.
-   g = { w:{gruppe:0-100}, n }. Es sind immer genau 100 % zu verteilen. */
+/* Regler für „Nach Gewichtung“ (sitzen im Zusammenstell-Fenster, js/13-teilen-editor.js): Körpermodell, Hinweis, ein Regler je Muskelgruppe.
+   g = { w:{gruppe:0-100} }. Es sind immer genau 100 % zu verteilen. */
 function genReglerHTML(g){
   var w = g.w;
   return '<div class="gen-figur" data-genfig>'+stGenFigurHTML(w)+'<small>'+esc(t("genFigur"))+'</small></div>'+
@@ -46,8 +30,7 @@ function genReglerHTML(g){
     MUSKEL_GRP.map(function(m){
       return '<div class="gen-row"><label for="gw-'+m.id+'">'+esc(t(m.key))+'</label><input type="range" id="gw-'+m.id+'" data-gw="'+m.id+'" min="0" max="100" step="1" value="'+(w[m.id] || 0)+'">'+
         '<b data-gp="'+m.id+'">'+(w[m.id] || 0)+'%</b></div>';
-    }).join("")+
-    '<div class="gen-row"><label for="gw-n">'+esc(t("genAnz"))+'</label><input type="range" id="gw-n" min="3" max="20" step="1" value="'+g.n+'"><b data-gn>'+g.n+'</b></div></div>';
+    }).join("")+'</div>';
 }
 function genReglerBinden(root, g){
   var w = g.w;
@@ -71,18 +54,6 @@ function genReglerBinden(root, g){
     });
   }
   root.querySelectorAll("[data-gw]").forEach(function(el){ el.addEventListener("input", function(){ verteilen(el.getAttribute("data-gw"), +el.value); }); });
-  var nn = root.querySelector("#gw-n");
-  if(nn) nn.addEventListener("input", function(){ g.n = +nn.value; var gn = root.querySelector("[data-gn]"); if(gn) gn.textContent = nn.value; });
-}
-/* Plan aus den Reglern anlegen und öffnen (Katalog › Meine ist sein Ort; er steht sofort dort) */
-function genPlanErstellen(g, f){
-  var ids = stGenBauen(g.w, g.n, f);
-  if(!ids.length){ showToast(t("genZero")); return false; }
-  var p = { id:uid(), name:t("genName"), ids:ids, updatedAt:Date.now() };
-  stPlaene().push(p); save();
-  stPlanAktiv = p.id; stPlanBauen = false; stPlanQuery = ""; stPlanHerkunft = planHerkunftVon();
-  go("#katalog");
-  return true;
 }
 
 /* Vorschlag für den nächsten Satz: in der offenen Runde der letzte Satz, sonst Arbeitsgewicht und die Wiederholungen vom letzten Mal.
