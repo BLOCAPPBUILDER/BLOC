@@ -7551,10 +7551,10 @@ var STUFE_NACH = {
 var SP_KLASSEN = {
   "h":"plank side-plank side-plank-knees squat-hold wall-sit bridge-hold reverse-plank superman-hold boat-hold single-leg-stand dead-hang active-hang support-hold",
   "0":"hollow-hold v-sit tuck-l-sit copenhagen-plank single-arm-plank single-arm-single-leg-plank",
-  "1":"crunch oblique-crunch toe-touches heel-touches swimmers good-mornings hip-hinge-drill pelvic-tilt dead-bug bird-dog reverse-snow-angels supine-snow-angels prone-y-raise prone-t-raise prone-w-raise scapular-push-ups scapular-pull-ups "+
+  "1":"air-squats toe-touches heel-touches swimmers good-mornings hip-hinge-drill pelvic-tilt dead-bug bird-dog reverse-snow-angels supine-snow-angels prone-y-raise prone-t-raise prone-w-raise scapular-push-ups scapular-pull-ups "+
     "side-lying-leg-raise side-lying-hip-adduction standing-hip-extension standing-hip-abduction prone-hip-extension fire-hydrant donkey-kick clamshell reverse-clamshell glute-bridge "+
     "calf-raises single-leg-calf-raise donkey-calf-raise backpack-calf-raise towel-adductor-slide chair-squat step-up lateral-step-up incline-push-up wall-push-up knee-push-ups captains-chair parallel-bar-knee-raise",
-  "12":"air-squats deep-squats sumo-squat reverse-lunges forward-lunges crunch-arms-straight cross-body-crunch sit-ups butterfly-sit-up twisting-sit-up bicycle-crunches "+
+  "12":"crunch oblique-crunch deep-squats sumo-squat reverse-lunges forward-lunges crunch-arms-straight cross-body-crunch sit-ups butterfly-sit-up twisting-sit-up bicycle-crunches "+
     "inchworm jumping-jacks cross-jacks fast-feet lateral-shuffle stair-climbing backpack-row backpack-one-arm-row backpack-curl backpack-triceps-extension inverted-rows negative-pull-ups negative-dips hanging-knee-raise",
   "2":"push-ups wide-push-up close-grip-push-ups diamond-push-ups reverse-grip-push-up sphinx-push-ups staggered-hands-push-up single-leg-push-up decline-push-up shoulder-tap-push-up push-up-rotation deficit-push-up "+
     "towel-slide-push-up towel-chest-fly pike-push-ups elevated-pike-push-up triceps-dips plank-shoulder-taps crab-walk towel-prone-pull "+
@@ -7582,6 +7582,8 @@ SP_PULS_GEWICHT = ("kb-swing kb-one-arm-swing kb-clean kb-snatch kb-double-push-
 SP_KLEIN = /wrist|external-rotation|internal-rotation|kb-halo|dorsiflexion|terminal-knee|plate-pinch/;
 /* Kevin 29.12. („passen die Übungen zum Anspruch?“): technisch schwere Schwung-Übungen nicht bei Leicht; Halten an der Hantelscheibe nur bei Leicht */
 var SP_TECHNIK = "kb-double-push-press push-press barbell-push-press db-clean barbell-jammer kb-sumo-high-pull db-thruster".split(" "), SP_HALTEN_GEWICHT = ["plate-pinch-hold"];
+/* Kevin 29.12.: einfache Grundübungen dürfen bei Mittel kommen, dann aber mit 50 Wiederholungen statt auf Zeit */
+var SP_WDH_MITTEL = "deep-squats sumo-squat reverse-lunges forward-lunges crunch oblique-crunch crunch-arms-straight cross-body-crunch bicycle-crunches jumping-jacks cross-jacks".split(" ");
 /* Dieselbe Bewegung in Varianten: aus jeder Familie kommt in ein Training nur eine, solange es anderes gibt */
 var SP_FAMILIE = {};
 [["captains-chair","hanging-knee-raise","parallel-bar-knee-raise","hanging-leg-raise","hanging-leg-raise-twist","toes-to-bar"], ["mountain-climbers","cross-body-mountain-climbers"],
@@ -7679,7 +7681,7 @@ window.BLOC_DATEN = {
   EX_MUSCLES:EX_MUSCLES,
   AUFWAERM_IDS:AUFWAERM_IDS,
   AUFWAERM_UEBUNGEN:AUFWAERM_UEBUNGEN,
-  EX_INT:EX_INT, EX_SP:EX_SP, SP_FREI:SP_FREI, SP_PULS_GEWICHT:SP_PULS_GEWICHT, SP_KLEIN:SP_KLEIN, SP_TECHNIK:SP_TECHNIK, SP_HALTEN_GEWICHT:SP_HALTEN_GEWICHT, SP_FAMILIE:SP_FAMILIE,
+  EX_INT:EX_INT, EX_SP:EX_SP, SP_FREI:SP_FREI, SP_PULS_GEWICHT:SP_PULS_GEWICHT, SP_KLEIN:SP_KLEIN, SP_TECHNIK:SP_TECHNIK, SP_HALTEN_GEWICHT:SP_HALTEN_GEWICHT, SP_FAMILIE:SP_FAMILIE, SP_WDH_MITTEL:SP_WDH_MITTEL,
   STUDIO_GRUPPEN:STUDIO_GRUPPEN,
   STUDIO_ZIEL:STUDIO_ZIEL,
   STUDIO_GERAET:STUDIO_GERAET,

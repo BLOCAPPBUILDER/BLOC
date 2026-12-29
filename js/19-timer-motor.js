@@ -19,7 +19,7 @@ function buildSteps(w){
       var links = je ? Math.floor(r/je) % 2 === 0 : r % 2 === 0;
       var bn = b.sides ? b.name+" · "+(links ? t("left") : t("right")) : b.name;
       var st0 = { phase:"work", label:b.name, blockName:bn, duration:b.workSec, rep:je > 1 ? r%je + 1 : r+1, totalReps:je > 1 ? je : b.reps,
-                  hint:b.hint||"", ex:b.ex||"", side: b.sides ? (links ? "left" : "right") : "", stretch: exIsStretch(b.ex), kg: "", exNr:exNr };
+                  hint:b.hint||"", ex:b.ex||"", wdh:b.wdh||0, side: b.sides ? (links ? "left" : "right") : "", stretch: exIsStretch(b.ex), kg: "", exNr:exNr };
       if(je){
         if(r % jeSatz === 0) satzAb = steps.length;
         st0.je = je; st0.satzNr = Math.floor(r/jeSatz) + 1; st0.saetze = Math.ceil(b.reps/jeSatz); st0.satzAb = satzAb; st0.seiten = b.sides ? 2 : 1;

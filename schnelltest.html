@@ -1294,7 +1294,7 @@
         if (gewicht) {
           await bis(function () { return /^#katalog/.test(W.location.hash) && W.stPlanAktiv && (W.stPlanFind(W.stPlanAktiv) || {}).einheit && $$(".pz-zeile").length > 0; }, 3000, "Überrasch-mich-BLOC (" + was + ")");
           var q = W.stPlanFind(W.stPlanAktiv);
-          pruefe(q.ids.every(function (id) { return W.studioEinheit(id) === (W.spMitGewicht(W.findExercise(id)) ? "wdh" : "zeit"); }), "Überrasch mich (" + was + "): Zeit und Wiederholungen falsch verteilt");
+          pruefe(q.ids.every(function (id) { return W.studioEinheit(id) === (W.spMitGewicht(W.findExercise(id)) || W.SP_WDH_MITTEL.indexOf(id) > -1 ? "wdh" : "zeit"); }), "Überrasch mich (" + was + "): Zeit und Wiederholungen falsch verteilt");
           return { items: q.ids.map(function (id) { return { ex: id }; }) };
         }
         await bis(function () { return /^#cover/.test(W.location.hash) && $$(".wb-ablauf").length > 0; }, 3000, "Überrasch-mich-Deckblatt (" + was + ")");

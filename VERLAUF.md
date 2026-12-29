@@ -5,6 +5,12 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-29 · Überrasch mich: 50 Wiederholungen bei Mittel (Fassung 2026-12-29-11)
+
+- Bei „Mittel“ laufen Tiefe und Sumo-Kniebeuge, Ausfallschritt vor und zurück, Crunches und Jumping Jacks auf 50 Wiederholungen (Name „… · 50 Wdh.“, Zeitrahmen 100 s bzw. 60 s). Leicht bleibt auf Zeit.
+- Die normale Kniebeuge (Air Squat) kommt nur noch bei „Leicht“; der Crunch dafür auch bei „Mittel“.
+- Stellt man mehrere Sätze ein, gelten die 50 je Satz. In der App, auf der Uhr, beim Teilen und im BLOC bleibt die Zahl erhalten.
+
 ## 2026-12-29 · Überrasch mich: Leichtes bleibt bei Leicht, Mittel und Intensiv mischen sich (Fassung 2026-12-29-10)
 
 - Übungen nur für „Leicht“ kommen bei „Mittel“ und „Intensiv“ nicht mehr vor, auch nicht als Lückenfüller oder über den Stern. Ohne Gerät bleibt der Rücken dort deshalb frei.
