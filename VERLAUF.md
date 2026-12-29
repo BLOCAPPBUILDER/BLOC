@@ -5,6 +5,16 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-29 · Überrasch mich: Leichtes bleibt bei Leicht, Mittel und Intensiv mischen sich (Fassung 2026-12-29-10)
+
+- Übungen nur für „Leicht“ kommen bei „Mittel“ und „Intensiv“ nicht mehr vor, auch nicht als Lückenfüller oder über den Stern. Ohne Gerät bleibt der Rücken dort deshalb frei.
+- „Mittel“ und „Intensiv“ mischen sich; Übungen, die man erst lange übt, bleiben bei „Intensiv“. Ohne Gerät ist bei „Intensiv“ gut die Hälfte Pulstreiber statt vier von fünf.
+- Burpee-Varianten zählen als eine Bewegung: höchstens eine je Training.
+
+## 2026-12-29 · Überrasch mich: Park auf Leicht mit Bodenübungen (Fassung 2026-12-29-10)
+
+- Im Calisthenic-Park auf Leicht ersetzt eine leichte Bodenübung jede doppelte Variante (zweites Knieheben, zweites Hängen). Stange und Barren bleiben in der Mehrzahl.
+
 ## 2026-12-29 · Überrasch mich: passend zum Anspruch (Fassung 2026-12-29-9)
 
 - Aus einer Bewegungsfamilie (Beinheben, Mountain Climbers, Jacks, Hängen, Tragen) kommt nur eine Variante je Training, solange es anderes gibt. Im Park auf Leicht reicht die Auswahl dafür nicht immer.

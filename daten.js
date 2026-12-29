@@ -7585,7 +7585,7 @@ var SP_TECHNIK = "kb-double-push-press push-press barbell-push-press db-clean ba
 /* Dieselbe Bewegung in Varianten: aus jeder Familie kommt in ein Training nur eine, solange es anderes gibt */
 var SP_FAMILIE = {};
 [["captains-chair","hanging-knee-raise","parallel-bar-knee-raise","hanging-leg-raise","hanging-leg-raise-twist","toes-to-bar"], ["mountain-climbers","cross-body-mountain-climbers"],
- ["jumping-jacks","cross-jacks","squat-jacks","star-jumps"], ["active-hang","dead-hang"], ["farmer-carry","front-rack-carry","waiters-carry","suitcase-carry"]
+ ["jumping-jacks","cross-jacks","squat-jacks","star-jumps"], ["burpees","jump-forward-burpees","burpee-squat-jumps","plank-burpees","burpee-pull-ups"], ["active-hang","dead-hang"], ["farmer-carry","front-rack-carry","waiters-carry","suitcase-carry"]
 ].forEach(function(l, i){ l.forEach(function(id){ SP_FAMILIE[id] = i + 1; }); });
 
 window.BLOC_DATEN = {

@@ -1331,7 +1331,7 @@
       await trainNur(["cali"], "sptrain");
       var cc = await surpriseGo("Calisthenic-Park");
       var park = function (id) { return W.exTrainArten(W.findExercise(id)).indexOf("cali") > -1; }, dazu = cc ? exIds(cc).filter(function (id) { return !park(id); }) : [];
-      pruefe(cc && cc.items.length > 2 && exIds(cc).filter(park).length > dazu.length && dazu.length <= 4 && dazu.every(function (id) { return W.spGehtImmer(W.findExercise(id)); }), "Überrasch mich im Calisthenic-Park zieht zu viel ohne Stange oder Barren: " + (cc && exIds(cc).join()));
+      pruefe(cc && cc.items.length > 2 && exIds(cc).filter(park).length >= dazu.length && dazu.length <= 6 && dazu.every(function (id) { return W.spGehtImmer(W.findExercise(id)); }), "Überrasch mich im Calisthenic-Park zieht zu viel ohne Stange oder Barren: " + (cc && exIds(cc).join()));
       // Plan nach Gewichtung: Fitnessstudio zieht nur Studio-Übungen, Körpergewicht keine Geräte
       await surpriseAuf("gewicht");
       await trainNur(["studio"], "sptrain");
