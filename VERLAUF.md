@@ -5,6 +5,10 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-29 · Mobility & Stretch: Übungen nach Körperbereichen (Fassung 2026-12-29-8)
+
+- „Selber bauen“ unter Mobility & Stretch ordnet die Übungen in aufklappbare Bereiche (Nacken, Schultern, Arme & Hände, Brust, Rücken, Rumpf & Seite, Hüfte & Gesäß, Beine, Eigene), wie die Auswahl beim Krafttraining. Jede Übung steht einmal, unter ihrem ersten Bereich; ist nach Region gefiltert, unter dem gewählten.
+
 ## 2026-12-29 · Überrasch mich: leere Muskelbereiche werden gefüllt (Fassung 2026-12-29-7)
 
 - **Lückenfüller** (`spFuellen`, js/13): Gibt es für einen Muskelbereich bei der gewählten Intensität keine Übung, kommt genau eine aus den anderen Bereichen dazu. Ohne Gerät ist das der obere Rücken bei Mittel und Intensiv, im Calisthenic-Park sind es die Beine (Übungen ohne Gerät gehen überall). Keine Skills, ab Mittel nichts Gehaltenes oder Geführtes; bei Intensiv am liebsten etwas aus Mittel, sonst Swimmers oder Reverse Snow Angels.
