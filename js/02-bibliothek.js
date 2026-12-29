@@ -350,6 +350,11 @@ var WS_REGION_VON = {
 /* Mobilisation, kein Dehnen: Armkreisen erscheint nur unter Aufwärmen, nicht in den Dehn-Auswahlen */
 var WS_NICHT_DEHNEN = ["arm-circles"];
 function wsRegionenVon(id){ return WS_REGION_VON[id] || []; }
+/* Der eine Bereich, unter dem eine Übung in der Auswahl steht: ihr erster; ist nach Regionen gefiltert, der erste davon, der gewählt ist. Ohne Zuordnung (selbst angelegt): „eigene“ */
+function wsBereichVon(id, sel){
+  var l = wsRegionenVon(id);
+  return l.filter(function(r){ return sel.indexOf(r) > -1; })[0] || l[0] || "eigene";
+}
 function wsRegionOk(id, sel){ return !sel.length || wsRegionenVon(id).some(function(r){ return sel.indexOf(r) > -1; }); }
 /* Übungen eines Mobility-Bereichs: Aufwärmen (feste Liste) bzw. alle Dehnübungen */
 function wsUebungen(art){

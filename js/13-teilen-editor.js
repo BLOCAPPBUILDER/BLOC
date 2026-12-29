@@ -581,12 +581,20 @@ function renderDraftPage(d, cfg){
     var wsListe = wsAlle.filter(function(ex){ return (d.ws !== "dehn" || wsRegionOk(ex.id, wsSel)) && zonePasst(ex, wsZon); })
       .sort(function(a, b){ return (isExFav(b.id) ? 1 : 0) - (isExFav(a.id) ? 1 : 0); });
     hw = hinweise("bau", ["wbTippen"].concat(d.ws === "dehn" ? ["wsRegionHint"] : []));
+    // Kevin 29.12.: nach Körperbereichen geordnet und aufklappbar, wie die Auswahl beim Krafttraining
+    var wsJe = {};
+    wsListe.forEach(function(ex){ var r = wsBereichVon(ex.id, d.ws === "dehn" ? wsSel : []); (wsJe[r] = wsJe[r] || []).push(ex); });
+    var wsHTML = WS_REGIONEN.concat(["eigene"]).filter(function(r){ return wsJe[r]; }).map(function(r){
+      var id = "w-"+r, offen = katOffenStd(id, false), gew = wsJe[r].filter(function(ex){ return pos[ex.id]; }).length;
+      return katZeileHTML(id, r === "eigene" ? katIcon(r) : wsRegionIcon(r), r === "eigene" ? t("stOwn") : t("rg_"+r), wsJe[r].length,
+        '<div class="fig-grid">'+wsJe[r].map(function(ex){ return kachel(ex, !offen); }).join("")+'</div>', offen,
+        (gew ? '<span class="kat-n">'+esc(t("katGewaehlt", { n:gew }))+'</span>' : ''));
+    }).join("");
     palHTML = '<div class="section-title">'+t("wbWaehlen")+'</div>'+
       tippZeileHTML("info", "tippInfo")+hw.z(0, "page-hint")+
       suchFeldHTML(buildQuery, "b")+
       (d.ws === "dehn" ? hw.z(1, "page-hint") : '')+wsRegionFilterHTML(wsSel, wsListe.length, "Ex", wsZon, d.ws === "dehn")+
-      '<div class="fig-grid" id="dz-pal">'+(wsListe.map(function(ex){ return kachel(ex); }).join("") ||
-        '<div class="empty" style="padding:20px;">'+t("libEmpty")+'</div>')+'</div>'+
+      '<div id="dz-pal" style="--bereich:var(--ws-color);--hue:var(--ws-color)">'+(wsHTML || '<div class="empty" style="padding:20px;">'+t("libEmpty")+'</div>')+'</div>'+
       '<div class="empty" data-noresult style="display:none;padding:20px;">'+t("noResult")+'</div>';
   } else if(palOpen){
     // nur Übungen der gewählten Trainingsarten (nichts gewählt = alle), schon Gewähltes bleibt im Ablauf

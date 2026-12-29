@@ -3542,6 +3542,21 @@
       W.go("#home"); W.go("#warmstretch"); W.go("#mybuild/new"); W.bauNachSaetzen({ d: { id: "m2", name: "M2", items: [{ ex: "push-ups" }] }, neu: true }); gleich([W.navTop(), W.stPlanHerkunft], ["#katalog", "#warmstretch"], "Nach Sätzen"); W.katPlanVerlassen(); var weg = root.querySelector("[data-act='1']"); weg.click(); gleich(W.navTop(), "#warmstretch", "zurück, woher man kam");
     } finally { root.innerHTML = ""; W.stPlanAktiv = null; W.stPlanBauen = false; W.stPlanHerkunft = null; W.state.db = dbAlt; W.save(); W.go("#home"); }
   });
+  test("Mobility & Stretch, „Selber bauen“: Übungen nach Körperbereichen, aufklappbar, jede genau einmal (Kevin 29.12.)", function () {
+    var dbAlt = JSON.parse(JSON.stringify(W.state.db)), s = W.state.db.settings;
+    try {
+      ["dehn", "warm"].forEach(function (art) {
+        s.wsRegionen = []; s.wsZonen = []; W.bauEntwurf = null; W.bauNeuWs = art; W.go("#home"); W.go("#mybuild/new");
+        var gr = Array.prototype.slice.call(W.app.querySelectorAll("#dz-pal details.kat-gr"));
+        wahr(gr.length >= 4 && gr.every(function (g) { return !g.open; }), art + ": mehrere Bereiche, erst zu");
+        var ids = Array.prototype.map.call(W.app.querySelectorAll("#dz-pal [data-wbex]"), function (k) { return k.getAttribute("data-wbex"); });
+        gleich(ids.slice().sort(), W.wsUebungen(art).map(function (ex) { return ex.id; }).sort(), art + ": alle Übungen, jede einmal");
+        gr[0].querySelector("summary").click(); wahr(gr[0].open && !gr[0].querySelector("[data-spaet]"), art + ": aufgeklappt mit Bildern");
+      });
+      W.bauEntwurf = null; W.go("#home"); W.bauNeuWs = "dehn"; W.go("#mybuild/new"); W.app.querySelector("[data-wstoggle]").click(); W.app.querySelector('[data-wsreg="schulter"]').click();
+      gleich(Array.prototype.map.call(W.app.querySelectorAll("#dz-pal details.kat-gr"), function (g) { return g.getAttribute("data-katgr"); }), ["w-schulter"], "gefiltert steht alles unter dem gewählten Bereich");
+    } finally { W.bauEntwurf = null; W.state.db = dbAlt; W.save(); W.go("#home"); }
+  });
   test("Test 20 M3: acht von acht und „Noch nicht dabei“ widersprechen sich nicht", function () {
     ["de", "en"].forEach(function (k) { var x = W.BLOC_TEXTE[k]; wahr(/gro\u00dfen|major/.test(x.ddWho) && x.ddFreq0b && x.ddFreq0b !== x.ddFreq0, k); });
   });
