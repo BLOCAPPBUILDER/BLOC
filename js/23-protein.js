@@ -453,12 +453,12 @@ function renderProtein(){
   /* „Eigenes hinzufügen“ liegt in einem Sheet mit drei Formularen (Gramm · Eigener Button · Kombi), immer nur eines sichtbar */
   var eiGramm = '<p class="prot-hint-txt">'+esc(protT("manuellHint"))+'</p>'+
     '<div class="prot-form"><div class="voll"><label>'+esc(protT("name"))+'</label><input id="pManN" maxlength="40"></div>'+
-    '<div><label>g</label><input id="pManG" type="number" inputmode="decimal" min="1" max="300" placeholder="25"></div>'+
+    '<div><label>g</label><input id="pManG" type="text" inputmode="decimal" placeholder="25"></div>'+
     '<button type="button" class="prot-btn" data-pmanu>'+esc(protT("hinzu"))+'</button></div>';
   var eiEigen = '<p class="prot-hint-txt">'+esc(protT("eigenHint"))+'</p>'+
     '<div class="prot-form"><div class="voll"><label>'+esc(protT("name"))+'</label><input id="pEN" maxlength="40"></div>'+
-    '<div><label>'+esc(protT("portion"))+'</label><input id="pEA" type="number" inputmode="decimal" placeholder="200"></div>'+
-    '<div><label>'+esc(protT("je100"))+'</label><input id="pEP" type="number" inputmode="decimal" placeholder="12"></div>'+
+    '<div><label>'+esc(protT("portion"))+'</label><input id="pEA" type="text" inputmode="decimal" placeholder="200"></div>'+
+    '<div><label>'+esc(protT("je100"))+'</label><input id="pEP" type="text" inputmode="decimal" placeholder="12"></div>'+
     '<div class="voll prot-zeile-flex"><span class="prot-hint-txt" id="pEVor" style="margin:0">'+esc(protT("vorschau", { g:"–" }))+'</span>'+
     '<button type="button" class="prot-btn" data-peneu>'+esc(protT("anlegen"))+'</button></div></div>';
   var eiKombi = '<p class="prot-hint-txt">'+esc(protT("kombiHint"))+'</p>'+
@@ -493,7 +493,7 @@ function renderProtein(){
           '<button type="button" class="prot-rueck" data-prueck'+(eint.length ? '' : ' disabled')+'>'+esc(protT("rueck"))+'</button></div>'+
           '<div id="pKopf">'+protKopfHTML(summe)+'</div></section>'+
         '<section class="prot-karte prot-erfassen"><div class="prot-menge-zeile"><div class="prot-menge-feld"><label for="pFG">'+esc(protT("menge"))+'</label>'+
-          '<input id="pFG" type="number" inputmode="decimal" value="'+protMengeMerk+'" min="1" max="2000"></div>'+
+          '<input id="pFG" type="text" inputmode="decimal" value="'+studioKg(protMengeMerk)+'"></div>'+
           '<button type="button" class="prot-btn ghost" data-peigenauf aria-haspopup="dialog">'+esc(protT("eigenBtn"))+'</button></div>'+
           '<h3>'+esc(protT("favoriten"))+'</h3>'+favHTML+'</section>'+
         '<details class="prot-karte prot-katalog" data-pdet="katalog"'+(protOffen.katalog === true ? ' open' : '')+'><summary>'+esc(protT("katalog"))+'</summary>'+
@@ -580,7 +580,7 @@ function renderProtein(){
   });
   /* Katalog: Tipp trägt die Menge aus „Menge (g)“ ein; der Stern setzt einen Favoriten (erscheint unter dem Katalog) */
   var fG = document.getElementById("pFG");
-  if(fG) fG.addEventListener("change", function(){ var g = +fG.value; if(g > 0 && g <= 2000) protMengeMerk = g; });
+  if(fG) fG.addEventListener("change", function(){ var g = kommaZahl(fG.value); if(g > 0 && g <= 2000) protMengeMerk = g; });
   /* Suche: der Text liegt in protSuchText, weil neu() die Seite neu zeichnet; das Feld bleibt mit Cursor am Ende fokussiert */
   var sIn = document.getElementById("pSuche");
   if(sIn) sIn.addEventListener("input", function(){
@@ -591,7 +591,7 @@ function renderProtein(){
   });
   app.querySelectorAll("[data-pfood]").forEach(function(b){
     b.addEventListener("click", function(){
-      var f = PROT_FOODS[+b.getAttribute("data-pfood")], g = +fG.value;
+      var f = PROT_FOODS[+b.getAttribute("data-pfood")], g = kommaZahl(fG.value);
       if(!f || !(g > 0 && g <= 2000)) return;
       protMengeMerk = g;
       protEintragen(f[0], g * f[1] / 100, Math.round(g), true);
@@ -608,7 +608,7 @@ function renderProtein(){
   /* Favoriten aus dem Katalog: ein Tipp trägt die Menge aus „Menge (g)“ ein */
   app.querySelectorAll("[data-pfav]").forEach(function(b){
     b.addEventListener("click", function(){
-      var f = PROT_FOODS[+b.getAttribute("data-pfav")], g = +fG.value;
+      var f = PROT_FOODS[+b.getAttribute("data-pfav")], g = kommaZahl(fG.value);
       if(!f || !(g > 0 && g <= 2000)) return;
       protMengeMerk = g;
       protEintragen(f[0], g * f[1] / 100, Math.round(g), true);
@@ -642,17 +642,17 @@ function renderProtein(){
   });
   var manu = app.querySelector("[data-pmanu]");
   if(manu) manu.addEventListener("click", function(){
-    var g = +document.getElementById("pManG").value, n = document.getElementById("pManN").value.trim();
+    var g = kommaZahl(document.getElementById("pManG").value), n = document.getElementById("pManN").value.trim();
     if(!(g > 0 && g <= 300)) return;
     protEintragen(n || protT("manuellName"), g, 0);
     neu();
   });
   var eN = document.getElementById("pEN"), eA = document.getElementById("pEA"), eP = document.getElementById("pEP"), vor = document.getElementById("pEVor");
-  function eVorschau(){ var a = +eA.value, per = +eP.value; vor.textContent = protT("vorschau", { g:(a > 0 && per > 0 ? Math.round(a * per / 100) : "–") }); }
+  function eVorschau(){ var a = kommaZahl(eA.value), per = kommaZahl(eP.value); vor.textContent = protT("vorschau", { g:(a > 0 && per > 0 ? Math.round(a * per / 100) : "–") }); }
   if(eA && eP){ eA.addEventListener("input", eVorschau); eP.addEventListener("input", eVorschau); }
   var neuB = app.querySelector("[data-peneu]");
   if(neuB) neuB.addEventListener("click", function(){
-    var a = +eA.value, per = +eP.value, n = eN.value.trim();
+    var a = kommaZahl(eA.value), per = kommaZahl(eP.value), n = eN.value.trim();
     if(!n || !(a > 0) || !(per > 0)){ showToast(protT("fehlEingabe")); return; }
     protDaten().knoepfe.unshift({ id:uid(), n:n, a:Math.round(a), p:Math.round(a * per / 100), nutz:0 });
     save(); neu(); showToast(protT("angelegt"));

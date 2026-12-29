@@ -4124,7 +4124,7 @@
         if (k === 1) { s.studio["kb-swing"] = { log: [] }; W.renderSatzTraining("g7", 0); await warte(80); }
         var karte = W.document.querySelector('.satz-karte[data-id="kb-swing"]');
         wahr(karte, "Swing-Karte da (" + (k ? "erstes Mal" : "mit Sätzen") + ")");
-        wahr(!karte.querySelector(".sg-zeile"), "kein Startgewicht-Kästchen beim Swing");
+        wahr(!karte.querySelector(".sg-zeile:not(.sz-ziel)"), "kein Startgewicht-Kästchen beim Swing"); gleich(!!karte.querySelector(".sz-ziel"), k === 1, "„Dein Ziel“ nur beim ersten Mal");
         wahr(!/deines Maximums/.test(karte.textContent), "kein „≈ % deines Maximums“ beim Swing: " + karte.textContent.slice(0, 160));
       }
       s.studio = {}; W.renderSatzTraining("g7", 1); await warte(80);
@@ -4455,7 +4455,7 @@
       klick(W.document.querySelector('[data-builder="selber"]')); await warte(50);
       wahr(W.stPlanBauen, "Baukasten offen");
       var p = W.stPlanFind(W.stPlanAktiv);
-      klick(W.document.querySelector('[data-planex="leg-extension"]'));
+      klick(W.document.querySelector('[data-planex="smith-split-squat"]'));
       klick(W.document.querySelector("[data-plandone]")); await warte(50);
       var seite = W.document.getElementById("app").textContent;
       wahr(seite.indexOf(W.t("rsAllesWeg")) > -1, "Hinweis „Mit deiner Rücksicht bleibt hier keine Übung übrig“");
@@ -4485,6 +4485,7 @@
       var p = W.stPlaene().filter(function (x) { return x.fromWo === "lib:kb-conditioning"; })[0];
       W.go("#cover/lib/gym-fullbody-b"); await warte(50); klick(W.document.querySelector("[data-goplan]")); await warte(50);
       var p2 = W.stPlaene().filter(function (x) { return x.fromWo === "lib:gym-fullbody-b"; })[0];
+      p2.ids[p2.ids.indexOf("leg-extension")] = "smith-split-squat"; W.save();   // seit 29.12. springt für den Beinstrecker die Beinpresse ein; hier geht es um eine Übung ohne Ersatz
       rsKarte("knie", true);
       W.go("#satz/" + p.id + "/0"); await warte(50);
       var k4 = W.document.querySelectorAll(".satz-karte")[3];
@@ -4493,8 +4494,8 @@
       wahr(k4.querySelector(".satz-rs .info-i"), "mit i");
       W.stPlanAktiv = p2.id; W.stPlanBauen = false; W.go("#katalog"); await warte(50);
       wahr(/^6 von 7 Übungen · Rücksicht auf Knie/.test(W.document.getElementById("plan-summe").textContent), "Kopf „6 von 7 Übungen · Rücksicht auf Knie“");
-      var weg = W.document.querySelector('.pz-weg[data-pzweg="leg-extension"]');
-      wahr(weg && weg.querySelector(".info-i"), "Beinstrecken ausgegraut mit i");
+      var weg = W.document.querySelector('.pz-weg[data-pzweg="smith-split-squat"]');
+      wahr(weg && weg.querySelector(".info-i"), "Split Squat ausgegraut mit i");
       klick(W.document.querySelector("[data-planedit]")); await warte(50);
       var kachel = W.document.querySelector('[data-planex="bulgarian-split-squats"]');
       wahr(kachel && kachel.hasAttribute("data-spaet") && /Bulgarische/.test(kachel.textContent), "zugeklappter Bereich: nur die Hülle mit Namen");
@@ -5325,7 +5326,7 @@
       wahr(d.gemischt && d.items.some(function (i) { return W.spMitGewicht(f(i.ex)); }), "ein Gewicht ist dabei – " + was); gleich(d.items.filter(function (i, k) { return d.items.some(function (j, n) { return n < k && j.ex === i.ex; }); }).length, 0, "nichts doppelt – " + was); wahr(min < 2.2 && min > -2.6, "Dauer " + min.toFixed(1) + " daneben – " + was);
       var go = W.go; W.go = function () {}; try { W.spZeigen(d, p); } finally { W.go = go; }
       var b = W.stPlanFind(W.stPlanAktiv); d.items.forEach(function (i) { var g = W.spMitGewicht(f(i.ex)), z = W.studioZiel(i.ex); gleich([W.studioEinheit(i.ex), W.studioNachZeit(i.ex), z.saetze, W.satzPauseSek(i.ex), g ? z.wdh : W.studioTimer(i.ex).work], g ? ["wdh", false, 3, 60, 12] : ["zeit", true, 1, 10, 60], i.ex + " im BLOC"); });
-      var t = W.planAusShare(JSON.parse(JSON.stringify(W.planPayload(b)))); gleich(t.einheit, b.einheit, "geteilt bleibt die Mischung"); var alt = W.stPlanAktiv; W.stPlanAktiv = "ntEigen"; d.items.forEach(function (i) { var z = W.studioZiel(i.ex); gleich([z.saetze, z.wdh, W.satzPauseSek(i.ex)], [3, W.STUDIO_ZIEL[i.ex] ? W.STUDIO_ZIEL[i.ex][1] : 12, 60], "eigener BLOC unverändert: " + i.ex); }); W.stPlanAktiv = alt;
+      var t = W.planAusShare(JSON.parse(JSON.stringify(W.planPayload(b)))); gleich(t.einheit, b.einheit, "geteilt bleibt die Mischung"); var alt = W.stPlanAktiv; W.stPlanAktiv = "ntEigen"; d.items.forEach(function (i) { var z = W.studioZiel(i.ex); gleich([z.saetze, z.wdh, W.satzPauseSek(i.ex)], [W.STUDIO_ZIEL[i.ex] ? W.STUDIO_ZIEL[i.ex][0] : 3, W.STUDIO_ZIEL[i.ex] ? W.STUDIO_ZIEL[i.ex][1] : 12, 60], "eigener BLOC unverändert: " + i.ex); }); W.stPlanAktiv = alt;
     } });
   }); });
   test("Überrasch mich mit Zeit: Tauscht der Generator eine Übung je Seite gegen eine einfache, wird der freie Platz gefüllt (und umgekehrt)", function () { ntWelt(function () {
@@ -5611,18 +5612,19 @@
   });
 
   test("Test 32: Rücksicht mitten im Training – die begonnene Übung bleibt, ihr Ersatz kommt erst beim nächsten Mal; Uhr und Hinweis gleich", async function () {
-    var db = dbSichern(), A = "weighted-reverse-lunge", O = "leg-extension", R = "push-ups";
+    var db = dbSichern(), A = "weighted-reverse-lunge", O = "smith-split-squat", R = "push-ups";
     function runde(id, n) { return { at: Date.now() - 600000, letzte: Date.now() - 60000, b: "r32", s: Array.from({ length: n }, function () { return [10, 10]; }) }; }
     try {
       var s = W.state.db.settings, p = { id: "r32", name: "Rücksicht 32", ids: [A, R, O], standard: "saetze", werte: {}, modus: {}, createdAt: Date.now() };
       s.stPlaene = [p]; s.studio = {}; s.ruecksicht = ["knie"];
-      var ohne = W.stPlanSchonItems(p), B = ohne[0].ex; gleich([ohne[0].schonStatt, !!W.findExercise(B), ohne[2].schonWeg], [A, true, true], "noch nichts begonnen: Ausfallschritt getauscht, Beinstrecker fällt weg"); gleich(W.stPlanIds(p), [B, R], "Reihenfolge");
+      var ohne = W.stPlanSchonItems(p), B = ohne[0].ex; gleich([ohne[0].schonStatt, !!W.findExercise(B), ohne[2].schonWeg], [A, true, true], "noch nichts begonnen: Ausfallschritt getauscht, Split Squat (Multipresse) fällt weg"); gleich(W.stPlanIds(p), [B, R], "Reihenfolge");
       s.ruecksicht = []; s.studio[A] = { log: [runde(A, 2)] }; W.stPlanAktiv = "r32"; var vorher = W.planSaetzeSumme(W.stPlanIds(p).slice(0, 2));
       s.ruecksicht = ["knie"]; gleich(W.stPlanIds(p), [A, R], "begonnen: bleibt an ihrer Stelle, ohne Ersatz"); gleich(W.planSaetzeSumme(W.stPlanIds(p)), vorher, "gleich viele Sätze"); gleich(W.uhrWorkout("plan:r32", {}).uebungen.map(function (u) { return u.id; }), [A, R], "Uhr");
       W.go("#satz/r32/0"); await warte(80); gleich([].map.call(W.document.querySelectorAll(".satz-karte"), function (k) { return k.getAttribute("data-id"); }), [A, R], "Satz-Training"); wahr(W.document.querySelector('.satz-karte[data-id="' + A + '"]').innerHTML.indexOf("Beim nächsten Mal kommt der Ersatz") > -1, "Hinweis mit Ersatz"); W.go("#home");
       s.studio[O] = { log: [runde(O, 1)] }; var it = W.stPlanSchonItem(p, O); gleich([W.stPlanIds(p), it.begonnen, it.ohneErsatz], [[A, R, O], true, true], "ohne Ersatz: bleibt ebenso"); wahr(/nicht dabei/.test(W.schonIHTML(it, 0)) && !/kommt der Ersatz/.test(W.schonIHTML(it, 0)), "Hinweis ohne Ersatz");
       s.studio[B] = { log: [runde(B, 1)] }; gleich(W.stPlanIds(p), [A, B, R, O], "hat der Ersatz schon Sätze, bleiben beide"); delete s.studio[B];
       s.studio[A].log[0].zu = true; s.studio[O].log[0].zu = true; gleich(W.stPlanIds(p), [B, R], "nach dem Speichern: Ersatz ist da");
+      s.studio = {}; gleich(W.schonItems([{ ex: "leg-extension" }])[0].ex, "leg-press", "Beinstrecker: die Beinpresse springt ein (Wunsch-Ersatz)");
     } finally { dbZurueck(db); }
   });
 
@@ -5644,6 +5646,85 @@
       var x = W.einheitenListe().filter(function (q) { return q.plan === "g32"; }); gleich([x.length, x[0].saetze, x[0].ex.map(function (u) { return u.id + ":" + u.s.length; })], [1, 3, [B + ":2", R + ":1"]], "ein Training mit allen Sätzen");
       gleich(W.stPlanIds(p), [A, R], "nach dem Speichern: Original ist wieder da"); s.ruecksicht = ["knie"]; gleich(W.stPlanIds(p), [B, R], "mit Rücksicht wieder der Ersatz");
     } finally { dbZurueck(db); }
+  });
+
+  /* ===== Rückmeldung vom 29.12. (Fassung 2026-12-29-5) ===== */
+  test("Überrasch mich · Intensiv: ohne Gewicht nie Stufe 1, nie leichte Belastung, auch nicht mit Stern oder beim Schwerpunkt", function () { ntWelt(function () {
+    ["knee-push-ups", "lateral-step-up"].forEach(function (id) { wahr(!W.spStufeOk(W.findExercise(id), 3) && W.spStufeOk(W.findExercise(id), 1), id + ": locker ja, intensiv nein"); });
+    wahr(W.spStufeOk(W.findExercise("leg-press"), 3), "Beinpresse: das Gewicht entscheidet");
+    var stern = W.isExFav; W.isExFav = function (id) { return id === "knee-push-ups"; };
+    try {
+      [["body"], ["cali"], ["studio"], ["studio", "body"]].forEach(function (tr) { for (var k = 0; k < 6; k++) [W.buildSurprise({ dur: 30, level: 3, train: tr, avoid: false }), W.buildFokus({ brust: 30, beine: 40, bauch: 30 }, { dur: 30, level: 3, train: tr, avoid: false })].forEach(function (d) { if (d) d.items.forEach(function (i) {
+        var ex = W.findExercise(i.ex); wahr(W.EX_INT[i.ex] !== 1 && ((ex.level || 2) > 1 || !W.studioNurBlock(ex)), tr + ": " + i.ex + " ist zu leicht"); }); }); });
+    } finally { W.isExFav = stern; }
+  }); });
+  test("Schwerpunkt: Dauer trifft, die Regler verteilen die Zeit, ohne Gewicht mit Timer, „Neu würfeln“ behält die Regler", function () { ntWelt(function () {
+    [["body"], ["studio"]].forEach(function (tr) { [15, 30, 45].forEach(function (dur) {
+      var d = W.buildFokus({ beine: 60, brust: 40 }, { dur: dur, level: 2, train: tr, avoid: false }), min = W.workoutDuration(W.draftRun(d)) / 60;
+      wahr(Math.abs(min - dur) <= 3, tr + " " + dur + " min: " + min.toFixed(1)); gleich(!!d.gemischt, tr[0] === "studio", tr + ": Wiederholungen nur mit Gewicht");
+      var g = {}; d.items.forEach(function (i) { var v = W.mgVerteilung(W.findExercise(i.ex)), b = Object.keys(v).sort(function (x, y) { return v[y] - v[x]; })[0]; g[b] = (g[b] || 0) + 1; });
+      gleich(Object.keys(g).sort(), ["beine", "brust"], "nur die gewählten Gruppen"); if (dur > 15) wahr(g.beine >= g.brust, "mehr Beine als Brust: " + JSON.stringify(g));
+      gleich(W.spNochmal(d._params)._params.fokus, { beine: 60, brust: 40 }, "Neu würfeln");
+    }); });
+    gleich(W.buildFokus({ beine: 0 }, { dur: 20, level: 2, train: ["body"] }), null, "alle Regler auf 0");
+  }); });
+  test("Mobility & Stretch · Überrasch mich: Dauer, Regionen, Sätze, Zeit und Pause; ab Werk 10 s Pause; neue eigene Workouts auch", function () { ntWelt(function () {
+    var a = W.wsSpWerte(W.wsSpStandard("warm")), b = W.wsSpWerte(W.wsSpStandard("dehn")); gleich([a, b], [{ saetze: 1, work: 40, rest: 10 }, { saetze: 2, work: 30, rest: 10 }], "ab Werk");
+    ["warm", "dehn"].forEach(function (art) { [10, 20, 30].forEach(function (dur) {
+      var p = W.wsSpStandard(art); p.dur = dur; p.regionen = ["huefte", "ruecken", "schulter"]; var d = W.buildWsSurprise(p), min = W.workoutDuration(W.draftRun(d)) / 60;
+      wahr(Math.abs(min - dur) <= 1.6, art + " " + dur + " min: " + min.toFixed(1)); wahr(d.ws === art && d.rest === 10 && d.blockRest === 10, "Pause 10 s");
+      d.items.forEach(function (i) { wahr(W.wsRegionOk(i.ex, p.regionen), i.ex + " passt nicht zur Region"); });
+    }); });
+    var q = W.wsSpStandard("dehn"); q.werte = { dehn: { saetze: 3, work: 45, rest: 5 } }; var e = W.buildWsSurprise(q).items[0]; gleich([e.reps % 3, e.work, e.rest], [0, 45, 5], "eigene Werte"); gleich(W.state.db.settings.wsSurprise, undefined, "nichts bleibt gespeichert");
+    W.LIB_WORKOUTS.filter(W.libIstWarmDehn).forEach(function (w) { wahr(!(w.restAfterSec > 10), w.id + ": Pause " + w.restAfterSec + " s"); });
+  }); });
+  test("Kommazahlen: 12,5 und 12.5 gelten, die Leiste setzt , ,25 ,5 ,75 und nie ein zweites Komma; jedes Kommafeld ist ein Textfeld", function () {
+    gleich([W.kommaZahl("12,5"), W.kommaZahl("12.5"), W.kommaZahl(""), W.kommaZahl("abc")], [12.5, 12.5, 0, 0], "lesen"); gleich(W.studioKgLesen ? W.studioKgLesen("12,5") : 12.5, 12.5, "Gewicht");
+    var f = W.document.createElement("input"), sprache = W.state.db.settings.lang; f.type = "text"; f.setAttribute("inputmode", "decimal"); W.document.body.appendChild(f); var n = 0; f.addEventListener("input", function () { n++; });
+    try {
+      ["de", "en"].forEach(function (l) { W.state.db.settings.lang = l; var z = l === "en" ? "." : ","; f.value = "12"; W.focus(); f.focus(); W.kommaZeigen(f); var b = [].slice.call(W.document.querySelectorAll(".komma-leiste button")); gleich(b.map(function (x) { return x.textContent; }), [z, z + "25", z + "5", z + "75"], "Tasten " + l);
+        W.kommaSetzen("5"); gleich(f.value, "12" + z + "5", "halbe"); W.kommaSetzen(""); gleich(f.value, "12" + z + "5", "kein zweites Komma"); W.kommaSetzen("25"); gleich(f.value, "12" + z + "25", "ersetzt"); f.value = ""; W.kommaSetzen("5"); gleich(f.value, "0" + z + "5", "leeres Feld"); W.kommaWeg(); });
+      wahr(n > 0 && !W.document.querySelector(".komma-leiste"), "Feld meldet die Änderung, Leiste weg");
+    } finally { W.state.db.settings.lang = sprache; f.remove(); W.kommaWeg(); }
+    var d = document.createElement("div"); d.innerHTML = W.introProfilHTML(); gleich(d.querySelector("#i-kg").type, "text", "Gewicht in der Einführung"); gleich([].filter.call(W.document.querySelectorAll('input[inputmode="decimal"]'), function (i) { return i.type === "number"; }).length, 0, "kein Zahlenfeld mit Komma");
+  });
+  test("Erstes Mal im Satz-Training: „Dein Ziel“ mit Wiederholungen oder Zeit, nach dem ersten Satz weg", async function () {
+    var db = JSON.stringify(W.state.db); try {
+      var s = W.state.db.settings; s.stPlaene = [{ id: "zi", name: "Ziel", ids: ["bench-press", "plank"], standard: "saetze", werte: {}, modus: {}, createdAt: 1 }]; s.studio = {}; s.einheiten = []; s.introGesehen = true; W.go("#home"); W.go("#satz/zi/0"); await warte(80);
+      function k() { return W.document.querySelector('.satz-karte[data-id="bench-press"]') || W.document.querySelector(".satz-karte"); } function feld(a) { return k().querySelector('[data-zielfeld="' + a + '"]'); }
+      var z0 = W.studioZiel("bench-press"); wahr(feld("saetze") && feld("wdh"), "Kasten da"); klick(feld("wdh").querySelector("[data-zielp]")); klick(feld("saetze").querySelector("[data-zielp]")); gleich([W.studioZiel("bench-press").saetze, W.studioZiel("bench-press").wdh], [z0.saetze + 1, z0.wdh + 1], "Zielwerte gespeichert");
+      klick(k().querySelector('[data-zieleinheit="zeit"]')); await warte(30); wahr(W.studioNachZeit("bench-press") && feld("work") && !feld("wdh"), "auf Zeit umgestellt"); klick(k().querySelector('[data-zieleinheit="wdh"]')); await warte(30); wahr(!W.studioNachZeit("bench-press") && feld("wdh"), "zurück auf Wiederholungen");
+      W.studioSatzLog("bench-press", 12.5, 10); gleich(W.satzZielHTML("bench-press"), "", "nach dem ersten Satz weg"); wahr(W.satzZielHTML("plank") !== "", "die nächste Übung hat ihn noch"); gleich(W.studioEintrag("bench-press").log[0].s[0].slice(0, 2), [12.5, 10], "Kommagewicht im Logbuch");
+    } finally { dbZurueck(db); }
+  });
+  test("Plan-Assistent: Trainingsart vor Geräten, Graues nimmt seine Trainingsart dazu, „Anderer Sport“ nur noch in alten Plänen", function () {
+    var or = W.document.getElementById("overlayRoot"), alt = W.paA; try {
+      W.paOeffnen(null, null); var ids = W.paSchritte().map(function (x) { return x.id; }); wahr(ids.indexOf("train") > -1 && ids.indexOf("train") + 1 === ids.indexOf("ausr") && ids.indexOf("sport") < 0, "Reihenfolge: " + ids);
+      W.paA.train = ["body"]; W.paA.ausr = []; gleich([W.paGrau("kabel", W.paA, W.ausrFrei(["body"])), W.paGrau("keine", W.paA, W.ausrFrei(["body"]))], ["studio", ""], "Körpergewicht: Kabel grau, „Keine Geräte“ nicht"); W.paA.train = []; gleich(W.paGrau("kabel", W.paA, W.ausrFrei([])), "", "ohne Wahl ist nichts grau");
+      W.paA.sport = "x"; wahr(W.paSchritte().some(function (x) { return x.id === "sport"; }), "alter Plan mit Sport behält die Frage");
+    } finally { or.innerHTML = ""; W.paA = alt; W.syncGuard(); }
+  });
+  test("Einsteiger-Plan: jeder Ganzkörpertag behält seine Rumpfübung, geführte Maschinen gehören dazu", function () {
+    [20, 30, 45].forEach(function (dauer) { [["kh", "maschine", "kabel"], ["maschine", "kabel"]].forEach(function (ausr) { [[], ["knie"]].forEach(function (einschr) {
+      W.paErzeuge({ ziele: ["allgemein"], niveau: "gar", schwer: "anfaenger", tage: [0, 3], dauer: dauer, train: ["studio"], ausr: ausr, impact: "schonend", einschr: einschr, bereiche: ["workout"] }).tage.forEach(function (t0) { t0.teile.forEach(function (tl) { if (tl.bloc && tl.bloc.main && dauer > 20) wahr(tl.bloc.ids.some(function (i) { return W.PA_RUMPF_GUT[i]; }), dauer + " min " + ausr + " " + einschr + ": " + tl.bloc.ids); }); }); }); }); });
+    ["chest-press-machine", "shoulder-press-machine", "lat-pulldown", "row-machine", "cable-row", "leg-press"].forEach(function (id) { gleich(W.findExercise(id).level, 1, id); });
+  });
+  test("Trainingsplan: beim Öffnen und Zurückkommen alles eingeklappt; Kalender-Frage mit großem Knopf", async function () {
+    var db = JSON.stringify(W.state.db), or = W.document.getElementById("overlayRoot"); try {
+      var s = W.state.db.settings; s.introGesehen = true; s.programme = []; s.kalender = { e: [] }; var q = W.programmNeu(); q.items = ["lib:" + W.LIB_WORKOUTS[3].id]; q.tage = [0, 2]; q.wochen = 4; W.save();
+      W.go("#home"); W.go("#koerper"); await navRuhe(); function offen() { return W.document.querySelectorAll("details.pg-karte[open], details.pg-woche[open]").length; }
+      gleich(offen(), 0, "beim Öffnen zu"); W.document.querySelector("details.pg-karte > summary").click(); await warte(30); wahr(offen() > 0, "aufgeklappt"); W.go("#home"); await navRuhe(); W.go("#koerper"); await navRuhe(); gleich(offen(), 0, "nach dem Zurückkommen wieder zu");
+      klick(W.document.querySelector("[data-pgok]")); var b = or.querySelector(".pg-kalfrage [data-ok]"); wahr(b && b.classList.contains("btn-primary") && /Kalender/.test(b.textContent) && b.querySelector("svg"), "großer Knopf mit Kalender"); klick(b); wahr(W.kalListe().length >= 6, "Termine: " + W.kalListe().length);
+    } finally { or.innerHTML = ""; dbZurueck(db); }
+  });
+  test("Übungsnamen: gängige Namen, keine doppelten, alte Namen findet die Suche weiter; Haftungshinweis auf Seite 1", function () {
+    var s = W.state.db.settings, sp = s.lang; try {
+      ["de", "en"].forEach(function (l) { s.lang = l; var n = {}; W.EXERCISES.forEach(function (e) { if (e.custom) return; var x = W.tplText(e.name).toLowerCase(); wahr(!n[x], l + " doppelt: " + x + " (" + n[x] + ", " + e.id + ")"); n[x] = e.id; }); });
+      s.lang = "de"; gleich([W.tplText(W.findExercise("butterfly").name), W.tplText(W.findExercise("knee-push-ups").name)], ["Butterfly", "Liegestütz auf den Knien"], "Namen"); s.lang = "en"; gleich(W.tplText(W.findExercise("butterfly").name), "Butterfly", "Englisch");
+      wahr(/pec deck/.test(W.EX_SUCH_ALIAS ? W.EX_SUCH_ALIAS.butterfly || "" : W.BLOC_DATEN.EX_SUCH_ALIAS.butterfly || ""), "alter Name in der Suche");
+      wahr(W.EXERCISES.every(function (e) { return !/superman|spider-?man|jammer/i.test(JSON.stringify(e.name)); }), "keine fremden Marken");
+      s.lang = "de"; var d = document.createElement("div"); d.innerHTML = W.introHinweisHTML(); wahr(/gesetzliche Haftung bleibt unberührt/.test(d.textContent) && /ärztlich/.test(d.textContent), "Hinweis");
+    } finally { s.lang = sp; }
   });
 
   function eintrag(name) { var li = document.createElement("li"); li.textContent = name + " …"; liste.appendChild(li); return li; }

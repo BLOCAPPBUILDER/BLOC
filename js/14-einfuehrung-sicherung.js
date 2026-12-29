@@ -11,11 +11,17 @@ function introSpracheHTML(){
       return '<button type="button" data-introlang="'+x[0]+'" aria-pressed="'+(currentLang() === x[0])+'" class="'+(currentLang() === x[0] ? "active" : "")+'">'+x[1]+'</button>';
     }).join("")+'</div>';
 }
+/* Seite 1, gleich nach dem Willkommen (Kevin 29.12.): der Haftungshinweis, freundlich und kurz. Bewusst ein Hinweis und keine Freizeichnung: Die gesetzliche Haftung
+   (Körper, Gesundheit, grobe Fahrlässigkeit) lässt sich nicht ausschließen, das steht dabei. Der ausführliche Text ist privacy.html#haftung bzw. #disclaimer. */
+function introHinweisHTML(){
+  return '<section class="intro-hinweis"><h3>'+esc(t("inHaftT"))+'</h3><p>'+esc(t("inHaft"))+'</p><p class="klein">'+esc(t("inHaftRecht"))+
+    ' <a href="privacy.html#'+(currentLang() === "en" ? "disclaimer" : "haftung")+'" target="_blank" rel="noopener">'+esc(t("inHaftMehr"))+'</a></p></section>';
+}
 /* Seite 2: Name, Gewicht, Größe - freiwillig, nur lokal; Gewicht und Größe nutzt die Kalorien-Schätzung (settings.koerper), der Name die Begrüßung (settings.name) */
 function introProfilHTML(){
   var s = state.db.settings, k = s.koerper || {};
   function feld(id, label, wert, min, max){
-    return '<label class="koerper-feld"><span>'+esc(label)+'</span><input type="number" inputmode="decimal" id="'+id+'" min="'+min+'" max="'+max+'" value="'+(wert ? esc(String(wert)) : "")+'"></label><div class="koerper-fehler" id="'+id+'-f" role="alert" hidden></div>';
+    return '<label class="koerper-feld"><span>'+esc(label)+'</span><input '+(id === "i-kg" ? 'type="text" inputmode="decimal"' : 'type="number" inputmode="numeric" min="'+min+'" max="'+max+'"')+' id="'+id+'" value="'+(wert ? esc(id === "i-kg" ? studioKg(wert) : String(wert)) : "")+'"></label><div class="koerper-fehler" id="'+id+'-f" role="alert" hidden></div>';
   }
   return '<div class="koerper-form intro-profil"><label class="koerper-feld"><span>'+esc(t("koerperName"))+'</span>'+
     '<input type="text" id="i-name" maxlength="30" autocomplete="given-name" value="'+esc(s.name || "")+'"></label>'+
@@ -56,7 +62,7 @@ function introSeiten(){
   AUFWAERM_UEBUNGEN.forEach(function(id){ if(findExercise(id)) wsEx[id] = true; });
   mitgeliefert.forEach(function(ex){ if(ex.main === "stretch") wsEx[ex.id] = true; });
   return [
-    { ico:ICON_BAUSTEINE, farbe:"var(--accent)", titel:t("in1T"), text:t("in1"), notiz:t("in1N"), extra:introSpracheHTML(), art:"sprache" },
+    { ico:ICON_BAUSTEINE, farbe:"var(--accent)", titel:t("in1T"), text:t("in1"), notiz:t("in1N"), extra:introSpracheHTML()+introHinweisHTML(), art:"sprache" },
     { ico:ICON_PERSON, farbe:"var(--accent)", titel:t("inProfilT"), text:t("inProfil"), notiz:t("inProfilN"), extra:introProfilHTML(), art:"profil" },
     { ico:ICON_BAUSTEINE, farbe:"var(--accent)", titel:t("inAufbauT"), text:t("inAufbau"), extra:introSchaubildHTML(), art:"aufbau" },
     { ico:HOME_ICON.katalog, farbe:"var(--accent)", titel:t("katalog"),
@@ -85,13 +91,13 @@ function openIntro(){
   function draw(){
     var s = seiten[nr], letzte = nr === seiten.length - 1;
     if(s.art === "profil") s.extra = introProfilHTML();   // jedes Mal frisch aus den gespeicherten Werten (sonst wäre das Formular nach Zurück leer und „leer löscht“ griffe)
-    root.innerHTML = '<div class="confirm-overlay intro-overlay"><div class="confirm-sheet intro-sheet'+(s.art === "profil" || s.art === "aufbau" ? ' kompakt' : '')+'" role="dialog" aria-label="'+esc(t("introTitle"))+'" style="--intro-farbe:'+s.farbe+'">'+
+    root.innerHTML = '<div class="confirm-overlay intro-overlay"><div class="confirm-sheet intro-sheet'+(s.art === "profil" || s.art === "aufbau" ? ' kompakt' : s.art === "sprache" ? ' kompakt erste' : '')+'" role="dialog" aria-label="'+esc(t("introTitle"))+'" style="--intro-farbe:'+s.farbe+'">'+
       '<div class="intro-kopf"><div class="intro-punkte" aria-hidden="true">'+seiten.map(function(x, i){ return '<i class="'+(i === nr ? 'an' : '')+'"></i>'; }).join("")+'</div>'+
         (letzte ? '' : '<button type="button" class="intro-weg" data-introweg>'+esc(t("introSkip"))+'</button>')+'</div>'+
       '<div class="intro-seite"><span class="intro-ico">'+svgIcon(s.ico)+'</span>'+
         '<h2>'+esc(s.titel)+'</h2><p>'+esc(s.text)+'</p>'+(s.extra || "")+(s.notiz ? '<p class="intro-notiz">'+esc(s.notiz)+'</p>' : '')+'</div>'+
       '<div class="intro-knoepfe">'+(nr ? '<button type="button" class="btn btn-secondary" data-introzurueck>'+esc(t("back"))+'</button>' : '')+
-        '<button type="button" class="btn btn-primary" data-introweiter>'+esc(t(letzte ? "letsGo" : "introNext"))+'</button></div>'+
+        '<button type="button" class="btn btn-primary" data-introweiter>'+esc(t(letzte ? "letsGo" : nr ? "introNext" : "inHaftOk"))+'</button></div>'+
     '</div></div>';
     var sheet = root.querySelector(".intro-sheet");
     root.querySelector("[data-introweiter]").addEventListener("click", function(){ if(letzte) schliessen(true); else blaettern(1); });

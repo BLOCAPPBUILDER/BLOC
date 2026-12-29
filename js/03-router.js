@@ -468,7 +468,7 @@ function render(){
   if(route==="workout") return renderWorkoutEdit(parts[1]);
   if(route==="settings") return renderSettings();
   if(route==="search") return renderSearch();
-  if(route==="koerper") return renderKoerper();
+  if(route==="koerper"){ pgOffen = {}; if(pgOffenLassen) pgOffen[pgOffenLassen] = true; pgOffenLassen = ""; return renderKoerper(); }   // jeder Besuch beginnt eingeklappt
   if(route==="stats") return renderFortschritt();
   if(route==="studio") return renderStudioKarte(parts[1]);
   if(route==="install") return renderInstallGuide();

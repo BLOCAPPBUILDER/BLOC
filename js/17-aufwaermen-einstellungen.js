@@ -50,58 +50,90 @@ function renderWsBaukasten(art){
   app.querySelector("[data-wseigen]").addEventListener("click", function(){ exEditVorgabe = { equip:["none"], cats:["stretch"], reps:1, work:30, rest:10 }; go("#exedit/new"); });
   app.querySelector("[data-wskatalog]").addEventListener("click", function(){ var s = state.db.settings; s.wsTab = "katalog"; s.wsAbt = "workouts"; save(); renderWarmStretch(); window.scrollTo(0, 0); });
 }
-/* Überrasch mich für Mobility & Stretch: Dauer (und bei Dehnen die Körperregionen) wählen, daraus entsteht ein Ablauf zum Prüfen und Starten */
-var WS_SP_DAUER = [5, 10, 15, 20, 30];
+/* „Überrasch mich“ für Mobility & Stretch, aufgebaut wie im Workout-Baukasten (Kevin 29.12.: vorher „ganz dünn“): Dauer als Regler, 1 Bereich, 2 Körperregion,
+   3 Zeiten & Sprachansagen mit Sätzen, Zeit und Pause. Ab Werk 10 s Pause; Dehnen 2 × 30 s, also 60 s je Dehnung (ACSM), Mobility 1 × 40 s. Beginnt jedes Mal von vorn. */
+var WS_SP_WERTE = { warm:{ saetze:1, work:40, rest:10 }, dehn:{ saetze:2, work:30, rest:10 } }, WS_SP_MIN = 5, WS_SP_MAX = 45;
+function wsSpWerte(p){
+  var std = WS_SP_WERTE[p.art], z = (p.werte || {})[p.art] || {};
+  return { saetze:spZahl(z.saetze, std.saetze, 1, 20), work:spZahl(z.work, std.work, 5, 600), rest:spZahl(z.rest, std.rest, 0, 300) };
+}
+function wsHatRegion(art, r){ return wsUebungen(art).some(function(ex){ return wsRegionOk(ex.id, [r]); }); }   // z. B. keine Mobility-Übung für den Nacken
+function wsSpStandard(art){ delete state.db.settings.wsSurprise; return { art:art === "dehn" ? "dehn" : "warm", dur:10, regionen:[], zonen:[], werte:{} }; }
 function buildWsSurprise(p){
-  var art = p.art === "dehn" ? "dehn" : "warm", sel = art === "dehn" ? selArr(p.regionen) : [];
-  var pool = wsUebungen(art).filter(function(ex){ return wsRegionOk(ex.id, sel); });
+  p.art = p.art === "dehn" ? "dehn" : "warm";
+  var sel = selArr(p.regionen), zon = kkNorm(p.zonen), w = wsSpWerte(p), ziel = clamp(p.dur || 10, WS_SP_MIN, WS_SP_MAX)*60;
+  var pool = wsUebungen(p.art).filter(function(ex){ return (!sel.length && !zon.length) || (sel.length && wsRegionOk(ex.id, sel)) || (zon.length && zonePasst(ex, zon)); });   // Regionen und angetippte Muskeln ergänzen sich
   if(!pool.length) return null;
-  var recent = recentExercises(7), ziel = (p.dur || 10)*60;
+  var recent = recentExercises(7);
   shuffle(pool);
   pool.sort(function(a, b){ return (recent[a.id] ? 1 : 0) - (recent[b.id] ? 1 : 0); });   // erst das, was länger nicht dran war (die Reihenfolge davor ist gemischt)
-  var d = { key:"surprise:", src:"surprise", name:"", mode:"individual", reps:6, work:30, rest:10, blockRest:art === "dehn" ? 10 : 20, items:[], ws:art, _params:p };
-  for(var i = 0; i < pool.length; i++){
-    var it = itemFromEx(pool[i].id);
-    if(art === "warm"){ it.reps = Math.min(it.reps, 2); it.work = Math.min(it.work, 40); }   // Aufwärmen: je Übung kurz, damit die gewählte Dauer stimmt
-    it.after = 10;
-    d.items.push(it);
-    if(d.items.length > 2 && workoutDuration(draftRun(d)) > ziel){ d.items.pop(); break; }
+  if(sel.length > 1){   // jede gewählte Region kommt reihum vor
+    var rest = pool.slice(), offen = sel.slice(), reihe = [];
+    while(rest.length){
+      var i = rest.findIndex(function(ex){ return wsRegionenVon(ex.id).some(function(r){ return offen.indexOf(r) > -1; }); });
+      if(i < 0){ if(offen.length === sel.length) i = 0; else { offen = sel.slice(); continue; } }
+      var ex = rest.splice(i, 1)[0]; reihe.push(ex);
+      offen = offen.filter(function(r){ return wsRegionenVon(ex.id).indexOf(r) < 0; }); if(!offen.length) offen = sel.slice();
+    }
+    pool = reihe;
   }
-  if(art === "warm") d.items.sort(function(a, b){ return (EX_INT[a.ex] || 2) - (EX_INT[b.ex] || 2); });   // erst locker, dann zügiger
+  var d = { key:"surprise:", src:"surprise", name:"", mode:"individual", reps:w.saetze, work:w.work, rest:w.rest, blockRest:w.rest, items:[], ws:p.art, _params:p };
+  /* so viele Übungen, wie der Dauer am nächsten kommen; reicht die Auswahl nicht, beginnt eine neue Runde (höchstens fünf) */
+  for(var k = 0; k < pool.length*5; k++){
+    var u = pool[k % pool.length], vor = workoutDuration(draftRun(d));
+    d.items.push({ ex:u.id, reps:w.saetze*(u.perSide ? 2 : 1), work:w.work, rest:w.rest, after:w.rest });
+    if(d.items.length > 1 && Math.abs(workoutDuration(draftRun(d)) - ziel) >= Math.abs(vor - ziel)){ d.items.pop(); break; }
+  }
+  if(p.art === "warm" && d.items.length <= pool.length) d.items.sort(function(a, b){ return (EX_INT[a.ex] || 2) - (EX_INT[b.ex] || 2); });   // erst locker, dann zügiger
   d.name = t("spName", { n:Math.max(1, Math.round(workoutDuration(draftRun(d))/60)) });
   return d;
 }
 function openWsSurprise(art){
-  var s = state.db.settings, root = document.getElementById("overlayRoot");
-  var p = JSON.parse(JSON.stringify(s.wsSurprise || {}));
-  p.art = art;
-  if(WS_SP_DAUER.indexOf(p.dur) < 0) p.dur = 10;
-  p.regionen = selArr(p.regionen).filter(function(r){ return WS_REGIONEN.indexOf(r) > -1; });
-  function zu(){ root.innerHTML = ""; }
+  var s = state.db.settings, root = document.getElementById("overlayRoot"), p = wsSpStandard(art);
+  function zu(){ root.innerHTML = ""; syncGuard(); }
+  function lesen(){
+    var z = p.werte[p.art] = p.werte[p.art] || {};
+    root.querySelectorAll(".sp-werte [data-feld]").forEach(function(el){ z[el.getAttribute("data-feld")] = el.querySelector("input").value; });
+    p.werte[p.art] = wsSpWerte(p);
+  }
   function draw(){
-    var alt = root.querySelector(".sp-sheet"), scrollAlt = alt ? alt.scrollTop : 0;
-    root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet sp-sheet" style="--bereich:var(--ws-color)">'+
-      '<h3>'+svgIcon(ICON_UEBERRASCH, "ico sp-h-ico")+' '+esc(t("surprise"))+' · '+esc(t(art === "dehn" ? "wsDehn" : "wsWarm"))+'</h3>'+
-      '<label>'+t("spDur")+'</label><div class="sp-chips">'+WS_SP_DAUER.map(function(v){
-        return '<button type="button" class="fc-chip'+(p.dur === v ? ' on' : '')+'" data-wsspdur="'+v+'">'+v+' Min</button>'; }).join("")+'</div>'+
-      (art === "dehn" ? '<label>'+esc(t("afRegion"))+' <span class="lbl-hint">'+esc(t("wsSpRegionHint"))+'</span></label><div class="sp-chips">'+WS_REGIONEN.map(function(r){
-        return '<button type="button" class="fc-chip'+(p.regionen.indexOf(r) > -1 ? ' on' : '')+'" data-wsspreg="'+r+'">'+esc(t("rg_"+r))+'</button>'; }).join("")+'</div>' : '')+
+    var alt = root.querySelector(".sp-sheet"), scrollAlt = alt ? alt.scrollTop : 0, w = wsSpWerte(p);
+    root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet sp-sheet sp-ws" style="--bereich:var(--ws-color)">'+
+      '<h3>'+svgIcon(ICON_UEBERRASCH, "ico sp-h-ico")+' '+esc(t("surprise"))+'</h3>'+
+      '<div class="sp-dur"><div class="sp-dur-kopf"><label for="ws-dur">'+t("spDur")+'</label><b id="ws-dur-wert">'+p.dur+' Min</b></div><input type="range" id="ws-dur" min="'+WS_SP_MIN+'" max="'+WS_SP_MAX+'" step="5" value="'+p.dur+'" aria-label="'+esc(t("spDur"))+'"><div class="run-ziel-marken" aria-hidden="true"><span>'+WS_SP_MIN+'</span><span>25</span><span>'+WS_SP_MAX+' Min</span></div></div>'+
+      filterSchrittHTML(1, t("wsSpArt"))+'<div class="seg-row sp-art" role="group">'+["warm", "dehn"].map(function(a){
+        return '<button type="button" data-wsspart="'+a+'" class="'+(p.art === a ? 'active' : '')+'" aria-pressed="'+(p.art === a)+'">'+esc(t(a === "dehn" ? "wsDehn" : "wsWarm"))+'</button>'; }).join("")+'</div>'+
+      filterSchrittHTML(2, t("afRegion"))+'<div class="fc-chips">'+WS_REGIONEN.filter(function(r){ return wsHatRegion(p.art, r); }).map(function(r){
+        return filterChip("data-wsspreg", r, p.regionen.indexOf(r) > -1, svgIcon(wsRegionIcon(r)), t("rg_"+r)); }).join("")+'</div>'+
+      kkFilterHTML("data-wsspzone", p.zonen)+
+      filterSchrittHTML(3, t("optTitle"))+'<div class="sp-werte"><div class="sp-gruppe">'+
+        tpZeile(t("planSaetze"), "ws-saetze", w.saetze, 1, 20, 1, "saetze")+tpZeile(t("timerZeitS"), "ws-work", w.work, 5, 600, 5, "work")+tpZeile(t("timerPauseS"), "ws-rest", w.rest, 0, 300, 5, "rest")+'</div>'+
+        toggleRow("ws-voice", t("voice"), t("voiceDesc"), s.voice === true)+'</div>'+
       '<div class="btn-row sp-foot"><button class="btn btn-secondary" data-cancel>'+t("cancel")+'</button>'+
       '<button class="btn btn-primary" data-spgo>'+t("spGo")+'</button></div>'+
     '</div></div>';
     root.querySelector(".sp-sheet").scrollTop = scrollAlt;
-    root.querySelectorAll("[data-wsspdur]").forEach(function(b){ b.addEventListener("click", function(){ p.dur = parseInt(b.getAttribute("data-wsspdur")); draw(); }); });
-    root.querySelectorAll("[data-wsspreg]").forEach(function(b){ b.addEventListener("click", function(){ p.regionen = selToggle(p.regionen, b.getAttribute("data-wsspreg")); draw(); }); });
+    function on(sel, fn){ root.querySelectorAll(sel).forEach(function(b){ b.addEventListener("click", function(){ lesen(); fn(b); draw(); }); }); }
+    var sd = root.querySelector("#ws-dur");
+    sd.addEventListener("input", function(){ p.dur = parseInt(sd.value); root.querySelector("#ws-dur-wert").textContent = p.dur+" Min"; });
+    on("[data-wsspart]", function(b){ p.art = b.getAttribute("data-wsspart"); p.regionen = selArr(p.regionen).filter(function(r){ return wsHatRegion(p.art, r); }); });
+    on("[data-wsspreg]", function(b){ p.regionen = selToggle(p.regionen, b.getAttribute("data-wsspreg")); });
+    on("[data-wsspzone]", function(b){ p.zonen = selToggle(kkNorm(p.zonen), b.getAttribute("data-wsspzone")); });
+    root.querySelectorAll("[data-kkmodus]").forEach(function(b){ b.addEventListener("click", function(){ setTimeout(draw, 0); }); });   // Detailansicht der Figur: erst speichert der globale Handler
+    var spw = root.querySelector(".sp-werte");
+    bindSteppers(spw, lesen); spw.querySelectorAll(".stepper input").forEach(function(i){ i.addEventListener("change", lesen); });
+    var spv = root.querySelector("#ws-voice"); spv.addEventListener("change", function(){ s.voice = spv.checked; save(); });
     root.querySelector("[data-cancel]").addEventListener("click", zu);
     root.querySelector(".confirm-overlay").addEventListener("click", function(e){ if(e.target.classList.contains("confirm-overlay")) zu(); });
     root.querySelector("[data-spgo]").addEventListener("click", function(){
-      s.wsSurprise = { dur:p.dur, regionen:p.regionen }; save();
+      lesen();
       var d = buildWsSurprise(p);
       if(!d){ showToast(t("spNone")); return; }
-      zu(); coverDraft = d; go("#cover/surprise");
+      save(); root.innerHTML = ""; coverDraft = d; go("#cover/surprise");
     });
   }
   draw();
+  syncGuard();   // Zurück schließt das Fenster (wie im Workout-Baukasten)
 }
 function renderWarmStretch(){
   var s = state.db.settings;
@@ -250,7 +282,8 @@ function koerperFormHTML(s, opt){
   var k = s.koerper || {};
   opt = opt || {};
   function feld(id, label, wert, min, max, klasse, i){
-    return '<div class="kf-zelle'+(klasse ? ' '+klasse : '')+'"><label class="koerper-feld"><span>'+esc(label)+(i || '')+'</span><input type="number" inputmode="decimal" id="'+id+'" min="'+min+'" max="'+max+'" value="'+(wert ? esc(String(wert)) : "")+'"></label><div class="koerper-fehler" id="'+id+'-f" role="alert" hidden></div></div>';
+    var dez = id === "k-kg" || id === "k-geh";   // Kommazahlen: Textfeld, damit „82,5“ und „82.5“ gehen
+    return '<div class="kf-zelle'+(klasse ? ' '+klasse : '')+'"><label class="koerper-feld"><span>'+esc(label)+(i || '')+'</span><input '+(dez ? 'type="text" inputmode="decimal"' : 'type="number" inputmode="numeric" min="'+min+'" max="'+max+'"')+' id="'+id+'" value="'+(wert ? esc(dez ? studioKg(wert) : String(wert)) : "")+'"></label><div class="koerper-fehler" id="'+id+'-f" role="alert" hidden></div></div>';
   }
   function gruppe(titel, inhalt){ return '<section class="kf-gruppe">'+(titel ? '<h4>'+titel+'</h4>' : '')+inhalt+'</section>'; }
   function label(key){ return '<div class="label">'+esc(t(key))+'</div>'; }

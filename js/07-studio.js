@@ -812,6 +812,11 @@ function planEinheitVon(id){
   var p = studioBlocPlan(id), u = p && p.einheit && p.einheit[id];
   return (u === "zeit" || u === "wdh") && planStartArt(p) !== "timer" ? u : "";
 }
+/* Wiederholungen oder Zeit umstellen (BLOC-Karte und erste Karte im Satz-Training): hat der BLOC eine eigene Einheit, ändert sich nur diese */
+function einheitSetzen(id, u){
+  if(planEinheitVon(id)) studioBlocPlan(id).einheit[id] = u; else studioSchreib(id).einheit = u;
+  save();
+}
 function studioEinheit(id){
   var pe = planEinheitVon(id); if(pe) return pe;
   var e = studioEintrag(id);
@@ -1344,8 +1349,7 @@ function planZeilenBinden(root, fn, neuZeichnen, p){
       b.addEventListener("click", function(){
         var u = b.getAttribute("data-pzeinheit") === "zeit" ? "zeit" : "wdh";
         if(studioEinheit(id) === u) return;
-        if(planEinheitVon(id)) studioBlocPlan(id).einheit[id] = u; else eintrag().einheit = u;
-        save();
+        einheitSetzen(id, u);
         if(neuZeichnen) neuZeichnen();
       });
     });
@@ -1516,7 +1520,7 @@ function renderStudioPlan(){
     vibrate(30);
     var pg = pgNachBau && typeof programmFinde === "function" ? programmFinde(pgNachBau) : null;   // aus einem TrainingsBLOC heraus gebaut: gleich dort hinein
     pgNachBau = null;
-    if(pg){ pg.items.push("plan:"+p.id); pg.updatedAt = Date.now(); pgOffen[pg.id] = true; save(); showToast(t("pgNeuBauOk", { n:pg.name })); go("#koerper"); return; }
+    if(pg){ pg.items.push("plan:"+p.id); pg.updatedAt = Date.now(); pgOffenLassen = pg.id; save(); showToast(t("pgNeuBauOk", { n:pg.name })); go("#koerper"); return; }
     showToast(t("blocGespeichert"));
     neu();
   });

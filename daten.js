@@ -320,9 +320,9 @@ var LIB_WORKOUT_ROWS = [
   ["stretch-hips","Hüfte mobil","Hip Mobility","stretch","worlds-greatest hip-flexor-stretch pigeon-stretch butterfly-stretch figure-four",10],
   ["stretch-evening","Entspannt dehnen am Abend","Relaxing Evening Stretch","stretch","forward-fold childs-pose sphinx-stretch spinal-twist butterfly-stretch figure-four",10],
   ["advanced-60","Advanced 60","Advanced 60","mix","burpee-squat-jumps pistol-assist archer-push-ups tuck-jumps leg-raises clap-push-ups bulgarian-split-squats pike-push-ups frogs hollow-hold cossack-squats jackknives",120],
-  ["warmup-ganz","Aufwärmen Ganzkörper","Full-Body Warm-up","mix","jumping-jacks air-squats good-mornings bird-dog reverse-lunges high-knees",20,"1/40/10"],
-  ["warmup-kraft","Aufwärmen vor Kraft","Warm-up before Strength","mix","jumping-jacks scapular-push-ups glute-bridge air-squats good-mornings reverse-lunges plank",20,"1/40/10"],
-  ["warmup-hiit","Aufwärmen vor HIIT","Warm-up before HIIT","cardio","jumping-jacks high-knees fast-feet air-squats lateral-hops skater-jumps",20,"2/20/10"]
+  ["warmup-ganz","Aufwärmen Ganzkörper","Full-Body Warm-up","mix","jumping-jacks air-squats good-mornings bird-dog reverse-lunges high-knees",10,"1/40/10"],
+  ["warmup-kraft","Aufwärmen vor Kraft","Warm-up before Strength","mix","jumping-jacks scapular-push-ups glute-bridge air-squats good-mornings reverse-lunges plank",10,"1/40/10"],
+  ["warmup-hiit","Aufwärmen vor HIIT","Warm-up before HIIT","cardio","jumping-jacks high-knees fast-feet air-squats lateral-hops skater-jumps",10,"2/20/10"]
 ];
 
 /* Schwierigkeit (1 Einsteiger, 2 Mittel, 3 Fortgeschritten) und Ausrüstung je Übung.
@@ -687,7 +687,7 @@ var ILLU_POSES = {
                          Q(null,[28,74],[50,84],[[45,64,63,68],[68,83,88,79]],[[40,67,26,70],[22,72,18,75]])],
   "leg-raises":         [P_LB, qWith(P_LB,{ l:[[54,66,58,48,64,46]] })],
   "jackknives":         [qWith(P_LB,{ a:[[12,84,2,84]] }), Q(null,[34,64],[44,86],[[56,66,66,48,70,46]],[[48,56,62,46]])],
-  "side-jackknives":    [qWith(P_LB,{ a:[[17,81,9,79],[17,84,9,83]], f:true, x:'<path d="M26 83L48 84" style="stroke-width:15"/>' }), Q(null,[28,72],[50,84],[[66,74,84,68,88,66],[64,80,82,74,86,72]],[[21,68,12,64],[21,72,12,68]], '<path d="M30 74L48 83" style="stroke-width:15"/>', true)],   // seitlich liegend: dickerer Körper, beide Arme und Beine weiß und gestreckt (es gibt kein vorn und hinten)
+  "side-jackknives":    [Q([19.5,63.5],[26,70],[52,86],[[70,86,88,85.5,92,81.5],[70,87.5,88,87.5,92,83.5]],[[27.7,85.9,12,89],[37,59,25.5,58]],"",true), Q([25,56.5],[30,64.5],[52,86],[[65,72,78,58.3,81.5,54],[66.6,73.6,79.6,59.9,83.5,55.7]],[[25,79.7,12,89],[41.5,53.5,31,51.3]],"",true)],   // wie das Bild (Kevin 29.12.): auf der Seite aufgestützt, die obere Hand am Kopf, Oberkörper und beide gestreckten Beine kommen zusammen hoch; die Stützhand bleibt am Boden
   "hollow-hold":        [Q([22,70.5],[26,78.5],[50,84],[[68,80,86,74,90,72]],[[15,73,5,69]], "", false, 1, [38,85]), null],   // Banane: Lendenwirbelsäule am Boden, Schultern nur leicht abgehoben (ca. 25°), Kinn leicht zur Brust
   "russian-twists":     [Q(null,[34,60],[46,84],[[60,70,74,74,80,72]],[[42,72,34,80]]), Q(null,[34,60],[46,84],[[60,70,74,74,80,72]],[[48,70,58,76]])],
   "sit-ups":            [SU_LIEGT, SU_OBEN],
@@ -1311,7 +1311,7 @@ var EX_INFO = {
   "bicycle-crunches":["Rückenlage, Hände locker am Kopf, Schultern leicht angehoben.|Ein Knie zur Brust ziehen, das andere Bein strecken.|Den gegenüberliegenden Ellbogen zum Knie drehen und im Wechsel radeln.","Lie on your back, hands lightly at your head, shoulders lifted.|Pull one knee in while extending the other leg.|Rotate the opposite elbow towards the knee and pedal alternately."],
   "leg-raises":["Rückenlage, Beine gestreckt, Hände neben dem Körper.|Die gestreckten Beine bis senkrecht anheben.|Kontrolliert absenken, bei Bedarf mit gebeugten Knien.","Lie on your back, legs straight, hands by your sides.|Lift your straight legs to vertical.|Lower with control, bend your knees if needed."],
   "jackknives":["Rückenlage, Arme über dem Kopf, Beine gestreckt.|Gleichzeitig Oberkörper und Beine anheben und mit den Händen Richtung Füße greifen.|Kontrolliert zurück in die gestreckte Lage.","Lie on your back, arms overhead, legs straight.|Lift your torso and legs at the same time and reach for your feet.|Return with control to the stretched position."],
-  "side-jackknives":["Auf der Seite liegen, die Arme gestreckt über dem Kopf (leichter: unten mit der Hand abstützen, obere Hand am Kopf).|Oberkörper und gestreckte Beine gleichzeitig seitlich anheben.|Langsam absenken, Seite nach jedem Intervall wechseln.","Lie on your side, arms extended overhead.|Lift your torso and straight legs sideways at the same time.|Lower slowly, switch sides after each interval."],
+  "side-jackknives":["Auf der Seite liegen, mit der unteren Hand abstützen, die obere Hand liegt am Kopf.|Oberkörper und gestreckte Beine gleichzeitig seitlich anheben.|Langsam absenken, Seite nach jedem Intervall wechseln.","Lie on your side, propped on your lower hand, top hand at your head.|Lift your torso and straight legs sideways at the same time.|Lower slowly, switch sides after each interval."],
   "hollow-hold":["Rückenlage, den unteren Rücken fest in den Boden drücken.|Schultern und gestreckte Beine leicht anheben, Arme über den Kopf.|Den Körper wie eine Banane halten, leichter mit gebeugten Knien.","Lie on your back and press your lower back into the floor.|Lift your shoulders and straight legs slightly, arms overhead.|Hold a banana shape, easier with bent knees."],
   "russian-twists":["Sitzen, Oberkörper leicht zurückgelehnt, Füße am Boden oder angehoben.|Brustbein aufrecht, Hände vor dem Körper.|Den Oberkörper abwechselnd nach links und rechts drehen.","Sit and lean back slightly, feet on the floor or lifted.|Chest up, hands in front of you.|Rotate your torso from side to side."],
   "sit-ups":["Rückenlage, Knie angewinkelt, Füße am Boden.|Oberkörper kontrolliert bis zum Sitzen aufrollen.|Langsam Wirbel für Wirbel zurückrollen, ohne Schwung.","Lie on your back, knees bent, feet flat.|Roll your torso up to sitting with control.|Roll back down slowly, one vertebra at a time, no momentum."],
@@ -7498,6 +7498,49 @@ Object.keys(GERAET_NEU).forEach(function(id){ STUDIO_GERAET[id] = GERAET_NEU[id]
   P["glute-ham-raise"] = [qWith(P["glute-ham-raise"][0], { x:ghr }),
     qWith(P["glute-ham-raise"][1], { n:[61.2,15.8], p:[44,40.4], l:[[33,56,14,58]], a:[[64.5,26.4,68.3,17.3],[62.4,28.5,68.2,21.6]], x:ghr })];
 })();
+
+/* ===== Gängige Namen (Kevin 29.12.: „Pec Deck ist absolut nicht geläufig“; „die Übungen kannst du schon mal umbenennen“) =====
+   So heißen die Übungen im Studio, abgeglichen mit der gemeinfreien Liste free-exercise-db (Unlicense). Der bisherige Name bleibt in der Suche. id:[Deutsch, Englisch] */
+var NAMEN_GAENGIG = {
+  "butterfly":["Butterfly","Butterfly"], "reverse-butterfly":["Butterfly Reverse","Butterfly Reverse"], "leg-press":["Beinpresse","Leg Press"], "leg-press-45":["Beinpresse 45°","45° Leg Press"],
+  "leg-extension":["Beinstrecker (Maschine)","Leg Extension"], "leg-curl":["Beinbeuger sitzend (Maschine)","Seated Leg Curl"], "lying-leg-curl":["Beinbeuger liegend (Maschine)","Lying Leg Curl"], "adductor-machine":["Adduktoren (Maschine)","Adductor Machine"],
+  "abductor-machine":["Abduktoren (Maschine)","Abductor Machine"], "biceps-machine":["Bizepsmaschine","Biceps Curl Machine"], "ab-crunch-machine":["Crunch (Maschine)","Ab Crunch Machine"], "lat-pulldown":["Latzug","Lat Pulldown"],
+  "close-grip-pulldown":["Latzug eng","Close-Grip Lat Pulldown"], "single-arm-lat-pulldown":["Latzug einarmig","Single-Arm Lat Pulldown"], "straight-arm-pulldown":["Überzug am Kabel","Straight-Arm Pulldown"], "triceps-pushdown":["Trizepsdrücken (Kabelzug)","Triceps Pushdown"],
+  "cable-crossover":["Cable Crossover","Cable Crossover"], "cable-chest-fly":["Fliegende (Kabelzug)","Cable Chest Fly"], "standing-cable-fly":["Fliegende am Kabel (hoch zu tief)","Standing Cable Fly (High to Low)"], "low-to-high-cable-fly":["Fliegende am Kabel (tief zu hoch)","Low-to-High Cable Fly"],
+  "cable-hip-abduction":["Abduktoren (Kabelzug)","Cable Hip Abduction"], "cable-hip-adduction":["Adduktoren (Kabelzug)","Cable Hip Adduction"], "alternating-cable-row":["Kabelrudern im Wechsel","Alternating Cable Row"], "cable-lying-triceps-extension":["Skull Crusher (Kabelzug)","Lying Cable Skull Crusher"],
+  "cable-shrug":["Shrugs (Kabelzug)","Cable Shrug"], "pullover":["Pullover (Kurzhantel)","Dumbbell Pullover"], "skull-crusher":["Skull Crusher (SZ-Stange)","Skull Crusher (EZ-Bar)"], "db-skull-crusher":["Skull Crusher (Kurzhantel)","Dumbbell Skull Crusher"],
+  "single-arm-skull-crusher":["Skull Crusher einarmig","Single-Arm Skull Crusher"], "shrugs":["Shrugs (Kurzhantel)","Dumbbell Shrug"], "barbell-shrug":["Shrugs (Langhantel)","Barbell Shrug"], "smith-shrug":["Shrugs (Multipresse)","Smith Machine Shrug"],
+  "db-incline-shrug":["Shrugs (Schrägbank)","Incline Dumbbell Shrug"], "decline-db-bench":["Negativbankdrücken (Kurzhantel)","Decline Dumbbell Bench Press"], "alternating-db-curl":["Bizepscurl im Wechsel (Kurzhantel)","Alternating Dumbbell Curl"], "db-prone-rear-raise":["Reverse Fly in Bauchlage (Kurzhantel)","Prone Rear Delt Raise"],
+  "reverse-wrist-curl":["Handgelenkcurl im Obergriff","Reverse Wrist Curl"], "goblet-reverse-lunge":["Goblet-Ausfallschritt rückwärts","Goblet Reverse Lunge"], "scaption-raise":["Scaption Raise","Scaption Raise"], "v-raise":["V-Raise","V-Raise"],
+  "suitcase-carry":["Suitcase Carry","Suitcase Carry"], "waiters-carry":["Waiter's Carry","Waiter's Carry"], "suitcase-deadlift":["Suitcase Deadlift","Suitcase Deadlift"], "hang-clean":["Hang Clean","Hang Clean"],
+  "barbell-jammer":["Landmine Push Press","Landmine Push Press"], "glute-ham-raise":["Glute-Ham Raise","Glute-Ham Raise"], "pogo-hops":["Pogo Hops","Pogo Hops"], "prone-w-raise":["Prone W-Raise","Prone W-Raise"],
+  "hip-hinge-drill":["Hip Hinge","Hip Hinge"], "clamshell":["Clamshell","Clamshell"], "reverse-clamshell":["Reverse Clamshell","Reverse Clamshell"], "band-clamshell":["Clamshell (Band)","Band Clamshell"],
+  "side-plank-hip-dip":["Side Plank mit Hüftsenken","Side Plank Hip Dip"], "side-plank-leg-raise":["Side Plank mit Beinheben","Side Plank with Leg Raise"], "side-plank-knees":["Side Plank auf den Knien","Modified Side Plank"], "parallel-bar-knee-raise":["Knieheben im Barrenstütz","Parallel Bar Knee Raise"],
+  "parallel-bar-dips":["Dips (Barren)","Parallel Bar Dips"]
+};
+EXERCISE_ROWS.forEach(function(r){ var n = NAMEN_GAENGIG[r[0]]; if(!n) return;
+  var alt = [r[1], r[2]].filter(function(x){ return n.indexOf(x) < 0; }).join(" ").toLowerCase(); r[1] = n[0]; r[2] = n[1];
+  if(alt) EX_SUCH_ALIAS[r[0]] = (EX_SUCH_ALIAS[r[0]] ? EX_SUCH_ALIAS[r[0]] + " " : "") + alt; });
+/* ===== Stufen nachgezogen (Kevin 29.12.: Knee Push-up und Lateral Step-up „passen absolut nicht zu Intensiv, sondern Beginner“) =====
+   EX_LEVEL: 1 Einsteiger, 2 Mittel, 3 Fortgeschritten. EX_INT: Belastung, 1 = leicht (Aktivierung, Unterarme, Rotatorenmanschette).
+   „Überrasch mich · Intensiv“ zieht nie Belastung 1 und ohne Gewicht nie Stufe 1 (spStufeOk, js/13-teilen-editor.js); mit Gewicht entscheidet das Gewicht. */
+var STUFE_NACH = {
+  /* leicht zu lernen, aber hoher Puls: Mittel */
+  2:"high-knees butt-kicks jump-rope boxer-skip shadow-boxing pogo-hops "+
+    /* gleiche Bewegung wie ihre Schwester auf Stufe 2 (Kurzhantel, Kabel, Kettlebell) */
+    "kb-press db-one-arm-shoulder-press db-alternating-press db-palms-in-press db-neutral-grip-press db-incline-neutral-press kb-front-squat cable-incline-fly cable-lying-fly cable-decline-fly",
+  /* ohne Kraftreserve machbar: Einsteiger */
+  1:"deep-squats cross-jacks cross-body-crunch crunch-arms-straight wrist-curl wrist-pronation wrist-supination band-external-rotation-90 "+
+    /* geführte Grundübungen an Maschine und Kabel: auf Stufe 2 kamen sie im Einsteiger-Plan nie vor. Für alle anderen zählen sie im Plan weiter wie Stufe 2 (PA_MASCHINE_GRUND, js/25) */
+    "leg-press chest-press-machine shoulder-press-machine lat-pulldown row-machine cable-row",
+  3:"v-sit tuck-l-sit"
+}, INT_NACH = {
+  1:"side-lying-external-rotation side-lying-internal-rotation cable-external-rotation cable-internal-rotation band-external-rotation band-internal-rotation band-external-rotation-90 "+
+    "reverse-wrist-curl db-wrist-curl-one-arm db-wrist-curl-hammer cable-wrist-curl band-ankle-dorsiflexion kb-halo pelvic-tilt hip-hinge-drill clamshell reverse-clamshell supine-snow-angels prone-w-raise",
+  2:"farmer-carry deep-squats side-plank reverse-crunch around-world-pullover db-front-raise db-rear-delt-fly one-arm-rear-delt-fly seated-rear-delt-fly cuban-press db-skull-crusher single-arm-skull-crusher tate-press "+
+    "reverse-curl cross-jacks long-arm-crunch crunch-arms-straight boat-hold reverse-plank v-sit tuck-l-sit single-arm-plank single-arm-single-leg-plank"
+};
+[[EX_LEVEL, STUFE_NACH], [EX_INT, INT_NACH]].forEach(function(x){ Object.keys(x[1]).forEach(function(n){ x[1][n].split(" ").forEach(function(id){ x[0][id] = +n; }); }); });
 
 window.BLOC_DATEN = {
   EX_ALIAS:EX_ALIAS,

@@ -291,7 +291,7 @@ var SCHON_WUNSCH = {
   "reverse-plank":["single-leg-glute-bridge"], "hanging-leg-raise":["leg-raises", "hollow-rock"], "toes-to-bar":["leg-raises", "hollow-rock"], "hanging-leg-raise-twist":["leg-raises", "hollow-rock"],
   "farmer-carry":["side-plank"], "suitcase-carry":["side-plank"], "triceps-dips":["push-ups", "incline-push-up"], "parallel-bar-dips":["push-ups", "incline-push-up"],
   "weighted-dip":["floor-press", "push-ups"], "clap-push-ups":["push-ups"], "kb-clean":["kb-swing", "kb-deadlift"], "triceps-curls":["triceps-pushdown", "close-grip-push-ups"],
-  "band-lunge-squat":["band-lying-leg-press"]
+  "band-lunge-squat":["band-lying-leg-press"], "long-arm-crunch":["cross-body-crunch"], "crunch-hands-overhead":["cross-body-crunch"]
 };
 /* Kevin 17.12.: Schattenboxen ist als Ersatz zu mittelmäßig; ohne Sprünge bzw. bei Sprunggelenk dürfen Bear Crawl und Plank Steps
    den Cardio-Platz übernehmen (Fachprüfung Teil 5), wenn sonst kein Ausdauer-Ersatz passt */
@@ -572,6 +572,7 @@ var PA_DRUCK_OHNE_ZUG = 3;
    mit eigenen Wiederholungen; die Satzzahl ist an die Trainingsdauer gekoppelt. Bei „Knie“ bevorzugte, knieschonende Bein-/Hüftübungen. */
 var PA_SAETZE_MAX = { 20:8, 30:12, 45:16, 60:20 };
 var PA_KNIE_GUT = { "glute-bridge":1, "hip-thrust":1, "romanian-deadlift":1, "leg-press":1, "lying-leg-curl":1, "bird-dog":1 };
+var PA_MASCHINE_GRUND = { "leg-press":1, "chest-press-machine":1, "shoulder-press-machine":1, "lat-pulldown":1, "row-machine":1, "cable-row":1 };   // leicht zu lernen (Stufe 1), aber auch für Geübte Grundübungen
 var PA_RUMPF_GUT = { "dead-bug":1, "bird-dog":1, "plank":1, "side-plank":1, "pallof-press":1 };   // Rumpf für Einsteiger
 var PA_KNIE_WARM = ["glute-bridge", "bird-dog", "cat-cow"];
 function paMehrgelenk(ex){ var v = mgVerteilung(ex, true); return Object.keys(v).filter(function(k){ return v[k] >= 0.25; }).length >= 2; }   // ohne Rudermöglichkeit höchstens so viele Druckübungen je Woche
@@ -752,7 +753,7 @@ function paPools(a){
     if(ex.main === "ausdauer" && sanft && (ex.level > 1 || PA_SANFT_RAUS.test(ex.id))) return;
     if(ex.main !== "ausdauer" && kStart && (PA_SPEZIAL_START.test(ex.id) || paKettenPos(ex.id) > 1)) return;
     if(ex.main !== "ausdauer" && PA_KRAFT_NIE.test(ex.id)) return;   // Test 17, G
-    var lv = ex.level || 2, art = exTrainArt(ex);
+    var lv = PA_MASCHINE_GRUND[ex.id] && sw !== "anfaenger" && sw !== "leicht" ? 2 : ex.level || 2, art = exTrainArt(ex);
     var sc = (sw === "anfaenger" ? (lv === 1 ? 3 : lv === 2 ? -1 : -5) : sw === "leicht" ? (lv === 1 ? 3 : lv === 2 ? 1 : -4) : sw === "mittel" ? (lv === 2 ? 3 : lv === 1 ? 2 : 0) : (lv === 3 ? 3 : lv === 2 ? 2 : 0));
     sc += paGrundUebung(ex) + paArtBonus(ex, art, a);
     if(a.niveau === "gar" && lv === 1) sc += 1.5;
@@ -1078,7 +1079,8 @@ function paErzeuge(a0){
         /* Test 9 U4b (Fachregel): Hauptübungen behalten mindestens 3 Sätze; gekürzt wird zuerst bei Isolation und Neben, dann wird Isolation gestrichen */
         ["iso", "neben"].forEach(function(r){ for(var k = z0.length - 1; k >= 0 && summe() > max; k--) if(rollen[k] === r && z0[k].s > 2) z0[k].s--; });
         for(var kh = z0.length - 1; kh >= 0 && summe() > max; kh--) if(rollen[kh] === "haupt" && z0[kh].s > 3) z0[kh].s--;
-        for(var k2 = z0.length - 1; k2 >= 0 && summe() > max; k2--) if(rollen[k2] === "iso"){ mainIds.splice(k2, 1); gruppen.splice(k2, 1); rollen.splice(k2, 1); z0.splice(k2, 1); }
+        var rumpfPflicht = typ === "gk" && (haupt === "allgemein" || a.niveau === "gar" || sw === "anfaenger");   // Test 5, R7: die einzige Rumpfübung des Tages fällt erst weg, wenn sonst keine Isolation mehr da ist
+        [rumpfPflicht, false].forEach(function(halten){ for(var k2 = z0.length - 1; k2 >= 0 && summe() > max; k2--) if(rollen[k2] === "iso" && !(halten && PA_RUMPF_GUT[mainIds[k2]])){ mainIds.splice(k2, 1); gruppen.splice(k2, 1); rollen.splice(k2, 1); z0.splice(k2, 1); } });
         mainIds.forEach(function(id, k){ ziele[id] = z0[k]; });
       })();
       var bname = pt("mainBloc", { z:pt(typ), t:String.fromCharCode(65 + (zaehl[typ] - 1)) });
@@ -1485,14 +1487,20 @@ function paSchritte(){
     { id:"schwer", art:"eins", opt:[["anfaenger", "zzz"], ["leicht", "wave"], ["mittel", "one"], ["schwer", "many"]], pre:"s_", sub:1, key:"schwer" },
     { id:"tage", art:"tage" },
     { id:"dauer", art:"eins", opt:[[20, "t20"], [30, "t30"], [45, "t45"], [60, "t60"]], pre:"d_", spalten:2, key:"dauer" },
+    { id:"train", art:"multi", opt:TRAIN_ARTEN.map(function(x){ return [x, "foto"]; }), pre:"trArt_", key:"train", foto:1, sub2:"t_" },   // vor den Geräten (Kevin 29.12.): die Trainingsart graut dort aus, was nicht dazugehört
     { id:"ausr", art:"multi", opt:[["keine", "no"]].concat(AUSR_IDS.filter(function(x){ return x !== "heim"; }).map(function(x){ return [x, "ausr"]; })), pre:"stGer_", exkl:"keine", chips:1, key:"ausr", t:1 },
-    { id:"train", art:"multi", opt:TRAIN_ARTEN.map(function(x){ return [x, "foto"]; }), pre:"trArt_", key:"train", foto:1, sub2:"t_" },
     { id:"bereiche", art:"bereiche" },
     { id:"einschr", art:"multi", opt:[["keine", "ok"], ["knie", "knee"], ["huefte", "hip"], ["schulter", "shoulder"], ["ellbogen", "elbow"], ["handgelenk", "wrist"], ["sprung", "ankle"]], pre:"e_", exkl:"keine", chips:1, key:"einschr" },
     { id:"impact", art:"eins", opt:[["gerne", "jump"], ["schonend", "soft"]], pre:"i_", sub:1, key:"impact" },
     { id:"sport", art:"sport", opt_:1 },
     { id:"fertig", art:"fertig" }
-  ];
+  ].filter(function(s){ return s.id !== "sport" || (paA && paA.sport); });   // „Anderer Sport“ wird nicht mehr gefragt (Kevin 29.12.); ältere Pläne behalten ihn und können ihn hier entfernen
+}
+/* Geräte im Assistenten wie im Baukasten: grau, was zur gewählten Trainingsart nicht gehört. Antippen nimmt die passende Trainingsart dazu, die Mehrfachauswahl bleibt */
+function paGrau(id, a, frei){
+  if(!a.train.length) return "";
+  if(id === "keine") return a.train.indexOf("body") < 0 && a.ausr.indexOf("keine") < 0 ? "body" : "";
+  return ausrGrau(id, a.ausr, a.train, frei) ? ausrHeimat(id) : "";
 }
 var PA_ICO = {
   dumbbell:'<path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/>', bolt:'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', flame:'<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.5 1 2.2 2 2.5C11 9 11 6 12 3z"/>',
@@ -1547,13 +1555,13 @@ function paZusammen(a){
     ["schwer", pt("k_schwer"), a.schwer ? pt("s_" + a.schwer) : "–"],
     ["tage", pt("k_tage"), tn || "–"],
     ["dauer", pt("k_dauer"), a.dauer ? pt("d_" + a.dauer) : "–"],
-    ["ausr", pt("k_ausr"), a.ausr.map(function(x){ return x === "keine" ? pt("g_keine") : t("stGer_" + x); }).join(", ") || "–"],
     ["train", pt("k_train"), a.train.map(function(x){ return t("trArt_" + x); }).join(", ") || "–"],
+    ["ausr", pt("k_ausr"), a.ausr.map(function(x){ return x === "keine" ? pt("g_keine") : t("stGer_" + x); }).join(", ") || "–"],
     ["bereiche", pt("k_bereiche"), bereicheT || "–"],
     ["einschr", pt("k_einschr"), a.einschr.length ? a.einschr.map(function(e){ return pt("e_" + e); }).join(", ") : pt("e_keine")],
     ["impact", pt("k_impact"), a.impact ? pt("i_" + a.impact) : "–"],
     ["sport", pt("k_sport"), a.sport ? a.sport.name + " · " + progTagName(a.sport.tag) : pt("sp_keiner")]
-  ];
+  ].filter(function(z){ return z[0] !== "sport" || a.sport; });
 }
 function paOptHTML(s, o, an){
   var id = String(o[0]), name = paOptName(s, o[0]);
@@ -1570,12 +1578,14 @@ function paZeichnen(){
     '<h3 class="pa-titel">'+esc(pt("q_" + s.id))+'</h3><p class="pa-hinweis">'+esc(pt("h_" + s.id))+'</p><div class="pa-body" data-pa-body>';
   var weiterOk = true;
   if(s.art === "eins" || s.art === "multi"){
-    if(s.art === "multi") h += '<p class="pa-mehrere">'+esc(pt("mehrere"))+'</p>';
+    var frei = s.id === "ausr" ? ausrFrei(a.train) : null, grauDa = !!frei && s.opt.some(function(o){ return paGrau(o[0], a, frei); });
+    if(s.art === "multi") h += '<p class="pa-mehrere">'+esc(pt("mehrere"))+(grauDa ? ' '+infoIHTML("ausr-grau", t("ausrGrauHint"), { einmal:true }) : '')+'</p>';
     var gew = s.art === "eins" ? a[s.key] : selArr(a[s.key]).map(String);
     h += '<div class="pa-opts'+(s.chips ? ' chips' : '')+(s.spalten === 2 ? ' zwei' : '')+(s.foto ? ' fotos' : '')+'" role="'+(s.art === "eins" ? "radiogroup" : "group")+'">'+s.opt.map(function(o){
       var an = s.id === "einschr" && o[0] === "keine" ? !a.einschr.length : s.id === "fokus" && o[0] === "ausgew" ? (a.fokus.indexOf("ausgew") > -1 || !a.fokus.length) : (s.art === "eins" ? String(gew) === String(o[0]) : gew.indexOf(String(o[0])) > -1);
       var nein = s.id === "schwer" && o[0] === "schwer" && !paSchwerErlaubt(a);
-      var b = paOptHTML(s, o, an);
+      var b = paOptHTML(s, o, an), heimat = frei ? paGrau(o[0], a, frei) : "";
+      if(heimat) b = b.replace('<button type="button" class="pa-opt', '<button type="button" data-heimat="'+heimat+'" aria-label="'+esc(paOptName(s, o[0])+" · "+t("ausrGrauArt", { art:t("trArt_"+heimat) }))+'" class="pa-opt grau');
       return nein ? b.replace('<button type="button" class="pa-opt', '<button type="button" disabled title="'+esc(pt("schwerNein"))+'" class="pa-opt aus') : b;
     }).join("")+'</div>';
     weiterOk = s.opt_ ? true : (s.art === "eins" ? !!gew && String(gew) !== "" : (s.id === "einschr" ? true : gew.length > 0));
@@ -1668,6 +1678,9 @@ function paBinden(s, idx, steps){
       else { l = l.filter(function(x){ return x !== s.exkl; }); var i = l.indexOf(v); if(i > -1) l.splice(i, 1); else l.push(v); }
       a[k] = l;
       if(k === "ziele") a.ziel = l[0] || "";
+      var hm = b.getAttribute("data-heimat");
+      if(hm && l.indexOf(v) > -1 && a.train.indexOf(hm) < 0) a.train = TRAIN_ARTEN.filter(function(x){ return x === hm || a.train.indexOf(x) > -1; });   // graues Gerät: seine Trainingsart kommt dazu
+      if(k === "train") a.ausr = a.ausr.filter(function(x){ return x === "keine" ? l.indexOf("body") > -1 || !l.length : true; }).filter(function(x){ return x === "keine" || ausrBereinigt(l, [x]).length; });   // Geräte, die es in der neuen Auswahl nicht gibt, fallen heraus
       paZeichnen();
     });
   });

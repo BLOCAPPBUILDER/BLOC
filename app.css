@@ -628,6 +628,23 @@ body.dz-mode{ user-select:none; -webkit-user-select:none; cursor:grabbing; }
 .intro-seite h2{ margin:0 0 12px; font-size:25px; line-height:1.2; letter-spacing:-.01em; }
 .intro-seite p{ margin:0; max-width:34ch; font-size:15.5px; line-height:1.55; color:var(--text); }
 .intro-seite .intro-notiz{ margin-top:16px; font-size:13.5px; color:var(--text-dim); }
+/* Haftungshinweis auf der ersten Seite */
+.confirm-sheet.intro-sheet.erste{ max-height:94vh; padding-bottom:0; }
+.intro-sheet.erste .intro-seite{ justify-content:flex-start; padding:0 6px 8px; }
+.intro-sheet.erste .intro-seite .seg-row{ margin:10px 0 0; }
+.intro-sheet.erste .intro-hinweis p:last-child{ margin-bottom:0; }
+.intro-sheet.erste .intro-seite .intro-notiz{ max-width:none; }
+.intro-sheet.erste .intro-knoepfe{ position:sticky; bottom:0; z-index:2; margin:0 -20px; padding:10px 20px calc(16px + env(safe-area-inset-bottom)); background:inherit; }   /* der Knopf bleibt auch auf kleinen Handys sichtbar */
+.intro-sheet.erste .intro-ico{ width:52px; height:52px; border-radius:16px; margin-bottom:8px; }
+.intro-sheet.erste .intro-ico .ico{ width:28px; height:28px; }
+.intro-sheet.erste .intro-seite h2{ margin-bottom:4px; }
+.intro-sheet.erste .intro-seite > p{ font-size:14.5px; line-height:1.4; }
+.intro-sheet.erste .intro-seite .intro-notiz{ margin-top:10px; font-size:13px; }
+.intro-hinweis{ width:100%; margin-top:14px; padding:12px 14px; border:1px solid var(--border); border-radius:18px; border-top-left-radius:6px; background:var(--surface-2); text-align:left; }
+.intro-hinweis h3{ margin:0 0 4px; font-size:16px; font-weight:700; }
+.intro-seite .intro-hinweis p{ max-width:none; font-size:14px; line-height:1.45; }
+.intro-seite .intro-hinweis .klein{ margin-top:8px; font-size:12.5px; color:var(--text-dim); }
+.intro-hinweis a{ color:inherit; font-weight:650; text-underline-offset:3px; white-space:nowrap; }
 .intro-knoepfe{ display:flex; gap:10px; }
 .intro-knoepfe .btn{ margin-top:0; }
 .intro-knoepfe .btn-secondary{ flex:0 0 auto; width:auto; padding-left:22px; padding-right:22px; }
@@ -2706,6 +2723,17 @@ details > summary{ min-height:44px; box-sizing:border-box; }
 .sg-ok:disabled{ opacity:.4; cursor:default; transform:none; }
 .sg-ok:focus-visible, .sg-weiss:focus-visible, .sg-zeilenknopf:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
 .sg-karte{ margin:4px 0 8px; }
+.sz-ziel{ margin:6px 0 8px; padding:10px 12px 12px; font-size:14px; }   /* Zielwerte beim ersten Mal (Satz-Training) */
+.sz-kopf{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 8px; }
+.sz-kopf b{ flex:none; font-size:14px; font-weight:650; }
+.sz-kopf .pz-einheit{ flex:1; max-width:250px; margin:0; }
+.sz-kopf .pz-einheit button{ min-height:40px; }
+:root[data-layout] .satz-root .sz-ziel .pz-einheit button.active{ color:var(--iv-aktiv-text, var(--sel-text)) !important; }
+.satz-eingabe.sz-doppelt .satz-feld:last-child{ display:none; }   /* beim ersten Mal stehen die Sekunden schon in „Dein Ziel“ */
+/* Leiste mit Komma und Nachkommastellen am angetippten Zahlenfeld (js/10-gemeinsam.js) */
+.komma-leiste{ position:fixed; z-index:100000; display:flex; gap:4px; padding:4px; border-radius:16px; color:var(--text); background:linear-gradient(var(--surface), var(--surface)) var(--bg); border:1px solid var(--border); box-shadow:0 8px 24px rgba(0,0,0,.28); }
+.komma-leiste button{ min-width:52px; height:44px; padding:0 8px; border:0; border-radius:12px; background:color-mix(in srgb, var(--text) 9%, transparent); color:inherit; font:inherit; font-size:18px; font-weight:700; font-variant-numeric:tabular-nums; cursor:pointer; }
+.komma-leiste button:active{ background:var(--accent); color:#fff; }
 .satz-karte:has(.sg-zeile.offen) .satz-figur{ display:none; }   /* Kästchen offen: die Figur macht Platz, die Karte scrollt nicht */
 .sg-pct{ display:flex; align-items:center; justify-content:center; gap:4px; min-height:0; margin:6px 0 0; font-size:12px; opacity:.74; font-variant-numeric:tabular-nums; }
 .sg-pct:empty{ display:none; }

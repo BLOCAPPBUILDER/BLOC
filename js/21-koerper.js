@@ -9,7 +9,7 @@
 var KP_WOCHEN = [4, 6, 8, 12];
 var PG_RUBRIKEN = ["mobility", "workout", "run", "bike", "stretch"];
 var pgNachBau = null;   // TrainingsBLOC, in den ein gerade gebauter BLOC gleich hinein soll (Test 3, P7)
-var pgOffen = {};   // aufgeklappte Karten und Wochenpläne (nur für diesen Besuch)
+var pgOffen = {}, pgOffenLassen = "";   // aufgeklappte Karten und Wochenpläne: beim Öffnen der Seite ist alles zu (Kevin 29.12.); offen kommt nur, was man gerade angelegt oder ergänzt hat (pgOffenLassen)
 
 /* Deep Dive: die Muskelgruppen auf der Körperfigur, pro Woche (alle Übungen der Woche) und pro Workout (jedes Training der Woche mit Übungen).
    Die Figur und die Zeilen (viel · am Rande · Lücken) sind die der Körperkarte (kkKopfHTML); die Daten kommen aus dem Trainingsverlauf (history[].ex). */
@@ -483,6 +483,18 @@ function progWochenHTML(){
       return '<div class="ausw-row'+(n ? '' : ' null')+'"><span class="ausw-n">'+esc(t(g.key))+'</span><span class="ausw-bar"><i style="width:'+Math.round((sum[g.id] || 0)/mx*100)+'%"></i></span><b>'+n+'</b></div>'; }).join("")+
     '<div class="dd-fussnote">'+esc(t("pgSaetzeHinweis"))+'</div></div></details>';
 }
+/* Rückfrage vor dem Kalender: ein großer Knopf statt einer Zeile, der man nicht ansah, dass man sie antippen muss (Kevin 29.12.); darüber steht, was eingetragen wird */
+function progKalFrage(p, weg, fn){
+  var root = document.getElementById("overlayRoot"), tage = p.tage.slice().sort(function(a, b){ return a - b; }).map(progTagName).join(" · ");
+  root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet pg-kalfrage" role="dialog" aria-label="'+esc(p.name)+'"><h3>'+esc(nameOder(p.name))+'</h3>'+
+    (weg ? '' : '<p>'+esc(tage+" · "+(p.wochen ? t("progWochenN", { n:p.wochen }) : t("progWoche1")))+'</p>')+
+    '<button type="button" class="btn '+(weg ? 'btn-danger' : 'btn-primary')+'" data-ok>'+svgIcon(weg ? P_TRASH : PA_ICO.cal)+' '+esc(t(weg ? "progAusKalender" : "progUebernehmen"))+'</button>'+
+    '<button type="button" class="btn btn-secondary" data-cancel>'+esc(t("cancel"))+'</button></div></div>';
+  function zu(){ root.innerHTML = ""; }
+  root.querySelector("[data-ok]").addEventListener("click", function(){ zu(); fn(); });
+  root.querySelector("[data-cancel]").addEventListener("click", zu);
+  root.querySelector(".confirm-overlay").addEventListener("click", function(e){ if(e.target.classList.contains("confirm-overlay")) zu(); });
+}
 function renderProgramme(){
   var liste = progSortiert();
   app.innerHTML =
@@ -532,21 +544,21 @@ function renderProgramme(){
   /* „Aus Kalender nehmen“: nur offene Termine dieses TrainingsBLOCs; das Feld bestätigt die Aktion */
   app.querySelectorAll("[data-pgaus]").forEach(function(b){ b.addEventListener("click", function(){
     var p = programmFinde(b.getAttribute("data-pgaus")); if(!p) return;
-    openActionSheet(p.name, [{ ico:P_TRASH, label:t("progAusKalender"), danger:true, fn:function(){
+    progKalFrage(p, true, function(){
       var n = programmAusKalender(p);
       showToast(n ? t("progAusKalenderOk", { n:n }) : t("progAusKalenderLeer"));
       neu();
-    } }]);
+    });
   }); });
   /* „In den Kalender übernehmen“ öffnet nur ein Feld mit „In Kalender übertragen“; danach bleibt man im Trainingsplan */
   app.querySelectorAll("[data-pgok]").forEach(function(b){ b.addEventListener("click", function(){
     var p = programmFinde(b.getAttribute("data-pgok")); if(!p) return;
     if(!p.tage.length){ showToast(t("progKeinTag")); return; }
-    openActionSheet(p.name, [{ ico:P_CHECK, label:t("progInKalender"), fn:function(){
+    progKalFrage(p, false, function(){
       var n = programmUebernehmen(p);
       if(n) showToast(t("progUebernommen", { n:n }));
       neu();
-    } }]);
+    });
   }); });
   // langes Drücken auf eine Karte: Kopieren · Teilen · Löschen (sichtbar bleibt nur der Stern)
   app.querySelectorAll("summary").forEach(function(sm){
