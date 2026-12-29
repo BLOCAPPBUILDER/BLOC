@@ -27,6 +27,6 @@ Der Assistent (`js/25-plan-assistent.js`, Workout-Builder › „Trainingsplan e
 | Leichtwoche im Kalender markiert: Woche 4 (4-Wochen-Plan), 6 (6), 4 und 8 (8) | PA7 | Praxis |
 | Geräte und Trainingsart: es kommen nur Übungen vor, die mit den gewählten Geräten und Trainingsarten möglich sind (Geräte zuerst, „Keine Geräte“ möglich); Fokus über die Körperfigur wie im Katalog-Filter | – | Konzept von BLOC |
 | Einschränkungen (Knie, Schulter, Rücken, Handgelenk, Sprunggelenk) und „gelenkschonend“: Übungen mit passenden Namensbestandteilen entfallen, Ersatz aus dem Katalog | – | **Praxis, ohne Quelle**; keine Therapie |
-| Hochleistungsfertigkeiten (Planche, Muscle-up …) nie in automatischen Plänen | – | Praxis |
+| Skills (Planche, Muscle-up, Handstand, Pistol Squat …, Liste `SKILL_IDS` in js/02) nie in automatischen Plänen | – | Praxis |
 
 Nicht verwendet: Viana 2019 (BJSM) trägt eine „Expression of Concern“. Offen: HIIT-Dosis für Fettverlust, belegte Aufwärmdauer, Übungsanpassungen für Schulter/Handgelenk/Sprunggelenk. Kein Versprechen zu Fettverlust an einzelnen Körperstellen. Keine Ernährungs- oder Medizinberatung.

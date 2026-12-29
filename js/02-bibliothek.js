@@ -116,6 +116,12 @@ function exIstStudio(ex){ return !!ex && (!!STUDIO_NUR[ex.id] || (ex.equip || []
 /* Trainingsart einer Übung (Filter im Baukasten): Fitnessstudio (alles mit Gerät, Hantel, Kettlebell oder Widerstandsband), Calisthenic-Park (Stange, Barren)
    oder Körpergewicht (ganz ohne Ausrüstung). Jede Übung hat genau eine Art; ohne Gewichte und Geräte ist sie nie Fitnessstudio. */
 var TRAIN_ARTEN = ["studio", "cali", "body"];
+/* Skills (Kevin 29.12.): Übungen, die man erst Wochen bis Monate übt, bis sie gelingen. Sie stehen im Katalog in einem eigenen Bereich, getrennt von den klassischen
+   Übungen, und in keinem fertigen Programm außer „Calisthenics Skills“. Nichts, was die App selbst auswählt (Überrasch mich, Plan-Assistent, Tauschen, Ersatz, Lücken,
+   nächste Stufe), nimmt sie – hinzufügen kann man sie jederzeit von Hand. Reihenfolge hier = Reihenfolge im Katalog. */
+var SKILL_IDS = ("frog-stand crow-pose wall-walk wall-handstand-hold freestanding-handstand handstand-push-up pseudo-planche-push-up tuck-planche-hold single-arm-push-up "+
+  "l-sit hanging-l-sit windshield-wipers dragon-flags tuck-front-lever-hold skin-the-cat archer-pull-up muscle-ups pistol-squats shrimp-squat").split(" ");
+function istSkill(x){ return SKILL_IDS.indexOf(x && x.id ? x.id : x) > -1; }
 function exTrainArt(ex){
   var eq = (ex && ex.equip) || [];
   if(eq.some(function(e){ return e === "gym" || e === "db" || e === "kb" || e === "band"; })) return "studio";
@@ -126,6 +132,7 @@ function exTrainArt(ex){
    Farbe und Zuordnung der Kachel bleiben bei exTrainArt */
 function exTrainArten(ex){
   var a = exTrainArt(ex);
+  if(a === "body" && istSkill(ex)) return ["body", "cali"];   // Handstand & Co. gehören zu Calisthenics, auch ohne Stange
   return a === "studio" && ((ex && ex.equip) || []).indexOf("band") > -1 ? ["studio", "cali"] : [a];
 }
 /* Ausrüstung im Filter (Schritt 2): die fünf Geräte-Arten des Fitnessstudios plus Kettlebell und Widerstandsband */

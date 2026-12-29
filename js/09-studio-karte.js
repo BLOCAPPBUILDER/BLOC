@@ -6,7 +6,7 @@ function stGenPool(f){   // f: { train:[...], ausr:[...] }
   f = f || {};
   var train = selArr(f.train), ausr = selArr(f.ausr);
   return EXERCISES.filter(function(ex){
-    return ex.main !== "stretch" && !libHidden("ex:"+ex.id) && spAusrOk(ex, { train:train, ausr:ausr }) && !ruecksichtAus(ex);   // B-10
+    return ex.main !== "stretch" && !istSkill(ex) && !libHidden("ex:"+ex.id) && spAusrOk(ex, { train:train, ausr:ausr }) && !ruecksichtAus(ex);   // B-10
   });
 }
 function stGenBauen(w, n, f){
@@ -597,7 +597,7 @@ var KETTE_START_KURZ = { "copenhagen-plank":15, "hollow-hold":15, "l-sit":15 }; 
 function studioNaechsteStufe(id){
   if(KETTE_OHNE_TIPP[id] || typeof leichterSchwerer !== "function") return null;
   var lz = leichterSchwerer(id);
-  if(!lz || !lz.s || KETTE_OHNE_TIPP[lz.s]) return null;
+  if(!lz || !lz.s || KETTE_OHNE_TIPP[lz.s] || istSkill(lz.s)) return null;
   if(typeof paStufeOk === "function" && !paStufeOk(lz.s, paAntwortenFuer(id))) return null;   // Test 16, H: passt zu Einschränkungen, Geräten und Niveau
   return lz.s;
 }

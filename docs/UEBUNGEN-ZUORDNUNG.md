@@ -2,7 +2,7 @@
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](FACHPRUEFUNG.md)).
 
-Regel: Gerät, Hantel, Kettlebell oder Widerstandsband → **Fitnessstudio**; nur Stange/Barren → **Calisthenic-Park**; keinerlei Ausrüstung → **Körpergewicht**. Ausrüstungsspalte = was der Filter „Ausrüstung“ anbietet. Dehnübungen sind nicht aufgeführt.
+Regel: Gerät, Hantel, Kettlebell oder Widerstandsband → **Fitnessstudio**; nur Stange/Barren → **Calisthenic-Park**; keinerlei Ausrüstung → **Körpergewicht**. Ausrüstungsspalte = was der Filter „Ausrüstung“ anbietet. Dehnübungen sind nicht aufgeführt. Skills (`SKILL_IDS` in js/02, seit 29.12.2026) zählen auch ohne Stange zusätzlich zum Calisthenic-Park und stehen im Katalog in einem eigenen Bereich.
 
 ## Körpergewicht (83)
 

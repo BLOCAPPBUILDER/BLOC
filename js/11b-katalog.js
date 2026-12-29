@@ -74,22 +74,28 @@ function katGruppeVon(ex){
   return KAT_VON_MUSKEL[best] || k || (ex.main === "rumpf" ? "bauch" : "beine");
 }
 var KAT_ICON_UHR = '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>';
-function katIcon(id){ return STUDIO_GRUPPEN_ICON[id] || CAT_ICON[id] || CAT_ICON.weight; }
-/* Bereiche der Übungen: [{ id, name, ids }] in der Reihenfolge Brust, Rücken, Schultern, Arme, Bauch, Beine, Cardio, Eigene.
+/* Kleines i neben „Skills“: was das ist und dass man sie von Hand hinzufügt; einmal gelesen, verschwindet es */
+function katSkillI(id){ return id === "skills" ? infoIHTML("skills", t("katSkillsInfo"), { einmal:true, links:true }) : ""; }
+var KAT_ICON_SKILLS = '<circle cx="12" cy="17" r="2.2"/><path d="M8 21v-4.5l4-3.5 4 3.5V21M12 13V8M12 8L8.5 3M12 8l3.5-5"/>';   // Handstand
+function katIcon(id){ return id === "skills" ? KAT_ICON_SKILLS : STUDIO_GRUPPEN_ICON[id] || CAT_ICON[id] || CAT_ICON.weight; }
+/* Bereiche der Übungen: [{ id, name, ids }] in der Reihenfolge Brust, Rücken, Schultern, Arme, Bauch, Beine, Cardio, Eigene, Skills.
    Ohne Dehnübungen (die stehen unter Mobility & Stretch) und ohne ausgeblendete. */
 function katalogGruppen(){
   var out = KAT_GRUPPEN.map(function(g){ return { id:g.id, name:t(g.key), ids:[] }; }), by = {};
   out.forEach(function(g){ by[g.id] = g; });
+  var skills = { id:"skills", name:t("katSkills"), ids:[] };
   var eigene = { id:"eigene", name:t("stOwn"), ids:[], eigene:true };
   EXERCISES.forEach(function(ex){
     if(ex.main === "stretch" || libHidden("ex:"+ex.id)) return;
     var g = katGruppeVon(ex);
+    if(istSkill(ex)) return void skills.ids.push(ex.id);   // nur hier, nicht zusätzlich beim Muskel
     if(g === "eigene"){
       eigene.ids.push(ex.id);   // immer unter „Eigene Übungen“ ...
       var bg = katBereichEigene(ex); if(bg && by[bg]) by[bg].ids.push(ex.id);   // ... und zusätzlich in ihrem Bereich
     } else (by[g] || by.beine).ids.push(ex.id);
   });
-  out.push(eigene);
+  skills.ids.sort(function(a, b){ return SKILL_IDS.indexOf(a) - SKILL_IDS.indexOf(b); });
+  out.push(eigene, skills);
   return out;
 }
 function katGruppeIds(gruppen){   // Übungs-ID -> Bereich
@@ -427,7 +433,7 @@ function renderKatalogUebungen(){
     var ids = g.ids.filter(artOkOhneOrt);
     if(!ids.length && (!g.eigene || filterAn)) return;
     var neu = g.eigene ? '<button type="button" class="fig-karte st-neu" data-stnew>'+ICON_PLUS+'<span class="fig-name">'+esc(t("stOwnNew"))+'</span></button>' : '';
-    html += zeile(g.id, katIcon(g.id), g.name, ids, false, "", neu);   // Bereiche stehen immer zugeklappt da (auch mit Filter); nur eine Suche klappt Treffer auf
+    html += zeile(g.id, katIcon(g.id), g.name, ids, false, katSkillI(g.id), neu);   // Bereiche stehen immer zugeklappt da (auch mit Filter); nur eine Suche klappt Treffer auf
   });
   // früher (in Air) ausgeblendete Übungen: unten gesammelt, mit „Einblenden“
   var verborgen = EXERCISES.filter(function(ex){ return ex.main !== "stretch" && libHidden("ex:"+ex.id); });
