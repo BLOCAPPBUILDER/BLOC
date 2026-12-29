@@ -7523,7 +7523,7 @@ EXERCISE_ROWS.forEach(function(r){ var n = NAMEN_GAENGIG[r[0]]; if(!n) return;
   if(alt) EX_SUCH_ALIAS[r[0]] = (EX_SUCH_ALIAS[r[0]] ? EX_SUCH_ALIAS[r[0]] + " " : "") + alt; });
 /* ===== Stufen nachgezogen (Kevin 29.12.: Knee Push-up und Lateral Step-up „passen absolut nicht zu Intensiv, sondern Beginner“) =====
    EX_LEVEL: 1 Einsteiger, 2 Mittel, 3 Fortgeschritten. EX_INT: Belastung, 1 = leicht (Aktivierung, Unterarme, Rotatorenmanschette).
-   „Überrasch mich · Intensiv“ zieht nie Belastung 1 und ohne Gewicht nie Stufe 1 (spStufeOk, js/13-teilen-editor.js); mit Gewicht entscheidet das Gewicht. */
+   Beide gelten für Plan-Assistent und Ersatz; „Überrasch mich“ hat eine eigene Einteilung (SP_KLASSEN, unten). */
 var STUFE_NACH = {
   /* leicht zu lernen, aber hoher Puls: Mittel */
   2:"high-knees butt-kicks jump-rope boxer-skip shadow-boxing pogo-hops "+
@@ -7541,6 +7541,45 @@ var STUFE_NACH = {
     "reverse-curl cross-jacks long-arm-crunch crunch-arms-straight boat-hold reverse-plank v-sit tuck-l-sit single-arm-plank single-arm-single-leg-plank"
 };
 [[EX_LEVEL, STUFE_NACH], [EX_INT, INT_NACH]].forEach(function(x){ Object.keys(x[1]).forEach(function(n){ x[1][n].split(" ").forEach(function(id){ x[0][id] = +n; }); }); });
+
+/* ===== Intensität in „Überrasch mich“ (Kevin 29.12., zweite Runde) =====
+   Unabhängig von EX_LEVEL (wie schwer eine Übung zu lernen ist; das nutzen Plan-Assistent und Ersatz weiter). Hier zählt nur, was bei Leicht, Mittel und Intensiv kommt.
+   Ohne Gerät: Intensiv „nur Übungen, die den Puls hochtreiben und einigermaßen schwer sind“. Übungen, „bei denen man nur etwas hebt“, und leichte Liegestütze nie bei Intensiv, „nur ganz selten in medium“.
+   Bei Leicht keine Burpees. Stationäres (Halten) nur bei Leicht.
+   Schlüssel = Stufen, auf denen die Übung regulär kommt. "1" bei Mittel ganz selten, "3" bei Mittel höchstens eine, "3x" dort nie; "a" = anstrengend, treibt den Puls aber weniger: bei Intensiv nur etwa jede fünfte; "h" = Halten, nur Leicht;
+   "k" = schwere Kraft ohne hohen Puls, nur bei Intensiv und nur, wenn die Auswahl sonst zu klein ist; "s" = nur bei Mittel, ganz selten; "0" = kommt nie von selbst. */
+var SP_KLASSEN = {
+  "h":"plank side-plank side-plank-knees squat-hold wall-sit bridge-hold reverse-plank superman-hold boat-hold single-leg-stand dead-hang active-hang support-hold",
+  "0":"hollow-hold v-sit tuck-l-sit copenhagen-plank single-arm-plank single-arm-single-leg-plank",
+  "1":"crunch oblique-crunch toe-touches heel-touches swimmers good-mornings hip-hinge-drill pelvic-tilt dead-bug bird-dog reverse-snow-angels supine-snow-angels prone-y-raise prone-t-raise prone-w-raise scapular-push-ups scapular-pull-ups "+
+    "side-lying-leg-raise side-lying-hip-adduction standing-hip-extension standing-hip-abduction prone-hip-extension fire-hydrant donkey-kick clamshell reverse-clamshell glute-bridge "+
+    "calf-raises single-leg-calf-raise donkey-calf-raise backpack-calf-raise towel-adductor-slide chair-squat step-up lateral-step-up incline-push-up wall-push-up knee-push-ups captains-chair parallel-bar-knee-raise",
+  "12":"air-squats deep-squats sumo-squat reverse-lunges forward-lunges crunch-arms-straight cross-body-crunch sit-ups butterfly-sit-up twisting-sit-up bicycle-crunches "+
+    "inchworm jumping-jacks cross-jacks fast-feet lateral-shuffle stair-climbing backpack-row backpack-one-arm-row backpack-curl backpack-triceps-extension inverted-rows negative-pull-ups negative-dips hanging-knee-raise",
+  "2":"push-ups wide-push-up close-grip-push-ups diamond-push-ups reverse-grip-push-up sphinx-push-ups staggered-hands-push-up single-leg-push-up decline-push-up shoulder-tap-push-up push-up-rotation deficit-push-up "+
+    "towel-slide-push-up towel-chest-fly pike-push-ups elevated-pike-push-up triceps-dips plank-shoulder-taps crab-walk towel-prone-pull "+
+    "split-squats bulgarian-split-squats walking-lunges side-lunges curtsy-lunge transverse-lunge lunge-with-rotation lateral-lunge-pulses cossack-squats pistol-assist sissy-squat towel-reverse-lunge towel-side-lunge "+
+    "single-leg-rdl single-leg-glute-bridge hamstring-walkout towel-sliding-leg-curl leg-raises reverse-crunch crunch-hands-overhead long-arm-crunch russian-twists flutter-kicks scissor-kicks hollow-rock judo-flip "+
+    "side-jackknives plank-hip-dips plank-toe-touch side-plank-hip-dip side-plank-leg-raise towel-plank-slide towel-rollout "+
+    "plank-burpees butt-kicks lateral-hops single-leg-hop pogo-hops box-step-ups single-leg-push-off shadow-boxing jump-rope boxer-skip bodyweight-curl",
+  "23":"burpees jump-squats skater-jumps star-jumps squat-jacks mountain-climbers cross-body-mountain-climbers high-knees sprint-in-place alternate-leg-push-off plank-jacks plank-steps hindu-squat jump-rope-high-knees "+
+    "pull-ups chin-ups neutral-grip-pull-up wide-grip-pull-up rung-pull-ups monkey-bar-traverse hanging-leg-raise hanging-leg-raise-twist parallel-bar-dips chest-dip straight-bar-dip ring-push-up",
+  "23a":"jackknives hand-release-push-up spiderman-push-up hindu-push-up towel-knee-tuck towel-straight-leg-tuck",
+  "3":"burpee-squat-jumps jump-forward-burpees jump-forward-squats stand-up-jumps frogs tuck-jumps jump-lunges broad-jump box-jump lateral-box-jump bear-crawl",
+  "3xa":"clap-push-ups",
+  "3x":"double-unders burpee-pull-ups commando-pull-ups chest-to-bar-pull-up toes-to-bar",
+  "s":"bear-plank-rockback-push-up",
+  "k":"nordic-curl archer-push-ups"
+}, EX_SP = {};
+Object.keys(SP_KLASSEN).forEach(function(k){ SP_KLASSEN[k].split(" ").forEach(function(id){ EX_SP[id] = k; }); });
+/* Mit einstellbarem Widerstand (Hantel, Kabel, Maschine, Band) gibt es keine Stufe, dort entscheidet das Gewicht. Nur zwei Fragen zählen:
+   Maschinen und Multipresse führen die Bewegung und kommen nur bei Leicht – außer diesen, dort bewegt man sich frei: */
+var SP_FREI = "back-extension reverse-hyperextension decline-sit-up glute-ham-raise sled-push".split(" "),
+/* Welche treiben auch mit Gewicht den Puls? Bei Intensiv bevorzugt */
+SP_PULS_GEWICHT = ("kb-swing kb-one-arm-swing kb-clean kb-snatch kb-double-push-press db-thruster barbell-thruster push-press barbell-push-press db-clean power-clean hang-clean clean-and-press single-arm-db-snatch "+
+  "db-plyo-squat db-walking-lunge renegade-row sled-push farmer-carry front-rack-carry band-push-ups").split(" "),
+/* Kleine Übungen für Gelenke und Unterarme: nie bei Intensiv */
+SP_KLEIN = /wrist|external-rotation|internal-rotation|kb-halo|dorsiflexion|terminal-knee|plate-pinch/;
 
 window.BLOC_DATEN = {
   EX_ALIAS:EX_ALIAS,
@@ -7633,7 +7672,7 @@ window.BLOC_DATEN = {
   EX_MUSCLES:EX_MUSCLES,
   AUFWAERM_IDS:AUFWAERM_IDS,
   AUFWAERM_UEBUNGEN:AUFWAERM_UEBUNGEN,
-  EX_INT:EX_INT,
+  EX_INT:EX_INT, EX_SP:EX_SP, SP_FREI:SP_FREI, SP_PULS_GEWICHT:SP_PULS_GEWICHT, SP_KLEIN:SP_KLEIN,
   STUDIO_GRUPPEN:STUDIO_GRUPPEN,
   STUDIO_ZIEL:STUDIO_ZIEL,
   STUDIO_GERAET:STUDIO_GERAET,

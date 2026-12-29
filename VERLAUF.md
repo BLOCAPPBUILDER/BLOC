@@ -5,6 +5,17 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-29 · Überrasch mich: Intensität neu geordnet (Fassung 2026-12-29-6)
+
+- **Eigene Einteilung** (`SP_KLASSEN`, daten.js; `spKlasse`, `spStufeOk`, `spVorrat`, js/13), unabhängig von `EX_LEVEL` (wie schwer eine Übung zu lernen ist). Plan-Assistent und Ersatz bei Rücksicht rechnen weiter mit `EX_LEVEL`.
+- **Mit Gewicht oder Band:** keine Stufe, dort entscheidet das Gewicht. Geführte Geräte (Maschinen, Multipresse; Ausnahmen `SP_FREI`) kommen nur bei Leicht, dort gern. Kabelzug zählt als frei. Technisch schwere Übungen nicht bei Leicht, kleine Gelenk- und Unterarmübungen nicht bei Intensiv.
+- **Leicht:** auch Halten, leichte Liegestütze, Bein- und Armheben; keine Burpees. **Mittel:** nichts Gehaltenes oder Geführtes, höchstens ein Burpee und höchstens eine besonders harte Übung, etwas Leichtes nur in etwa jedem siebten Vorrat.
+- **Intensiv:** ohne Gerät vier von fünf Übungen Pulstreiber (Burpees, Sprünge, Bear Crawl), der Rest anstrengende Rumpf- und Liegestützübungen. Mit Geräten, Band oder Stange ist etwa jede dritte Übung ein Pulstreiber, auch wenn „Körpergewicht“ nicht gewählt ist (`spPulsDazu`).
+- Gilt für Zufall, Schwerpunkt, Tauschen und die Burpee-Regel. Ein Stern hebt nur „selten“ auf, nicht „nie“. Bei enger Auswahl (nur Maschinen, nur Waden) zählt die Auswahl mehr.
+- Reicht der Vorrat nicht für alle Plätze, gehen die Runden jetzt auf (Park bei Leicht lag bis zu 5 Minuten daneben, jetzt höchstens 1,5).
+- „Locker“ heißt hier jetzt „Leicht“. Erklärung als kleines i neben „Intensität“.
+- Folge: Ohne Gerät trainiert „Mittel“ den oberen Rücken kaum noch, weil es dafür ohne Hilfsmittel nur Armheben in Bauchlage gibt.
+
 ## 2026-12-29 · Rückmeldung nach dem Training: 12 Punkte (Fassung 2026-12-29-5)
 
 - **Gängige Namen** (`NAMEN_GAENGIG`, daten.js): 57 Übungen heißen jetzt wie im Studio üblich, z. B. Butterfly statt Pec Deck, Butterfly Reverse, Latzug, Beinstrecker, Skull Crusher, Shrugs. Die alten Namen findet die Suche weiter (`EX_SUCH_ALIAS`). Namen mit fremden Marken bleiben ersetzt.
