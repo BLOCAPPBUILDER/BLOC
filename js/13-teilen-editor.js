@@ -1207,19 +1207,19 @@ function spFamilieDoppelt(liste, ex){ var f = SP_FAMILIE[ex.id]; return !!f && l
 function spStufeOk(ex, level){
   var k = spKlasse(ex), fav = level < 3 && isExFav(ex.id);
   if(level === 1) return /[1hg]/.test(k) || (fav && !istBurpee(ex));
-  return k.indexOf(level) > -1 || (fav && !/[hg]/.test(k));
+  // Kevin 29.12.: die Leichten bleiben für sich und gehen nicht nach oben; Mittel und Intensiv mischen sich (bei Mittel ohne die Übungen, die man erst lange übt: „x“)
+  var passt = /[23]/.test(k) && (level === 2 ? k.indexOf("x") < 0 : k !== "12");
+  return passt || (fav && k !== "1" && !/[hg]/.test(k));
 }
 function spIstPuls(ex){ return !ex.custom && exTrainArt(ex) === "body" && /3x?$/.test(spKlasse(ex)); }
-function spPulsTeil(andere){ return andere.every(function(ex){ return exTrainArt(ex) === "body" && !ex.custom; }) ? .8 : 1/3; }
+function spPulsTeil(andere){ return andere.every(function(ex){ return exTrainArt(ex) === "body" && !ex.custom; }) ? .6 : 1/3; }
 /* Braucht nichts und geht deshalb überall, auch wenn nur Geräte oder der Park gewählt sind: bei „Intensiv“ die Pulstreiber, sonst zum Füllen leerer Muskelbereiche */
 function spGehtImmer(ex){ return !ex.custom && exTrainArt(ex) === "body" && !exAusr(ex).length && fuerBau(ex) && !istSkill(ex) && !ruecksichtAus(ex) && !libHidden("ex:"+ex.id); }
 function spPulsDazu(ex, p){ return p.level === 3 && spIstPuls(ex) && spGehtImmer(ex); }
-/* Bleibt ein Muskelbereich ganz leer, kommt dafür genau eine Übung aus den anderen Bereichen dazu (Kevin 29.12.: „Dort wo es Lücken gibt nehmen wir welche aus den anderen Bereichen“):
-   aus einer anderen Stufe (ohne Gerät der obere Rücken) oder eine ohne Gerät (im Park die Beine). Ab „Mittel“ nichts Gehaltenes, Geführtes oder Seltenes, bei „Leicht“ nichts Schwereres;
-   bei „Intensiv“ am liebsten aus „Mittel“, sonst etwas, das durchgehend in Bewegung ist. */
-var SP_BEWEGT = ["swimmers", "reverse-snow-angels"];
+/* Bleibt ein Muskelbereich ganz leer, kommt dafür genau eine Übung aus den anderen Bereichen dazu (Kevin 29.12.: „Dort wo es Lücken gibt nehmen wir welche aus den anderen Bereichen“),
+   im Park für die Beine eine ohne Gerät. Leichtes geht dabei nicht nach oben („Die Leichten bleiben für sich“): ohne Gerät bleibt der Rücken ab „Mittel“ deshalb frei. */
 function spZonen(ex){ var s = kkSumme([ex.id]); return Object.keys(s).filter(function(z){ return s[z] >= .3 && kkWichtig(z); }); }
-function spFuellRang(ex, level){ var k = spKlasse(ex); if(level === 1) return /1/.test(k) ? 0 : 9; if(spStufeOk(ex, level) && !istBurpee(ex)) return 0; return istBurpee(ex) || !/[12k]/.test(k) ? 9 : /2|k/.test(k) ? 0 : level === 2 || SP_BEWEGT.indexOf(ex.id) > -1 ? 1 : 2; }
+function spFuellRang(ex, level){ var k = spKlasse(ex); if(level === 1) return /1/.test(k) ? 0 : 9; return !istBurpee(ex) && (spStufeOk(ex, level) || k === "k") ? 0 : 9; }
 function spFuellen(vorrat, alle, level){
   var da = {}, aus = [];
   function merke(ex){ spZonen(ex).forEach(function(z){ da[z] = true; }); }
@@ -1241,10 +1241,9 @@ function spVorrat(alle, level, mindestens){   // mindestens: beim Tauschen reich
   if(!SP_NOTNAGEL[level]) level = 2;
   function eine(l){ return l.length ? [l[Math.floor(Math.random()*l.length)]] : []; }
   var gut = alle.filter(function(ex){ return spStufeOk(ex, level) || (!freiDa && spGefuehrt(ex)); });
-  if(level === 2){   // höchstens eine besonders harte Übung und ein Burpee, ganz selten etwas Leichtes
+  if(level === 2){   // höchstens ein Burpee; ganz selten die Übung, die nur hierher gehört („s“)
     var rest = alle.filter(function(ex){ return gut.indexOf(ex) < 0; });
-    gut = gut.concat(Math.random() < .5 ? eine(rest.filter(function(ex){ return spKlasse(ex) === "3"; })) : [],
-      Math.random() < .15 ? eine(rest.filter(function(ex){ return /^[1s]$/.test(spKlasse(ex)); })) : []);
+    gut = gut.concat(Math.random() < .15 ? eine(rest.filter(function(ex){ return spKlasse(ex) === "s"; })) : []);
     var bur = gut.filter(istBurpee), stern = bur.filter(function(ex){ return isExFav(ex.id); }), bleibt = eine(stern.length ? stern : bur);
     gut = gut.filter(function(ex){ return !istBurpee(ex) || bleibt.indexOf(ex) > -1; });
   }
@@ -1288,7 +1287,7 @@ function buildSurprise(p){
     var fuell = [];
     var alle = pool; pool = spVorrat(alle, p.level, Math.max(4, anzahl ? 0 : Math.ceil(plaetze/5)));   // lange Trainings brauchen mehr verschiedene Übungen, sonst werden es zu viele Runden
     if(!zonen.length && !fokus.length && trainMains.indexOf("kraft") > -1){   // ein Bereich ohne passende Übung bekommt eine aus den anderen Stufen; dann ist sie die einzige leichte
-      var sicher = pool.filter(function(ex){ return p.level !== 2 || !/^[1s]$/.test(spKlasse(ex)) || isExFav(ex.id); });   // das zufällige Leichte zählt nicht; Geführtes, das nur gewählt ist, schon
+      var sicher = pool.filter(function(ex){ return p.level !== 2 || spKlasse(ex) !== "s" || isExFav(ex.id); });   // das seltene „s“ zählt nicht; Geführtes, das nur gewählt ist, schon
       fuell = spFuellen(sicher, alle.concat(EXERCISES.filter(function(ex){ return spGehtImmer(ex) && trainMains.indexOf(ex.main) > -1 && alle.indexOf(ex) < 0; })), p.level);
       if(fuell.length) pool = sicher.concat(fuell.filter(function(ex){ return sicher.indexOf(ex) < 0; }));
     }
@@ -1301,7 +1300,7 @@ function buildSurprise(p){
     }
     var schnittGr = function(l){ return l.reduce(function(m, ex){ return m + gr(ex); }, 0) / Math.max(1, l.length); };
     var nUeb = gew ? Math.max(2, Math.round(n / schnittGr(pool))) : n;   // so viele Übungen werden es ungefähr
-    // Intensiv: mit Geräten, Band oder Stange treibt etwa jede dritte Übung den Puls (Burpees, Bear Crawls …), nur mit dem Körpergewicht vier von fünf
+    // Intensiv: mit Geräten, Band oder Stange treibt etwa jede dritte Übung den Puls (Burpees, Bear Crawls …), nur mit dem Körpergewicht gut die Hälfte, der Rest aus „Mittel“
     var andere = p.level === 3 ? pool.filter(function(ex){ return !spIstPuls(ex); }) : [], pulsDrin = 0;
     pool.puls = andere.length > 0 && andere.length < pool.length;
     if(pool.puls && gew) nUeb = Math.max(2, Math.round(1.5*n / (schnittGr(andere) + .5)));
@@ -1326,12 +1325,12 @@ function buildSurprise(p){
       pool.forEach(function(ex){
         if(picked.indexOf(ex) > -1) return;
         var pr = exProfile(ex), sc = Math.random()*1.5;
+        var treiber = pool.puls && spIstPuls(ex);   // Pulstreiber wechseln sich ab: für sie zählen weder Drücken gegen Ziehen noch Grundmuster und Muskelkarte
         if(prev && pr.region === prev.region && pr.region !== "full") sc -= 3;
         if(prev2 && pr.region === prev2.region && pr.region !== "full") sc -= 1;
-        if(pr.pattern === "push") sc += push > pull ? -2 : push < pull ? 1.5 : 0;
-        if(pr.pattern === "pull") sc += pull > push ? -2 : pull < push ? 1.5 : 0;
+        if(!treiber && pr.pattern === "push") sc += push > pull ? -2 : push < pull ? 1.5 : 0;
+        if(!treiber && pr.pattern === "pull") sc += pull > push ? -2 : pull < push ? 1.5 : 0;
         if(avoidRecent && recent[ex.id]) sc -= 5;
-        var treiber = pool.puls && spIstPuls(ex);   // Pulstreiber wechseln sich ab: für sie zählen Grundmuster und Muskelkarte nicht
         var gm = grundAn && !treiber ? exGrundMuster(ex) : "", ig = exIsoGruppe(ex);
         if(treiber) sc += Math.random()*5;
         if(spFamilieDoppelt(picked, ex)) sc -= 40;
@@ -1344,7 +1343,7 @@ function buildSurprise(p){
         if(ig && isoGr[ig]) sc -= 20;
         if(gr(ex) > offen + tol) sc -= 25;   // passt nicht mehr hinein (z. B. nur noch ein Platz: keine Übung je Seite)
         if(gew && !spMitGewicht(ex)) sc -= (schnitt > 1.2 ? 2*(schnitt - 1) : 0) + (ohneGew && offen < 10 ? 8 : 0);   // lange Trainings nicht mit lauter kurzen Übungen füllen; ein Gewicht ist immer dabei
-        if(rotate.length && keys(ex).some(function(c){ return rotate.indexOf(c) > -1 && !covered[c]; })) sc += 2;
+        if(!treiber && rotate.length && keys(ex).some(function(c){ return rotate.indexOf(c) > -1 && !covered[c]; })) sc += 2;
         if(!picked.length) sc += ex.level === 1 ? 1 : ex.level === 3 ? -1.5 : 0;
         // Intensität: Leicht meidet auch mit Gewicht, was den Puls treibt; Intensiv nimmt es gern
         if(p.level === 1) sc += (EX_INT[ex.id] || 2) === 3 ? -7 : spGefuehrt(ex) ? 1.6 : 0;   // Kevin 29.12.: bei „Einfach“ gern die üblichen Studio-Geräte
@@ -1414,6 +1413,23 @@ function buildSurprise(p){
     }
     picked.push(f);
   });
+  // Park auf Leicht (Kevin 29.12.: „Ja, dazumischen“): reichen Stange und Barren nicht für verschiedene Bewegungen, ersetzt eine Bodenübung die doppelte Variante
+  if(p.level === 1 && !anzahl && picked.length && p.train && p.train.indexOf("cali") > -1){
+    var boden = shuffle(EXERCISES.filter(function(ex){
+      return spGehtImmer(ex) && spStufeOk(ex, 1) && trainMains.indexOf(ex.main) > -1 && (EX_INT[ex.id] || 2) < 3 && !istBurpee(ex) && !SP_KLEIN.test(ex.id) &&
+        ((!zonen.length && !fokus.length) || (zonen.length && zonePasst(ex, zonen)) || (fokus.length && catMatch(fokus, ex.cats)));
+    }));
+    var rang = function(ex, i){ var neu = picked.slice(); neu[i] = ex; return 10*leer(neu).length + (spKlasse(ex) === "h" ? 2 : 0) + (recent[ex.id] ? 1 : 0) + (gr(ex) === gr(picked[i]) ? 0 : 5); };
+    picked.forEach(function(alt, i){
+      if(isExFav(alt.id) || !spFamilieDoppelt(picked.slice(0, i), alt)) return;
+      var best = null, wert = 1e9;
+      boden.forEach(function(ex){
+        if(picked.indexOf(ex) > -1 || spFamilieDoppelt(picked, ex)) return;
+        var r = rang(ex, i); if(r < wert){ wert = r; best = ex; }
+      });
+      if(best) picked[i] = best;
+    });
+  }
   var gemischt = !!gew && picked.some(spMitGewicht), runden = tm.einmal && !anzahl && picked.length && !gemischt ? clamp(Math.round(plaetze / belegt()), 1, 8) : 1, items = [];
   items = spItems(picked, p, runden, gemischt);
 
@@ -1470,14 +1486,14 @@ function buildFokus(w, p){
   });
   // ein gewählter Regler zählt mehr als die Intensität: gibt es für die Gruppe fast nichts, kommt Leichteres dazu (ohne Gerät: der Rücken)
   gruppen.forEach(function(g){
-    var l = topf[g.id] || [], mehr = l.length > 2 ? [] : shuffle(dabei.filter(function(ex){ return haupt(ex) === g.id && l.indexOf(ex) < 0 && !istBurpee(ex) && !/[hg]/.test(spKlasse(ex)); }));
+    var l = topf[g.id] || [], mehr = l.length > 2 ? [] : shuffle(dabei.filter(function(ex){ return haupt(ex) === g.id && l.indexOf(ex) < 0 && !istBurpee(ex) && !/[hg]/.test(spKlasse(ex)) && (p.level === 1 || !l.length); }));
     mehr.sort(function(a, b){ return (/[23]/.test(spKlasse(b)) ? 1 : 0) - (/[23]/.test(spKlasse(a)) ? 1 : 0); });
     if(mehr.length) topf[g.id] = l.concat(mehr.slice(0, 3 - l.length));
   });
-  // Intensiv: in jeder Muskelgruppe ist etwa jede dritte Übung ein Pulstreiber (nur mit Körpergewicht: vier von fünf); Leicht: jede zweite ein geführtes Gerät
+  // Intensiv: in jeder Muskelgruppe ist etwa jede dritte Übung ein Pulstreiber (nur mit Körpergewicht: zwei von drei); Leicht: jede zweite ein geführtes Gerät
   var nurKoerper = p.level === 3 && spPulsTeil(Object.keys(topf).reduce(function(l, g){ return l.concat(topf[g]); }, []).filter(function(ex){ return !spIstPuls(ex); })) > .5;
   if(p.level !== 2) Object.keys(topf).forEach(function(g){
-    var vor = p.level === 1 ? spGefuehrt : nurKoerper ? function(ex){ return !spIstPuls(ex); } : spIstPuls, je = p.level === 1 ? 2 : nurKoerper ? 5 : 3,
+    var vor = p.level === 1 ? spGefuehrt : nurKoerper ? function(ex){ return !spIstPuls(ex); } : spIstPuls, je = p.level === 1 ? 2 : 3,
         gern = topf[g].filter(vor), rest = topf[g].filter(function(ex){ return !vor(ex); }), aus = [], start = Math.floor(Math.random()*2) + je - 2;
     while(gern.length || rest.length) aus.push((aus.length % je === start && gern.length) || !rest.length ? gern.shift() : rest.shift());
     topf[g] = aus;
