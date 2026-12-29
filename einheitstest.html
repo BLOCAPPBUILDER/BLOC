@@ -5265,9 +5265,9 @@
     gleich(W.satzLoeschen("bench-press", 1), true, "gelöscht"); gleich(JSON.stringify(s.studio["bench-press"].log[1].s), "[[60,10],[60,7]]", "der mittlere ist weg"); W.satzLoeschen("bench-press", 0); W.satzLoeschen("bench-press", 0);
     gleich([s.studio["bench-press"].log.length, W.studioArbeitsKg("bench-press")], [1, 55], "Runde weg, Gewicht wie davor"); gleich(W.satzLoeschen("bench-press", 0), false, "nichts mehr zu löschen");
   }); });
-  test("Überrasch mich: ab Werk 1 Minute und 15 s Pause bzw. 3 × 12, eigene Werte gelten für alle Übungen", function () { ntWelt(function (s) {
-    [1, 2, 3].forEach(function (l) { var d = W.buildSurprise({ dur: 20, level: l, train: ["body"], avoid: false }); wahr(d.items.length > 2 && d.items.every(function (i) { return i.work === 60 && i.rest === 15; }) && d.blockRest === 15, "Stufe " + l + ": " + JSON.stringify(d.items)); nah(W.workoutDuration(W.draftRun(d)) / 60, 20, 2.5, "Dauer Stufe " + l); });
-    var e = W.buildSurprise({ dur: 20, level: 2, train: ["body"], avoid: false, zeit: { work: 40, rest: 20 } }); wahr(e.items.every(function (i) { return i.work === 40 && i.rest === 20; }), "eigene Zeiten"); gleich(W.spWerte({ zeit: { work: "x", rest: -5 }, wdh: { saetze: 99 } }), { zeit: { work: 60, rest: 0 }, wdh: { saetze: 20, wdh: 12, pause: 60 } }, "Unsinn bereinigt");
+  test("Überrasch mich: ab Werk 1 × 1 Minute und 10 s Pause bzw. 3 × 12 mit 60 s Pause, eigene Werte gelten für alle Übungen", function () { ntWelt(function (s) {
+    [1, 2, 3].forEach(function (l) { var d = W.buildSurprise({ dur: 20, level: l, train: ["body"], avoid: false }); wahr(d.items.length > 2 && d.items.every(function (i) { return i.work === 60 && i.rest === 10; }) && d.blockRest === 10, "Stufe " + l + ": " + JSON.stringify(d.items)); nah(W.workoutDuration(W.draftRun(d)) / 60, 20, 2.5, "Dauer Stufe " + l); });
+    var e = W.buildSurprise({ dur: 20, level: 2, train: ["body"], avoid: false, zeit: { work: 40, rest: 20 } }); wahr(e.items.every(function (i) { return i.work === 40 && i.rest === 20; }), "eigene Zeiten"); gleich(W.spWerte({ zeit: { work: "x", rest: -5 }, wdh: { saetze: 99 } }), { zeit: { saetze: 1, work: 60, rest: 0 }, wdh: { saetze: 20, wdh: 12, pause: 60 } }, "Unsinn bereinigt");
     var go = W.go; W.go = function () {}; try { var p = { dur: 20, level: 2, train: ["body"], avoid: false, einheit: "wdh" }, d2 = W.buildSurprise(p); gleich(W.spPlanErstellen(d2, p), true, "BLOC angelegt"); } finally { W.go = go; }
     var q = W.stPlanFind(W.stPlanAktiv); gleich([q.entwurf, W.planStartArt(q)], [true, "saetze"], "Entwurf mit Sätzen"); W.stPlanIds(q).forEach(function (id) { var z = W.studioZiel(id); gleich([z.saetze, W.HALTE_UEBUNG.test(id) ? 12 : z.wdh, W.satzPauseSek(id)], [3, 12, 60], id); });
   }); });
@@ -5278,6 +5278,20 @@
       gleich([r === Math.round(r), ids.slice(0, versch.length).join() === versch.join(), ids.some(function (x, i) { return i && x === ids[i - 1]; })], [true, true, false], "ganze Runden, nichts doppelt hintereinander – " + was);
       if (f[0] <= 20) gleich(r, 1, "bis 20 min keine Übung zweimal – " + was);
       nah(W.workoutDuration(W.draftRun(d)) / 60, f[0], 1.3, "Dauer – " + was);
+    } });
+  }); });
+  test("Überrasch mich mit Zeit: Sätze einstellbar; Übungen mit Gewicht laufen in Wiederholungen, alle anderen nach Zeit, zusammen als BLOC", function () { ntWelt(function (s) {
+    var f = W.findExercise, e3 = W.buildSurprise({ dur: 20, level: 2, train: ["body"], avoid: false, zeit: { saetze: 3 } });
+    wahr(!e3.gemischt && e3.items.every(function (i) { return i.reps === (f(i.ex).perSide ? 6 : 3); }), "3 Sätze"); nah(W.workoutDuration(W.draftRun(e3)) / 60, 20, 1.6, "Dauer mit 3 Sätzen");
+    gleich(["db-deadlift", "leg-press", "kb-halo", "farmer-carry", "plate-pinch-hold", "push-ups", "pull-ups", "band-squat", "plank"].map(function (id) { return W.spMitGewicht(f(id)); }), [true, true, true, false, false, false, false, false, false], "was in Wiederholungen läuft");
+    gleich([W.spGewichtWahl(W.spNormalize({ train: ["body"] })), W.spGewichtWahl(W.spNormalize({ train: ["body"], ausr: ["kh"] }))], [{ mit: false, ohne: true }, { mit: true, ohne: true }], "Schritt 4 zeigt nur, was vorkommen kann");
+    s.studio = {}; var eigen = { id: "ntEigen", name: "Eigen", ids: W.EXERCISES.filter(function (x) { return W.fuerBau(x) && !x.custom; }).map(function (x) { return x.id; }), standard: "saetze", updatedAt: 1 }; W.stPlaene().push(eigen);
+    [[20, ["body"], ["kh"]], [30, ["studio"], []], [60, ["body"], ["kb"]], [10, ["studio"], []]].forEach(function (q) { for (var m = 0; m < 2; m++) {
+      var p = { dur: q[0], level: 2, train: q[1], ausr: q[2], avoid: false, einheit: "zeit" }, d = W.buildSurprise(p), was = q[0] + " min " + q[1] + " " + q[2] + ": " + d.items.map(function (i) { return i.ex; }).join(" "), min = W.workoutDuration(W.draftRun(d)) / 60 - q[0];
+      wahr(d.gemischt && d.items.some(function (i) { return W.spMitGewicht(f(i.ex)); }), "ein Gewicht ist dabei – " + was); gleich(d.items.filter(function (i, k) { return d.items.some(function (j, n) { return n < k && j.ex === i.ex; }); }).length, 0, "nichts doppelt – " + was); wahr(min < 2.2 && min > -2.6, "Dauer " + min.toFixed(1) + " daneben – " + was);
+      var go = W.go; W.go = function () {}; try { W.spZeigen(d, p); } finally { W.go = go; }
+      var b = W.stPlanFind(W.stPlanAktiv); d.items.forEach(function (i) { var g = W.spMitGewicht(f(i.ex)), z = W.studioZiel(i.ex); gleich([W.studioEinheit(i.ex), W.studioNachZeit(i.ex), z.saetze, W.satzPauseSek(i.ex), g ? z.wdh : W.studioTimer(i.ex).work], g ? ["wdh", false, 3, 60, 12] : ["zeit", true, 1, 10, 60], i.ex + " im BLOC"); });
+      var t = W.planAusShare(JSON.parse(JSON.stringify(W.planPayload(b)))); gleich(t.einheit, b.einheit, "geteilt bleibt die Mischung"); var alt = W.stPlanAktiv; W.stPlanAktiv = "ntEigen"; d.items.forEach(function (i) { var z = W.studioZiel(i.ex); gleich([z.saetze, z.wdh, W.satzPauseSek(i.ex)], [3, W.STUDIO_ZIEL[i.ex] ? W.STUDIO_ZIEL[i.ex][1] : 12, 60], "eigener BLOC unverändert: " + i.ex); }); W.stPlanAktiv = alt;
     } });
   }); });
   test("Überrasch mich mit Zeit: Tauscht der Generator eine Übung je Seite gegen eine einfache, wird der freie Platz gefüllt (und umgekehrt)", function () { ntWelt(function () {
@@ -5321,7 +5335,7 @@
   });
   test("Überrasch mich und BLOC bauen beginnen jedes Mal ohne alte Auswahl", function () { ntWelt(function (s) {
     var root = W.document.getElementById("overlayRoot"); s.surprise = { dur: 45, train: ["studio"], ausr: ["kh"], cats: [], level: 3 };
-    W.openSurprise(); gleich([root.querySelectorAll("[data-sptrain].on, [data-spausr].on").length, root.querySelector("#sp-dur").value, root.querySelectorAll(".af-schritt").length, root.querySelector("#sp-work").value, root.querySelector("#sp-rest").value], [0, "20", 4, "60", "15"], "nichts vorausgewählt, vier Schritte");
+    W.openSurprise(); gleich([root.querySelectorAll("[data-sptrain].on, [data-spausr].on").length, root.querySelector("#sp-dur").value, root.querySelectorAll(".af-schritt").length, root.querySelector("#sp-work").value, root.querySelector("#sp-rest").value], [0, "20", 4, "60", "10"], "nichts vorausgewählt, vier Schritte");
     root.querySelector('[data-sptrain="body"]').click(); root.querySelector('[data-speinheit="wdh"]').click(); gleich([root.querySelector("#sp-saetze").value, root.querySelector("#sp-wdh").value], ["3", "12"], "Wiederholungen"); root.querySelector("[data-cancel]").click();
     W.openSurprise(); gleich([root.querySelectorAll("[data-sptrain].on").length, !!root.querySelector("#sp-work")], [0, true], "nach dem Verlassen wieder Standard"); root.innerHTML = "";
     var b = W.stPlanBauen, w = W.filterBauWar; try { W.stPlanAktiv = "ntP"; W.stPlanBauen = true; W.filterNachBau("katalog"); s.stTrain = ["body"]; s.stAusr = ["kh"]; s.stZonen = ["brust"]; W.filterNachBau("katalog"); gleich(s.stTrain, ["body"], "beim Bauen bleibt die Wahl"); W.stPlanBauen = false; W.filterNachBau("katalog"); gleich([s.stTrain, s.stAusr, s.stZonen], [undefined, undefined, undefined], "nach dem Bauen leer"); } finally { W.stPlanBauen = b; W.filterBauWar = w; }

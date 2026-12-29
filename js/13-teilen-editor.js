@@ -211,7 +211,7 @@ function planPayload(p){
     if(e.ziel && e.ziel.saetze > 0) r.s = e.ziel.saetze;
     if(e.ziel && e.ziel.wdh > 0) r.w = e.ziel.wdh;
     if(e.pause != null) r.p = e.pause;
-    if(e.einheit === "wdh" || e.einheit === "zeit") r.e = e.einheit;
+    var pe = p.einheit && p.einheit[id]; if(pe === "wdh" || pe === "zeit"){ r.e = pe; r.u = 1; } else if(e.einheit === "wdh" || e.einheit === "zeit") r.e = e.einheit;   // u: gilt nur in diesem BLOC
     if(e.timer && typeof e.timer === "object") r.t = [e.timer.reps || 0, e.timer.work || 0, e.timer.rest != null ? e.timer.rest : -1].concat(e.timer.n > 1 || e.timer.np != null ? [e.timer.n || 1, e.timer.np != null ? e.timer.np : ZEIT_NP] : []);   // dazu Wiederholungen je Satz und ihre Pause
     if(Object.keys(r).length) z[id] = r;
     if(p.modus && (p.modus[id] === "timer" || p.modus[id] === "saetze")) m[id] = p.modus[id];
@@ -245,7 +245,7 @@ function planAusShare(x){
     if(parseInt(r.s) > 0) o.s = clamp(parseInt(r.s), 1, 30);
     if(parseInt(r.w) > 0) o.w = clamp(parseInt(r.w), 1, 100);
     if(r.p != null && isFinite(+r.p)) o.p = clamp(Math.round(+r.p), 0, 600);
-    if(r.e === "wdh" || r.e === "zeit") o.e = r.e;
+    if(r.e === "wdh" || r.e === "zeit"){ if(r.u) (d.einheit || (d.einheit = {}))[id] = r.e; else o.e = r.e; }
     if(Array.isArray(r.t)) o.t = { reps:clamp(parseInt(r.t[0])||0, 0, 30), work:clamp(parseInt(r.t[1])||0, 0, 600), rest:clamp(parseInt(r.t[2]) >= 0 ? parseInt(r.t[2]) : -1, -1, 600), n:clamp(parseInt(r.t[3])||1, 1, 30), np:parseInt(r.t[4]) >= 0 ? clamp(parseInt(r.t[4]), 0, 300) : -1 };
     if(Object.keys(o).length) d.z[id] = o;
   });
@@ -259,6 +259,7 @@ function planAnlegen(d){
   var p = { id:uid(), name:d.name, ids:d.ids.slice(), blockRest:d.br, updatedAt:Date.now() };
   if(d.std) p.standard = d.std;
   if(Object.keys(d.modus).length) p.modus = d.modus;
+  if(d.einheit) p.einheit = d.einheit;
   stPlaene().push(p);
   var a = studioAlle();
   d.ids.forEach(function(id){
@@ -477,7 +478,7 @@ function wbTauschKandidat(d, i){
   var drin = {}; d.items.forEach(function(it){ drin[it.ex] = true; });
   var p = d._params, reg = exProfile(alt).region;
   var pool = EXERCISES.filter(function(ex){
-    return !drin[ex.id] && !istSkill(ex) && fuerBau(ex) && !ruecksichtAus(ex) && exTrainArt(ex) === exTrainArt(alt) && !libHidden("ex:"+ex.id) && ex.main === alt.main && (!p || !p.train || spAusrOk(ex, p));   // jede Trainingsart tauscht gegen dieselbe, Ausrüstung wie bei der Auswahl
+    return !drin[ex.id] && !istSkill(ex) && fuerBau(ex) && !ruecksichtAus(ex) && exTrainArt(ex) === exTrainArt(alt) && !libHidden("ex:"+ex.id) && ex.main === alt.main && (!p || !p.train || (spAusrOk(ex, p) && (p.einheit === "wdh" || p.anzahl > 0 || spMitGewicht(ex) === spMitGewicht(alt))));   // jede Trainingsart tauscht gegen dieselbe, Ausrüstung wie bei der Auswahl
   });
   var gleich = pool.filter(function(ex){ return exProfile(ex).region === reg; });
   var wahl = gleich.length ? gleich : pool;
@@ -852,6 +853,7 @@ function renderDraftPage(d, cfg){
     on("[data-rssurprise]", function(){ openSurprise(); });   // Test 25, F
     on("[data-reroll]", function(){
       var nd = d.ws ? buildWsSurprise(d._params) : buildSurprise(d._params);
+      if(nd && nd.gemischt){ spZeigen(nd, nd._params); return; }
       if(nd){ coverDraft = nd; renderDraftPage(nd, cfg); window.scrollTo(0,0); }
     });
   }
@@ -889,20 +891,37 @@ function openTimingSheet(d, i, onDone){
 }
 
 /* „Überrasch mich“: Dauer, Körperbereiche, Schwierigkeit, Ausrüstung */
-/* Kevin 28.12.: Zeiten und Wiederholungen wählt man selbst (Schritt 4 „Zeiten & Sprachansagen“); voreingestellt sind 1 Minute mit 15 s Pause bzw. 3 × 12.
-   Bei „Zeit“ kommt jede Übung einmal (je Seite einmal), nicht 3 × hintereinander; die Dauer füllen mehr verschiedene Übungen, ab 17 Plätzen in Runden.
+/* Kevin 28.12.: Zeiten und Wiederholungen wählt man selbst (Schritt 4 „Zeiten & Sprachansagen“); voreingestellt sind 1 Minute mit 10 s Pause (29.12., vorher 15) bzw. 3 × 12 mit 60 s Pause.
+   Bei „Zeit“ kommt jede Übung ab Werk einmal (je Seite einmal), nicht 3 × hintereinander; die Dauer füllen mehr verschiedene Übungen, ab 19 Plätzen in Runden. Mehr Sätze stellt man ein.
+   Kevin 29.12.: Bei „Zeit“ laufen Übungen mit Gewicht trotzdem in Wiederholungen (spMitGewicht), alle anderen nach Zeit. Kommt beides vor, entsteht ein BLOC: nur dort trägt man Gewichte ein.
    Die Intensität bestimmt nur die Auswahl der Übungen. */
-var SP_UEB_MAX = 16, SP_ZEIT = { work:60, rest:15 }, SP_WDH = { saetze:3, wdh:12, pause:60 };
+var SP_UEB_MAX = 18, SP_ZEIT = { saetze:1, work:60, rest:10 }, SP_WDH = { saetze:3, wdh:12, pause:60 };
 function spZahl(v, std, min, max){ v = Math.round(+v); return isFinite(v) ? clamp(v, min, max) : std; }
 function spWerte(p){   // die eingestellten Werte, fehlende oder unmögliche durch die Voreinstellung ersetzt
   var z = p.zeit || {}, w = p.wdh || {};
-  return { zeit:{ work:spZahl(z.work, SP_ZEIT.work, 5, 600), rest:spZahl(z.rest, SP_ZEIT.rest, 0, 300) },
+  return { zeit:{ saetze:spZahl(z.saetze, SP_ZEIT.saetze, 1, 20), work:spZahl(z.work, SP_ZEIT.work, 5, 600), rest:spZahl(z.rest, SP_ZEIT.rest, 0, 300) },
            wdh:{ saetze:spZahl(w.saetze, SP_WDH.saetze, 1, 20), wdh:spZahl(w.wdh, SP_WDH.wdh, 1, 100), pause:spZahl(w.pause, SP_WDH.pause, 0, 600) } };
+}
+function spWdhSek(wdh){ return clamp(wdh*3, 15, 120); }   // etwa 3 s je Wiederholung, wie im BLOC
+function spGewichtSek(ex, w){ return w.saetze*(spWdhSek(w.wdh)*(ex.perSide ? 2 : 1) + (ex.perSide ? SEITEN_WECHSEL : 0) + w.pause); }   // eine Übung mit Gewicht samt Pausen
+/* Läuft bei „Zeit“ trotzdem in Wiederholungen: Hanteln, Kabel, Maschinen. Halten, Tragen und Cardio-Geräte bleiben bei der Zeit; bei eigenen Übungen gilt die beim Anlegen gewählte Art */
+function spMitGewicht(ex){
+  if(!ex || ex.main === "stretch" || ex.main === "ausdauer" || HALTE_UEBUNG.test(String(ex.id))) return false;
+  if(ex.custom && ex.art) return ex.art === "wdh" && exAusr(ex).some(function(g){ return ["band", "rope", "heim"].indexOf(g) < 0; });
+  return !studioNurBlock(ex);
+}
+/* Die einzige Übung mit Gewicht bleibt: wer eine Hantel wählt, bekommt auch eine */
+function spLetztesGewicht(picked, ex){ return spMitGewicht(ex) && picked.filter(spMitGewicht).length === 1; }
+/* Was die Auswahl hergibt: { mit, ohne } Gewicht. Danach zeigt Schritt 4 beide Wertegruppen oder nur eine */
+function spGewichtWahl(p){
+  var o = { mit:false, ohne:false };
+  EXERCISES.forEach(function(ex){ if((!o.mit || !o.ohne) && !libHidden("ex:"+ex.id) && spErlaubt(ex, p)) o[spMitGewicht(ex) ? "mit" : "ohne"] = true; });
+  return o;
 }
 function spTiming(p){
   var w = spWerte(p);
-  if(p.einheit === "wdh") return { reps:w.wdh.saetze, work:clamp(w.wdh.wdh*3, 15, 120), rest:w.wdh.pause, blockRest:w.wdh.pause };   // etwa 3 s je Wiederholung, wie im BLOC
-  return { reps:1, work:w.zeit.work, rest:w.zeit.rest, blockRest:w.zeit.rest, einmal:true };
+  if(p.einheit === "wdh") return { reps:w.wdh.saetze, work:spWdhSek(w.wdh.wdh), rest:w.wdh.pause, blockRest:w.wdh.pause };
+  return { reps:w.zeit.saetze, work:w.zeit.work, rest:w.zeit.rest, blockRest:w.zeit.rest, einmal:true };
 }
 function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j = Math.floor(Math.random()*(i+1)); var x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
 /* Einordnung jeder Übung für den Generator, abgeleitet aus den Hauptmuskeln (EX_MUSCLES):
@@ -999,17 +1018,42 @@ function spStandard(level){
   delete state.db.settings.surprise; delete state.db.settings.surpriseAnzahl;
   return spNormalize({ dur:20, mains:[], cats:[], level:level || 2, train:[], ausr:[], einheit:"zeit", zeit:Object.assign({}, SP_ZEIT), wdh:Object.assign({}, SP_WDH) });
 }
-/* Wahl „Wiederholungen“: das Ergebnis ist ein neuer BLOC mit Sätzen (Entwurf, gespeichert wird er dort). Halteübungen bleiben bei der Zeit. */
+/* Liegengebliebene Ergebnisse (das Handy hat BLOC beendet, bevor die Frage „Speichern oder verwerfen“ kam) macht das nächste „Überrasch mich“ weg –
+   nur Entwürfe ohne eingetragenen Satz, ohne Termin und ohne Stern */
+function spEntwuerfeWeg(){
+  var s = state.db.settings, alle = studioAlle();
+  function gebraucht(id){
+    return (s.favs || []).indexOf("plan:"+id) > -1 || kalListe().some(function(e){ return e && e.ref === id; }) || planVerwendung(id).length > 0 ||
+      Object.keys(alle).some(function(x){ return ((alle[x] && alle[x].log) || []).some(function(l){ return l && l.b === id; }); });
+  }
+  var weg = {}; stPlaene().forEach(function(x){ if(x.entwurf && x.einheit && !gebraucht(x.id)) weg[x.id] = true; });
+  if(!Object.keys(weg).length) return;
+  s.stPlaene = stPlaene().filter(function(x){ return !weg[x.id]; });
+  planKopienWeg(function(pid){ return weg[pid]; });   // auch die Fassungen „Mit Timer“ davon
+}
+/* Ergebnis zeigen: Wiederholungen und Gemischtes als BLOC, reine Zeit als Workout mit Timer */
+function spZeigen(d, p){
+  if(p.einheit === "wdh" || d.gemischt) return spPlanErstellen(d, p);
+  coverDraft = d; go("#cover/surprise");
+  return true;
+}
+/* Wahl „Wiederholungen“ (oder Zeit mit Gewichtsübungen, d.gemischt): das Ergebnis ist ein neuer BLOC mit Sätzen (Entwurf, gespeichert wird er dort). Halteübungen bleiben bei der Zeit. */
 function spPlanErstellen(d, p){
-  var w = spWerte(p).wdh, ids = [], q = { id:uid(), name:d.name, ids:ids, updatedAt:Date.now(), entwurf:true, standard:"saetze", werte:{} }, alt = stPlanAktiv;
+  var w = spWerte(p).wdh, z = spWerte(p).zeit, ids = [], q = { id:uid(), name:d.name, ids:ids, updatedAt:Date.now(), entwurf:true, standard:"saetze", werte:{}, einheit:{} }, alt = stPlanAktiv;
+  if(d.gemischt) q.zeitModus = "je";   // „Mit Timer“ nimmt dann die Werte jeder Übung statt einer Zeit für alle
   d.items.forEach(function(it){ var ex = findExercise(it.ex); if(ex && ex.main !== "stretch" && ids.indexOf(it.ex) < 0) ids.push(it.ex); });
   if(!ids.length) return false;
-  katPlanAufraeumen();
+  katPlanAufraeumen(); spEntwuerfeWeg();
   stPlaene().push(q); stPlanAktiv = q.id;
   try{
     ids.forEach(function(id){
       var e = studioAlle()[id] || (studioAlle()[id] = { log:[] }), v = studioWerteKopie(e), halt = HALTE_UEBUNG.test(String(id));
-      v.ziel = { saetze:w.saetze, wdh:w.wdh }; v.pause = w.pause; v.einheit = halt ? "zeit" : "wdh";
+      studioAndereFest(q, id, e);
+      if(d.gemischt && !spMitGewicht(findExercise(id))){   // ohne Gewicht: Sätze × Zeit mit der kurzen Pause
+        v.ziel = { saetze:z.saetze, wdh:w.wdh }; v.pause = z.rest; q.einheit[id] = "zeit"; v.timer = { reps:z.saetze, work:z.work, rest:z.rest };
+        q.werte[id] = v; return;
+      }
+      v.ziel = { saetze:w.saetze, wdh:w.wdh }; v.pause = w.pause; q.einheit[id] = halt ? "zeit" : "wdh";
       if(halt) v.timer = { reps:w.saetze, work:halteSek(id) || findExercise(id).workSec || 30, rest:w.pause };
       q.werte[id] = v;
     });
@@ -1032,7 +1076,7 @@ function spErlaubt(ex, p){
 }
 /* B-07: Nach dem Auswählen bleibende Lücken der Muskelkarte schließen: eine Übung tauschen, wenn danach weniger wichtige Zonen fehlen
    und weiter mindestens vier der fünf Grundmuster vorkommen (bzw. so viele wie vorher). Keine Sternchen-Übung, keine doppelte Isolation. */
-function spLueckenSchliessen(picked, pool, recent, avoidRecent){
+function spLueckenSchliessen(picked, pool, recent, avoidRecent, gr){
   var wichtig = kkReihe().filter(kkWichtig);
   function offen(ids){ var s = kkSumme(ids); return wichtig.filter(function(z){ return (s[z] || 0) < .3; }); }
   function grundZahl(exs){ var g = {}; exs.forEach(function(ex){ var m = exGrundMuster(ex); if(m) g[m] = 1; }); return Object.keys(g).length; }
@@ -1043,7 +1087,7 @@ function spLueckenSchliessen(picked, pool, recent, avoidRecent){
     var musterVorher = grundZahl(picked), musterMin = Math.min(4, musterVorher);
     var best = null, quer = null;
     picked.forEach(function(alt, i){
-      if(isExFav(alt.id) || /burpee/.test(alt.id)) return;   // Sternchen und der Burpee der Burpee-Regel bleiben
+      if(isExFav(alt.id) || /burpee/.test(alt.id) || spLetztesGewicht(picked, alt)) return;   // Sternchen und der Burpee der Burpee-Regel bleiben
       var isoAndere = {};
       picked.forEach(function(ex, k){ var g = exIsoGruppe(ex); if(k !== i && g) isoAndere[g] = true; });
       pool.forEach(function(ex){
@@ -1053,7 +1097,7 @@ function spLueckenSchliessen(picked, pool, recent, avoidRecent){
         var ig = exIsoGruppe(ex);
         if(ig && isoAndere[ig]) return;
         var neu = ids.slice(); neu[i] = ex.id;
-        var o = offen(neu), l = o.length, sc = l + Math.random()*.5;
+        var o = offen(neu), l = o.length, sc = l + Math.random()*.5 + (gr ? Math.min(.45, Math.abs(gr(ex) - gr(alt))*.15) : 0);   // am liebsten gleich lang, dann bleibt die Dauer
         if(l < jetzt && (!best || sc < best.sc)) best = { i:i, ex:ex, sc:sc };
         else if(!umweg && !best && l === jetzt && (!quer || sc < quer.sc) && o.every(function(z){ return alteL.indexOf(z) < 0; })) quer = { i:i, ex:ex, sc:sc };
       });
@@ -1062,35 +1106,65 @@ function spLueckenSchliessen(picked, pool, recent, avoidRecent){
     picked[best.i] = best.ex;
   }
 }
-/* Bei „Zeit“ belegt eine Übung je Seite zwei Plätze. Burpee-Regel und Lückenschluss tauschen ohne darauf zu achten: hier kommen fehlende Plätze dazu, überzählige fallen weg (nie Sternchen, Burpee, das einzige Grundmuster oder eine Übung, die eine Lücke der Muskelkarte schließt) */
-function spPlaetzeAngleichen(picked, pool, n, recent, level){
-  function gr(ex){ return ex.perSide ? 2 : 1; }
+/* Bei „Zeit“ belegt eine Übung je Seite zwei Plätze, eine mit Gewicht so viele, wie sie dauert. Burpee-Regel und Lückenschluss tauschen ohne genau darauf zu achten:
+   hier kommen fehlende Plätze dazu, überzählige fallen weg, sonst wird gegen eine kürzere oder längere getauscht (nie Sternchen, Burpee, das einzige Grundmuster
+   oder eine Übung, die eine Lücke der Muskelkarte schließt). gr(ex): Plätze einer Übung, tol: so viel darf es danebenliegen */
+function spPlaetzeAngleichen(picked, pool, n, recent, level, gr, tol){
+  gr = gr || function(ex){ return ex.perSide ? 2 : 1; }; tol = tol || 0;
   function luecken(exs){ var s = kkSumme(exs.map(function(ex){ return ex.id; })); return kkReihe().filter(function(z){ return kkWichtig(z) && (s[z] || 0) < .3; }).length; }
-  for(var lauf = 0; lauf < 6; lauf++){
-    var diff = n - picked.reduce(function(m, ex){ return m + gr(ex); }, 0), best = null;
-    if(!diff) return;
+  function muster(exs){ var g = {}; exs.forEach(function(ex){ var m = exGrundMuster(ex); if(m) g[m] = 1; }); return Object.keys(g).length; }
+  function fest(ex){ return isExFav(ex.id) || /burpee/.test(ex.id) || spLetztesGewicht(picked, ex); }
+  function stufe(ex){ var bel = EX_INT[ex.id] || 2; return level === 3 && bel === 1 || level === 1 && bel === 3 ? 1 : 0; }
+  function isoVon(ohne){ var iso = {}; picked.forEach(function(ex, k){ var g = exIsoGruppe(ex); if(g && k !== ohne) iso[g] = true; }); return iso; }
+  for(var lauf = 0; lauf < 8; lauf++){
+    var diff = n - picked.reduce(function(m, ex){ return m + gr(ex); }, 0), best = null, vorher = luecken(picked), mu = muster(picked);
+    if(Math.abs(diff) <= tol) return;
     if(diff > 0){
-      var iso = {}, letzte = exProfile(picked[picked.length - 1]).region;
-      picked.forEach(function(ex){ var g = exIsoGruppe(ex); if(g) iso[g] = true; });
+      var iso = isoVon(-1), letzte = exProfile(picked[picked.length - 1]).region;
       pool.forEach(function(ex){
-        if(picked.indexOf(ex) > -1 || gr(ex) > diff || iso[exIsoGruppe(ex)]) return;
-        var bel = EX_INT[ex.id] || 2, sc = Math.random() - (recent[ex.id] ? 4 : 0) - (exProfile(ex).region === letzte && letzte !== "full" ? 2 : 0) - (level === 3 && bel === 1 || level === 1 && bel === 3 ? 6 : 0) - 3*luecken(picked.concat(ex));
+        if(picked.indexOf(ex) > -1 || gr(ex) > diff + tol || iso[exIsoGruppe(ex)]) return;
+        var sc = Math.random() - (recent[ex.id] ? 4 : 0) - (exProfile(ex).region === letzte && letzte !== "full" ? 2 : 0) - 6*stufe(ex) - 3*luecken(picked.concat(ex));
         if(!best || sc > best.sc) best = { ex:ex, sc:sc };
       });
-      if(!best) return;
-      picked.push(best.ex);
+      if(best){ picked.push(best.ex); continue; }
     } else {
-      var vorher = luecken(picked), zahl = {};
-      picked.forEach(function(ex){ var g = exGrundMuster(ex); if(g) zahl[g] = (zahl[g] || 0) + 1; });
       picked.forEach(function(ex, i){
-        var g = exGrundMuster(ex);
-        if(gr(ex) > -diff || isExFav(ex.id) || /burpee/.test(ex.id) || (g && zahl[g] < 2)) return;
-        if(luecken(picked.filter(function(_, k){ return k !== i; })) > vorher) return;
-        best = { i:i };
+        if(gr(ex) > tol - diff || fest(ex) || picked.length < 3) return;
+        var ohne = picked.filter(function(_, k){ return k !== i; }), ab = Math.abs(diff + gr(ex));
+        if((!best || ab < best.ab) && muster(ohne) >= mu && luecken(ohne) <= vorher) best = { i:i, ab:ab };
       });
-      if(!best) return;
-      picked.splice(best.i, 1);
+      if(best){ picked.splice(best.i, 1); continue; }
     }
+    // weder dazu noch weg: gegen eine passend lange tauschen
+    var paare = [];
+    picked.forEach(function(alt, i){
+      if(fest(alt)) return;
+      var iso2 = isoVon(i);
+      pool.forEach(function(ex){
+        var ab = Math.abs(diff - gr(ex) + gr(alt));
+        if(ab < Math.abs(diff) - .1 && picked.indexOf(ex) < 0 && !recent[ex.id] && !stufe(ex) && !iso2[exIsoGruppe(ex)]) paare.push({ i:i, ex:ex, sc:ab + Math.random()*.4 });
+      });
+    });
+    paare.sort(function(a, b){ return a.sc - b.sc; });
+    var gut = null, lk = 99;   // am liebsten ohne neue Lücke; bei sehr kurzen Trainings geht die Dauer vor, dann mit möglichst wenigen
+    paare.slice(0, 80).forEach(function(q){
+      var neu = picked.slice(); neu[q.i] = q.ex;
+      var l = Math.max(0, luecken(neu) - vorher) + Math.max(0, mu - muster(neu));
+      if(l < lk){ lk = l; gut = q; }
+    });
+    if(lk > 0 && Math.abs(diff) <= (tol ? 1.5*tol : .9)) return;
+    if(!gut){   // kein Tausch hilft und es ist deutlich zu lang: eine Übung weniger, möglichst ohne neue Lücke
+      var raus = -1, rk = 99;
+      if(diff < 0 && picked.length > 2) picked.forEach(function(ex, i){
+        var ab = Math.abs(diff + gr(ex)), ohne = picked.filter(function(_, k){ return k !== i; });
+        if(fest(ex) || ab > Math.abs(diff) - .1) return;
+        var v = Math.max(0, luecken(ohne) - vorher) + Math.max(0, mu - muster(ohne)) + ab/10;
+        if(v < rk){ rk = v; raus = i; }
+      });
+      if(raus < 0) return;
+      picked.splice(raus, 1); continue;
+    }
+    picked[gut.i] = gut.ex;
   }
 }
 function spDuration(it){ return it.reps*it.work + Math.max(0, it.reps-1)*it.rest; }
@@ -1120,15 +1194,20 @@ function buildSurprise(p){
     var block = tm.reps*tm.work + (tm.reps-1)*tm.rest;
     var trainSec = Math.max(block, total - stretchBudget);
     var plaetze = Math.max(2, Math.round((trainSec + tm.blockRest) / (block + tm.blockRest)));
-    // Zeit: ein Platz = einmal Belastung + Pause. Eine Übung je Seite braucht zwei. Mehr als 16 Plätze ergeben Runden über dieselben Übungen
+    // Zeit: ein Platz = alle Sätze einer Übung mit Pause. Eine Übung je Seite braucht zwei. Mehr als SP_UEB_MAX Plätze ergeben Runden über dieselben Übungen
     var n = anzahl ? Math.max(1, anzahl - stretchAnzahl) : tm.einmal ? Math.round(plaetze / Math.ceil(plaetze / SP_UEB_MAX)) : plaetze;
-    var belegt = function(){ return picked.reduce(function(m, ex){ return m + (tm.einmal && !anzahl && ex.perSide ? 2 : 1); }, 0); };
+    var platz1 = block + tm.blockRest, gew = false, tol = 0, gew1 = spWerte(p).wdh;   // gew: Übungen mit Gewicht sind dabei, sie laufen in Wiederholungen und belegen so viele Plätze, wie sie dauern
+    var gr = function(ex){ return !tm.einmal || anzahl ? 1 : gew && spMitGewicht(ex) ? spGewichtSek(ex, gew1) / platz1 : ex.perSide ? 2 : 1; };
+    var belegt = function(){ return picked.reduce(function(m, ex){ return m + gr(ex); }, 0); };
     var pool = EXERCISES.filter(function(ex){
       return !libHidden("ex:"+ex.id) && spErlaubt(ex, p) && trainMains.indexOf(ex.main) > -1 && ((!zonen.length && !fokus.length) || (zonen.length && zonePasst(ex, zonen)) || (fokus.length && catMatch(fokus, ex.cats)));
     });
     var sanft = p.level === 3 ? pool : pool.filter(function(ex){ return isExFav(ex.id) || (!SP_NUR_INTENSIV.test(ex.id) && (p.level === 2 || (ex.level || 2) < 3)); });
     if(sanft.length > 3) pool = sanft;
     if(!pool.length && !stretchPool.length) return null;
+    gew = !!tm.einmal && !anzahl && pool.some(spMitGewicht);
+    if(gew){ n = (trainSec + tm.blockRest) / platz1; tol = Math.min(1, 75 / platz1); }   // keine Runden (im BLOC steht jede Übung einmal), dafür zählt die echte Dauer; gut eine Minute daneben ist in Ordnung
+    var nUeb = gew ? Math.max(2, Math.round(n * pool.length / pool.reduce(function(m, ex){ return m + gr(ex); }, 0))) : n;   // so viele Übungen werden es ungefähr
     var fresh = pool.filter(function(ex){ return !recent[ex.id]; }).length;
     var avoidRecent = fresh >= Math.min(n, pool.length);   // nur meiden, wenn genug andere da sind
     // reihum: bei mehreren Fokus-Bereichen über den Fokus, sonst über die Kategorien
@@ -1139,10 +1218,10 @@ function buildSurprise(p){
     var grundAn = !zonen.length && !fokus.length && trainMains.indexOf("kraft") > -1, grund = {}, isoGr = {};
     var kkWichtigeZonen = kkReihe().filter(kkWichtig), pickedIds = [], sumNow = null;
     // Sternchen-Übungen: immer etwa ein Drittel des Workouts (soweit genug passende markiert sind)
-    var favZiel = Math.min(pool.filter(function(ex){ return isExFav(ex.id); }).length, Math.round(n/3)), favDrin = 0;
+    var favZiel = Math.min(pool.filter(function(ex){ return isExFav(ex.id); }).length, Math.round(nUeb/3)), favDrin = 0;
     shuffle(pool);
-    while(belegt() < n && picked.length < pool.length){
-      var frei1 = tm.einmal && !anzahl && n - belegt() === 1;   // nur noch ein Platz: keine Übung je Seite
+    while(n - belegt() > tol && picked.length < pool.length){
+      var offen = n - belegt(), schnitt = gew ? offen / Math.max(1, SP_UEB_MAX - picked.length) : 0, ohneGew = gew && !picked.some(spMitGewicht);
       var prev = picked.length ? exProfile(picked[picked.length-1]) : null;
       var prev2 = picked.length > 1 ? exProfile(picked[picked.length-2]) : null;
       var best = null, bestScore = -Infinity;
@@ -1162,7 +1241,8 @@ function buildSurprise(p){
           kkWichtigeZonen.forEach(function(z){ if((sumNow[z] || 0) < .3 && (sumMit[z] || 0) >= .3) sc += 3; });
         }
         if(ig && isoGr[ig]) sc -= 20;
-        if(frei1 && ex.perSide) sc -= 25;
+        if(gr(ex) > offen + tol) sc -= 25;   // passt nicht mehr hinein (z. B. nur noch ein Platz: keine Übung je Seite)
+        if(gew && !spMitGewicht(ex)) sc -= (schnitt > 1.2 ? 2*(schnitt - 1) : 0) + (ohneGew && offen < 10 ? 8 : 0);   // lange Trainings nicht mit lauter kurzen Übungen füllen; ein Gewicht ist immer dabei
         if(rotate.length && keys(ex).some(function(c){ return rotate.indexOf(c) > -1 && !covered[c]; })) sc += 2;
         if(!picked.length) sc += ex.level === 1 ? 1 : ex.level === 3 ? -1.5 : 0;
         // Intensität: Intensiv meidet lockere Übungen, Locker meidet die intensiven (EX_INT, sonst 2)
@@ -1171,13 +1251,13 @@ function buildSurprise(p){
         else if(p.level === 1) sc += bel === 3 ? -4 : bel === 1 ? .6 : 0;
         if(favZiel){
           // über das Workout verteilt: Bonus nur, wenn die Sternchen hinter ihrem Anteil bis zu dieser Stelle liegen
-          var favOffen = favZiel - favDrin, platzFrei = n - belegt(), favSoll = favZiel * (picked.length + 1) / n;
+          var favOffen = favZiel - favDrin, platzFrei = offen * nUeb / n, favSoll = favZiel * (picked.length + 1) / nUeb;
           if(isExFav(ex.id)) sc += favOffen <= 0 ? -50 : favOffen >= platzFrei ? 50 : favDrin < favSoll - .5 ? 4 : 0;
           else if(favOffen >= platzFrei) sc -= 50;   // die restlichen Plätze gehören den Sternchen
         }
         if(sc > bestScore){ bestScore = sc; best = ex; }
       });
-      if(!best) break;
+      if(!best || (gew && picked.length > 1 && gr(best) > 2*offen)) break;   // würde weiter über die Dauer hinausgehen, als jetzt fehlt
       picked.push(best);
       if(isExFav(best.id)) favDrin++;
       var bgm = exGrundMuster(best), big = exIsoGruppe(best);
@@ -1208,7 +1288,7 @@ function buildSurprise(p){
         // ersetzt am liebsten eine Ausdauer- oder Ganzkörperübung, sonst die zweite - nie eine Sternchen-Übung und nie das einzige Grundmuster (B-07)
         var gZahl = {};
         picked.forEach(function(ex){ var g = exGrundMuster(ex); if(g) gZahl[g] = (gZahl[g] || 0) + 1; });
-        var frei = picked.map(function(ex, i){ var g = exGrundMuster(ex); return isExFav(ex.id) || (g && gZahl[g] < 2) ? -1 : i; }).filter(function(i){ return i > -1; }), platz = -1;
+        var frei = picked.map(function(ex, i){ var g = exGrundMuster(ex); return isExFav(ex.id) || spLetztesGewicht(picked, ex) || (g && gZahl[g] < 2) ? -1 : i; }).filter(function(i){ return i > -1; }), platz = -1;
         frei.forEach(function(i){ if(platz < 0 && (picked[i].main === "ausdauer" || exProfile(picked[i]).region === "full")) platz = i; });
         if(platz < 0 && frei.length) platz = frei[Math.min(1, frei.length - 1)];
         if(platz > -1) picked[platz] = neuB;
@@ -1216,10 +1296,13 @@ function buildSurprise(p){
       }
     }
   }
-  if(grundAn) spLueckenSchliessen(picked, pool, recent, avoidRecent);   // nach der Burpee-Regel, damit sie keine Lücke mehr reißt
-  if(tm.einmal && !anzahl && picked.length) spPlaetzeAngleichen(picked, pool, n, recent, p.level);   // Tausch „je Seite“ gegen einfach lässt einen Platz frei: sonst wäre das Workout zu kurz
-  var runden = tm.einmal && !anzahl && picked.length ? clamp(Math.round(plaetze / belegt()), 1, 5) : 1, items = [];
-  for(var ru = 0; ru < runden; ru++) picked.forEach(function(ex){ items.push({ ex:ex.id, reps:tm.einmal && ex.perSide ? 2 : tm.reps, work:tm.work, rest:tm.rest }); });
+  if(grundAn) spLueckenSchliessen(picked, pool, recent, avoidRecent, gr);   // nach der Burpee-Regel, damit sie keine Lücke mehr reißt
+  if(tm.einmal && !anzahl && picked.length) spPlaetzeAngleichen(picked, pool, n, recent, p.level, gr, tol);   // Tausch „je Seite“ gegen einfach lässt einen Platz frei: sonst wäre das Workout zu kurz
+  var gemischt = !!gew && picked.some(spMitGewicht), runden = tm.einmal && !anzahl && picked.length && !gemischt ? clamp(Math.round(plaetze / belegt()), 1, 5) : 1, items = [];
+  for(var ru = 0; ru < runden; ru++) picked.forEach(function(ex){
+    items.push(gemischt && spMitGewicht(ex) ? { ex:ex.id, reps:gew1.saetze*(ex.perSide ? 2 : 1), work:spWdhSek(gew1.wdh), rest:gew1.pause, after:gew1.pause, je:1, jePause:0, wechsel:SEITEN_WECHSEL }   // links, kurz wechseln, rechts, dann die Satzpause
+      : { ex:ex.id, reps:tm.reps*(tm.einmal && ex.perSide ? 2 : 1), work:tm.work, rest:tm.rest });
+  });
 
   /* Dehnübungen: passend zu den trainierten Bereichen, jede nur einmal, 10 s zum Umsetzen */
   if(stretchPool.length && stretchBudget > 0){
@@ -1242,6 +1325,7 @@ function buildSurprise(p){
   var d = { key:"surprise:", src:"surprise", name:"", mode:"individual",
             reps:tm.reps, work:tm.work, rest:tm.rest, blockRest:tm.blockRest,
             items:items, _params:p };
+  if(gemischt) d.gemischt = true;
   d.name = t("spName", { n:Math.max(1, Math.round(workoutDuration(draftRun(d))/60)) });
   return d;
 }
@@ -1287,16 +1371,17 @@ function openSurprise(twId, modusStart){
   /* Schritt 4 wie die Karte „Zeiten & Sprachansagen“ eines BLOCs: Zeit oder Wiederholungen, je mit eigenen Werten für alle Übungen. Ein Timer-Workout kennt nur Zeit */
   function werteHTML(){
     var w = spWerte(p), zeit = tw || p.einheit !== "wdh";
+    var gw = tw ? { ohne:true } : spGewichtWahl(p), zeigZeit = zeit && (gw.ohne || !gw.mit), zeigWdh = !zeit || (gw.mit && !tw);
+    function gruppe(art, titel, html){ return '<div class="sp-gruppe" data-spwerte="'+art+'">'+(zeigZeit && zeigWdh ? '<div class="sp-gr-titel">'+esc(t(titel))+'</div>' : '')+html+'</div>'; }
     return filterSchrittHTML(4, t("optTitle"))+'<div class="sp-werte">'+
       (tw ? '' : '<div class="seg-row" role="group" aria-label="'+esc(t("planEinheit"))+'">'+["zeit", "wdh"].map(function(m){ var an = (m === "zeit") === zeit;
         return '<button type="button" data-speinheit="'+m+'" class="'+(an ? 'active' : '')+'" aria-pressed="'+an+'">'+esc(t(m === "zeit" ? "planEinheitZeit" : "planEinheitWdh"))+'</button>'; }).join("")+'</div>')+
-      (zeit ? tpZeile(t("timerZeitS"), "sp-work", w.zeit.work, 5, 600, 5, "work")+tpZeile(t("timerPauseS"), "sp-rest", w.zeit.rest, 0, 300, 5, "rest")
-            : tpZeile(t("planSaetze"), "sp-saetze", w.wdh.saetze, 1, 20, 1, "saetze")+tpZeile(t("planEinheitWdh"), "sp-wdh", w.wdh.wdh, 1, 100, 1, "wdh")+tpZeile(t("timerPauseS"), "sp-pause", w.wdh.pause, 0, 600, 15, "pause"))+
+      (zeigZeit ? gruppe("zeit", "spOhneGewicht", tpZeile(t("planSaetze"), "sp-zsaetze", w.zeit.saetze, 1, 20, 1, "saetze")+tpZeile(t("timerZeitS"), "sp-work", w.zeit.work, 5, 600, 5, "work")+tpZeile(t("timerPauseS"), "sp-rest", w.zeit.rest, 0, 300, 5, "rest")) : '')+
+      (zeigWdh ? gruppe("wdh", "spMitGewicht", tpZeile(t("planSaetze"), "sp-saetze", w.wdh.saetze, 1, 20, 1, "saetze")+tpZeile(t("planEinheitWdh"), "sp-wdh", w.wdh.wdh, 1, 100, 1, "wdh")+tpZeile(t("timerPauseS"), "sp-pause", w.wdh.pause, 0, 600, 15, "pause")) : '')+
       (zeit ? toggleRow("sp-voice", t("voice"), t("voiceDesc"), s.voice === true) : '')+'</div>';
   }
   function werteLesen(){
-    var z = p.einheit === "wdh" && !tw ? p.wdh : p.zeit;
-    root.querySelectorAll(".sp-werte [data-feld]").forEach(function(el){ z[el.getAttribute("data-feld")] = el.querySelector("input").value; });
+    root.querySelectorAll(".sp-werte [data-spwerte]").forEach(function(g){ var z = p[g.getAttribute("data-spwerte")]; g.querySelectorAll("[data-feld]").forEach(function(el){ z[el.getAttribute("data-feld")] = el.querySelector("input").value; }); });
     var w = spWerte(p); p.zeit = w.zeit; p.wdh = w.wdh;
   }
   function zufallHTML(){
@@ -1376,9 +1461,7 @@ function openSurprise(twId, modusStart){
       if(!d){ showToast(t("spNone")); return; }
       if(tw){ root.innerHTML = ""; timerWorkoutFuellen(tw, d); return; }
       root.innerHTML = "";
-      if(p.einheit === "wdh"){ spPlanErstellen(d, p); return; }
-      coverDraft = d;
-      go("#cover/surprise");
+      spZeigen(d, p);
     });
   }
   draw();

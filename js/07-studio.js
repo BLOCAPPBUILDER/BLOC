@@ -61,13 +61,17 @@ function studioSicht(p, id, e){   // die Übung, wie dieser BLOC sie sieht
   Object.defineProperty(v, "alleLog", { value:e.log || [], enumerable:false });
   return v;
 }
+/* Bekommt eine Übung in BLOC p eigene Werte, behalten alle anderen BLOCs mit ihr ihren bisherigen Stand */
+function studioAndereFest(p, id, e){
+  stPlaene().forEach(function(q){ if(q !== p && stPlanIds(q).indexOf(id) > -1 && !(q.werte && q.werte[id])){ if(!q.werte) q.werte = {}; q.werte[id] = studioWerteKopie(studioSicht(q, id, e)); } });
+}
 /* Zum Schreiben: im BLOC dessen eigene Werte (gespeichert werden nur sie), Protokoll, Notiz und Schritt gehen weiter an die Übung */
 function studioSchreib(id){
   var a = studioAlle(), e = a[id] || (a[id] = { log:[] }), p = studioBlocFuer(id);
   if(!p) return e;
   if(!p.werte) p.werte = {};
   if(!p.werte[id]){
-    stPlaene().forEach(function(q){ if(q !== p && stPlanIds(q).indexOf(id) > -1 && !(q.werte && q.werte[id])){ if(!q.werte) q.werte = {}; q.werte[id] = studioWerteKopie(studioSicht(q, id, e)); } });
+    studioAndereFest(p, id, e);
     p.werte[id] = studioWerteKopie(studioSicht(p, id, e));
   }
   var w = p.werte[id];
@@ -76,10 +80,11 @@ function studioSchreib(id){
   });
   return w;
 }
-/* Die Übungswerte folgen dem zuletzt Eingestellten: Startwert für neue BLOCs und freies Training */
+/* Die Übungswerte folgen dem zuletzt Eingestellten: Startwert für neue BLOCs und freies Training. Aus „Überrasch mich“ (p.einheit) kommt nur das Gewicht mit:
+   Sätze und Pause gelten dort für das eine Training (1 × 60 s, 10 s Pause) und sollen nicht in neuen BLOCs auftauchen */
 function studioSpiegeln(id){
   var p = studioBlocFuer(id), w = p && p.werte && p.werte[id], e = studioEintragAlle(id);
-  if(w && e) ["kg", "pause", "ziel"].forEach(function(k){ if(w[k] !== undefined) e[k] = studioWertKopie(w[k]); });
+  if(w && e) (p.einheit ? ["kg"] : ["kg", "pause", "ziel"]).forEach(function(k){ if(w[k] !== undefined) e[k] = studioWertKopie(w[k]); });
 }
 /* Ziel einer Übung: Sätze × Wiederholungen. Voreinstellung aus STUDIO_ZIEL, überschrieben von dem, was im Plan oder auf der Karte eingestellt wurde
    (settings.studio[id].ziel = { saetze, wdh }) - es gilt überall gleich: Plan, Übungskarte, Timer und die Steigerung nach der doppelten Progression. */
@@ -801,7 +806,14 @@ function cardioNachZeit(ex, e){
   var l = ((e && e.log) || []).filter(function(x){ return x && x.s && x.s.length; }).pop();
   return l ? l.s[l.s.length - 1][4] === 1 : !(e && e.ziel && e.ziel.wdh > 0);
 }
+/* Einheit nur für diesen BLOC (p.einheit[id], Kevin 29.12.: „Überrasch mich“ mischt Zeit und Wiederholungen). Sie geht der Wahl der Übung vor, damit andere BLOCs mit
+   derselben Übung bleiben, wie sie sind. „Mit Timer“ rechnet weiter alles in Zeit. */
+function planEinheitVon(id){
+  var p = studioBlocPlan(id), u = p && p.einheit && p.einheit[id];
+  return (u === "zeit" || u === "wdh") && planStartArt(p) !== "timer" ? u : "";
+}
 function studioEinheit(id){
+  var pe = planEinheitVon(id); if(pe) return pe;
   var e = studioEintrag(id);
   if(e && (e.einheit === "wdh" || e.einheit === "zeit")) return e.einheit;
   var ex0 = findExercise(id); if(ex0 && ex0.custom && ex0.art) return ex0.art;   // eigene Übung: die beim Anlegen gewählte Art
@@ -973,7 +985,7 @@ function planZeileHTML(id, nr, bl, p){   // bl: { art, k, n, bid } - die Übung 
   var felder = zeit ? kgFeld : planFeldHTML("saetze", t(bl ? "blkRunden" : "planSaetze"), z.saetze, 1, 20, 1)+planFeldHTML("wdh", t("stReps"), z.wdh, 1, 100, 1)+kgFeld+
     (block ? planFeldHTML("pause", t("planPause"), tm.rest, 0, 600, 5) : planFeldHTML("pause", t("planPause"), e.pause != null ? e.pause : 60, 0, 600, 15));
   /* Gespeicherter BLOC (Kevin 19.12.): die Werte liegen hinter einer Klappe, die eine Zeile darunter fasst sie zusammen. Beim neuen BLOC mit „Für alle gleich“ auch die Zeit-Übungen */
-  var klappbar = !!p && (!p.entwurf || (zeit && planStartArt(p) === "timer" && planZeitModus(p) === "alle")), zu = klappbar && !pzOffen[p.id+"|"+id];
+  var klappbar = !!p && (!p.entwurf || !!p.einheit || (zeit && planStartArt(p) === "timer" && planZeitModus(p) === "alle")), zu = klappbar && !pzOffen[p.id+"|"+id];
   var kurz = (zeit ? zeitFormel(z.saetze, tm, ex.perSide) : z.saetze+" × "+z.wdh)+(block ? "" : " · "+studioKg(studioArbeitsKg(id))+" kg")+" · "+(zeit ? zeitPausen(tm) : t("stPause")+" "+(block ? tm.rest : (e.pause != null ? e.pause : 60))+"\u00a0s");
   return '<div class="pz-zeile'+(zu ? ' pz-zu' : '')+(bl ? ' pz-imblock' : '')+'" data-pz="'+id+'"'+(bl ? ' data-pzblk="'+esc(bl.bid)+'"' : '')+' style="--cat:'+studioFarbe(ex)+'">'+
     '<div class="pz-kopf" role="button" tabindex="0" data-studio="'+id+'" aria-label="'+esc(tplText(ex.name))+'">'+
@@ -1332,7 +1344,8 @@ function planZeilenBinden(root, fn, neuZeichnen, p){
       b.addEventListener("click", function(){
         var u = b.getAttribute("data-pzeinheit") === "zeit" ? "zeit" : "wdh";
         if(studioEinheit(id) === u) return;
-        eintrag().einheit = u; save();
+        if(planEinheitVon(id)) studioBlocPlan(id).einheit[id] = u; else eintrag().einheit = u;
+        save();
         if(neuZeichnen) neuZeichnen();
       });
     });

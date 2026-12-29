@@ -2346,6 +2346,9 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 /* Überrasch mich, Schritt 4: Zeiten & Sprachansagen */
 .sp-werte{ display:grid; gap:10px; margin-bottom:16px; }
 .sp-werte .seg-row{ margin:0; }
+.sp-gruppe{ display:grid; gap:10px; }
+.sp-gruppe + .sp-gruppe{ margin-top:6px; padding-top:14px; border-top:1px solid var(--border); }
+.sp-gr-titel{ font-size:14px; font-weight:700; }
 .sp-werte .toggle-row{ border:0; padding:4px 0; }
 .satz-rpe span{ opacity:1; }
 .satz-rpe > span{ display:inline-flex; align-items:center; }

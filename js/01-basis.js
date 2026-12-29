@@ -453,10 +453,11 @@ function exVerlaufUmschreiben(db, neu){
       var eigen = ob(p.werte) && ob(p.werte[id]) ? p.werte[id] : quellen[n] > 1 && ob(st[id]) ? jeBloc(st[id]) : null;   // haben beide Übungen Werte, behält der BLOC die, mit denen er bisher lief
       if(eigen && (!leer(eigen) || eigen === (p.werte || {})[id])){ if(!ob(p.werte)) p.werte = {}; p.werte[n] = eigen; } else if(ob(p.werte)) delete p.werte[n];   // auch leere eigene Werte bleiben: der BLOC lief mit der Vorgabe
       if(ob(p.modus)){ if(p.modus[id]) p.modus[n] = p.modus[id]; else delete p.modus[n]; }
+      if(ob(p.einheit)){ if(p.einheit[id]) p.einheit[n] = p.einheit[id]; else delete p.einheit[n]; }
     });
     p.ids = ids;
     if(ob(p.blk)) p.blk = blk;
-    ["werte", "modus"].forEach(function(f){ if(ob(p[f])) Object.keys(p[f]).forEach(function(id){ if(neu(id) !== id) delete p[f][id]; }); });
+    ["werte", "modus", "einheit"].forEach(function(f){ if(ob(p[f])) Object.keys(p[f]).forEach(function(id){ if(neu(id) !== id) delete p[f][id]; }); });
   });
   plaene.forEach(function(p){ if(p && ob(p.werte)) Object.keys(p.werte).forEach(function(id){ stufe(p.werte[id], id); }); });
   /* Logbuch, Bestwerte und Notiz */

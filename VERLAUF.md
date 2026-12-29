@@ -5,6 +5,16 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-29 · Überrasch mich: Sätze, Zeit und Gewicht gemischt (Fassung 2026-12-29-3)
+
+- **Schritt 4:** Bei „Zeit“ lassen sich jetzt auch die Sätze einstellen (ab Werk 1). Die Pause ist ab Werk 10 s (vorher 15 s).
+- **Mit Gewicht automatisch in Wiederholungen** (`spMitGewicht`, js/13): Hanteln, Kabel und Maschinen laufen 3 × 12 mit 60 s Pause, alles andere nach Zeit. Halten und Tragen (Farmer’s Carry) bleiben bei Zeit. Schritt 4 zeigt „Ohne Gewicht“ und „Mit Gewicht“ getrennt, sobald beides vorkommen kann. Gemischtes ergibt einen BLOC, weil man nur dort Gewichte einträgt; ohne Gewicht bleibt es das Workout mit Timer. Wer ein Gewicht wählt, bekommt auch eine Übung damit.
+- **Dauer:** Der Generator rechnet mit der echten Länge jeder Übung samt Pausen. Gemessen in 20 Einstellungen mit je 20 bis 60 Ziehungen: nur Zeit höchstens 0,8 min daneben, gemischt höchstens 1,9 min. Bis 20 min kommt keine Übung zweimal (`SP_UEB_MAX` 18 statt 16, weil 10 s Pause mehr Übungen ergeben).
+- **Einheit je BLOC** (`p.einheit`, js/07): Bisher galt „Zeit“ oder „Wiederholungen“ für eine Übung in allen BLOCs. Überrasch mich setzt sie nur für den neuen BLOC, auch beim Teilen.
+- **Eigene BLOCs bleiben unberührt** (`studioAndereFest`, `studioSpiegeln`): Nach einem Training aus Überrasch mich übernahmen eigene BLOCs mit denselben Übungen dessen Sätze und Pausen. Behoben.
+- Die Übungen auf der BLOC-Seite sind nach Überrasch mich zugeklappt, die Werte stehen in einer Zeile.
+- Liegengebliebene, nie benutzte Ergebnisse räumt das nächste „Überrasch mich“ weg (`spEntwuerfeWeg`); benutzte, geplante und mit Stern markierte bleiben.
+
 ## 2026-12-29 · Skills getrennt vom klassischen Katalog (Fassung 2026-12-29-2)
 Kevin 29.12.: Übungen, die man erst lange üben muss, „losgelöst von dem klassischen Katalog“, bei Calisthenics und Advanced ja, „aber nicht in den Programmen“, nicht bei Überrasch mich, „man kann sie ja händisch hinzufügen“.
 - **Eigener Bereich „Skills“** (`SKILL_IDS`, js/02) am Ende von Übungskatalog, BLOC-Bau und Plan-Bau, mit kleinem i: 19 Übungen (Froschstand, Krähe, Wandlauf, drei Handstand-Übungen, zwei Planche-Übungen, einarmiger Liegestütz, zwei L-Sits, Windshield Wipers, Dragon Flag, Front Lever, Skin the Cat, Archer-Klimmzug, Muscle-up, Pistol Squat, Shrimp-Kniebeuge). Beim Muskel stehen sie nicht mehr doppelt. Der Filter „Calisthenic-Park“ zeigt jetzt auch die Skills ohne Stange.
