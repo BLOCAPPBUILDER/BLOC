@@ -365,7 +365,7 @@
       pruefe(!$("#overlayRoot [data-bauort]") && !$("#overlayRoot [data-katort]") && !$("#overlayRoot [data-spequip]") && !$("#overlayRoot [data-sport]"), "Überrasch mich: Ort oder alte Ausrüstungs-Chips stehen noch im Fenster");
       pruefe($$("#overlayRoot .ort-foto[data-sptrain]").length === 3 && $$("#overlayRoot [data-sptrain].on").length === 0, "Überrasch mich: drei Karten der Trainingsart, nichts vorausgewählt");
       pruefe($$("#overlayRoot [data-spausr]").length === 9 && $$("#overlayRoot [data-spausr].on").length === 0, "Überrasch mich: neun Ausrüstungs-Chips, keiner gewählt");
-      pruefe($("#sp-work").value === "60" && $("#sp-rest").value === "15", "Überrasch mich: ab Werk 1 Minute und 15 s Pause");
+      pruefe($("#sp-zsaetze").value === "1" && $("#sp-work").value === "60" && $("#sp-rest").value === "10", "Überrasch mich: ab Werk 1 Satz, 1 Minute und 10 s Pause");
       pruefe($$("#overlayRoot .bau-schritt.af-schritt").length === 4, "Überrasch mich: vier Schritte erwartet, gefunden " + $$("#overlayRoot .bau-schritt.af-schritt").length);
       klick("[data-spgo]");
       await bis(function () { return $$(".wb-ablauf").length >= 2; }, 3000, "Übungen im Deckblatt");
@@ -1287,8 +1287,14 @@
         await bis(function () { return $("#overlayRoot [data-sptrain]"); }, 2000, "Überrasch-mich-Fenster mit Trainingsart");
         if (modus) klick(await bis(function () { return $('#overlayRoot [data-spmodus="' + modus + '"]'); }, 3000, "Nach Gewichtung"));
       }
-      async function surpriseGo(was) {
+      async function surpriseGo(was, gewicht) {   // gewicht: Übungen mit Gewicht laufen in Wiederholungen, das Ergebnis ist dann ein BLOC (29.12.)
         klick(await bis(function () { return $("#overlayRoot [data-spgo]"); }, 2000, "Los (" + was + ")"));
+        if (gewicht) {
+          await bis(function () { return /^#katalog/.test(W.location.hash) && W.stPlanAktiv && (W.stPlanFind(W.stPlanAktiv) || {}).einheit && $$(".pz-zeile").length > 0; }, 3000, "Überrasch-mich-BLOC (" + was + ")");
+          var q = W.stPlanFind(W.stPlanAktiv);
+          pruefe(q.ids.every(function (id) { return W.studioEinheit(id) === (W.spMitGewicht(W.findExercise(id)) ? "wdh" : "zeit"); }), "Überrasch mich (" + was + "): Zeit und Wiederholungen falsch verteilt");
+          return { items: q.ids.map(function (id) { return { ex: id }; }) };
+        }
         await bis(function () { return /^#cover/.test(W.location.hash) && $$(".wb-ablauf").length > 0; }, 3000, "Überrasch-mich-Deckblatt (" + was + ")");
         return W.coverDraft;
       }
@@ -1306,7 +1312,7 @@
       // 2) Fitnessstudio: nur Übungen dieser Art
       await surpriseAuf();
       await trainNur(["studio"], "sptrain");
-      var cd = await surpriseGo("Fitnessstudio");
+      var cd = await surpriseGo("Fitnessstudio", true);
       pruefe(cd && cd.items.length > 2 && artenVon(exIds(cd)).every(function (a) { return a === "studio"; }), "Überrasch mich mit Fitnessstudio zieht auch andere Übungen: " + (cd && artenVon(exIds(cd)).join()));
       // 3) Ausrüstung: Fitnessstudio + Maschine zieht nur Übungen an einer Maschine
       await surpriseAuf();
@@ -1316,7 +1322,7 @@
       for (var gi = 0; gi < 10; gi++) { var weg = $('#overlayRoot [data-spausr].on:not([data-spausr="maschine"])'); if (!weg) break; klick(weg); await warte(80); }
       if (!$('#overlayRoot [data-spausr="maschine"].on')) klick('#overlayRoot [data-spausr="maschine"]');
       await bis(function () { return $('#overlayRoot [data-spausr="maschine"].on') && $$('#overlayRoot [data-spausr].on').length === 1 && $('#overlayRoot [data-sptrain="studio"].on'); }, 2000, "nur Maschine gewählt, Fitnessstudio bleibt");
-      var cm = await surpriseGo("Maschine");
+      var cm = await surpriseGo("Maschine", true);
       pruefe(cm && cm.items.length > 2 && cm.items.every(function (it) { var e = W.findExercise(it.ex); return W.exTrainArt(e) === "studio" && (W.exAusr(e).indexOf("maschine") > -1 || !W.exAusr(e).length); }) && cm.items.some(function (it) { return W.exAusr(W.findExercise(it.ex)).indexOf("maschine") > -1; }), "Überrasch mich mit Maschine zieht andere Ausrüstung (ohne Gerät darf mit): " + (cm && exIds(cm).join()));
       // 4) Calisthenic-Park: nur Stange und Barren
       await surpriseAuf();
@@ -1340,20 +1346,23 @@
       pruefe(p1.ids.length > 2 && artenVon(p1.ids).every(function (a) { return a === "studio"; }), "Plan nach Gewichtung (Fitnessstudio) enthält Übungen ohne Gerät: " + artenVon(p1.ids).join());
       await surpriseAuf("gewicht");
       await trainNur(["body"], "sptrain");
+      var planN = daten().settings.stPlaene.length;
       klick(await bis(function () { return $("#overlayRoot [data-spgo]"); }, 2000, "Plan anlegen"));
-      await bis(function () { return $("[data-planlos]") && daten().settings.stPlaene.length === 3; }, 3000, "Plan nach Gewichtung (Körpergewicht)");
+      await bis(function () { return $("[data-planlos]") && daten().settings.stPlaene.length === planN + 1; }, 3000, "Plan nach Gewichtung (Körpergewicht)");
       var l2 = daten().settings.stPlaene, p2 = l2[l2.length - 1];
       pruefe(p2.ids.length > 2 && p2.ids.every(function (id) { return !W.exIstStudio(W.findExercise(id)); }) && artenVon(p2.ids).every(function (a) { return a === "body"; }), "Plan nach Gewichtung (Körpergewicht) enthält Geräte oder Stangen: " + artenVon(p2.ids).join());
       // mehrere Trainingsarten zugleich: Überrasch mich und Nach Gewichtung ziehen aus beiden
       await surpriseAuf();
       await trainNur(["studio", "body"], "sptrain");
-      var cb = await surpriseGo("Fitnessstudio + Körpergewicht");
+      var cb = await surpriseGo("Fitnessstudio + Körpergewicht", true);
       var ab = artenVon(exIds(cb));
       pruefe(cb.items.length > 2 && ab.every(function (a) { return a === "studio" || a === "body"; }), "Überrasch mich mit Fitnessstudio + Körpergewicht zieht Stangenübungen oder zu wenig: " + ab.join());
       pruefe(W.stGenPool({ train: ["studio", "body"], ausr: [] }).length === W.stGenPool({ train: ["studio"], ausr: [] }).length + W.stGenPool({ train: ["body"], ausr: [] }).length, "Pool beider Trainingsarten ist nicht die Summe");
       pruefe(W.stGenPool({ train: [], ausr: [] }).every(function (e) { return W.exTrainArt(e) === "body" && !W.exAusr(e).length; }) && W.stGenPool({ train: [], ausr: [] }).length > 50, "Ohne Wahl kommen nur Körpergewichtsübungen ohne Gerät (seit 15.12.)");
       pruefe(W.stGenPool({ train: ["studio"], ausr: ["band"] }).every(function (e) { return W.exAusr(e).indexOf("band") > -1 || !W.exAusr(e).length; }) && W.stGenPool({ train: ["studio"], ausr: ["band"] }).filter(function (e) { return W.exAusr(e).indexOf("band") > -1; }).length >= 30, "Pool mit Ausrüstung Band (ohne Gerät darf mit)");
       pruefe(W.stGenPool({ train: ["body"], ausr: [] }).every(function (e) { return e.main !== "stretch"; }), "Pool enthält Dehnübungen");
+      pruefe(daten().settings.stPlaene.filter(function (q) { return q.entwurf && q.einheit; }).length === 1, "alte Ergebnisse von Überrasch mich bleiben als Entwurf liegen");
+      W.state.db.settings.stPlaene = W.stPlaene().filter(function (q) { return !(q.entwurf && q.einheit); }); W.stPlanAktiv = null; W.save();
     }],
     ["Überrasch mich: Standard und ältere gespeicherte Einstellungen (Ort, Ausrüstung) ziehen ohne Wahl des Fitnessstudios kein Studio-Gerät", async function () {
       await heim();
@@ -2279,14 +2288,18 @@
       try {
         W.openSurprise();
         await bis(function () { return $("[data-spgo]"); }, 2000, "Überrasch mich offen");
+        await trainNur(["body"], "sptrain");   // das Fenster beginnt immer leer (28.12.): Auswahl antippen
+        klick(await bis(function () { return $('#overlayRoot [data-spausr="kh"]'); }, 2000, "Chip Kurzhantel"));
+        await bis(function () { return $('#overlayRoot [data-spausr="kh"].on') && $('#overlayRoot [data-sptrain="body"].on') && $("#sp-wdh") && $("#sp-zsaetze"); }, 2000, "Kurzhantel gewählt, Schritt 4 zeigt beide Wertegruppen");
         pruefe(!$('#overlayRoot [data-infoi="sp-ausrfremd"]'), "Hinweis „gehört zu Fitnessstudio“ steht noch da");
         var pool = W.EXERCISES.filter(function (e) { return e.main !== "stretch" && W.spErlaubt(e, { train: ["body"], ausr: ["kh"], cats: [] }); });
         pruefe(pool.some(function (e) { return W.exAusr(e).indexOf("kh") > -1; }) && pool.some(function (e) { return !W.exAusr(e).length; }), "Auswahl enthält nicht Kurzhantel und Körpergewicht");
         pruefe(!pool.some(function (e) { var g = W.exAusr(e); return g.length && g.indexOf("kh") < 0; }), "andere Geräte rutschen herein");
         klick("[data-spgo]");
-        await bis(function () { return W.coverDraft && W.coverDraft.items && W.coverDraft.items.length; }, 3000, "Workout entsteht");
-        pruefe(W.coverDraft.items.every(function (it) { var g = W.exAusr(W.findExercise(it.ex)); return !g.length || g.indexOf("kh") > -1; }), "Workout mit fremder Ausrüstung");
-      } finally { s.surprise = alt; if (rs === undefined) delete s.ruecksicht; else s.ruecksicht = rs; W.save(); $("#overlayRoot").innerHTML = ""; W.go("#home"); }
+        await bis(function () { return W.stPlanAktiv && (W.stPlanFind(W.stPlanAktiv) || {}).einheit && $$(".pz-zeile").length > 0; }, 3000, "BLOC entsteht");
+        pruefe(W.stPlanFind(W.stPlanAktiv).ids.every(function (id) { var g = W.exAusr(W.findExercise(id)); return !g.length || g.indexOf("kh") > -1; }), "Workout mit fremder Ausrüstung");
+        pruefe(W.stPlanFind(W.stPlanAktiv).ids.some(function (id) { return W.spMitGewicht(W.findExercise(id)); }), "Kurzhantel gewählt, aber keine Übung mit Gewicht dabei");
+      } finally { s.surprise = alt; if (rs === undefined) delete s.ruecksicht; else s.ruecksicht = rs; s.stPlaene = W.stPlaene().filter(function (q) { return !(q.entwurf && q.einheit); }); W.stPlanAktiv = null; W.save(); $("#overlayRoot").innerHTML = ""; W.go("#home"); }
     }],
     ["B-10: Schonen in den Einstellungen und ganz unten auf Heute antippen – an und wieder aus", async function () {
       await heim();

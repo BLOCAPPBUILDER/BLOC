@@ -130,6 +130,7 @@ function studioPauseTage(e, mitOffen){   // übungsweit: wer die Übung in einem
 /* Läuft die Übung nach Zeit? Die eigene Wahl „Wiederholungen / Zeit“ gilt; ohne Wahl entscheiden die eingetragenen Sätze (Satz [kg, s, "n", 0, 1]) -
    so stimmen Anzeige, Training und Steigerung überein (Test 3, P4) */
 function studioNachZeit(id){
+  var pe = planEinheitVon(id); if(pe) return pe === "zeit";
   var e = studioEintrag(id), log = (e && e.log) || [];
   if(e && (e.einheit === "zeit" || e.einheit === "wdh")) return e.einheit === "zeit";
   for(var i = log.length - 1; i >= 0; i--) if(log[i].s && log[i].s.length) return log[i].s.some(function(x){ return x[4] === 1; });
@@ -619,6 +620,7 @@ function planVarianteTauschen(p, alt, neu, zeit, zurueck){
     p.ids[p.ids.indexOf(alt)] = neu;
     if(p.blk && p.blk[alt]){ p.blk[neu] = p.blk[alt]; delete p.blk[alt]; }
     if(p.modus && p.modus[alt]){ p.modus[neu] = p.modus[alt]; delete p.modus[alt]; }
+    if(p.einheit) delete p.einheit[alt];
     var ea = studioAlle()[alt]; if(ea){ delete ea.vorStufe; ea.erhoeht = Date.now(); }
     var eb = studioAlle()[neu]; if(eb) eb.erhoeht = Date.now();
     p.updatedAt = Date.now(); save(); return true;
@@ -627,6 +629,7 @@ function planVarianteTauschen(p, alt, neu, zeit, zurueck){
   p.ids[p.ids.indexOf(alt)] = neu;
   if(p.blk && p.blk[alt]){ p.blk[neu] = p.blk[alt]; delete p.blk[alt]; }
   if(p.modus && p.modus[alt]){ p.modus[neu] = p.modus[alt]; delete p.modus[alt]; }
+  if(p.einheit) delete p.einheit[alt];
   var a = studioAlle(), za = studioZiel(alt), en = a[neu] || (a[neu] = { log:[] });
   en.ziel = { saetze:za.saetze, wdh:KOERPER_NEU };
   if(zeit){ en.einheit = "zeit"; en.timer = { reps:za.saetze, work:ketteStartSek(neu), rest:(a[alt] && a[alt].pause) || 60 }; }
