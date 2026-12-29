@@ -16,7 +16,7 @@ function uhrSchritteAus(st){
   var out = [], z = uhrSatzStand(st);
   st.forEach(function(s, i){
     var ph = s.phase === "blockrest" ? "rest" : s.phase;
-    var o = { ph:ph, d:Math.round(s.duration || 0), name:s.ex ? uhrExName(s.ex) : "", fig:s.ex || "", block:s.blockName || "",
+    var o = { ph:ph, d:Math.round(s.duration || 0), name:s.ex ? uhrExName(s.ex)+(s.wdh ? " · "+wdhZielText(s.wdh).replace("\u00a0", " ") : "") : "", fig:s.ex || "", block:(s.blockName || "").replace(/\u00a0/g, " "),
                r:s.rep || 1, n:s.totalReps || 1 };
     if(z[i]) o.z = z[i];
     out.push(o);

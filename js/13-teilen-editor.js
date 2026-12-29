@@ -48,7 +48,7 @@ function sharePayload(d){
   });
   var p = { v:1, n:d.name, b:d.blockRest||0 };
   if(d.mode==="uniform"){ p.u = [d.reps, d.work, d.rest]; p.i = d.items.map(function(it){ return it.ex; }); }
-  else p.i = d.items.map(function(it){ return [it.ex, it.reps, it.work, it.rest]; });
+  else p.i = d.items.map(function(it){ return [it.ex, it.reps, it.work, it.rest].concat(it.wdh ? [it.wdh] : []); });
   if(custom.length) p.c = custom;
   return p;
 }
@@ -358,7 +358,7 @@ function draftFromShare(p){
     var id = uni ? x : (x && x[0]);
     var ex = typeof id === "string" && findExercise(id);
     if(!ex){ missing++; return; }
-    items.push(uni ? itemFromEx(id) : { ex:id, reps:clamp(parseInt(x[1])||ex.reps, 1, 60), work:clamp(parseInt(x[2])||ex.workSec, 5, 600), rest:clamp(parseInt(x[3])||0, 0, 300) });
+    items.push(uni ? itemFromEx(id) : Object.assign({ ex:id, reps:clamp(parseInt(x[1])||ex.reps, 1, 60), work:clamp(parseInt(x[2])||ex.workSec, 5, 600), rest:clamp(parseInt(x[3])||0, 0, 300) }, parseInt(x[4]) > 0 ? { wdh:clamp(parseInt(x[4]), 1, 200) } : {}));
   });
   if(!items.length) return null;
   return { key:"shared:", src:"shared", name:String(p.n || t("myDefaultName")).slice(0, 40),
@@ -768,7 +768,8 @@ function renderDraftPage(d, cfg){
       var nx = wbTauschKandidat(d, i);
       if(!nx){ showToast(t("wbKeinTausch")); return; }
       var alt = d.items[i], neuIt = itemFromEx(nx.id);
-      if(d.mode === "individual" && !exIsStretch(nx.id)){ neuIt.reps = alt.reps; neuIt.work = alt.work; neuIt.rest = alt.rest; }
+      if(d._params && (alt.wdh || spWdhZiel(nx, d._params))) neuIt = spItems([nx], d._params, 1, d.gemischt)[0];
+      else if(d.mode === "individual" && !exIsStretch(nx.id)){ neuIt.reps = alt.reps; neuIt.work = alt.work; neuIt.rest = alt.rest; }
       d.items[i] = neuIt; speichern(); neu();
     } });
     if(cfg.cover && EX_INFO[ex.id]) acts.push({ ico:ICON_INFO, label:t("infoLong"), fn:function(){ openExInfo(ex.id, false); } });
@@ -1070,6 +1071,8 @@ function spPlanErstellen(d, p){
     ids.forEach(function(id){
       var e = studioAlle()[id] || (studioAlle()[id] = { log:[] }), v = studioWerteKopie(e), halt = HALTE_UEBUNG.test(String(id));
       studioAndereFest(q, id, e);
+      var zielW = spWdhZiel(findExercise(id), p);
+      if(zielW){ v.ziel = { saetze:d.gemischt ? z.saetze : 1, wdh:zielW }; v.pause = z.rest; q.einheit[id] = "wdh"; q.werte[id] = v; return; }
       if(d.gemischt && !spMitGewicht(findExercise(id))){   // ohne Gewicht: Sätze × Zeit mit der kurzen Pause
         v.ziel = { saetze:z.saetze, wdh:w.wdh }; v.pause = z.rest; q.einheit[id] = "zeit"; v.timer = { reps:z.saetze, work:z.work, rest:z.rest };
         q.werte[id] = v; return;
@@ -1202,6 +1205,11 @@ function spKlasse(ex){   // Ziffern = Stufen, auf denen sie regulär kommt; "g" 
   return spGefuehrt(ex) ? "g" : SP_KLEIN.test(ex.id) ? "12" : (ex.level || 2) === 3 || ex.id === "band-push-ups" ? "23" : "123";
 }
 function istBurpee(ex){ return /burpee/.test(ex.id); }
+/* Bei Mittel laufen die einfachen Grundübungen auf 50 Wiederholungen; die Zeit dazu ist ein großzügiger Rahmen (etwa 2 s je Wiederholung, Hampelmänner 1 s) */
+var SP_WDH_ZIEL = 50;
+function spWdhZiel(ex, p){ return p.level === 2 && !(p.anzahl > 0) && SP_WDH_MITTEL.indexOf(ex.id) > -1 ? SP_WDH_ZIEL : 0; }
+function spZielSek(ex){ return /jacks/.test(ex.id) ? 60 : 100; }
+function spZielPlatz(ex, tm){ return tm.reps*spZielSek(ex) + (tm.reps - 1)*tm.rest + tm.blockRest; }   // mit den eingestellten Sätzen
 function spFamilieDoppelt(liste, ex){ var f = SP_FAMILIE[ex.id]; return !!f && liste.some(function(o){ return o !== ex && SP_FAMILIE[o.id] === f; }); }
 /* Ein Stern hebt nur „selten“ auf. Was auf einer Stufe nicht vorkommen soll (Burpees bei Leicht, Halten und Geführtes ab Mittel, Leichtes bei Intensiv), kommt auch mit Stern nicht */
 function spStufeOk(ex, level){
@@ -1279,7 +1287,7 @@ function buildSurprise(p){
     // Zeit: ein Platz = alle Sätze einer Übung mit Pause. Eine Übung je Seite braucht zwei. Mehr als SP_UEB_MAX Plätze ergeben Runden über dieselben Übungen
     var n = anzahl ? Math.max(1, anzahl - stretchAnzahl) : tm.einmal ? Math.round(plaetze / Math.ceil(plaetze / SP_UEB_MAX)) : plaetze;
     var platz1 = block + tm.blockRest, gew = false, tol = 0, gew1 = spWerte(p).wdh;   // gew: Übungen mit Gewicht sind dabei, sie laufen in Wiederholungen und belegen so viele Plätze, wie sie dauern
-    var gr = function(ex){ return !tm.einmal || anzahl ? 1 : gew && spMitGewicht(ex) ? spGewichtSek(ex, gew1) / platz1 : ex.perSide ? 2 : 1; };
+    var gr = function(ex){ return !anzahl && spWdhZiel(ex, p) ? spZielPlatz(ex, tm) / platz1 : !tm.einmal || anzahl ? 1 : gew && spMitGewicht(ex) ? spGewichtSek(ex, gew1) / platz1 : ex.perSide ? 2 : 1; };
     var belegt = function(){ return picked.reduce(function(m, ex){ return m + gr(ex); }, 0); };
     var pool = EXERCISES.filter(function(ex){
       return !libHidden("ex:"+ex.id) && (spErlaubt(ex, p) || spPulsDazu(ex, p)) && trainMains.indexOf(ex.main) > -1 && ((!zonen.length && !fokus.length) || (zonen.length && zonePasst(ex, zonen)) || (fokus.length && catMatch(fokus, ex.cats)));
@@ -1462,6 +1470,8 @@ function buildSurprise(p){
 function spItems(picked, p, runden, gemischt){
   var tm = spTiming(p), w = spWerte(p).wdh, items = [];
   for(var ru = 0; ru < runden; ru++) picked.forEach(function(ex){
+    var ziel = spWdhZiel(ex, p);
+    if(ziel){ items.push({ ex:ex.id, reps:tm.reps, work:spZielSek(ex), rest:tm.rest, wdh:ziel }); return; }   // je Satz 50, die Seiten zusammen
     items.push(gemischt && spMitGewicht(ex) ? { ex:ex.id, reps:w.saetze*(ex.perSide ? 2 : 1), work:spWdhSek(w.wdh), rest:w.pause, after:w.pause, je:1, jePause:0, wechsel:SEITEN_WECHSEL }   // links, kurz wechseln, rechts, dann die Satzpause
       : { ex:ex.id, reps:tm.reps*(tm.einmal && ex.perSide ? 2 : 1), work:tm.work, rest:tm.rest });
   });
@@ -1474,7 +1484,7 @@ function buildFokus(w, p){
   var gruppen = MUSKEL_GRP.filter(function(g){ return (w[g.id] || 0) > 0; }), tot = gruppen.reduce(function(a, g){ return a + w[g.id]; }, 0);
   if(!tot) return null;
   var tm = spTiming(p), gw = spWerte(p).wdh, platz = tm.reps*tm.work + (tm.reps - 1)*tm.rest + tm.blockRest, recent = p.avoid === false ? {} : recentExercises(7);
-  function sek(ex){ return tm.einmal && spMitGewicht(ex) ? spGewichtSek(ex, gw) : platz*(tm.einmal && ex.perSide ? 2 : 1); }
+  function sek(ex){ return spWdhZiel(ex, p) ? spZielPlatz(ex, tm) : tm.einmal && spMitGewicht(ex) ? spGewichtSek(ex, gw) : platz*(tm.einmal && ex.perSide ? 2 : 1); }
   var topf = {}, mitGewicht = false, je = {}, iso = {}, picked = [], zeit = 0;
   var dabei = stGenPool(p);
   if(p.level === 3) EXERCISES.forEach(function(ex){ if(spPulsDazu(ex, p) && dabei.indexOf(ex) < 0) dabei.push(ex); });

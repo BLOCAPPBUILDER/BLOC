@@ -3569,6 +3569,17 @@
       }
     });
   }); });
+  test("Überrasch mich · 50 Wiederholungen (Kevin 29.12.): bei Mittel laufen die einfachen Grundübungen auf eine Zahl, sonst nie; Teilen, Plan und Uhr behalten sie", function () { ntWelt(function () {
+    var mit = 0, q = { dur: 30, level: 2, train: ["body"], avoid: false }, d, x;
+    for (var i = 0; i < 20; i++) { d = W.buildSurprise(q); d.items.forEach(function (it) { gleich(it.wdh || 0, W.SP_WDH_MITTEL.indexOf(it.ex) > -1 ? 50 : 0, it.ex); if (it.wdh) { mit++; x = d; } }); }
+    wahr(mit > 0, "kommt vor");
+    [1, 3].forEach(function (l) { for (var i = 0; i < 6; i++) gleich(W.buildSurprise({ dur: 30, level: l, train: ["body"], avoid: false }).items.filter(function (it) { return it.wdh; }), [], "Stufe " + l); });
+    var it = x.items.filter(function (i) { return i.wdh; })[0], bl = W.draftBlocks(x).filter(function (b) { return b.ex === it.ex; })[0];
+    wahr(/ 50\s/.test(bl.name) && !bl.sides, "Name im Timer: " + bl.name);
+    wahr(/^50\s/.test(W.timingText(W.itemTiming(x, it), false)), "Kachel");
+    wahr(W.sharePayload(x).i.some(function (e) { return e[0] === it.ex && e[4] === 50; }), "Teilen");
+    wahr(W.uhrSchritte(W.draftRun(x)).some(function (s) { return s.fig === it.ex && / 50 /.test(s.name) && !/\u00a0/.test(s.name + s.block); }), "Uhr");
+  }); });
   test("Test 20 M3: acht von acht und „Noch nicht dabei“ widersprechen sich nicht", function () {
     ["de", "en"].forEach(function (k) { var x = W.BLOC_TEXTE[k]; wahr(/gro\u00dfen|major/.test(x.ddWho) && x.ddFreq0b && x.ddFreq0b !== x.ddFreq0, k); });
   });
@@ -5328,15 +5339,15 @@
     gleich([s.studio["bench-press"].log.length, W.studioArbeitsKg("bench-press")], [1, 55], "Runde weg, Gewicht wie davor"); gleich(W.satzLoeschen("bench-press", 0), false, "nichts mehr zu löschen");
   }); });
   test("Überrasch mich: ab Werk 1 × 1 Minute und 10 s Pause bzw. 3 × 12 mit 60 s Pause, eigene Werte gelten für alle Übungen", function () { ntWelt(function (s) {
-    [1, 2, 3].forEach(function (l) { var d = W.buildSurprise({ dur: 20, level: l, train: ["body"], avoid: false }); wahr(d.items.length > 2 && d.items.every(function (i) { return i.work === 60 && i.rest === 10; }) && d.blockRest === 10, "Stufe " + l + ": " + JSON.stringify(d.items)); nah(W.workoutDuration(W.draftRun(d)) / 60, 20, 2.5, "Dauer Stufe " + l); });
-    var e = W.buildSurprise({ dur: 20, level: 2, train: ["body"], avoid: false, zeit: { work: 40, rest: 20 } }); wahr(e.items.every(function (i) { return i.work === 40 && i.rest === 20; }), "eigene Zeiten"); gleich(W.spWerte({ zeit: { work: "x", rest: -5 }, wdh: { saetze: 99 } }), { zeit: { saetze: 1, work: 60, rest: 0 }, wdh: { saetze: 20, wdh: 12, pause: 60 } }, "Unsinn bereinigt");
+    [1, 2, 3].forEach(function (l) { var d = W.buildSurprise({ dur: 20, level: l, train: ["body"], avoid: false }); wahr(d.items.length > 2 && d.items.every(function (i) { return (i.wdh || i.work === 60) && i.rest === 10; }) && d.blockRest === 10, "Stufe " + l + ": " + JSON.stringify(d.items)); nah(W.workoutDuration(W.draftRun(d)) / 60, 20, 2.5, "Dauer Stufe " + l); });
+    var e = W.buildSurprise({ dur: 20, level: 2, train: ["body"], avoid: false, zeit: { work: 40, rest: 20 } }); wahr(e.items.every(function (i) { return (i.wdh || i.work === 40) && i.rest === 20; }), "eigene Zeiten"); gleich(W.spWerte({ zeit: { work: "x", rest: -5 }, wdh: { saetze: 99 } }), { zeit: { saetze: 1, work: 60, rest: 0 }, wdh: { saetze: 20, wdh: 12, pause: 60 } }, "Unsinn bereinigt");
     var go = W.go; W.go = function () {}; try { var p = { dur: 20, level: 2, train: ["body"], avoid: false, einheit: "wdh" }, d2 = W.buildSurprise(p); gleich(W.spPlanErstellen(d2, p), true, "BLOC angelegt"); } finally { W.go = go; }
-    var q = W.stPlanFind(W.stPlanAktiv); gleich([q.entwurf, W.planStartArt(q)], [true, "saetze"], "Entwurf mit Sätzen"); W.stPlanIds(q).forEach(function (id) { var z = W.studioZiel(id); gleich([z.saetze, W.HALTE_UEBUNG.test(id) ? 12 : z.wdh, W.satzPauseSek(id)], [3, 12, 60], id); });
+    var q = W.stPlanFind(W.stPlanAktiv); gleich([q.entwurf, W.planStartArt(q)], [true, "saetze"], "Entwurf mit Sätzen"); W.stPlanIds(q).forEach(function (id) { var z = W.studioZiel(id); gleich([z.saetze, W.HALTE_UEBUNG.test(id) ? 12 : z.wdh, W.satzPauseSek(id)], W.SP_WDH_MITTEL.indexOf(id) > -1 ? [1, 50, 10] : [3, 12, 60], id); });
   }); });
   test("Überrasch mich mit Zeit: jede Übung kommt einmal 60 s (je Seite einmal), nie 3 × hintereinander; lange Workouts laufen in Runden", function () { ntWelt(function () {
     [[10, 1], [20, 2], [20, 3], [30, 2], [60, 1]].forEach(function (f) { for (var m = 0; m < 2; m++) {
       var d = W.buildSurprise({ dur: f[0], level: f[1], train: ["body"], avoid: false }), ids = d.items.map(function (i) { return i.ex; }), versch = ids.filter(function (x, i) { return ids.indexOf(x) === i; }), r = ids.length / versch.length, was = f[0] + " min, Stufe " + f[1] + ": " + ids.join(" ");
-      d.items.forEach(function (i) { gleich(i.reps, W.findExercise(i.ex).perSide ? 2 : 1, was + " – " + i.ex); });
+      d.items.forEach(function (i) { gleich(i.reps, !i.wdh && W.findExercise(i.ex).perSide ? 2 : 1, was + " – " + i.ex); });
       gleich([r === Math.round(r), ids.slice(0, versch.length).join() === versch.join(), ids.some(function (x, i) { return i && x === ids[i - 1]; })], [true, true, false], "ganze Runden, nichts doppelt hintereinander – " + was);
       if (f[0] <= 20) gleich(r, 1, "bis 20 min keine Übung zweimal – " + was);
       nah(W.workoutDuration(W.draftRun(d)) / 60, f[0], 1.3, "Dauer – " + was);
@@ -5344,7 +5355,7 @@
   }); });
   test("Überrasch mich mit Zeit: Sätze einstellbar; Übungen mit Gewicht laufen in Wiederholungen, alle anderen nach Zeit, zusammen als BLOC", function () { ntWelt(function (s) {
     var f = W.findExercise, e3 = W.buildSurprise({ dur: 20, level: 2, train: ["body"], avoid: false, zeit: { saetze: 3 } });
-    wahr(!e3.gemischt && e3.items.every(function (i) { return i.reps === (f(i.ex).perSide ? 6 : 3); }), "3 Sätze"); nah(W.workoutDuration(W.draftRun(e3)) / 60, 20, 1.6, "Dauer mit 3 Sätzen");
+    wahr(!e3.gemischt && e3.items.every(function (i) { return i.reps === (!i.wdh && f(i.ex).perSide ? 6 : 3); }), "3 Sätze"); nah(W.workoutDuration(W.draftRun(e3)) / 60, 20, 1.6, "Dauer mit 3 Sätzen");
     gleich(["db-deadlift", "leg-press", "kb-halo", "farmer-carry", "plate-pinch-hold", "push-ups", "pull-ups", "band-squat", "plank"].map(function (id) { return W.spMitGewicht(f(id)); }), [true, true, true, false, false, false, false, false, false], "was in Wiederholungen läuft");
     gleich([W.spGewichtWahl(W.spNormalize({ train: ["body"] })), W.spGewichtWahl(W.spNormalize({ train: ["body"], ausr: ["kh"] }))], [{ mit: false, ohne: true }, { mit: true, ohne: true }], "Schritt 4 zeigt nur, was vorkommen kann");
     s.studio = {}; var eigen = { id: "ntEigen", name: "Eigen", ids: W.EXERCISES.filter(function (x) { return W.fuerBau(x) && !x.custom; }).map(function (x) { return x.id; }), standard: "saetze", updatedAt: 1 }; W.stPlaene().push(eigen);
@@ -5352,7 +5363,7 @@
       var p = { dur: q[0], level: 2, train: q[1], ausr: q[2], avoid: false, einheit: "zeit" }, d = W.buildSurprise(p), was = q[0] + " min " + q[1] + " " + q[2] + ": " + d.items.map(function (i) { return i.ex; }).join(" "), min = W.workoutDuration(W.draftRun(d)) / 60 - q[0];
       wahr(d.gemischt && d.items.some(function (i) { return W.spMitGewicht(f(i.ex)); }), "ein Gewicht ist dabei – " + was); gleich(d.items.filter(function (i, k) { return d.items.some(function (j, n) { return n < k && j.ex === i.ex; }); }).length, 0, "nichts doppelt – " + was); wahr(min < 2.2 && min > -2.6, "Dauer " + min.toFixed(1) + " daneben – " + was);
       var go = W.go; W.go = function () {}; try { W.spZeigen(d, p); } finally { W.go = go; }
-      var b = W.stPlanFind(W.stPlanAktiv); d.items.forEach(function (i) { var g = W.spMitGewicht(f(i.ex)), z = W.studioZiel(i.ex); gleich([W.studioEinheit(i.ex), W.studioNachZeit(i.ex), z.saetze, W.satzPauseSek(i.ex), g ? z.wdh : W.studioTimer(i.ex).work], g ? ["wdh", false, 3, 60, 12] : ["zeit", true, 1, 10, 60], i.ex + " im BLOC"); });
+      var b = W.stPlanFind(W.stPlanAktiv); d.items.forEach(function (i) { var g = W.spMitGewicht(f(i.ex)), z = W.studioZiel(i.ex), n = !!i.wdh; gleich([W.studioEinheit(i.ex), W.studioNachZeit(i.ex), z.saetze, W.satzPauseSek(i.ex), g || n ? z.wdh : W.studioTimer(i.ex).work], g ? ["wdh", false, 3, 60, 12] : n ? ["wdh", false, 1, 10, 50] : ["zeit", true, 1, 10, 60], i.ex + " im BLOC"); });
       var t = W.planAusShare(JSON.parse(JSON.stringify(W.planPayload(b)))); gleich(t.einheit, b.einheit, "geteilt bleibt die Mischung"); var alt = W.stPlanAktiv; W.stPlanAktiv = "ntEigen"; d.items.forEach(function (i) { var z = W.studioZiel(i.ex); gleich([z.saetze, z.wdh, W.satzPauseSek(i.ex)], [W.STUDIO_ZIEL[i.ex] ? W.STUDIO_ZIEL[i.ex][0] : 3, W.STUDIO_ZIEL[i.ex] ? W.STUDIO_ZIEL[i.ex][1] : 12, 60], "eigener BLOC unverändert: " + i.ex); }); W.stPlanAktiv = alt;
     } });
   }); });
@@ -5682,7 +5693,7 @@
     Object.keys(W.EX_SP).concat(W.SP_FREI, W.SP_PULS_GEWICHT).forEach(function (id) { wahr(f(id) && !W.istSkill(id), id + " gibt es und ist kein Skill"); });
     // Kevins Beispiele
     [["bear-crawl", "23"], ["burpee-squat-jumps", "23"], ["jump-forward-burpees", "23"], ["burpees", "23"], ["plank-burpees", "23"], ["push-ups", "23"], ["knee-push-ups", "1"], ["incline-push-up", "1"], ["wall-push-up", "1"], ["bear-plank-rockback-push-up", ""],
-      ["lateral-step-up", "1"], ["towel-adductor-slide", "1"], ["burpee-pull-ups", "3"], ["air-squats", "12"], ["prone-t-raise", "1"], ["side-lying-leg-raise", "1"], ["prone-y-raise", "1"], ["plank", "1"], ["wall-sit", "1"],
+      ["lateral-step-up", "1"], ["towel-adductor-slide", "1"], ["burpee-pull-ups", "3"], ["air-squats", "1"], ["deep-squats", "12"], ["crunch", "12"], ["prone-t-raise", "1"], ["side-lying-leg-raise", "1"], ["prone-y-raise", "1"], ["plank", "1"], ["wall-sit", "1"],
       ["leg-press", "1"], ["butterfly", "1"], ["smith-squat", "1"], ["db-curl", "123"], ["cable-curl", "123"], ["squat", "123"], ["kb-swing", "123"], ["band-squat", "123"]].forEach(function (q) { if (f(q[0])) gleich(auf(q[0]), q[1], q[0]); else if (q[0] !== "squat") wahr(false, q[0] + " fehlt"); });
     // mit Stern: selten wird häufiger, Ausgeschlossenes bleibt ausgeschlossen
     var fav = W.isExFav; W.isExFav = function () { return true; }; try { gleich(["plank", "leg-press", "burpees", "bear-crawl", "knee-push-ups", "push-ups"].map(auf), ["1", "1", "23", "123", "1", "123"], "mit Stern: Leichtes geht auch so nicht nach oben"); } finally { W.isExFav = fav; }
