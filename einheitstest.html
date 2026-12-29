@@ -5205,6 +5205,40 @@
     wahr(!/Liegestütz|push-up/i.test(W.LIB_WORKOUT_INFO["beginner-legs"].join(" ")), "Beine ohne Liegestütze"); wahr(/Liegestütz/.test(W.LIB_WORKOUT_INFO["beginner-upper"][0]), "Oberkörper mit Liegestützen");
   });
 
+  test("Fertige Workouts 6: Minutenrunden – jede Übung einmal 60 s, 10 s Pause, ohne Gerät, ohne Möbel und ohne Skills (Kevin 29.12.)", function () {
+    var l = fwAlle().filter(function (lw) { return /^minute-/.test(lw.id); }), moebel = /triceps-dips|step-up|box-|chair|bulgarian|copenhagen|incline|decline|elevated|stair|push-off|sissy/;
+    gleich(l.length, 8, "acht Minutenrunden");
+    l.forEach(function (lw) {
+      var exs = fwUeb(lw), plaetze = 0, run = W.libWorkoutRun(lw), st = W.buildSteps(run), info = W.LIB_WORKOUT_INFO[lw.id];
+      gleich(exs.length, lw.exercises.length, lw.id + ": jede Übung gibt es"); exs.forEach(function (ex) { plaetze += ex.perSide ? 2 : 1; });
+      gleich(lw.exercises.filter(function (id, i) { return lw.exercises.indexOf(id) !== i; }).length, 0, lw.id + ": nichts doppelt");
+      wahr(exs.every(function (ex) { return W.exTrainArt(ex) === "body" && !W.exAusr(ex).length && !W.istSkill(ex) && !W.SP_NUR_INTENSIV.test(ex.id) && !moebel.test(ex.id); }), lw.id + ": nur Körpergewicht, nichts zum Üben oder Abstützen nötig");
+      var arbeit = st.filter(function (s) { return s.phase === "work"; }), pause = st.filter(function (s) { return s.phase === "rest" || s.phase === "blockrest"; });
+      gleich([arbeit.length, arbeit.every(function (s) { return s.duration === 60; }), pause.length, pause.every(function (s) { return s.duration === 10; })], [plaetze, true, plaetze - 1, true], lw.id + ": Ablauf 60 s / 10 s");
+      gleich(W.workoutDuration(run), plaetze * 70 - 10, lw.id + ": Dauer"); wahr(plaetze * 70 <= 20 * 60, lw.id + ": höchstens 20 Minuten");
+      fwAlle().forEach(function (o) { if (/^minute-/.test(o.id)) return; var g = lw.exercises.filter(function (id) { return o.exercises.indexOf(id) > -1; }).length; wahr(g * 3 <= lw.exercises.length, lw.id + ": zu ähnlich wie " + o.id + " (" + g + " von " + lw.exercises.length + ")"); });
+      wahr(info && /^Eine Runde: jede Übung 1 Minute/.test(info[0]) && /^One round: 1 minute per exercise/.test(info[1]), lw.id + ": Text");
+      if (/ohne Sprünge/i.test(lw.name.de + info[0])) wahr(!/jump|jack|hop|burpee|skater|star-|butt-kicks|high-knees|fast-feet|sprint|frogs/.test(lw.exercises.join(" ")), lw.id + ": wirklich ohne Sprünge");
+    });
+    gleich(l.map(function (lw) { return W.woSchw(lw, fwUeb(lw)); }).sort().join(), "leicht,leicht,mittel,mittel,mittel,mittel,mittel,schwer", "Stufen");
+  });
+  test("Fertige Workouts 7: herausgenommene stehen in keiner Liste, Favoriten, Termine und Deckblatt gehen weiter (Kevin 29.12.)", async function () {
+    var weg = W.LIB_WORKOUT_WEG, db = dbSichern();
+    gleich([weg.length, W.LIB_WORKOUTS_WEG.length], [16, 16], "Anzahl"); gleich(W.LIB_WORKOUTS.filter(function (lw) { return weg.indexOf(lw.id) > -1; }).length, 0, "nicht im Katalog");
+    wahr(fwAlle().length <= 150, "der Uhr-Katalog fasst alle (" + fwAlle().length + ")");
+    var namen = {}; W.LIB_WORKOUTS.forEach(function (lw) { namen[lw.name.de] = namen[lw.name.en] = true; });
+    W.LIB_WORKOUTS.forEach(function (lw) { (W.LIB_WORKOUT_INFO[lw.id] || []).forEach(function (x, i) { W.LIB_WORKOUTS_WEG.forEach(function (o) { wahr(x.indexOf((i ? "“" : "„") + (i ? o.name.en : o.name.de) + (i ? "”" : "“")) < 0, lw.id + ": Text empfiehlt das herausgenommene " + o.name.de); }); }); });
+    try {
+      var tag = W.dayKey ? W.dayKey(Date.now()) : new Date().toISOString().slice(0, 10);
+      W.state.db.settings.favs = ["lib:cardio-express"]; W.state.db.settings.blocKatalog = [];
+      weg.forEach(function (id) { var lw = W.findLibWorkout(id); wahr(lw && W.workoutDuration(W.libWorkoutRun(lw)) > 300 && W.draftFromLib(lw).items.length === lw.exercises.length, id + " lässt sich weiter starten"); });
+      gleich(W.blocKatalogListe(), ["cardio-express"], "Favorit bleibt bei den BLOCs");
+      W.go("#cover/lib/leg-day"); await warte(80); wahr(/Beine Basis/.test(W.document.querySelector("#app").textContent) && W.document.querySelector("#app [data-go]"), "Deckblatt öffnet sich");
+      W.go("#home"); await warte(50);
+    } finally { dbZurueck(db); }
+    await navRuhe();
+  });
+
   /* ---- „Zuhause“ als Ausrüstung (Kevin 25.12.): wie Band und Sprungseil nur auf Wunsch, aber nur bei Körpergewicht ---- */
   test("Zuhause 1: Filter bei BLOCs, Katalog und Suche – nie von selbst, nur bei Körpergewicht", function () {
     var heim = W.EXERCISES.filter(function (ex) { return ex.equip.indexOf("heim") > -1; });
@@ -5303,7 +5337,8 @@
   }); });
   test("Überrasch mich zieht keine Skills (Muscle-up, Handstand, Planche …), auch nicht mit Stern; „Locker“ ohne schwere", function () { ntWelt(function (s) {
     [["body"], ["cali"], []].forEach(function (tr) { [1, 2, 3].forEach(function (l) { for (var m = 0; m < 2; m++) W.buildSurprise({ dur: 30, level: l, train: tr, avoid: false }).items.forEach(function (i) {
-      wahr(!W.istSkill(i.ex), tr + " " + l + ": " + i.ex); if (l === 1) wahr((W.findExercise(i.ex).level || 2) < 3, "locker: " + i.ex); if (l < 3) wahr(!/nordic|archer|l-sit|toes-to-bar/.test(i.ex), "nur intensiv: " + i.ex); }); }); });
+      wahr(!W.istSkill(i.ex), tr + " " + l + ": " + i.ex); if (l === 1) wahr((W.findExercise(i.ex).level || 2) < 3, "locker: " + i.ex); if (l < 3) wahr(!W.SP_NUR_INTENSIV.test(i.ex), "nur intensiv: " + i.ex); }); }); });
+    for (var q = 0; q < 12; q++) W.buildSurprise({ dur: 30, level: 2, train: ["cali"], avoid: false }).items.forEach(function (i) { wahr(i.ex !== "burpee-pull-ups", "Park, mittel: die Burpee-Regel bringt keinen Burpee-Klimmzug"); });
     var f = W.isExFav; W.isExFav = function (id) { return id === "muscle-ups"; }; try { for (var k = 0; k < 4; k++) wahr(!W.buildSurprise({ dur: 30, level: 3, train: ["cali"], avoid: false }).items.some(function (i) { return i.ex === "muscle-ups"; }), "auch mit Stern kein Muscle-up"); } finally { W.isExFav = f; }
   }); });
   test("Skills: eigener Bereich im Katalog, bei Calisthenic-Park dabei, in keinem fertigen Programm außer „Calisthenics Skills“, nie automatisch gewählt", function () { ntWelt(function (s) {

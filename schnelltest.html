@@ -389,7 +389,7 @@
       await heim();
       zuWorkout();
       await zuWorkoutKatalog();
-      klick(await bis(function () { return $("[data-cover]"); }, 3000, "Workout"));
+      klick(await bis(function () { return $('[data-cover="lib/hiit-full"]'); }, 3000, "Workout mit mehreren Sätzen"));
       klick(await bis(function () { return $("[data-go]"); }, 3000, "Los geht's"));
       await bis(function () { return $("#playerEl"); }, 3000, "Timer");
       pruefe($$("#pl-exdots [data-plgo]").length >= 2, "Übungsleiste fehlt");   // seit 2026-11-19 Übungsleiste statt Kreise
@@ -868,7 +868,7 @@
       pruefe($(".kat-rz") && !$("[data-katort]") && !$(".ort-fotos"), "Workoutkatalog: der Ort-Schalter (data-katort) ist weg");
       var total = W.LIB_WORKOUTS.filter(function (lw) { return !W.libIstWarmDehn(lw) && !W.libHidden("wo:" + lw.id); }).length;
       var alle = $$(".lib-card").length;
-      pruefe(alle === total && alle >= 60 && $('[data-cover="lib/gym-legday"]') && $('[data-cover="lib/leg-day"]'), "Ohne Wahl der Trainingsart sollen alle " + total + " Workouts stehen (Studio und Freiluft), gefunden " + alle);
+      pruefe(alle === total && alle >= 60 && $('[data-cover="lib/gym-legday"]') && $('[data-cover="lib/leg-power"]'), "Ohne Wahl der Trainingsart sollen alle " + total + " Workouts stehen (Studio und Freiluft), gefunden " + alle);
       await filterAuf();
       var zahlen = W.katTrainZahlenWo();
       pruefe(ARTEN.every(function (a) { return new RegExp("^" + zahlen[a] + " BLOCs$").test($('[data-sttrain="' + a + '"] small').textContent.trim()); }), "Karten zeigen „n BLOCs“ (Fitnessstudio " + zahlen.studio + ", Calisthenic-Park " + zahlen.cali + ", Körpergewicht " + zahlen.body + "): " + $$("[data-sttrain] small").map(function (e) { return e.textContent; }).join(" | "));
@@ -876,15 +876,15 @@
       function alleUebungenPassen(art) { return W.LIB_WORKOUTS.filter(function (lw) { return !W.libIstWarmDehn(lw) && !W.libHidden("wo:" + lw.id) && W.katWoTrainOk(lw.exercises.map(W.findExercise).filter(Boolean), art); }).length; }
       await trainNur(["body"]);
       var frei = $$(".lib-card").length;
-      pruefe(frei >= 30 && frei === alleUebungenPassen(["body"]) && frei === zahlen.body && !$('[data-cover="lib/gym-legday"]') && $('[data-cover="lib/leg-day"]'), "Körpergewicht zeigt " + frei + " Workouts oder ein Fitnessstudio-Programm");
+      pruefe(frei >= 30 && frei === alleUebungenPassen(["body"]) && frei === zahlen.body && !$('[data-cover="lib/gym-legday"]') && $('[data-cover="lib/leg-power"]'), "Körpergewicht zeigt " + frei + " Workouts oder ein Fitnessstudio-Programm");
       await trainNur(["studio"]);
       await bis(function () { return $('[data-cover="lib/gym-legday"]'); }, 2000, "Fitnessstudio zeigt die Programme");
       var stu = $$(".lib-card").length;
-      pruefe(stu === alleUebungenPassen(["studio"]) && stu === zahlen.studio && stu >= 20 && !$('[data-cover="lib/leg-day"]'), "Fitnessstudio: erwartet alle Studio-Workouts, gefunden " + stu);
+      pruefe(stu === alleUebungenPassen(["studio"]) && stu === zahlen.studio && stu >= 20 && !$('[data-cover="lib/leg-power"]'), "Fitnessstudio: erwartet alle Studio-Workouts, gefunden " + stu);
       // Mehrfachwahl: Fitnessstudio + Körpergewicht zeigt auch Workouts, die beides mischen (eine Übung ohne Gerät in einem Geräte-Programm)
       await trainNur(["studio", "body"]);
       await bis(function () { return $$(".lib-card").length === alleUebungenPassen(["studio", "body"]); }, 2000, "Fitnessstudio + Körpergewicht zusammen");
-      pruefe($$(".lib-card").length > stu + frei - 1 && $('[data-cover="lib/gym-legday"]') && $('[data-cover="lib/leg-day"]'), "Beide Arten zusammen: Workouts beider Arten und die gemischten");
+      pruefe($$(".lib-card").length > stu + frei - 1 && $('[data-cover="lib/gym-legday"]') && $('[data-cover="lib/leg-power"]'), "Beide Arten zusammen: Workouts beider Arten und die gemischten");
       await trainNur(["cali"]);
       pruefe($$(".lib-card").length === zahlen.cali && $$(".lib-card").length >= 5 && !$('[data-cover="lib/gym-legday"]'), "Calisthenic-Park zeigt " + $$(".lib-card").length + " Workouts");
       await trainNur(["studio"]);

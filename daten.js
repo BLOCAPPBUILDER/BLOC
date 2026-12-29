@@ -2587,16 +2587,16 @@ EQUIPS.splice(3, 0, { id:"band", de:"Widerstandsband", en:"Resistance band" });
     var fordernd = ["Sehr fordernde Übungen: Technik geht vor Tempo. Vorher aufwärmen und die Schultern mobilisieren; Stangen und Barren vor dem Start prüfen. Bei Schmerz in Schulter, Ellbogen oder Rücken abbrechen und eine leichtere Übung wählen („Leichter / Schwerer“ in der Übungsinfo).",
                     "Very demanding exercises: technique before speed. Warm up and mobilise your shoulders first; check bars and rails before you start. Stop if your shoulder, elbow or back hurts and pick an easier exercise (“Easier / Harder” in the exercise info)."];
     ["calis-skills", "calis-60", "advanced-60", "bw-advanced", "upper-power", "calis-hiit"].forEach(function(id){ LIB_WORKOUT_INFO[id] = fordernd; });
-    var rumpf = ["Anspruchsvoll für Rumpf und Wirbelsäule: bleib ohne Hohlkreuz und höre bei Rücken- oder Nackenschmerz auf. Wenn du unsicher bist, beginne mit „Bauch & Core Basis“.",
-                 "Demanding for your trunk and spine: stay out of an arched back and stop if your back or neck hurts. If you are unsure, start with “Core Basic”."];
+    var rumpf = ["Anspruchsvoll für Rumpf und Wirbelsäule: bleib ohne Hohlkreuz und höre bei Rücken- oder Nackenschmerz auf. Wenn du unsicher bist, beginne mit „Core Einstieg (Körpergewicht)“.",
+                 "Demanding for your trunk and spine: stay out of an arched back and stop if your back or neck hurts. If you are unsure, start with “Core Starter (Bodyweight)”."];
     LIB_WORKOUT_INFO["core-advanced"] = rumpf;
-    LIB_WORKOUT_INFO["core-burner"] = ["Anspruchsvoll für Rumpf und Wirbelsäule: bleib ohne Hohlkreuz und höre bei Rücken- oder Nackenschmerz auf. Reicht die Kraft nicht für 40 Sekunden, die Knie anwinkeln oder früher absetzen. Zum Einstieg eignet sich „Bauch & Core Basis“.",
-                                       "Demanding for your trunk and spine: stay out of an arched back and stop if your back or neck hurts. If you cannot hold out for 40 seconds, bend your knees or stop earlier. “Core Basic” is a good place to start."];
+    LIB_WORKOUT_INFO["core-burner"] = ["Anspruchsvoll für Rumpf und Wirbelsäule: bleib ohne Hohlkreuz und höre bei Rücken- oder Nackenschmerz auf. Reicht die Kraft nicht für 40 Sekunden, die Knie anwinkeln oder früher absetzen. Zum Einstieg eignet sich „Core Einstieg (Körpergewicht)“.",
+                                       "Demanding for your trunk and spine: stay out of an arched back and stop if your back or neck hurts. If you cannot hold out for 40 seconds, bend your knees or stop earlier. “Core Starter (Bodyweight)” is a good place to start."];
     var gewicht = ["Das Gewicht so wählen, dass die Technik bis zum letzten Satz sauber bleibt. Kettlebell-Swing, Clean und Thruster vorher mit leichtem Gewicht üben, genug Platz und einen rutschfesten Boden haben. Vorher aufwärmen.",
                    "Choose a weight that keeps your technique clean until the last set. Practise kettlebell swing, clean and thruster with a light weight first and have enough space and a non-slip floor. Warm up first."];
     ["kb-conditioning", "kb-hiit", "db-complex"].forEach(function(id){ LIB_WORKOUT_INFO[id] = gewicht; });
-    LIB_WORKOUT_INFO["arms-bw"] = ["Drückende Übungen für Trizeps und Schulter. Für den Bizeps braucht es Ziehen (Stange, Band oder Kurzhantel), das fehlt hier ohne Gerät. Wer das möchte, ergänzt „Rücken Zugkraft“ oder „Oberkörper mit Band“.",
-                                   "Pushing exercises for triceps and shoulders. The biceps need pulling (bar, band or dumbbell), which is missing here without equipment. Add “Back Pulling Strength” or “Upper Body with Band” if you want that."];
+    LIB_WORKOUT_INFO["arms-bw"] = ["Drückende Übungen für Trizeps und Schulter. Für den Bizeps braucht es Ziehen (Stange, Band oder Kurzhantel), das fehlt hier ohne Gerät. Wer das möchte, ergänzt „Klimmzug-Aufbau“ oder „Oberkörper mit Band“.",
+                                   "Pushing exercises for triceps and shoulders. The biceps need pulling (bar, band or dumbbell), which is missing here without equipment. Add “Pull-up Progression” or “Upper Body with Band” if you want that."];
     LIB_WORKOUT_INFO["runner-strength"] = ["Kraft für Läufer: Beine, Hüfte, Rumpf und Waden. Der Nordic Curl ist für die Oberschenkelrückseite sehr fordernd (Fersen fixieren lassen, mit wenigen langsamen Wiederholungen beginnen, starker Muskelkater möglich). Ob er Zerrungen hinten im Oberschenkel verhindert, ist umstritten: Einzelne Übersichten bei Sportlern sehen deutlich weniger Zerrungen, andere finden keinen sicheren Effekt (quellen.html [22]). Für Freizeitläufer ist das offen.",
                                            "Strength for runners: legs, hips, trunk and calves. The Nordic curl is very demanding for the back of the thigh (have your heels held down, start with a few slow reps, strong soreness possible). Whether it prevents hamstring strains is disputed: some reviews of athletes report clearly fewer strains, others find no reliable effect (quellen.html [22]). For recreational runners this is open."];
     var einsteiger = ["Für den Einstieg: zwei Runden à 30 Sekunden, 30 Sekunden Pause, zwei bis drei Mal pro Woche mit einem Tag Pause dazwischen. Klappt das sauber und bleibt Luft, eine dritte Runde ergänzen. Statt der Knie-Liegestütze gehen später normale Liegestütze. Bei Schmerz abbrechen; bei Vorerkrankungen vorher ärztlich abklären.",
@@ -6167,6 +6167,58 @@ EX_LEVEL["bench-press"] = 3; EX_LEVEL["barbell-overhead-press"] = 3; EX_LEVEL["c
 PLAENE_NEU.forEach(function(r){ LIB_WORKOUT_ROWS.push(r); });
 Object.keys(PLAENE_INFO).forEach(function(id){ LIB_WORKOUT_INFO[id] = PLAENE_INFO[id]; });
 
+/* ===== Aus dem Katalog genommen (Kevin 29.12.: „Workouts, die dann nicht mehr so reinpassen, können gelöscht werden“) =====
+   Jedes deckt sich großenteils mit anderen, die denselben Zweck haben (dahinter genannt). Sie fehlen in Katalog, Suche, Auswahl und Uhr-Katalog; findLibWorkout kennt sie
+   weiter, damit Favoriten, Termine, Programme und alte Trainings nicht ins Leere zeigen. IDs nicht neu vergeben. */
+var LIB_WORKOUT_WEG = [
+  "cardio-express",      // ganz in hiit-full; ohne Sprünge: minute-cardio-leicht
+  "cardio-power",        // 75 % in hiit-full
+  "tabata-legs",         // ganz in hiit-legs; Tabata bleibt mit tabata-full
+  "core-basic",          // 60 % in plan-body-core-leicht
+  "core-advanced",       // 60 % in plan-body-core-schwer und core-burner
+  "core-complete",       // 43 Minuten, 67 % von core-burner, 60 % von core-advanced; stattdessen die drei Core-Stufen
+  "bw-basic",            // 80 % in bodyweight-60; kurz: minute-ganz-…, beginner-fullbody
+  "bw-advanced",         // 80 % in advanced-60
+  "back-basic",          // 80 % in back-office
+  "leg-day",             // enthält 80 % von beginner-legs, 50 % von plan-body-beine-leicht
+  "legs-glutes",         // enthält 80 % von beginner-legs; gleicher Name wie minute-beine-mittel und plan-body-beine-mittel
+  "arms-bw",             // 67 % in plan-body-arme-schwer
+  "chest-bw",            // je 50 % in plan-body-brust-schwer, plan-body-arme-schwer und upper-power
+  "full-body-weights",   // 80 % in db-full-30
+  "kb-conditioning",     // ganz in kb-hiit
+  "back-pull"            // 80 % in pullup-progress, calis-pull und plan-park-ruecken-leicht
+];
+
+/* ===== Minutenrunden 2026-12 (Kevin 29.12.: „1 min x Übung … und dann 10 sec Pause, nicht immer drei Sätze“) =====
+   Eine Runde, jede Übung einmal 60 s, 10 s zum Wechseln; Übungen je Seite laufen links und rechts je 60 s. Nur Übungen ohne Gerät und ohne Möbel (höchstens eine Wand),
+   die man eine Minute durchhalten kann, keine Skills. Nachbarn belasten verschiedene Bereiche. Dauer = Plätze × 70 s − 10 s. Studienlage: quellen.html [43] [44]. */
+(function(){
+  var alle = [
+    ["minute-einstieg-leicht","Minutenrunde: Einstieg","One-Minute Moves: Starter","mix","lateral-shuffle sumo-squat wall-push-up dead-bug bridge-hold heel-touches reverse-snow-angels hip-hinge-drill",
+      "Ohne Sprünge. Beginne die erste Minute locker, sie wärmt dich auf.", "No jumps. Take the first minute easy, it warms you up."],
+    ["minute-ganz-mittel","Minutenrunde: Ganzkörper","One-Minute Moves: Full Body","mix","jumping-jacks forward-lunges hand-release-push-up good-mornings cross-body-crunch side-lunges plank-steps reverse-snow-angels skater-jumps bear-crawl glute-bridge side-plank",
+      "Reicht die Kraft beim Liegestütz nicht für die Minute, geh auf die Knie.", "If your strength runs out during the push-ups, drop to your knees."],
+    ["minute-ganz-mittel-2","Minutenrunde: Ganzkörper lang","One-Minute Moves: Full Body Long","mix","cross-jacks deep-squats push-ups hip-hinge-drill twisting-sit-up butt-kicks crab-walk reverse-lunges prone-t-raise toe-touches lateral-hops plank-shoulder-taps wall-sit swimmers single-leg-glute-bridge plank",
+      "Teil dir die Kraft ein: lieber ruhig und durchgehend als schnell und mit langen Stopps.", "Pace yourself: steady and continuous beats fast with long stops."],
+    ["minute-ganz-schwer","Minutenrunde: Ganzkörper intensiv","One-Minute Moves: Full Body Intense","mix","squat-jacks spiderman-push-up cossack-squats cross-body-mountain-climbers star-jumps swimmers jump-lunges shoulder-tap-push-up burpees flutter-kicks plank-jacks jackknives reverse-plank",
+      "Viele Sprünge: vorher aufwärmen und weich landen. Bei Knie-, Rücken- oder Herzproblemen die Sprünge weglassen und vorher ärztlich abklären.", "Lots of jumps: warm up first and land softly. With knee, back or heart problems skip the jumps and check with a doctor first."],
+    ["minute-oberkoerper-mittel","Minutenrunde: Oberkörper","One-Minute Moves: Upper Body","mix","shadow-boxing wide-push-up reverse-snow-angels crab-walk prone-w-raise shoulder-tap-push-up swimmers scapular-push-ups supine-snow-angels plank-steps",
+      "Beim Liegestütz darfst du auf die Knie gehen. Kräftiges Ziehen für Rücken und Bizeps braucht Stange, Band oder Gewicht, das fehlt hier.", "Drop to your knees in the push-ups if you need to. Strong pulling for back and biceps needs a bar, a band or weights, so it is missing here."],
+    ["minute-beine-mittel","Minutenrunde: Beine & Po","One-Minute Moves: Legs & Glutes","legs","sumo-squat curtsy-lunge hamstring-walkout squat-hold donkey-kick side-lunges side-lying-leg-raise calf-raises",
+      "Ohne Sprünge. Die Knie zeigen in Richtung der Füße.", "No jumps. Your knees point the same way as your feet."],
+    ["minute-core-mittel","Minutenrunde: Bauch & Core","One-Minute Moves: Core","core","reverse-crunch plank-toe-touch heel-touches side-plank-hip-dip butterfly-sit-up plank-hip-dips scissor-kicks bird-dog",
+      "Hebt sich der untere Rücken vom Boden ab, mach die Bewegung kleiner. Bei Rücken- oder Nackenschmerz aufhören.", "If your lower back lifts off the floor, make the movement smaller. Stop if your back or neck hurts."],
+    ["minute-cardio-leicht","Minutenrunde: Cardio ohne Sprünge","One-Minute Moves: Cardio without Jumps","cardio","lateral-shuffle deep-squats shadow-boxing cross-body-mountain-climbers side-lunges inchworm reverse-lunges bear-crawl crab-walk",
+      "Leise genug für die Wohnung. Über das Tempo bestimmst du, wie anstrengend es wird.", "Quiet enough for a flat. Your pace decides how hard it gets."]
+  ];
+  alle.forEach(function(r){
+    LIB_WORKOUT_ROWS.push([r[0], r[1], r[2], r[3], r[4], 10, "1/60/10"]);
+    LIB_WORKOUT_INFO[r[0]] = [
+      "Eine Runde: jede Übung 1 Minute, dazwischen 10 Sekunden zum Wechseln. Halte ein Tempo, das sauber bleibt, und setz ruhig kurz ab. "+r[5]+" Für mehr Muskelaufbau eignen sich BLOCs mit mehreren Sätzen besser.",
+      "One round: 1 minute per exercise with 10 seconds to change over. Keep a pace that stays clean and take a short break whenever you need it. "+r[6]+" To build more muscle, BLOCs with several sets work better."];
+  });
+})();
+
 /* Gruppen im Studio-Reiter und Bereichszuordnung: Studio-Übungen kommen in ihre Gruppe, „Cardio & Ausdauer“ ist neu (Battle Rope);
    Übungen ohne Gerät (air-…) laufen über die Hauptgruppen von Air. Battle Ropes und Haltegriffe zählen nach Zeit: Ziel in Sekunden statt Wiederholungen. */
 (function(){
@@ -7452,7 +7504,7 @@ window.BLOC_DATEN = {
   EX_GRIFF:EX_GRIFF,
   LIB_CATS:LIB_CATS,
   EXERCISE_ROWS:EXERCISE_ROWS,
-  LIB_WORKOUT_ROWS:LIB_WORKOUT_ROWS,
+  LIB_WORKOUT_ROWS:LIB_WORKOUT_ROWS, LIB_WORKOUT_WEG:LIB_WORKOUT_WEG,
   EX_LEVEL:EX_LEVEL,
   EX_EQUIP:EX_EQUIP,
   HEIM_DING:HEIM_DING,

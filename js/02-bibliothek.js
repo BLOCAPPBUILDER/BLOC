@@ -9,6 +9,9 @@ var LIB_WORKOUTS = LIB_WORKOUT_ROWS.map(function(x){
   return { id:x[0], name:{ de:x[1], en:x[2] }, focus:x[3], exercises:x[4].split(" "), restAfterSec:x[5],
            tm: tm ? { reps:tm[0], work:tm[1], rest:tm[2] } : null };
 });
+/* Aus dem Katalog genommene Workouts (LIB_WORKOUT_WEG): keine Liste zeigt sie mehr, findLibWorkout kennt sie weiter (Favoriten, Termine, Programme, alte Trainings) */
+var LIB_WORKOUTS_WEG = LIB_WORKOUTS.filter(function(lw){ return LIB_WORKOUT_WEG.indexOf(lw.id) > -1; });
+LIB_WORKOUTS = LIB_WORKOUTS.filter(function(lw){ return LIB_WORKOUT_WEG.indexOf(lw.id) < 0; });
 
 function tplText(obj){ return obj ? (obj[currentLang()] || obj.de || "") : ""; }
 function findExercise(id){
@@ -18,6 +21,7 @@ function findExercise(id){
 }
 function findLibWorkout(id){
   for(var i=0;i<LIB_WORKOUTS.length;i++) if(LIB_WORKOUTS[i].id===id) return LIB_WORKOUTS[i];
+  for(var j=0;j<LIB_WORKOUTS_WEG.length;j++) if(LIB_WORKOUTS_WEG[j].id===id) return LIB_WORKOUTS_WEG[j];
   return null;
 }
 function catName(id){
