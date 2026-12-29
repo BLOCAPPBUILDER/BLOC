@@ -5,6 +5,12 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-29 · Überrasch mich: passend zum Anspruch (Fassung 2026-12-29-9)
+
+- Aus einer Bewegungsfamilie (Beinheben, Mountain Climbers, Jacks, Hängen, Tragen) kommt nur eine Variante je Training, solange es anderes gibt. Im Park auf Leicht reicht die Auswahl dafür nicht immer.
+- Pulstreiber wechseln sich stärker ab.
+- Plate Pinch (Halten) nur noch bei Leicht; Push Press, Doppel-Push-Press, KH-Clean, KH-Thruster, Stoßdrücken an der Stange und der hohe Zug erst ab Mittel.
+
 ## 2026-12-29 · Mobility & Stretch: Übungen nach Körperbereichen (Fassung 2026-12-29-8)
 
 - „Selber bauen“ unter Mobility & Stretch ordnet die Übungen in aufklappbare Bereiche (Nacken, Schultern, Arme & Hände, Brust, Rücken, Rumpf & Seite, Hüfte & Gesäß, Beine, Eigene), wie die Auswahl beim Krafttraining. Jede Übung steht einmal, unter ihrem ersten Bereich; ist nach Region gefiltert, unter dem gewählten.

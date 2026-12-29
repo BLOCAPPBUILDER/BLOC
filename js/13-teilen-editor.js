@@ -489,6 +489,8 @@ function wbTauschKandidat(d, i){
     pool = statt.length ? statt : spVorrat(pool, p.level, 1);
     if(p.level === 2 && pool.some(function(ex){ return !istBurpee(ex); })) pool = pool.filter(function(ex){ return !istBurpee(ex); });
   }
+  var rest = d.items.map(function(it, k){ return k !== i && findExercise(it.ex); }).filter(Boolean), neu = pool.filter(function(ex){ return !spFamilieDoppelt(rest, ex); });
+  if(neu.length) pool = neu;
   var gleich = pool.filter(function(ex){ return exProfile(ex).region === reg; });
   var wahl = gleich.length ? gleich : pool;
   return wahl.length ? wahl[Math.floor(Math.random()*wahl.length)] : null;
@@ -1112,7 +1114,7 @@ function spLueckenSchliessen(picked, pool, recent, avoidRecent, gr){
       pool.forEach(function(ex){
         if(picked.indexOf(ex) > -1 || (avoidRecent && recent[ex.id])) return;
         var probe = picked.slice(); probe[i] = ex;
-        if(grundZahl(probe) < musterMin) return;
+        if(grundZahl(probe) < musterMin || spFamilieDoppelt(probe, ex)) return;
         var ig = exIsoGruppe(ex);
         if(ig && isoAndere[ig]) return;
         var neu = ids.slice(); neu[i] = ex.id;
@@ -1142,7 +1144,7 @@ function spPlaetzeAngleichen(picked, pool, n, recent, level, gr, tol){
       var iso = isoVon(-1), letzte = exProfile(picked[picked.length - 1]).region;
       pool.forEach(function(ex){
         if(picked.indexOf(ex) > -1 || gr(ex) > diff + tol || iso[exIsoGruppe(ex)]) return;
-        var sc = Math.random() - (recent[ex.id] ? 4 : 0) - (exProfile(ex).region === letzte && letzte !== "full" ? 2 : 0) - 6*stufe(ex) - 3*luecken(picked.concat(ex));
+        var sc = Math.random() - (spFamilieDoppelt(picked, ex) ? 20 : 0) - (recent[ex.id] ? 4 : 0) - (exProfile(ex).region === letzte && letzte !== "full" ? 2 : 0) - 6*stufe(ex) - 3*luecken(picked.concat(ex));
         if(!best || sc > best.sc) best = { ex:ex, sc:sc };
       });
       if(best){ picked.push(best.ex); continue; }
@@ -1161,7 +1163,7 @@ function spPlaetzeAngleichen(picked, pool, n, recent, level, gr, tol){
       var iso2 = isoVon(i);
       pool.forEach(function(ex){
         var ab = Math.abs(diff - gr(ex) + gr(alt));
-        if(ab < Math.abs(diff) - .1 && picked.indexOf(ex) < 0 && !recent[ex.id] && !stufe(ex) && !iso2[exIsoGruppe(ex)]) paare.push({ i:i, ex:ex, sc:ab + Math.random()*.4 });
+        if(ab < Math.abs(diff) - .1 && picked.indexOf(ex) < 0 && !spFamilieDoppelt(picked.filter(function(_, k){ return k !== i; }), ex) && !recent[ex.id] && !stufe(ex) && !iso2[exIsoGruppe(ex)]) paare.push({ i:i, ex:ex, sc:ab + Math.random()*.4 });
       });
     });
     paare.sort(function(a, b){ return a.sc - b.sc; });
@@ -1195,9 +1197,12 @@ function spGefuehrt(ex){ return !ex.custom && SP_FREI.indexOf(ex.id) < 0 && exAu
 function spKlasse(ex){   // Ziffern = Stufen, auf denen sie regulär kommt; "g" geführt, übrige Buchstaben siehe SP_KLASSEN
   if(ex.custom) return "123";
   if(exTrainArt(ex) !== "studio") return EX_SP[ex.id] || "12";
+  if(SP_HALTEN_GEWICHT.indexOf(ex.id) > -1) return "h";
+  if(SP_TECHNIK.indexOf(ex.id) > -1) return "23";
   return spGefuehrt(ex) ? "g" : SP_KLEIN.test(ex.id) ? "12" : (ex.level || 2) === 3 || ex.id === "band-push-ups" ? "23" : "123";
 }
 function istBurpee(ex){ return /burpee/.test(ex.id); }
+function spFamilieDoppelt(liste, ex){ var f = SP_FAMILIE[ex.id]; return !!f && liste.some(function(o){ return o !== ex && SP_FAMILIE[o.id] === f; }); }
 /* Ein Stern hebt nur „selten“ auf. Was auf einer Stufe nicht vorkommen soll (Burpees bei Leicht, Halten und Geführtes ab Mittel, Leichtes bei Intensiv), kommt auch mit Stern nicht */
 function spStufeOk(ex, level){
   var k = spKlasse(ex), fav = level < 3 && isExFav(ex.id);
@@ -1326,12 +1331,15 @@ function buildSurprise(p){
         if(pr.pattern === "push") sc += push > pull ? -2 : push < pull ? 1.5 : 0;
         if(pr.pattern === "pull") sc += pull > push ? -2 : pull < push ? 1.5 : 0;
         if(avoidRecent && recent[ex.id]) sc -= 5;
-        var gm = grundAn ? exGrundMuster(ex) : "", ig = exIsoGruppe(ex);
+        var treiber = pool.puls && spIstPuls(ex);   // Pulstreiber wechseln sich ab: für sie zählen Grundmuster und Muskelkarte nicht
+        var gm = grundAn && !treiber ? exGrundMuster(ex) : "", ig = exIsoGruppe(ex);
+        if(treiber) sc += Math.random()*5;
+        if(spFamilieDoppelt(picked, ex)) sc -= 40;
         if(gm) sc += grund[gm] ? -1 : 6;
-        if(grundAn) sc += Math.random()*1.5;   // mehr Abwechslung innerhalb der Regeln
-        if(grundAn && sumNow){   // danach die Lücken der Muskelkarte schließen (wichtige Zonen unter 0,3)
+        if(grundAn) sc += Math.random()*3;   // mehr Abwechslung innerhalb der Regeln
+        if(grundAn && sumNow && !treiber){   // danach die Lücken der Muskelkarte schließen (wichtige Zonen unter 0,3)
           var sumMit = kkSumme(pickedIds.concat(ex.id));
-          kkWichtigeZonen.forEach(function(z){ if((sumNow[z] || 0) < .3 && (sumMit[z] || 0) >= .3) sc += 3; });
+          kkWichtigeZonen.forEach(function(z){ if((sumNow[z] || 0) < .3 && (sumMit[z] || 0) >= .3) sc += 2; });
         }
         if(ig && isoGr[ig]) sc -= 20;
         if(gr(ex) > offen + tol) sc -= 25;   // passt nicht mehr hinein (z. B. nur noch ein Platz: keine Übung je Seite)
@@ -1392,6 +1400,7 @@ function buildSurprise(p){
     }
   }
   if(p.level === 2 && picked.some(istBurpee)) pool = pool.filter(function(ex){ return !istBurpee(ex); });   // Mittel: nur einer
+  pool = pool.filter(function(ex){ return picked.indexOf(ex) > -1 || !spFamilieDoppelt(picked, ex); });
   if(grundAn) spLueckenSchliessen(picked, pool, recent, avoidRecent, gr);   // nach der Burpee-Regel, damit sie keine Lücke mehr reißt
   if(tm.einmal && !anzahl && picked.length) spPlaetzeAngleichen(picked, pool, n, recent, p.level, gr, tol);   // Tausch „je Seite“ gegen einfach lässt einen Platz frei: sonst wäre das Workout zu kurz
   // der Lückenfüller muss auch wirklich drankommen: er ersetzt eine Übung, ohne die kein Bereich leer wird
@@ -1480,7 +1489,9 @@ function buildFokus(w, p){
     var offen = gruppen.filter(function(g){ return (topf[g.id] || []).some(passt); });
     if(!offen.length) break;
     offen.sort(function(a, b){ return (w[b.id]/tot*ziel - (je[b.id] || 0)) - (w[a.id]/tot*ziel - (je[a.id] || 0)); });   // zuerst, wem am meisten Zeit fehlt
-    var g = offen[0].id, l = topf[g].filter(passt), ex = l.filter(function(x){ return sek(x) <= ziel - zeit && !(iso[exIsoGruppe(x)]); })[0] || l.filter(function(x){ return sek(x) <= ziel - zeit; })[0] || l[0];
+    var g = offen[0].id, l = topf[g].filter(passt), andere = l.filter(function(x){ return !spFamilieDoppelt(picked, x); });
+    if(andere.length) l = andere;
+    var ex = l.filter(function(x){ return sek(x) <= ziel - zeit && !(iso[exIsoGruppe(x)]); })[0] || l.filter(function(x){ return sek(x) <= ziel - zeit; })[0] || l[0];
     topf[g].splice(topf[g].indexOf(ex), 1);
     picked.push(ex); zeit += sek(ex); je[g] = (je[g] || 0) + sek(ex);
     if(exIsoGruppe(ex)) iso[exIsoGruppe(ex)] = true;

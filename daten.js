@@ -7580,6 +7580,13 @@ SP_PULS_GEWICHT = ("kb-swing kb-one-arm-swing kb-clean kb-snatch kb-double-push-
   "db-plyo-squat db-walking-lunge renegade-row sled-push farmer-carry front-rack-carry band-push-ups").split(" "),
 /* Kleine Übungen für Gelenke und Unterarme: nie bei Intensiv */
 SP_KLEIN = /wrist|external-rotation|internal-rotation|kb-halo|dorsiflexion|terminal-knee|plate-pinch/;
+/* Kevin 29.12. („passen die Übungen zum Anspruch?“): technisch schwere Schwung-Übungen nicht bei Leicht; Halten an der Hantelscheibe nur bei Leicht */
+var SP_TECHNIK = "kb-double-push-press push-press barbell-push-press db-clean barbell-jammer kb-sumo-high-pull db-thruster".split(" "), SP_HALTEN_GEWICHT = ["plate-pinch-hold"];
+/* Dieselbe Bewegung in Varianten: aus jeder Familie kommt in ein Training nur eine, solange es anderes gibt */
+var SP_FAMILIE = {};
+[["captains-chair","hanging-knee-raise","parallel-bar-knee-raise","hanging-leg-raise","hanging-leg-raise-twist","toes-to-bar"], ["mountain-climbers","cross-body-mountain-climbers"],
+ ["jumping-jacks","cross-jacks","squat-jacks","star-jumps"], ["active-hang","dead-hang"], ["farmer-carry","front-rack-carry","waiters-carry","suitcase-carry"]
+].forEach(function(l, i){ l.forEach(function(id){ SP_FAMILIE[id] = i + 1; }); });
 
 window.BLOC_DATEN = {
   EX_ALIAS:EX_ALIAS,
@@ -7672,7 +7679,7 @@ window.BLOC_DATEN = {
   EX_MUSCLES:EX_MUSCLES,
   AUFWAERM_IDS:AUFWAERM_IDS,
   AUFWAERM_UEBUNGEN:AUFWAERM_UEBUNGEN,
-  EX_INT:EX_INT, EX_SP:EX_SP, SP_FREI:SP_FREI, SP_PULS_GEWICHT:SP_PULS_GEWICHT, SP_KLEIN:SP_KLEIN,
+  EX_INT:EX_INT, EX_SP:EX_SP, SP_FREI:SP_FREI, SP_PULS_GEWICHT:SP_PULS_GEWICHT, SP_KLEIN:SP_KLEIN, SP_TECHNIK:SP_TECHNIK, SP_HALTEN_GEWICHT:SP_HALTEN_GEWICHT, SP_FAMILIE:SP_FAMILIE,
   STUDIO_GRUPPEN:STUDIO_GRUPPEN,
   STUDIO_ZIEL:STUDIO_ZIEL,
   STUDIO_GERAET:STUDIO_GERAET,

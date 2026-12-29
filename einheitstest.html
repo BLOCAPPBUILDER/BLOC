@@ -3557,6 +3557,17 @@
       gleich(Array.prototype.map.call(W.app.querySelectorAll("#dz-pal details.kat-gr"), function (g) { return g.getAttribute("data-katgr"); }), ["w-schulter"], "gefiltert steht alles unter dem gewählten Bereich");
     } finally { W.bauEntwurf = null; W.state.db = dbAlt; W.save(); W.go("#home"); }
   });
+  test("Überrasch mich · Anspruch (Kevin 29.12.): keine Bewegung doppelt, Halten nicht bei Mittel und Intensiv, Schwung-Technik nicht bei Leicht", function () { ntWelt(function () {
+    var f = W.findExercise;
+    gleich([W.spKlasse(f("plate-pinch-hold")), W.spKlasse(f("kb-double-push-press")), W.spKlasse(f("push-press"))], ["h", "23", "23"], "Einstufung");
+    [["studio", 1], ["studio", 2], ["studio", 3], ["body", 1], ["body", 2], ["body", 3], ["cali", 2], ["cali", 3]].forEach(function (c) {
+      for (var q = 0; q < 8; q++) {
+        var d = W.buildSurprise({ dur: 30, level: c[1], train: [c[0]], avoid: false }), ids = d.items.map(function (i) { return i.ex; }).filter(function (x, k, l) { return l.indexOf(x) === k; }), je = {};
+        ids.forEach(function (id) { var fam = W.SP_FAMILIE[id]; if (fam) (je[fam] = je[fam] || []).push(id); });
+        gleich(Object.keys(je).map(function (k) { return je[k]; }).filter(function (l) { return l.length > 1; }), [], c.join(" ") + ": dieselbe Bewegung nur einmal");
+      }
+    });
+  }); });
   test("Test 20 M3: acht von acht und „Noch nicht dabei“ widersprechen sich nicht", function () {
     ["de", "en"].forEach(function (k) { var x = W.BLOC_TEXTE[k]; wahr(/gro\u00dfen|major/.test(x.ddWho) && x.ddFreq0b && x.ddFreq0b !== x.ddFreq0, k); });
   });
