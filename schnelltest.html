@@ -1326,11 +1326,12 @@
       await bis(function () { return $('#overlayRoot [data-spausr="maschine"].on') && $$('#overlayRoot [data-spausr].on').length === 1 && $('#overlayRoot [data-sptrain="studio"].on'); }, 2000, "nur Maschine gewählt, Fitnessstudio bleibt");
       var cm = await surpriseGo("Maschine", true);
       pruefe(cm && cm.items.length > 2 && cm.items.every(function (it) { var e = W.findExercise(it.ex); return W.exTrainArt(e) === "studio" && (W.exAusr(e).indexOf("maschine") > -1 || !W.exAusr(e).length); }) && cm.items.some(function (it) { return W.exAusr(W.findExercise(it.ex)).indexOf("maschine") > -1; }), "Überrasch mich mit Maschine zieht andere Ausrüstung (ohne Gerät darf mit): " + (cm && exIds(cm).join()));
-      // 4) Calisthenic-Park: nur Stange und Barren
+      // 4) Calisthenic-Park: Stange und Barren; nur wo ein Muskelbereich leer bliebe (Beine), eine Übung ohne Gerät (Kevin 29.12.)
       await surpriseAuf();
       await trainNur(["cali"], "sptrain");
       var cc = await surpriseGo("Calisthenic-Park");
-      pruefe(cc && cc.items.length > 2 && cc.items.every(function (it) { return W.exTrainArten(W.findExercise(it.ex)).indexOf("cali") > -1; }), "Überrasch mich im Calisthenic-Park zieht Übungen ohne Stange oder Barren: " + (cc && artenVon(exIds(cc)).join()));
+      var park = function (id) { return W.exTrainArten(W.findExercise(id)).indexOf("cali") > -1; }, dazu = cc ? exIds(cc).filter(function (id) { return !park(id); }) : [];
+      pruefe(cc && cc.items.length > 2 && exIds(cc).filter(park).length > dazu.length && dazu.length <= 4 && dazu.every(function (id) { return W.spGehtImmer(W.findExercise(id)); }), "Überrasch mich im Calisthenic-Park zieht zu viel ohne Stange oder Barren: " + (cc && exIds(cc).join()));
       // Plan nach Gewichtung: Fitnessstudio zieht nur Studio-Übungen, Körpergewicht keine Geräte
       await surpriseAuf("gewicht");
       await trainNur(["studio"], "sptrain");
