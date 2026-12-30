@@ -1401,10 +1401,12 @@ function planMw(p){
   return mw;
 }
 /* Test 25b, N2: einen BLOC starten (Kalender, Trainingsplan). Lässt die Rücksicht keine Übung übrig, kommt der Hinweis und die BLOC-Seite statt nichts */
+/* Kevin 30.12.: ein Training mit Sätzen beginnt mit einem Dong (das Timer-Training hat seine eigenen Töne) */
+function satzStartTon(){ try{ phaseBeep("dong"); }catch(e){} }
 function planStartenOderHinweis(pl){
   if(!pl || !stPlanIdsRoh(pl).length) return false;
   if(!stPlanIds(pl).length){ showToast(t("rsAllesWeg")); go("#studioplan/"+pl.id); return true; }
-  if(planStartArt(pl) === "timer") planAlsWorkout(pl, true); else go("#satz/"+pl.id+"/0");
+  if(planStartArt(pl) === "timer") planAlsWorkout(pl, true); else { satzStartTon(); go("#satz/"+pl.id+"/0"); }
   return true;
 }
 function planAlsWorkout(p, direkt){
@@ -1529,7 +1531,7 @@ function renderStudioPlan(){
   app.querySelectorAll("[data-planart]").forEach(function(b){ b.addEventListener("click", function(){ p.startArt = b.getAttribute("data-planart"); stPlanIds(p).forEach(function(id){ var en = studioEintragAlle(id); if(en) delete en.einheit; }); if(p.startArt === "timer" && planZeitModus(p) === "alle") planZeitAnwenden(p, planZeitWerte(p)); p.updatedAt = Date.now(); save(); neu(); }); });   // Umschalten setzt alle Übungen auf die Einheit der Art zurück (Satz für Satz = Wiederholungen, Timer = Zeit)
   function planLos(){   // erst die Wahl darüber (nach Sätzen oder mit Timer), dann ein einziges Los geht’s in den passenden Bereich
     if(planStartArt(p) === "timer") planAlsWorkout(p, true);
-    else go("#satz/"+p.id+"/0");   // nach Sätzen: Glas-Bereich zum Wischen, je Satz Gewicht × Wiederholungen eintragen
+    else { satzStartTon(); go("#satz/"+p.id+"/0"); }   // nach Sätzen: Glas-Bereich zum Wischen, je Satz Gewicht × Wiederholungen eintragen
   }
   an("[data-planlos]", function(){
     if(p.entwurf){ planSpeichernStill(p); vibrate(30); showToast(t("blocGespeichert")); }   // neuer BLOC: beim Start gleich speichern (Test 5, R3)
@@ -1578,7 +1580,7 @@ function renderStudioPlan(){
   });
   kachelKlick(app, "[data-studio]", function(el){   // im BLOC öffnet der Tipp auf eine Übung den Wisch-Bereich bei dieser Übung (nur beim Auswählen im Plan-Bau bleibt die Übungskarte)
     var sid = el.getAttribute("data-studio");
-    if(!stPlanBauen && stPlanIds(p).indexOf(sid) > -1) go("#satz/"+p.id+"/"+satzListe(p).indexOf(sid)); else go("#studio/"+sid);
+    if(!stPlanBauen && stPlanIds(p).indexOf(sid) > -1){ satzStartTon(); go("#satz/"+p.id+"/"+satzListe(p).indexOf(sid)); } else go("#studio/"+sid);
   });
   app.querySelectorAll("[data-planex]").forEach(function(el){ var id = el.getAttribute("data-planex"); langDruck(el, function(){ openExInfo(id, false); }); });   // Info nur per Langdruck
   if(stPlanBauen){

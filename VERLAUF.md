@@ -5,6 +5,13 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-30 · Satz-Training: Dong, Orientierung, Knöpfe (Fassung 2026-12-30-1)
+
+- Ein Training mit Sätzen beginnt mit einem Dong (wenn Töne an sind).
+- Oben ist das Kästchen, bei dem man gerade ist, orange umrandet, auch beim Vorausschauen.
+- Die Striche unter dem Timerkreis sind doppelt so dick.
+- Sind die Sätze geschafft, leuchtet „Nächste Übung“ orange; „+ Satz“ bleibt darunter.
+
 ## 2026-12-29 · Überrasch mich: 50 Wiederholungen bei Mittel (Fassung 2026-12-29-11)
 
 - Bei „Mittel“ laufen Tiefe und Sumo-Kniebeuge, Ausfallschritt vor und zurück, Crunches und Jumping Jacks auf 50 Wiederholungen (Name „… · 50 Wdh.“, Zeitrahmen 100 s bzw. 60 s). Leicht bleibt auf Zeit.
