@@ -3580,6 +3580,14 @@
     wahr(W.sharePayload(x).i.some(function (e) { return e[0] === it.ex && e[4] === 50; }), "Teilen");
     wahr(W.uhrSchritte(W.draftRun(x)).some(function (s) { return s.fig === it.ex && / 50 /.test(s.name) && !/\u00a0/.test(s.name + s.block); }), "Uhr");
   }); });
+  test("Ein Training mit Sätzen beginnt mit einem Dong, das Timer-Training nicht (Kevin 30.12.)", function () { ntWelt(function () {
+    var go = W.go, ton = W.phaseBeep, art = W.planStartArt, als = W.planAlsWorkout, toene = [], q = { id: "ntDong", name: "Dong", ids: ["butterfly", "db-curl"], standard: "saetze", updatedAt: 1 };
+    W.stPlaene().push(q); W.go = function () {}; W.phaseBeep = function (x) { toene.push(x); }; W.planAlsWorkout = function () {};
+    try {
+      W.planStartArt = function () { return "saetze"; }; W.planStartenOderHinweis(q); gleich(toene, ["dong"], "Sätze");
+      W.planStartArt = function () { return "timer"; }; W.planStartenOderHinweis(q); gleich(toene, ["dong"], "mit Timer kein zweiter");
+    } finally { W.go = go; W.phaseBeep = ton; W.planStartArt = art; W.planAlsWorkout = als; }
+  }); });
   test("Test 20 M3: acht von acht und „Noch nicht dabei“ widersprechen sich nicht", function () {
     ["de", "en"].forEach(function (k) { var x = W.BLOC_TEXTE[k]; wahr(/gro\u00dfen|major/.test(x.ddWho) && x.ddFreq0b && x.ddFreq0b !== x.ddFreq0, k); });
   });

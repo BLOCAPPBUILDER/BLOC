@@ -293,7 +293,9 @@
 :root[data-stil="ivory"] .satz-root .satz-tab .satz-feld label{ font-size:10px; letter-spacing:.16em; font-weight:700; text-transform:uppercase; }
 :root[data-stil="ivory"]:not([data-glas]) .satz-fertigkarte .satz-los, :root[data-stil="ivory"]:not([data-glas]) .satz-aw .satz-los{ background:var(--accent); }   /* Ende-Karte im Hellen: weiße Schrift braucht den orangen Grund */
 :root[data-stil="ivory"] .satz-aktion .satz-los:not(.zusatz){ background:var(--accent); color:#fff; font-weight:600; border-radius:999px; }
-:root[data-stil="ivory"] .satz-aktion .satz-weiter{ background:#f3efe8; color:#1d1b18; font-weight:600; border-radius:999px; }
+/* Kevin 30.12.: sind die Sätze geschafft, leuchtet „Nächste Übung“ orange; „+ Satz“ bleibt darunter möglich */
+:root[data-stil="ivory"] #satzRoot .satz-aktion button.satz-weiter{ background:var(--accent) !important; color:#fff !important; border-color:transparent !important; font-weight:700; border-radius:999px; box-shadow:0 6px 24px color-mix(in srgb, var(--accent) 55%, transparent) !important; }
+:root[data-stil="ivory"] #satzRoot .satz-aktion button.satz-weiter *{ color:#fff !important; }
 :root[data-stil="ivory"] .satz-aktion .satz-los.zusatz{ border-radius:999px; font-weight:500; }
 :root[data-stil="ivory"] .satz-aktion .satz-pause{ border-radius:999px; }
 :root[data-stil="ivory"] .satz-aktion .satz-pause span{ font-size:10px; letter-spacing:.2em; font-weight:700; text-transform:uppercase; opacity:.7; }
@@ -496,8 +498,8 @@
 :root[data-stil="ivory"]:not([data-glas]) .player .ring-wrap.mit-figur .ring-bg{ stroke:rgba(43,42,40,.1) !important; }
 :root[data-stil="ivory"]:not([data-glas]) .player .phase-label{ font-weight:700; letter-spacing:.24em; font-size:11.5px; }
 :root[data-stil="ivory"]:not([data-glas]) .player .block-label{ font-weight:300 !important; letter-spacing:-.01em; }
-:root[data-stil="ivory"]:not([data-glas]) .player .rep-dots{ gap:7px !important; margin-top:26px; }
-:root[data-stil="ivory"]:not([data-glas]) .player .rep-dots span{ width:40px !important; height:7px !important; border-radius:99px !important; background:var(--tr-text); opacity:.3; animation:none; }
+:root[data-stil="ivory"]:not([data-glas]) .player .rep-dots{ gap:7px !important; margin-top:19px; }
+:root[data-stil="ivory"]:not([data-glas]) .player .rep-dots span{ width:40px !important; height:14px !important; border-radius:99px !important; background:var(--tr-text); opacity:.3; animation:none; }
 :root[data-stil="ivory"]:not([data-glas]) .player .rep-dots span.done{ background:var(--accent); opacity:1; }
 :root[data-stil="ivory"]:not([data-glas]) .player .rep-dots span.now{ background:var(--accent); opacity:1; animation:satzPuls 1.3s ease-in-out infinite; }
 :root[data-stil="ivory"]:not([data-glas]) .player .ex-dots span{ background:var(--tr-text); }
@@ -522,8 +524,8 @@
 :root[data-stil="ivory"][data-glas] .player .ring-wrap .time{ font-weight:200 !important; letter-spacing:-.04em; font-size:min(18vw,74px); }
 :root[data-stil="ivory"][data-glas] .player .ring-wrap.mit-figur .time{ font-weight:300 !important; font-size:min(11vw,44px); }
 :root[data-stil="ivory"][data-glas] .player .block-label{ font-weight:300 !important; }
-:root[data-stil="ivory"][data-glas] .player .rep-dots{ gap:7px !important; margin-top:26px; }
-:root[data-stil="ivory"][data-glas] .player .rep-dots span{ width:40px !important; height:7px !important; border-radius:99px !important; background:#fff; opacity:.34; animation:none; }
+:root[data-stil="ivory"][data-glas] .player .rep-dots{ gap:7px !important; margin-top:19px; }
+:root[data-stil="ivory"][data-glas] .player .rep-dots span{ width:40px !important; height:14px !important; border-radius:99px !important; background:#fff; opacity:.34; animation:none; }
 :root[data-stil="ivory"][data-glas] .player .rep-dots span.done{ background:var(--accent); opacity:1; }
 :root[data-stil="ivory"][data-glas] .player .rep-dots span.now{ background:var(--accent); opacity:1; animation:satzPuls 1.3s ease-in-out infinite; }
 /* Laufender Satz im Timer: kräftiges Orange, das ruhig pulsiert (Kevin 17.12.: „nicht gedämpft, sondern kräftig, aber pulsierend“) - hebt sich so von den erledigten ab */
@@ -608,9 +610,10 @@
 :root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-punkte.satz-leiste .satz-punkt.satz-tab.fertig::after{ content:"✓"; position:absolute; inset:0; display:grid; place-items:center; color:#fff; font-size:18px; font-weight:700; line-height:1; }
 :root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-punkte.satz-leiste .satz-punkt.satz-tab.fertig > *{ visibility:hidden; }
 :root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-punkte.satz-leiste .satz-punkt.satz-tab.fertig{ font-size:0; }
-:root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-punkte.satz-leiste .satz-punkt.satz-tab.fertig.an{ box-shadow:0 0 0 2px var(--bg, #f5f0e7), 0 0 0 4px #2f8f5b; }
 .satz-root .satz-done{ display:inline-block; margin-top:8px; padding:4px 12px; border-radius:999px; background:#2f8f5b; color:#fff !important; font-size:12px; font-weight:700; letter-spacing:.04em; }
-:root[data-stil="ivory"] .satz-root .satz-punkte.satz-leiste{ padding-top:5px; }
+:root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-punkte.satz-leiste{ padding-top:5px; padding-bottom:6px; }
+/* Kevin 30.12.: wo man gerade ist (auch beim Vorausschauen), ist orange umrandet - grau wie fertig */
+:root[data-stil="ivory"] :is(.satz-root, .pl-leiste-wrap) .satz-punkte.satz-leiste .satz-punkt.satz-tab.an{ box-shadow:0 0 0 2px var(--bg, #f5f0e7), 0 0 0 4.5px var(--accent) !important; }
 
 /* Meine Woche: Wochenauswertung zum Aufklappen (Kevin 2026-12-22) */
 .schw-mehr{ display:grid; grid-template-rows:0fr; transition:grid-template-rows .3s ease; }
