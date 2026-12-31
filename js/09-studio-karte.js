@@ -280,12 +280,12 @@ var PROG_MAX_TIPPS = 2;
 /* Höchstens zwei Steigerungen je Training - gerecht verteilt (Test 2, N1): die Übungen, die am längsten „bereit“ sind, kommen zuerst (tp.seit),
    bei Gleichstand die Reihenfolge des Plans. Die übrigen stehen in studioTippsWartend (Hinweis „bereit für mehr“ auf der Karte). */
 var studioTippsWartend = [];
-/* „Nicht jetzt“ (Test 4, Q1/Q9, Entscheidung Kevin): ein Steigerungs-Tipp ruht danach vier Runden dieser Übung; die Plätze gehen solange an andere */
-var TIPP_RUHE_RUNDEN = 4;
+/* „Nicht jetzt“ (Test 4, Q1/Q9, Entscheidung Kevin): ein Steigerungs-Tipp ruht danach; die Plätze gehen solange an andere.
+   Kevin 31.12.: einmal weggedrückt, zwei Wochen Ruhe, für diese Übung in jedem BLOC und im Freien Training (tippWeg am gemeinsamen Eintrag, nicht je BLOC) */
+var TIPP_RUHE_MS = 14*86400000;
 function studioTippRuht(id){
-  var e = studioEintrag(id); if(!e || !e.tippRuhe) return false;
-  var n = (e.log || []).filter(function(l){ return l.at > e.tippRuhe && arbeitsSaetze(l).length; }).length;
-  return n < TIPP_RUHE_RUNDEN;
+  var e = studioEintrag(id), g = studioEintragAlle(id), ab = Math.max(+(e && e.tippRuhe) || 0, +(g && g.tippWeg) || 0);
+  return ab > 0 && Date.now() - ab < TIPP_RUHE_MS;
 }
 /* Pausen-Tipp „Behalten“: wer sich fit fühlt, bleibt beim letzten Stand (gilt wie von Hand bestätigt, bis zum nächsten Training) */
 function studioPauseTipp(tp){ return !!tp && (tp.art === "pause" || tp.grund === "pause" || !!tp.pause); }
@@ -293,7 +293,7 @@ function studioTippNein(tp){ return studioPauseTipp(tp) ? "tippBehalten" : studi
 function studioTippAblehnen(id){
   var en = studioSchreib(id), tp = en.log && en.log.length ? (studioNachZeit(id) ? studioProgZeit(id) : studioProg(id)) : null;
   if(studioPauseTipp(tp)){ en.manuell = Date.now(); save(); return "tippBehaltenOk"; }
-  en.tippRuhe = Date.now(); save(); return "tippRuhtOk";
+  en.tippRuhe = Date.now(); (studioEintragAlle(id) || en).tippWeg = en.tippRuhe; save(); return "tippRuhtOk";
 }
 /* Plateau (Test 5, R4, fachlich geprüft): mehrere Runden ohne Fortschritt (weder geschätztes Maximum noch Gewicht noch Wiederholungen besser) →
    Hinweis mit Optionen: zuerst Schlaf, Stress, Essen und Technik prüfen, dann ein Satz mehr (per „Übernehmen“), dann Variante, Tempo, Leichtwoche.
@@ -659,7 +659,7 @@ function studioTippUebernehmen(id, tp){
     if(tp.saetze){ if(!en.satzPlus) en.satzPlus = z.saetze; en.ziel = { saetze:tp.saetze, wdh:z.wdh }; }   // ein Satz mehr; sonst nur gemerkt
   } else if(tp.art === "stufeHinweis"){
     if(tp.saetze){ en.ziel = { saetze:tp.saetze, wdh:z.wdh }; if(tp.zeit && en.timer) en.timer.reps = tp.saetze; }
-    en.tippRuhe = Date.now();   // der Hinweis kommt erst nach vier Runden wieder
+    en.tippRuhe = Date.now();   // der Hinweis ruht zwei Wochen
   } else if(tp.art === "satz"){
     en.satzPlus = z.saetze; en.ziel = { saetze:tp.saetze, wdh:z.wdh };   // ein Satz mehr; die alte Satzzahl ist gemerkt
   } else if(tp.art === "varianteWdh"){
@@ -1164,8 +1164,8 @@ function studioPauseZeigen(){
   if(zeit) zeit.textContent = fmtTime(Math.ceil(rest/1000));
 }
 /* Studio zählt für die Wochenzeile: ein Eintrag je Training, die Dauer vom ersten bis zum letzten Satz. Ein neuer Eintrag beginnt nach
-   „Training speichern“ (settings.rundeZu) oder nach mehr als 45 Minuten ohne Satz - so zählt die Zeit zwischen zwei Trainings nicht mit. */
-var STUDIO_LUECKE = 45*60000;
+   „Training speichern“ (settings.rundeZu) oder nach mehr als zwei Stunden ohne Satz - dieselbe Grenze wie in der Woche (besuchLuecke). Kevin 31.12.: Eine Stunde Pause gehört zum selben Workout, die Zeit läuft durch. */
+var STUDIO_LUECKE = besuchLuecke();
 function studioVerlauf(id, jetzt){
   pruneHistory(state.db);
   var hs = state.db.history, tag = studioTag(jetzt), e = null, zu = +state.db.settings.rundeZu || 0;

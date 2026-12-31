@@ -1522,7 +1522,7 @@
     } finally { s.studio = alt.studio; s.stPlaene = alt.stPlaene; }
   });
   /* Vierter Test (2026-11-13): Q1–Q8 und fachliche Punkte */
-  test("Test 4 Q1/Q3/Q4/Q5: Tipp ruht vier Runden, RPE beeinflusst den Schritt, assistierte Geräte umgekehrt, Kalibrieren", function () {
+  test("Test 4 Q1/Q3/Q4/Q5: Tipp ruht zwei Wochen, RPE beeinflusst den Schritt, assistierte Geräte umgekehrt, Kalibrieren", function () {
     var s = W.state.db.settings, alt = s.studio, tag = 86400000, n = Date.now();
     function r(kg, w, rpe){ return { at:0, s:[[kg, w, "n", rpe], [kg, w, "n", rpe], [kg, w, "n", rpe]] }; }
     try {
@@ -1530,7 +1530,18 @@
       W.studioTippAblehnen("chest-press-machine");
       gleich(Object.keys(W.studioTipps(["chest-press-machine"], false)).length, 0, "abgelehnt: ruht");
       var e = s.studio["chest-press-machine"]; for (var i = 0; i < 4; i++) e.log.push({ at:Date.now() + 1000*(i+1), s:[[40, 12], [40, 12], [40, 12]], zu:true });
-      wahr(W.studioTipps(["chest-press-machine"], false)["chest-press-machine"], "nach vier Runden wieder da");
+      var CP = "chest-press-machine", da = function () { return !!W.studioTipps([CP], false)[CP]; }, TW = 14 * tag;
+      gleich(da(), false, "vier Trainings später, aber noch keine zwei Wochen: ruht weiter");
+      e.tippRuhe = e.tippWeg = Date.now() - TW + 60000; gleich(da(), false, "eine Minute vor Ablauf: ruht");
+      e.tippRuhe = e.tippWeg = Date.now() - TW - 1000; gleich(da(), true, "nach zwei Wochen wieder da");
+      delete e.tippRuhe; delete e.tippWeg;
+      var altP = s.stPlaene, altA = W.stPlanAktiv;
+      try {
+        s.stPlaene = [{ id:"twA", name:"A", ids:[CP] }, { id:"twB", name:"B", ids:[CP] }];
+        W.stPlanAktiv = "twB"; gleich(da(), true, "BLOC B: Tipp da"); W.stPlanAktiv = "twA"; gleich(da(), true, "BLOC A: Tipp da");
+        W.studioTippAblehnen(CP); gleich(da(), false, "in A weggedrückt");
+        W.stPlanAktiv = "twB"; gleich(da(), false, "gilt auch in BLOC B"); W.stPlanAktiv = null; gleich(da(), false, "und ohne BLOC");
+      } finally { s.stPlaene = altP; W.stPlanAktiv = altA; }
       // RPE: zweimal leicht → zwei Stufen; RPE 10 → kein Steigern
       var a1 = r(40, 12, 7), a2 = r(40, 12, 7); a1.at = n - 4*tag; a2.at = n - 1*tag;
       s.studio = { "chest-press-machine": { kg:40, schritt:2.5, ziel:{ saetze:3, wdh:10 }, log:[a1, a2] } };
@@ -5875,6 +5886,18 @@
     gleich(s.studio[A].log.map(function (l) { return [l.b || "", l.s.length]; }), [["", 1], ["ntP", 1]], "zwei Runden"); W.stPlanAktiv = null; gleich(W.trainingHeuteVon(W.trainingFrei()).vol, 480, "frei");
     var k = W.trainingFrei(); W.trainingSpeichern(k, null); W.satzBasisSetzen(k.ids, null); s.studio[A].log = []; W.navStack = ["#home", "#frei"]; W.studioSatzLog("leg-press", 80, 10); var h = W.trainingLeisteHTML(W.trainingFrei()); wahr(!/gespeichert/.test(h) && /1 Satz/.test(h), "Leiste: " + h);
     var j = Date.now(), M = 60000; s.einheiten = [{ id: "z", zu: true, von: j - 8 * M, dauer: 300, tag: W.einheitTagKey(), ex: [] }]; gleich(W.rundenDauer([{ at: j - 10 * M, letzte: j - M }]), 300, "10 Minuten minus 5 des anderen Trainings");
+  }); });
+  test("Eine Stunde Pause: ein Workout, die Zeit läuft durch (gespeichertes Training und Woche gleich)", function () { freiWelt(function (s) {
+    var M = 60000, j = Date.now(), db = W.state.db, alt = db.history, D = W.Date; if (new Date(j - 140 * M).getDate() !== new Date(j).getDate()) return;
+    try {
+      [[60, 1], [125, 2]].forEach(function (q) {
+        db.history = []; W.studioVerlauf("bench-press", j - (q[0] + 10) * M); W.studioVerlauf("bench-press", j - q[0] * M); W.studioVerlauf("bench-press", j);
+        gleich(db.history.length, q[1], q[0] + " Minuten Pause"); if (q[1] === 1) gleich(db.history[0].dur, 71 * 60, "70 Minuten plus letzter Satz");
+      });
+    } finally { db.history = alt; }
+    var r = [{ at: j - 80 * M, letzte: j - 71 * M, s: [[1, 1]] }, { at: j - 10 * M, letzte: j - M, s: [[1, 1]] }]; s.einheiten = [];
+    s.studio = { "leg-press": { log: r.slice() } }; gleich(W.rundenDauer(r), 80 * 60, "neben einem anderen offenen Training: Pause zählt mit");
+    s.studio.butterfly = { log: [{ at: j - 50 * M, letzte: j - 40 * M, s: [[1, 1]] }] }; gleich(W.rundenDauer(r), 20 * 60, "in der Pause lief ein anderes Training: zählt dort");
   }); });
   test("Freies Training: der Timer trägt Sätze ein, führt zurück und speichert nicht doppelt; ohne Freies Training wie bisher", function () { freiWelt(function (s) {
     s.sound = false; s.exFavs = ["wall-sit"]; s.studio = { "wall-sit": { einheit: "zeit", log: [], ziel: { saetze: 2, wdh: 12 }, pause: 30, timer: { work: 20, n: 1, np: 5 } } };
