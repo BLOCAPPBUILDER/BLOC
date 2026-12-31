@@ -5,6 +5,12 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-31 · Rechtstexte auf dem neuesten Stand (Fassung 2026-12-31-1)
+
+- **Datenschutz:** Ansagen aus fertigen Sprachclips der Android-App beschrieben, Sprachausgabe von System oder Browser nur ohne passenden Clip.
+- **Lizenzen:** Wear Ongoing ergänzt. **Bildnachweis:** 14 Favoriten-Fotos auch im englischen Teil.
+- docs/RECHTSPRUEFUNG-OFFEN.md neu geordnet.
+
 ## 2026-12-30 · Satz-Training: Dong, Orientierung, Knöpfe (Fassung 2026-12-30-1)
 
 - Ein Training mit Sätzen beginnt mit einem Dong (wenn Töne an sind).
