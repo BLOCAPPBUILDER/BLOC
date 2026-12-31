@@ -7590,6 +7590,48 @@ var SP_FAMILIE = {};
  ["jumping-jacks","cross-jacks","squat-jacks","star-jumps"], ["burpees","jump-forward-burpees","burpee-squat-jumps","plank-burpees","burpee-pull-ups"], ["active-hang","dead-hang"], ["farmer-carry","front-rack-carry","waiters-carry","suitcase-carry"]
 ].forEach(function(l, i){ l.forEach(function(id){ SP_FAMILIE[id] = i + 1; }); });
 
+/* Warnsätze nur bei echtem Risiko (Kevin 31.12.2026): ein kurzer Satz hinter „Vermeiden“ in der Übungs-Info, sonst nirgends.
+   Nur Übungen, die noch keinen passenden Hinweis hatten; Studio-Übungen haben zusätzlich den Block „Im Fitnessstudio“. */
+(function(){
+  [["burpees burpee-squat-jumps jump-forward-burpees frogs stand-up-jumps lateral-hops skater-jumps jump-squats jump-lunges jump-forward-squats tuck-jumps box-jump lateral-box-jump broad-jump",
+    "Bei Knie-, Sprunggelenk- oder Herz-Kreislauf-Beschwerden weglassen oder vorher ärztlich klären.",
+    "Skip it or check with a doctor first if you have knee, ankle or heart problems."],
+   ["kb-clean kb-snatch kb-one-arm-swing kb-figure-8 kb-halo kb-windmill turkish-get-up kb-half-turkish-get-up single-arm-db-snatch",
+    "Mit leichtem Gewicht und freiem Platz lernen. Gerät es aus der Bahn: ausweichen und fallen lassen, nicht auffangen.",
+    "Learn it with a light weight and clear space. If it goes off course, step away and let it drop instead of catching it."],
+   ["power-clean hang-clean clean-and-press overhead-squat",
+    "Erst mit leerer Stange oder sehr leicht lernen, am besten mit Einweisung.",
+    "Learn it with an empty bar or very light weight first, ideally with coaching."],
+   ["floor-press db-one-arm-bench-press incline-db-fly decline-db-fly",
+    "Nur so schwer wählen, dass du jederzeit sicher ablegen kannst.",
+    "Only go as heavy as you can safely put down at any time."],
+   ["skull-crusher db-skull-crusher single-arm-skull-crusher tate-press",
+    "Leicht beginnen: Das Gewicht bewegt sich nah am Kopf, darum nie bis zur völligen Ermüdung.",
+    "Start light: the weight moves close to your head, so never go to complete fatigue."],
+   ["handstand-push-up wall-handstand-hold freestanding-handstand wall-walk",
+    "Bei Glaukom (grüner Star), hohem Blutdruck oder Schwindel weglassen oder vorher ärztlich klären.",
+    "Skip it or check with a doctor first if you have glaucoma, high blood pressure or dizziness."],
+   ["crow-pose frog-stand",
+    "Für den Anfang ein Kissen vor den Kopf legen.",
+    "At first, put a cushion on the floor in front of your head."],
+   ["ring-push-up",
+    "Vorher prüfen, dass Ringe und Aufhängung dein Gewicht sicher halten.",
+    "Check first that the rings and their anchor hold your weight."],
+   ["burpee-pull-ups",
+    "Nur an einer fest verankerten Stange.",
+    "Only on a firmly anchored bar."],
+   ["chest-dip",
+    "Bei Schmerz vorn in der Schulter die Tiefe verkleinern oder weglassen.",
+    "If the front of your shoulder hurts, go less deep or skip it."]
+  ].forEach(function(g){
+    g[0].split(" ").forEach(function(id){
+      var p = EX_POSTURE[id];
+      if(!p) throw new Error("Warnsatz: Übung fehlt: " + id);
+      p[1] += " " + g[1]; p[3] += " " + g[2];
+    });
+  });
+})();
+
 window.BLOC_DATEN = {
   EX_ALIAS:EX_ALIAS,
   EX_GRIFF:EX_GRIFF,
