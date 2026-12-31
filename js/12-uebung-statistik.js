@@ -1202,12 +1202,15 @@ function trainingOffenInfo(){
   return best;
 }
 /* Zwei Trainings nebeneinander (angefangener BLOC und Freies Training, 31.12.): der Verlauf zählt die ganze Zeit in einem Eintrag. Jedem gehört dann nur die Zeit
-   seiner eigenen Runden (Lücken bis 5 Minuten sind Pausen und zählen mit). Was ein inzwischen gespeichertes Training davon belegt hat, zählt nur dort. */
+   seiner eigenen Runden (Lücken bis 5 Minuten sind Pausen und zählen mit; längere bis STUDIO_LUECKE nur, wenn in der Zeit kein anderes Training lief). Was ein inzwischen gespeichertes Training davon belegt hat, zählt nur dort. */
 function rundenDauer(runden){
+  var alle = studioAlle(), fremd = [];
+  Object.keys(alle).forEach(function(id){ ((alle[id] && alle[id].log) || []).slice(-12).forEach(function(l){ if(l && (l.s || []).length && runden.indexOf(l) < 0) fremd.push(l); }); });
+  function pause(a, b){ return b - a < 300000 || (b - a <= STUDIO_LUECKE && !fremd.some(function(l){ return l.at < b && (l.letzte || l.at) > a - 60000; })); }
   var bis = 0, ms = 0, von = Math.min.apply(null, runden.map(function(l){ return l.at; }));
   runden.map(function(l){ return [l.at, (l.letzte || l.at) + 60000]; }).sort(function(a, b){ return a[0] - b[0]; }).forEach(function(z){
     if(z[1] <= bis) return;
-    ms += z[1] - (bis && z[0] - bis < 300000 ? bis : z[0]); bis = z[1];
+    ms += z[1] - (bis && pause(bis, z[0]) ? bis : z[0]); bis = z[1];
   });
   einheitenListe().forEach(function(x){
     if(x && x.zu && x.von >= von && x.von < bis) ms -= Math.max(0, Math.min(bis, x.von + (x.dauer || 0)*1000) - x.von);
