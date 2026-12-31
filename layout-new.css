@@ -2368,6 +2368,7 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 /* Glas-Knopf wie „Selber bauen“ im Workout-Builder (Kevin 31.12.): Freies Training auf Heute und auf seiner Seite. Dort liegt er auf einem Foto, hier auf heller Fläche: gleiche Tönung aus der Textfarbe */
 :root[data-layout] .btn.btn-glas{ background:rgba(43,42,40,.09); border:1px solid rgba(43,42,40,.3); color:var(--text); box-shadow:none; }
 :root[data-layout][data-glas] .btn.btn-glas{ background:rgba(255,255,255,.2); border-color:rgba(255,255,255,.34); }
+:root[data-layout] .frei-neu .btn.btn-glas, :root[data-layout][data-glas] .frei-neu .btn.btn-glas{ border-color:transparent; box-shadow:0 0 0 1.15px var(--accent); }   /* Heute: feiner oranger Rand, sichtbar so dünn wie am vorderen Favoriten (.fr-kugel 1,5 px, dort verkleinert; Kevin 31.12.) */
 .frei-neu .btn{ width:100%; margin:12px 0 4px; }
 .frei-rubriken button span{ white-space:normal; hyphens:manual; font-size:11.5px; left:4px; right:4px; } .frei-rubriken .an span{ font-size:19px; }
 .frei-knoepfe{ margin:0 0 14px; } .frei-knoepfe .btn{ margin:0; padding:12px 8px; font-size:14px; line-height:1.2; }
