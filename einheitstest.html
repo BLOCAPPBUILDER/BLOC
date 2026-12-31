@@ -4401,6 +4401,7 @@
       fr = D.createElement("iframe"); fr.style.cssText = "width:375px;height:700px;position:fixed;left:-2000px;top:0"; fr.src = "index.html#home"; D.body.appendChild(fr);
       await geladen(fr); var A = fr.contentWindow; await warte(300);
       A.stPlaene().push({ id: "m3a", name: "Nur in A", ids: ["bench-press"], updatedAt: Date.now() }); A.save(); await warte(150);
+      for (var ib = 0; ib < 100 && !W.stPlaene().some(function (p) { return p.name === "Nur in A"; }); ib++) await warte(50);   // unter Last kommt die Nachricht später; vorher speichern hieße: die Fenster-Frage erscheint (richtig so, aber hier nicht gemeint)
       W.stPlaene().push({ id: "m3b", name: "Nur in B", ids: ["barbell-squat"], updatedAt: Date.now() }); W.save();
       for (var ia = 0; ia < 60 && !(ia > 2 && A.stPlaene().some(function (p) { return p.name === "Nur in B"; })); ia++) await warte(50);   // unter Last kommt die Nachricht ans andere Fenster später als 150 ms
       var namen = gespeichert();
