@@ -5,6 +5,9 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-31 · Heute: oranger Rand am Knopf „Freies Training“ (Fassung 2026-12-31-10, Handy 27)
+- **Kevin:** Der Glas-Knopf auf der Karte „Einfach loslegen“ hat einen feinen orangen Rand, dieselbe Linie wie der Kreis des vorderen Favoriten. Die Knöpfe auf der Seite „Freies Training“ bleiben neutral.
+
 ## 2026-12-31 · Kacheln überall wie in „BLOC bauen“, neues Gewicht ist Standard (Fassung 2026-12-31-9, Handy 26)
 - **Kacheln (Kevin):** Kein farbiges Feld mehr hinter der Figur. Freies Training und Übungskatalog nutzen dieselbe Kachel wie „BLOC bauen“ (`studioKachel` baut jetzt über `uebKachel`): Farbpunkt vor den Muskeln, darunter Ziel oder letzter Satz. Die kleine Verlaufslinie steht nur noch auf der Übungskarte.
 - **Heute (Kevin):** Der Knopf „Freies Training“ und die beiden Knöpfe auf der Seite „Freies Training“ sind nicht mehr orange, sondern Glas-Knöpfe wie „Selber bauen“ im Workout-Builder (`btn-glas`).
