@@ -221,7 +221,7 @@ function renderHome(){
     '<div class="woche-neu">'+heuteSicher(wocheHTML)+'</div>'+heuteSicher(runHeuteHTML)+heuteSicher(heroNeuHTML)+heuteSicher(installTipHTML)+heuteSicher(speicherFastHTML)+heuteSicher(backupTipHTML) +   // Kopf mit Foto, Woche darüber gelegt, heute geplant (die Bereiche stehen unter „Training“)
     heuteSicher(builderKarteHTML) +   // Reihenfolge (Kevin 2026-12-07): Meine Woche, Workout-Builder, Favoriten
     heuteSicher(function(){ return freiKarteHTML(); }) +   // Freies Training (Kevin 31.12.): zwischen Workout-Builder und Favoriten
-    '<div class="sec-head" data-favsek><div class="section-title">'+t("favorites")+'</div>'+
+    '<div class="sec-head" data-favsek><div class="section-title">'+esc(t("favHeute"))+'</div>'+
       (nFav > FAV_LIMIT && !heuteSicher(function(){ return favRondellAn(favEntries()); }, false) ? '<button type="button" class="sec-link" data-favall>'+(favShowAll ? t("favLess") : t("favAllShort"))+
         '<span class="sec-link-chev'+(favShowAll?' up':'')+'">'+ICON_CHEV+'</span></button>' : '')+
     '</div>'+

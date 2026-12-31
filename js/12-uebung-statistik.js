@@ -1202,14 +1202,17 @@ function trainingOffenInfo(){
   return best;
 }
 /* Zwei Trainings nebeneinander (angefangener BLOC und Freies Training, 31.12.): der Verlauf zählt die ganze Zeit in einem Eintrag. Jedem gehört dann nur die Zeit
-   seiner eigenen Runden (Lücken bis 5 Minuten sind Pausen und zählen mit). */
+   seiner eigenen Runden (Lücken bis 5 Minuten sind Pausen und zählen mit). Was ein inzwischen gespeichertes Training davon belegt hat, zählt nur dort. */
 function rundenDauer(runden){
-  var bis = 0, ms = 0;
+  var bis = 0, ms = 0, von = Math.min.apply(null, runden.map(function(l){ return l.at; }));
   runden.map(function(l){ return [l.at, (l.letzte || l.at) + 60000]; }).sort(function(a, b){ return a[0] - b[0]; }).forEach(function(z){
     if(z[1] <= bis) return;
     ms += z[1] - (bis && z[0] - bis < 300000 ? bis : z[0]); bis = z[1];
   });
-  return ms/1000;
+  einheitenListe().forEach(function(x){
+    if(x && x.zu && x.von >= von && x.von < bis) ms -= Math.max(0, Math.min(bis, x.von + (x.dauer || 0)*1000) - x.von);
+  });
+  return Math.max(60, ms/1000);
 }
 function nebenherOffen(runden){   // offene Runden, die zu einem anderen Training gehören
   var alle = studioAlle();
@@ -1360,7 +1363,7 @@ function openTrainingSpeichern(k, nachher){
 function trainingLeisteHTML(k){
   var d = trainingHeuteVon(k), vorh = einheitHeute(k.plan) || einheitAnhaengen(k.plan, d);   // Teil-Training: „Aktualisieren“ hängt die neuen Sätze an
   return '<div class="wb-leiste tr-leiste"><div class="wb-leiste-in"><span>'+
-    (d.ex.length ? '<b>'+esc(trLeisteText(d.saetze, d.ex.length))+'</b>' : esc(t("trNochNichts")))+(vorh ? ' · '+esc(t("trGespeichertKurz")) : '')+'</span>'+
+    (d.ex.length ? '<b>'+esc(trLeisteText(d.saetze, d.ex.length))+'</b>' : esc(t("trNochNichts")))+(vorh && !d.ex.length ? ' · '+esc(t("trGespeichertKurz")) : '')+'</span>'+
     '<span class="wb-knoepfe"><button type="button" class="btn btn-primary" data-trsave>✓ '+esc(t(vorh ? "trAktual" : "trSpeichern"))+'</button></span></div></div>';
 }
 function trainingLeisteBinden(k, nachher){

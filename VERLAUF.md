@@ -5,6 +5,10 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-31 · Heute: „Favoriten · BLOCs & Timer“ (Fassung 2026-12-31-6, Handy 23)
+- **Freies Training:** Offene freie Sätze übernimmt kein BLOC mehr (`l.f`); überschneiden sich zwei Trainings, zählt die Zeit nur einmal; „gespeichert“ steht nur da, wenn nichts Neues offen ist.
+- Die Überschrift über den Favoriten sagt, was dort liegt. Übungen mit Stern stehen in „Freies Training“.
+
 ## 2026-12-31 · Freies Training (Fassung 2026-12-31-5, Handy 22)
 - **Heute:** neue Karte „Freies Training“ zwischen Workout-Builder und Favoriten, Aufbau wie „Neue Woche“, Erklärung als kleines i.
 - **Seite `#frei`** (js/27-freies-training.js): alle Übungen mit Stern, Rubriken Generell · Fitnessstudio · Calisthenic-Park · Körpergewicht. Übung antippen, Sätze eintragen, speichern.
