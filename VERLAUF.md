@@ -5,6 +5,10 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-31 · Haftungstext: „Keine Gewähr“ ersetzt (Fassung 2026-12-31-3, Handy 20)
+- privacy.html (DE und EN): Der Absatz ohne Ausschluss von Richtigkeit und Eignung heißt jetzt „Zu den Inhalten“.
+- Store-Entwurf: nach „auf eigene Verantwortung“ steht „Die gesetzliche Haftung bleibt unberührt“.
+
 ## 2026-12-31 · Garmin nur mit Zustimmung, Puls-Erklärung auf der Wear-Uhr (Fassung 2026-12-31-2, Handy 19, Wear 0.28)
 
 - **Garmin:** Vor „Verbinden“ schickt BLOC keine Trainings- oder Gesundheitsdaten an Garmin Connect. Gefragt wird, wenn sich die BLOC-App auf der Uhr zum ersten Mal meldet, nie mitten im Training. Ausschalten: Einstellungen › App › „Garmin-Uhr“. Sätze und Läufe der Uhr gehen dabei nicht verloren. Nach „Alle Daten löschen“ bekommt die Uhr noch den leeren Stand, dann verfällt die Zustimmung.
