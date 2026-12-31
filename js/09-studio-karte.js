@@ -542,7 +542,7 @@ function sgBinden(wurzel, id, nachher){
     var r = rechne(); if(!r) return;
     var en = studioSchreib(id); en.kg = r.st;
     en.rm1 = { kg:Math.round(r.rm*10)/10, ein:[r.kg, r.w], at:Date.now(), art:"eingabe" }; delete en.probe;
-    studioSpiegeln(id); save(); vibrate([15, 30, 15]);
+    studioSpiegeln(id); studioStandard(id); save(); vibrate([15, 30, 15]);
     showToast(t("sgUebernommen", { kg:studioKg(r.st) }));
     if(nachher) nachher("ok");
   });
@@ -682,7 +682,7 @@ function studioTippUebernehmen(id, tp){
   }
   en.erhoeht = Date.now();
   if(tp.ohneKg) en.pauseWdh = { wdh:tp.wdh, at:en.erhoeht }; else delete en.pauseWdh;
-  studioSpiegeln(id); save();
+  studioSpiegeln(id); if(tp.kg != null) studioStandard(id); save();
   return tp.art === "kg" || tp.art === "runter" || tp.art === "pause" || tp.art === "assist" || tp.art === "assistRunter" ? tp.kg : null;
 }
 /* Leichtwoche: steht heute im Kalender ein Termin aus dem Plan-Assistenten mit Leichtwoche, zu dem dieser BLOC gehört? */

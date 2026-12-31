@@ -1865,6 +1865,57 @@
       wahr(!("log" in roh) && roh.kg === 100, "gespeichert werden nur die BLOC-Werte");
     });
   });
+  test("Neues Gewicht ist Standard: frei und in allen BLOCs mit ähnlichem Ziel; Schwer (5 × 5) und Volumen bleiben getrennt", function () {
+    t10(function (s) {
+      var B = "bench-press"; s.stPlaene.push({ id:"t10c", name:"Push C", ids:[B] });
+      t10Werte("t10a", 5, 5, 100, 180); t10Werte("t10b", 3, 10, 80, 90); t10Werte("t10c", 4, 12, 60, 60);
+      function kg() { var o = ["t10a", "t10b", "t10c", null].map(function (p) { W.stPlanAktiv = p; return W.studioArbeitsKg(B); }); W.stPlanAktiv = null; return o; }
+      gleich(kg(), [100, 80, 60, 60], "Start");
+      W.studioSatzLog(B, 85, 10); gleich(kg()[1], 80, "noch nicht gespeichert: BLOCs unverändert");
+      var k = W.trainingFrei(); W.trainingSpeichern(k, null); W.satzBasisSetzen(k.ids, null);
+      gleich(kg(), [100, 85, 85, 85], "frei gespeichert: gilt in B und C, Schwer bleibt bei 100");
+      var c = s.stPlaene[2].werte[B]; gleich([c.ziel, c.pause], [{ saetze:4, wdh:12 }, 60], "Sätze, Wiederholungen und Pause bleiben je BLOC");
+      W.stPlanAktiv = "t10b"; gleich(W.studioProg(B), null, "kein Vorschlag aus den alten Runden");
+      W.studioSatzLog(B, 90, 10); var pb = { plan:s.stPlaene[1], ids:[B] }; W.trainingSpeichern(pb, null); W.satzBasisSetzen([B], s.stPlaene[1]);
+      gleich(kg(), [100, 90, 90, 90], "im BLOC gespeichert: gilt auch frei und in C");
+      W.stPlanAktiv = "t10c"; W.studioSatzLog(B, 92.5, 12); W.stPlanAktiv = null; W.studioSatzLog(B, 95, 12);
+      k = W.trainingFrei(); W.trainingSpeichern(k, null); W.satzBasisSetzen(k.ids, null);
+      gleich(kg()[2], 92.5, "in C läuft gerade ein Training: bleibt dort");  gleich(kg()[1], 95, "B übernimmt");
+    });
+  });
+  test("Neues Gewicht: Verwerfen, Korrigieren, Löschen, Nachtragen und freies Training nach „Schwer“ ziehen überall richtig mit", function () {
+    var B = "bench-press";
+    function welt(fn) { t10(function (s) {
+      s.stPlaene.push({ id:"t10c", name:"Push C", ids:[B] }); t10Werte("t10a", 5, 5, 100, 180); t10Werte("t10b", 3, 10, 80, 90); t10Werte("t10c", 4, 12, 60, 60);
+      fn(s, function () { var o = ["t10a", "t10b", "t10c", null].map(function (p) { W.stPlanAktiv = p; return W.studioArbeitsKg(B); }); W.stPlanAktiv = null; return o; },
+        function (pid, kg, w) { W.stPlanAktiv = pid; W.studioSatzLog(B, kg, w); W.studioSatzLog(B, kg, w); var pl = pid ? W.stPlanFind(pid) : null, k = pl ? { plan:pl, ids:[B] } : W.trainingFrei();
+          var x = W.trainingSpeichern(k, null); W.satzBasisSetzen(k.ids, pl); W.stPlanAktiv = null; s.studio[B].log.forEach(function (l) { l.at -= 7200000; l.letzte -= 7200000; l.zuAt -= 7200000; }); s.stPlaene.forEach(function (q) { if (q.werte[B].std) q.werte[B].std.at -= 7200000; q.werte[B].manuell -= 7200000; }); x.at -= 7200000; x.zuAt -= 7200000; if (x.von) x.von -= 7200000; x.zu = true; return x; });
+    }); }
+    welt(function (s, kg, train) {
+      W.stPlanAktiv = "t10a"; W.studioSatzLog(B, 120, 5); W.satzVerwerfen([B]); gleich(kg(), [100, 80, 60, 60], "Schwer verworfen: auch frei wie vorher"); gleich(W.studioZiel(B).wdh, 12, "Ziel frei wie vorher");
+      W.stPlanAktiv = "t10a"; W.studioSatzLog(B, 120, 5); W.satzLoeschen(B, 0); gleich(kg(), [100, 80, 60, 60], "einziger Satz gelöscht: auch frei wie vorher");
+      train("t10a", 110, 5); gleich(kg().slice(0, 3), [110, 80, 60], "Schwer gespeichert: Volumen und C bleiben");
+      train(null, 85, 10); gleich(kg(), [110, 85, 85, 85], "frei leicht nach Schwer: Schwer bleibt, Volumen und C übernehmen");
+    });
+    welt(function (s, kg, train) {
+      var x = train("t10b", 820, 10); gleich(kg().slice(0, 3), [100, 820, 820], "vertippt");
+      W.einheitSatzAendern(x, 0, 0, 82, 10); W.einheitSatzAendern(x, 0, 1, 82, 10); gleich(kg(), [100, 82, 82, 82], "korrigiert: gilt überall");
+      W.einheitLoeschen(x); gleich(kg()[2], 60, "gelöscht: C wie vorher"); gleich(kg()[0], 100, "Schwer unberührt");
+    });
+    welt(function (s, kg) {
+      s.stPlaene.forEach(function (q) { q.werte[B].manuell -= 7200000; });
+      W.trainingEintragen({ start:Date.now() - 3600000, dauer:1800, plan:"t10b", name:"Push Volumen", ex:[{ id:B, s:[[84, 10], [84, 10]] }] });
+      gleich(kg(), [100, 84, 84, 84], "nachgetragen: neuer Standard");
+    });
+  });
+  test("Aus BLOCs übernehmen: die eigenen BLOCs stehen oben, darunter die aus Plänen und Katalog", function () {
+    t10(function (s) {
+      var kat = s.blocKatalog; s.blocKatalog = ["__fehlt"]; s.stPlaene.forEach(function (p) { p.updatedAt = 5; });
+      s.stPlaene.unshift({ id:"g1", name:"Plan-BLOC", ids:["push-ups"], updatedAt:Date.now() + 1e6, gen:"x" });
+      try { var l = W.freiBlocs().filter(function (b) { return /^Pu|^Plan/.test(b.name); }); gleich(l.map(function (b) { return b.name + b.fremd; }), ["Push Schwer0", "Push Volumen0", "Plan-BLOC1"], "Reihenfolge"); gleich(l[0].fremd, 0, "eigene oben"); }
+      finally { if (kat === undefined) delete s.blocKatalog; else s.blocKatalog = kat; }
+    });
+  });
   test("Test 10 V1: Pause bleibt übungsweit; Übung in nur einem BLOC und bestehende Daten laufen weiter", function () {
     t10(function (s) {
       var tag = 86400000, n = Date.now();
@@ -3138,7 +3189,7 @@
         gleich([F.document.getElementById("playerRoot").innerHTML === "", F.location.hash], [true, "#intervall"], mal + ". Neuladen: kein Selbststart, Timer-Liste");
         wahr(/Timer wurde unterbrochen/.test(F.document.getElementById("app").textContent) && F.document.querySelector("[data-tuneu]"), mal + ". Neuladen: Hinweis bleibt stehen, mit „Neu starten“");
         if (mal === 2) { F.document.querySelector("[data-tuneu]").click(); await warte(400); wahr(F.document.getElementById("playerRoot").innerHTML !== "", "„Neu starten“ startet den Timer"); F.stopPlayer && F.stopPlayer(); }
-        if (mal === 1) { F.history.replaceState(null, "", "#play/" + w.id); F.location.reload(); await warte(300); }
+        if (mal === 1) { F.history.replaceState(null, "", "#play/" + w.id); F.state.__alteSeite = 1; F.location.reload(); for (var n = 0; n < 100; n++) { await warte(100); try { if (fr.contentWindow.state && !fr.contentWindow.state.__alteSeite) break; } catch (e) {} } }
       }
     } finally { if (fr) fr.remove(); syncAn(); W.state.db = dbAlt; W.save(); }
   });

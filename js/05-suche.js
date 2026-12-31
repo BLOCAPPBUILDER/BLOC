@@ -82,8 +82,8 @@ function suchFilterKarteHTML(anzahl){
    Zurück aus dem Timer oder der Studio-Seite führt über den Navigations-Stack wieder zur Suche. */
 function exInfoSuche(id){
   var ex = findExercise(id), onChange = function(){ if(navTop() === "#search"){ var y = window.scrollY; renderSearch(); window.scrollTo(0, y); } };
-  openExInfo(id, false, { onChange:onChange, zu:function(){ exZuProgramm(id); },
-    play:function(){ go("#studio/"+id); } });
+  openExInfo(id, false, { onChange:onChange, zu:function(x){ exZuProgramm(x); },
+    play:function(x){ go("#studio/"+x); } });
 }
 /* Kachel wie im Workout-Baukasten (13-teilen-editor): Rahmen und Farbe nach Trainingsart (Fitnessstudio rot, Calisthenic-Park blau, Körpergewicht gelb, Mobility grün) */
 function suchKachel(ex){
@@ -163,12 +163,9 @@ function renderSearch(){
     });
     raster();
     res.innerHTML = html;
-    // Kacheln wie in Air: antippen = Übungsinfo, ▶ = starten, ☆ = merken, lange drücken = in Workout oder Plan legen
+    // Kacheln wie in Air: antippen = Übungsinfo, ☆ = merken, lange drücken = in Workout oder Plan legen
     res.querySelectorAll("[data-info]").forEach(function(el){
       el.addEventListener("click", function(){ exInfoSuche(el.getAttribute("data-info")); });
-    });
-    res.querySelectorAll("[data-playex]").forEach(function(el){
-      el.addEventListener("click", function(ev){ ev.stopPropagation(); go("#playex/"+el.getAttribute("data-playex")); });
     });
     res.querySelectorAll("[data-exfav]").forEach(function(el){
       el.addEventListener("click", function(ev){ ev.stopPropagation(); exFavTipp(el.getAttribute("data-exfav"), zeigen); });

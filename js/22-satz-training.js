@@ -12,7 +12,7 @@ function satzBasisN(id){ var b = (state.db.settings.satzBasis || {})[id]; return
 function satzBasisSetzen(ids, plan){   // plan: das gespeicherte Training (null = freies); ohne Angabe die zuletzt offene Runde der Übung
   var s = state.db.settings, o = s.satzBasis || (s.satzBasis = {}), tag = studioTag(Date.now()), jetzt = Date.now();
   function runde(id){ return plan !== undefined ? uhrMitBloc(plan, function(){ return studioOffen(studioEintrag(id)); }) : studioOffen(studioEintrag(id)) || studioOffen(studioEintragAlle(id)); }
-  ids.forEach(function(id){ var l = runde(id); if(l){ l.zu = true; l.zuAt = jetzt; studioLogKuerzen(studioEintragAlle(id)); } o[id] = { tag:tag, n:0 }; });
+  ids.forEach(function(id){ var l = runde(id); if(l){ l.zu = true; l.zuAt = jetzt; delete l.gVor; studioLogKuerzen(studioEintragAlle(id)); } o[id] = { tag:tag, n:0 }; });
   s.rundeZu = jetzt + 1;   // was in derselben Millisekunde eingetragen wurde, gehört noch zur gespeicherten Runde (sonst zählte es doppelt)
   save();
 }
@@ -39,8 +39,7 @@ function satzVerwerfen(ids){
     if(i < 0) return;
     start = Math.min(start, l.at); weg.push(id);
     g.log.splice(i, 1);
-    var en = studioSchreib(id);
-    if(l.kgVor !== undefined){ en.kg = l.kgVor; studioSpiegeln(id); } else { delete en.kg; delete g.kg; }
+    studioRundeZurueck(id, l);
   });
   if(weg.length) state.db.history = (state.db.history || []).filter(function(h){
     if(!h || !h.studio || h.studio < start) return true;
@@ -143,12 +142,11 @@ function satzLoeschen(id, q){
   if(!l || !l.s[i]) return false;
   var en = studioSchreib(id), g = studioEintragAlle(id);
   l.s.splice(i, 1);
-  if(l.s.length){ var ak = rundeArbeitsKg(l); if(ak != null) en.kg = ak; }
+  if(l.s.length){ var ak = rundeArbeitsKg(l); if(ak != null) en.kg = ak; if(en.kg !== undefined) studioSpiegeln(id); }
   else {
     var o = {}; o[id] = [l]; g.log.splice(g.log.indexOf(l), 1); ntVerlaufWeg(o);
-    if(l.kgVor !== undefined) en.kg = l.kgVor; else { delete en.kg; delete g.kg; }
+    studioRundeZurueck(id, l);
   }
-  if(en.kg !== undefined) studioSpiegeln(id);
   studioPR = null; trainingNachSatz(id); save();
   return true;
 }

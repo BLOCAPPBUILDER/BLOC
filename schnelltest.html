@@ -1005,6 +1005,18 @@
       pruefe(mw && mw.items.length === 2 && mw.items.some(function (i) { return i.ex === "leg-press"; }) && mw.items.every(function (i) { return i.work === mw.items[0].work; }), "Workout aus dem Plan (Zeiten für alle gleich): " + JSON.stringify(mw));
       W.exitPlayer();
     }],
+    ["Dehnübung: keine Kachel mit Startknopf, Antippen öffnet die Info, „Starten“ beginnt den Timer (Freies Training)", async function () {
+      await heim(); var s = W.state.db.settings, alt = JSON.stringify(W.state.db);
+      try {
+        s.exFavs = ["calf-stretch", "push-ups"]; W.save(); W.go("#frei");
+        var k = await bis(function () { return $('.frei-grid [data-info="calf-stretch"]'); }, 3000, "Kachel der Dehnübung");
+        pruefe(!$("[data-playex]") && $$(".frei-grid .wb-kachel").length === 2, "beide Kacheln gleich gebaut, kein Startknopf");
+        klick(k); var start = await bis(function () { return $("#overlayRoot [data-infoplay]"); }, 2000, "Starten in der Info");
+        pruefe(!$("#overlayRoot .info-start"), "keine Auswahl Satz für Satz bei Dehnübungen"); klick(start);
+        await bis(function () { return /^#playex\/calf-stretch/.test(W.location.hash) && W.playerState; }, 3000, "Timer läuft");
+        W.exitPlayer(); await warte(300);
+      } finally { $("#overlayRoot").innerHTML = ""; W.state.db = JSON.parse(alt); W.save(); W.go("#home"); }
+    }],
     ["Mobility & Stretch: Meine, Körperregionen, Langdruck", async function () {
       function lang(el) { el.dispatchEvent(new W.PointerEvent("pointerdown", { bubbles: true, clientX: 5, clientY: 5 })); return warte(650).then(function () { el.dispatchEvent(new W.PointerEvent("pointerup", { bubbles: true })); return warte(800); }); }
       function daten() { return JSON.parse(W.localStorage.getItem(KEY)); }

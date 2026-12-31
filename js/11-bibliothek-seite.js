@@ -147,7 +147,7 @@ function libWoCard(lw, exs, hidden, dur, mains, schw, entfernbar){
     '<span class="pg-figs" data-pgf="lib:'+lw.id+'"></span></div>';   // die Übungen als kleine Figuren in einer eigenen Zeile (wie in der Auswahl bei Path), erst gezeichnet, wenn die Gruppe offen ist
 }
 /* Quadratische Übungskachel wie im Studio (Air › Übungen, Mobility & Stretch › Übungen): Figur, Name, darunter die Hauptmuskeln in Kurzform.
-   Tippen = Übungsinfo (eigene Übung: bearbeiten), ▶ unten links = starten, ☆ = merken, lange drücken = in Workout oder Plan legen;
+   Tippen = Übungsinfo mit „Starten“ (libExOeffnen; Kevin 31.12.: kein ▶ mehr auf der Kachel), ☆ = merken, lange drücken = in Workout oder Plan legen;
    unten rechts auf der Figur das Gerät, falls eines gebraucht wird. */
 function libExKachel(ex){
   var g = ex.equip[0], mobil = exIsMobility(ex.id) || AUFWAERM_IDS.indexOf(ex.id) > -1;   // Mobility & Stretch: ohne Geräte-Symbol (2026-10-24)
@@ -155,8 +155,17 @@ function libExKachel(ex){
     ? '<span class="air-gear" aria-label="'+esc(exEquipText(ex))+'">'+svgIcon(EQUIP_ICON[g])+'</span>' : '';   // Kurzhantel, Kettlebell, Stange, Dip-Barren; ohne Geräte nichts
   return uebKachel({ bild:ex.id, name:tplText(ex.name), attr:(ex.custom ? 'data-exedit="' : 'data-info="')+ex.id+'" data-exlang="'+ex.id+'"', q:exSearchText(ex),
     cat:'var(--bereich, '+catVar(ex.cats[0])+')', klasse:'air-kachel', ico:ex.custom ? catIcon(ex.cats[0]) : "",
-    innen:exFavBtn(ex.id)+geraet+'<button type="button" class="air-start" data-playex="'+ex.id+'" title="'+esc(t("startBlock"))+'" aria-label="'+esc(t("startBlock"))+'">'+ICON_PLAY+'</button>',
+    innen:exFavBtn(ex.id)+geraet,
     unter:kachelMuskel(ex) });
+}
+function libExOeffnen(id, opt){   // opt: onChange, zu wie bei openExInfo
+  var ex = findExercise(id); if(!ex) return;
+  function los(x){ go("#playex/"+(x || id)); }
+  if(!ex.custom && EX_INFO[id]) return openExInfo(id, false, Object.assign({ play:los, direkt:true }, opt));
+  openActionSheet(tplText(ex.name), [   // eigene Übung: es gibt keine Info
+    { ico:ICON_TIMERBLOCK, label:t("infoStart"), fn:los },
+    { ico:ICON_EDIT, label:t("edit"), fn:function(){ go("#exedit/"+id); } }
+  ]);
 }
 function airKachelBinden(){   // Enter/Leertaste wie ein Tippen
   app.querySelectorAll(".air-kachel").forEach(function(el){

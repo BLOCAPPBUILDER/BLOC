@@ -440,9 +440,6 @@ body.dz-mode{ user-select:none; -webkit-user-select:none; cursor:grabbing; }
 @media (max-width:400px){ .wb-leiste .btn{ padding:12px 12px; } .wb-leiste-in{ gap:8px; } }
 .wb-mischen{ margin-top:8px; }
 /* Studio */
-.st-kachel{ border:0; text-align:left; font:inherit; color:inherit; cursor:pointer; }
-.st-kachel .fig-bild{ position:relative; }
-.st-kachel .ex-fav{ position:absolute; right:2px; top:2px; }
 .topbar .ex-fav{ font-size:24px; width:44px; height:44px; }
 .st-sub{ font-size:11.5px; color:var(--text-dim); line-height:1.25; margin-top:-2px; }
 .st-sub.an{ color:var(--text); font-weight:600; }
@@ -450,10 +447,6 @@ body.dz-mode{ user-select:none; -webkit-user-select:none; cursor:grabbing; }
 .air-kachel{ cursor:pointer; user-select:none; -webkit-user-select:none; text-align:left; }
 .air-kachel .fig-bild{ position:relative; }
 .air-kachel .ex-fav{ position:absolute; right:2px; top:2px; }
-.air-start{ position:absolute; left:5px; bottom:5px; width:30px; height:30px; padding:0; border:0; border-radius:50%; background:var(--cat, var(--accent)); color:#fff;
-  display:flex; align-items:center; justify-content:center; font-size:12px; cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,.25); }
-.air-start svg{ width:13px; height:13px; margin-left:1px; }
-.air-start::after{ content:""; position:absolute; inset:-7px; }   /* größerer Tippbereich (44 px), ohne dass der Knopf größer aussieht */
 .air-gear{ position:absolute; right:5px; bottom:5px; width:24px; height:24px; border-radius:50%; background:var(--surface); color:var(--text-dim);
   display:flex; align-items:center; justify-content:center; box-shadow:0 1px 3px rgba(0,0,0,.2); pointer-events:none; }
 .air-gear .ico{ width:14px; height:14px; }
@@ -488,7 +481,6 @@ body.dz-mode{ user-select:none; -webkit-user-select:none; cursor:grabbing; }
 .wo-kurve polyline{ fill:none; stroke:currentColor; stroke-width:2.5; vector-effect:non-scaling-stroke; stroke-linejoin:round; stroke-linecap:round; }
 .st-kurve{ color:var(--gym-color); }
 /* Fortschritt je Woche: kleine Kurve auf Studio-Kacheln, größere auf den Detailseiten */
-.st-spark{ display:block; width:100%; height:20px; margin-top:4px; color:var(--cat, var(--gym-color)); }
 .wo-kopf{ display:flex; justify-content:space-between; gap:10px; align-items:baseline; font-size:13px; color:var(--text-dim); margin-bottom:6px; }
 .wo-kopf b{ color:var(--text); font-variant-numeric:tabular-nums; }
 .st-v-zeile{ display:flex; justify-content:space-between; gap:10px; font-size:13.5px; padding:6px 0; border-top:1px solid var(--border); }
@@ -1945,9 +1937,8 @@ body.mit-tabs .fab-menu{ bottom:calc(166px + env(safe-area-inset-bottom)); }
 .sp-sheet .gen-card{ box-shadow:none; border:1px solid var(--border); margin:0 0 4px; }
 /* Play-Knöpfe überall (Favoriten, Listen, Übungskacheln): weißer Kreis mit Rand und Dreieck in der Farbe des Bereichs statt gefüllter Farbfläche.
    Die Farbe kommt aus --pb; die Reihenfolge der Regeln ist wichtig (später und spezifischer gewinnt). */
-:root:root .playbtn, :root:root .list-item .playbtn, :root:root .air-start{
+:root:root .playbtn, :root:root .list-item .playbtn{
   --pb:var(--accent); background:var(--surface); color:var(--pb); box-shadow:inset 0 0 0 2px var(--pb); }
-:root:root .air-start{ --pb:var(--cat, var(--accent)); }
 :root:root .playbtn.wo{ --pb:var(--wo-color); }
 :root:root .playbtn.bl{ --pb:var(--bl-color); }
 :root:root .playbtn.tp, :root:root .playbtn.cat{ --pb:var(--tp-color); }
@@ -2405,8 +2396,6 @@ details[open] > summary > .pg-pfeil{ transform:rotate(180deg); }
 .sr-unter{ font-size:15px; font-weight:700; color:var(--text); margin:18px 4px 8px; display:flex; align-items:center; gap:8px; }
 .sr-unter::after{ content:""; flex:1; height:1px; background:var(--line, rgba(128,128,128,.25)); }
 
-/* Suche: kein Start-Knopf auf den Kacheln (Stöbern); gestartet wird in der Info-Karte */
-#gs-res .air-start{ display:none; }
 .info-play{ width:100%; margin:0 0 10px; display:flex; align-items:center; justify-content:center; gap:8px; min-height:48px; }
 
 /* Studio-Seite: Eingabe einklappbar */
