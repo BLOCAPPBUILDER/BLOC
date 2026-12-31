@@ -5,6 +5,10 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-31 · Rücken rot bei „Rücksicht auf“, mit Hinweis (Fassung 2026-12-31-8, Handy 25)
+- Kevin: Der Rücken steht rot in der Figur, ist aber keine Auswahl. Ein Tipp zeigt: bei akuten Rückenschmerzen pausieren, schonen, ärztlich abklären; BLOC bietet dafür bewusst keinen schonenden Ersatz. Es wird nichts gespeichert und nichts getauscht.
+- „Schulter“ in der Figur sitzt etwas höher, damit „Rücken“ Platz hat.
+
 ## 2026-12-31 · Eine Stunde Pause bleibt ein Workout, weggedrückte Vorschläge ruhen zwei Wochen (Fassung 2026-12-31-7, Handy 24)
 - **Pause:** Das gespeicherte Training trennte die Zeit nach 45 Minuten ohne Satz, die Woche erst nach zwei Stunden. Jetzt gilt überall zwei Stunden (`STUDIO_LUECKE = besuchLuecke()`), die Pause zählt mit.
 - **Vorschlag („↑ Ziel 35 s“):** Einmal mit × weggedrückt, kommt er für diese Übung zwei Wochen nicht wieder, in keinem BLOC (`tippWeg`). Vorher: vier Trainings und nur in diesem BLOC.

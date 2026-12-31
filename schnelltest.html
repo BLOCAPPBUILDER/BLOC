@@ -2330,6 +2330,13 @@
         pruefe(W.state.db.settings.rsZu === false, "auf/zu wird gemerkt");
         pruefe(sichtbar(hk) && hk.getBoundingClientRect().height >= 36, "Chip zu klein oder unsichtbar");
         pruefe($$('.rs-heute [data-rs]').length === W.RUECKSICHT_IDS.length, "alle Bereiche stehen zum Antippen da");
+        var rTag = $('.rs-heute .rsk-rtag'), rText = $('.rs-heute .rsk-rtext'), rVor = JSON.stringify(W.state.db.settings.ruecksicht);
+        pruefe(rTag && sichtbar(rTag) && rText.hidden, "Rücken steht rot in der Figur, der Hinweis ist zu");
+        klick(rTag);
+        await bis(function () { return !rText.hidden && sichtbar(rText) && /ärztlich|doctor/.test(rText.textContent) && /Ersatz|substitute/.test(rText.textContent); }, 2000, "Rücken antippen zeigt den Hinweis");
+        pruefe(JSON.stringify(W.state.db.settings.ruecksicht) === rVor && !W.ruecksichtAus({ id: "barbell-deadlift" }), "Rücken ist keine Auswahl: nichts gespeichert, nichts getauscht");
+        $('.rs-heute .rsk-hit[data-rskruecken]').dispatchEvent(new W.MouseEvent("click", { bubbles: true }));
+        await bis(function () { return rText.hidden; }, 2000, "zweiter Tipp, am Punkt der Figur: Hinweis ist zu");
         klick(hk);
         await bis(function () { return $('.rs-heute [data-rs="knie"]:not(.an)'); }, 2000, "Knie ist nach dem Tippen aus");
         pruefe(!W.state.db.settings.ruecksicht.length, "Knie ist aus");

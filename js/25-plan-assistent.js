@@ -476,9 +476,16 @@ function ruecksichtKugelnHTML(){
 function rskX(x){ return 110 + 1.4*x; }
 function rskY(y){ return 2 + 1.4*y; }
 var RSK_GELENKE = [   // Reihenfolge wie im Text; p = linkes Gelenk (rechts gespiegelt), s = Seite der Beschriftung, y = ihre Höhe, k = Knick der Linie
-  { e:"schulter", p:[rskX(19), rskY(41)], s:"left", y:rskY(41) }, { e:"ellbogen", p:[rskX(17.5), rskY(75)], s:"right", y:rskY(75) },
+  { e:"schulter", p:[rskX(19), rskY(41)], s:"left", y:42, k:112 }, { e:"ellbogen", p:[rskX(17.5), rskY(75)], s:"right", y:rskY(75) },
   { e:"handgelenk", p:[rskX(15.5), rskY(103)], s:"left", y:rskY(103) }, { e:"huefte", p:[rskX(42), rskY(97)], s:"right", y:rskY(118), k:218 },
   { e:"knie", p:[rskX(42.5), rskY(145)], s:"left", y:rskY(145) }, { e:"sprung", p:[rskX(43), rskY(190)], s:"right", y:rskY(184), k:212 }];
+/* Rücken (Kevin 31.12.): rot in der Figur, aber keine Auswahl. Ein Tipp zeigt den Hinweis: bei akuten Rückenschmerzen gibt es bewusst keinen schonenden Ersatz.
+   Darum weder in RUECKSICHT_IDS noch data-rs; nichts wird gespeichert oder getauscht. */
+var RSK_RUECKEN_Y = 94;
+function rskRueckenSVG(){
+  return '<g class="rsk-ruecken" transform="translate(180 '+RSK_RUECKEN_Y+')"><path class="rsk-rflaeche" d="'+rskBlob(16, 1)+'"/><path class="rsk-rring" d="'+rskBlob(11, .4)+'"/><path class="rsk-rring rsk-rring2" d="'+rskBlob(16, 1)+'"/>'+
+    '<circle class="rsk-rdot" r="5.5"/><circle class="rsk-hit" data-rskruecken r="18"/></g>';
+}
 function rskFigurHTML(){
   var z = KK_ZONEN_G.vorn, f = function(n){ return +n.toFixed(1); };
   return '<g class="rsk-fig rsk-kk"><circle cx="'+rskX(50)+'" cy="'+f(rskY(14))+'" r="14"/><rect x="'+rskX(45)+'" y="'+f(rskY(23))+'" width="14" height="11.2" rx="4.2"/>'+
@@ -497,21 +504,23 @@ function rskZusammenfassung(){
 function ruecksichtHeuteHTML(){
   var l = ruecksichtListe(), zu = state.db.settings.rsZu !== false;
   var linien = RSK_GELENKE.map(function(g, i){ var r = g.s === "right", x = r ? 360 - g.p[0] : g.p[0];
-    return '<path class="rsk-lead" data-rskg="'+g.e+'" d="M'+x+' '+g.p[1]+(g.k ? 'L'+g.k+' '+g.y : '')+'L'+(r ? 320 : 40)+' '+g.y+'"/>'; }).join("");
+    return '<path class="rsk-lead" data-rskg="'+g.e+'" d="M'+x+' '+g.p[1]+(g.k ? 'L'+g.k+' '+g.y : '')+'L'+(r ? 320 : 40)+' '+g.y+'"/>'; }).join("")+'<path class="rsk-lead rsk-rlead" d="M180 '+RSK_RUECKEN_Y+'L40 '+RSK_RUECKEN_Y+'"/>';
   var gelenke = RSK_GELENKE.map(function(g, i){
     return '<g class="rsk-gl" data-rskg="'+g.e+'">'+[g.p[0], 360 - g.p[0]].map(function(x, k){
       return '<g transform="translate('+x+' '+g.p[1]+')"><path class="rsk-ring" d="'+rskBlob(11, i + k*2)+'"/><path class="rsk-ring rsk-ring2" d="'+rskBlob(16, i + k*2 + .5)+'"/>'+
         '<circle class="rsk-dot" r="5.5"/><circle class="rsk-hit" data-rsgl="'+g.e+'" r="15"/></g>'; }).join("")+'</g>'; }).join("");
   var figur = rskFigurHTML();
   var tags = RSK_GELENKE.map(function(g){ var an = l.indexOf(g.e) > -1;
-    return '<button type="button" class="rsk-tag'+(an ? ' an' : '')+'" data-rs="'+g.e+'" aria-pressed="'+an+'" style="'+g.s+':0;top:'+(g.y/3).toFixed(2)+'%">'+esc(t("rs_" + g.e))+'</button>'; }).join("");
+    return '<button type="button" class="rsk-tag'+(an ? ' an' : '')+'" data-rs="'+g.e+'" aria-pressed="'+an+'" style="'+g.s+':0;top:'+(g.y/3).toFixed(2)+'%">'+esc(t("rs_" + g.e))+'</button>'; }).join("")+
+    '<button type="button" class="rsk-tag rsk-rtag" data-rskruecken aria-expanded="false" aria-controls="rskRueckenText" style="left:0;top:'+(RSK_RUECKEN_Y/3).toFixed(2)+'%">'+esc(t("rs_ruecken"))+'<i aria-hidden="true">i</i></button>';
   var sp = l.indexOf("impact") > -1;
   return '<section class="rs-heute rsk'+(zu ? ' zu' : '')+'">'+
     '<div class="rsk-kopf"><button type="button" class="rsk-fold" data-rskfold aria-expanded="'+!zu+'" aria-controls="rskPanel"><span class="rsk-titel">'+esc(t("ruecksichtTitel"))+'</span>'+
       '<span class="rsk-sum" aria-live="polite">'+esc(rskZusammenfassung())+'</span></button>'+
       infoIHTML("rs-heute", t("ruecksichtSub"))+   /* Kevin 14.12.: enthält den Hinweis zu Verantwortung und ärztlicher Abklärung, darum bleibt das i dauerhaft */
       '<button type="button" class="rsk-chev" data-rskfold tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button></div>'+
-    '<div class="rsk-panel" id="rskPanel"><div class="rsk-stage"><svg viewBox="0 0 360 300" aria-hidden="true"><g>'+linien+'</g>'+figur+'<g>'+gelenke+'</g></svg>'+tags+'</div>'+
+    '<div class="rsk-panel" id="rskPanel"><div class="rsk-stage"><svg viewBox="0 0 360 300" aria-hidden="true"><g>'+linien+'</g>'+figur+'<g>'+rskRueckenSVG()+gelenke+'</g></svg>'+tags+'</div>'+
+      '<div class="rsk-rtext" id="rskRueckenText" role="note" hidden><b>'+esc(t("rsRueckenT"))+'</b><p>'+esc(t("rsRueckenText"))+'</p><p>'+esc(t("rsRueckenKein"))+'</p></div>'+
       '<button type="button" class="rsk-sprung'+(sp ? ' an' : '')+'" data-rs="impact" role="switch" aria-checked="'+sp+'"><span>'+esc(t("rs_impact"))+'</span><i></i></button>'+
       '<button type="button" class="rsk-reset" data-rskreset'+(l.length ? '' : ' hidden')+'>'+esc(t("rsReset"))+'</button></div></section>';
 }
@@ -531,8 +540,14 @@ function ruecksichtKarteBinden(wurzel){
     zeichnen(); ruecksichtPlanFragen();
   }
   k.addEventListener("click", function(ev){
-    var z = ev.target.closest("[data-rs], [data-rsgl], [data-rskreset], [data-rskfold]");
+    var z = ev.target.closest("[data-rs], [data-rsgl], [data-rskreset], [data-rskfold], [data-rskruecken]");
     if(!z || !k.contains(z)) return;
+    if(z.hasAttribute("data-rskruecken")){   // nur ein Hinweis, keine Auswahl
+      var rt = k.querySelector(".rsk-rtext"), auf = rt.hidden;
+      rt.hidden = !auf; k.querySelector(".rsk-rtag").setAttribute("aria-expanded", String(auf));
+      if(auf) rt.scrollIntoView({ block:"center", behavior:window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      return;
+    }
     if(z.hasAttribute("data-rskfold")){
       var zu = !k.classList.contains("zu");
       k.classList.toggle("zu", zu); state.db.settings.rsZu = zu; save();
