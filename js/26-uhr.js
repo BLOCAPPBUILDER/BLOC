@@ -323,6 +323,37 @@ function uhrSync(sofort){
    Die Garmin bekommt nicht die ganzen Uhr-Daten (rund 1 MB mit Schritten und Figuren), sondern ein Verzeichnis fürs Menü (etwa 17 KB):
    Eintrag e = [id, Name, Info, "s" (Sätze) | "t" (Timer)]; Katalog als [[Rubrik, [e …]] …]. Ein Workout holt sich die Uhr erst beim Start (Befehl „w:id“).
    Weg: BlocGarminPlugin → Garmin Connect → Uhr, ohne Konto und Server. docs/GARMIN-PLAN.md, Abschnitt 11. */
+/* Zustimmung (2026-12-31): Über Garmin Connect gehen Fitness- und Gesundheitsdaten (Maximalpuls) an eine fremde App. Darum schickt BLOC nichts, bevor die Person
+   zugestimmt hat. Gefragt wird erst, wenn sich die BLOC-App auf einer Garmin meldet; wer nur eine Garmin gekoppelt hat, sieht nichts. Ändern: Einstellungen › App.
+   Nur auf diesem Gerät (nicht in der Sicherung): "1" = ja, "0" = nein, "leer" = nach „Alle Daten löschen“ noch den leeren Stand schicken, dann verfällt die Zustimmung. */
+var GARMIN_OK = "bloc-garmin-ok", garminWartet = [], garminFrageUhr = 0;
+function garminZustimmung(){ try{ return localStorage.getItem(GARMIN_OK) || ""; }catch(e){ return ""; } }
+function garminErlaubt(){ var z = garminZustimmung(); return z === "1" || z === "leer"; }
+function garminSetzen(ja){
+  try{ localStorage.setItem(GARMIN_OK, ja ? "1" : "0"); }catch(e){ return; }
+  clearTimeout(garminFrageUhr); garminFrageUhr = 0; garminLetztesJson = "";
+  var l = garminWartet; garminWartet = [];
+  if(!ja){ garminFolge++; garminWFolge++; clearTimeout(garminWUhr); garminLaufAm = 0; return; }   // auch was gerade unterwegs ist, bricht ab
+  garminSync(null, true);
+  l.forEach(garminVonUhr);
+}
+/* Meldung der Uhr ohne Zustimmung: Sätze und Läufe aufheben (die Uhr behält sie bis zur Bestätigung ohnehin), Lauf-Befehle nicht – sie wären nach der Antwort veraltet */
+function garminOhneZustimmung(o){
+  if(garminZustimmung() === "0") return;
+  if((o.art === "ein" || o.art === "lt") && garminWartet.length < 300) garminWartet.push(o);
+  var ov = document.getElementById("overlayRoot");
+  if(!garminFrageUhr || (garminFrageUhr === -1 && !(ov && ov.innerHTML))) garminFragen();   // -1 = Frage steht da (oder wurde von etwas anderem verdeckt)
+}
+function garminFragen(){
+  garminFrageUhr = 0;
+  if(garminZustimmung()) return;
+  var ov = document.getElementById("overlayRoot"), seite = parseHash()[0] || "home";
+  if(document.hidden || run || runVor || !ov || ov.innerHTML || /^play|^satz$/.test(seite)){ garminFrageUhr = setTimeout(garminFragen, 2000); return; }   // nie mitten im Training
+  garminFrageUhr = -1;
+  confirmSheet(t("garminFrageT"), t("garminFrageText"), t("garminFrageJa"), function(){ garminSetzen(true); showToast(t("garminHallo")); },
+    function(){ garminSetzen(false); showToast(t("garminFrageSpaeter")); }, t("garminFrageNein"));
+  var ok = ov.querySelector("[data-ok]"); if(ok){ ok.style.background = "var(--accent)"; ok.style.color = "var(--accent-text, #fff)"; }
+}
 var garminLetztesJson = "";
 /* Test 30, 16: welche Workouts die Garmin geholt hat (höchstens 10, wie viele sie aufhebt) und mit welchem Stand; ändert sich eines (Training, Gewicht, Übung), geht es von selbst hin */
 var GARMIN_W = "bloc-garmin-w", garminWAm = 0, garminWId = "";
@@ -386,7 +417,7 @@ function garminWorkoutsSchicken(){
 }
 /* An die Garmin schicken, wenn sich etwas geändert hat (oder die Uhr fragt: sofort = true) */
 function garminSync(d, sofort){
-  var gp = IST_NATIV && nativPlugin("BlocGarmin");
+  var gp = garminErlaubt() && IST_NATIV && nativPlugin("BlocGarmin");
   if(!gp || typeof gp.daten !== "function") return;
   try{
     if(!d){ uhrBautGerade = true; try{ d = uhrDaten(); } finally { uhrBautGerade = false; } }
@@ -396,7 +427,8 @@ function garminSync(d, sofort){
     garminLetztesJson = json;
     var folge = ++garminFolge;   // ein neuerer Stand bricht den älteren ab
     (function weiter(i){
-      if(folge !== garminFolge || i >= liste.length) return;
+      if(folge !== garminFolge) return;
+      if(i >= liste.length){ if(garminZustimmung() === "leer") try{ localStorage.removeItem(GARMIN_OK); }catch(e){} return; }
       garminIdxBis = Date.now() + 2500;
       gp.daten({ json:JSON.stringify(liste[i]) }).then(function(){ setTimeout(function(){ weiter(i+1); }, 1200); }).catch(function(){ garminLetztesJson = ""; });
     })(0);
@@ -481,7 +513,7 @@ function garminWorkout(ref){ return garminWorkoutTeile(ref)[0]; }
 /* Workout schicken, Stück für Stück. Liefert true, wenn alles übergeben ist; dann merkt sich BLOC den Stand (garminMerken) */
 var garminWFolge = 0;
 function garminWorkoutSenden(ref, l){
-  var gp = IST_NATIV && nativPlugin("BlocGarmin"), folge = ++garminWFolge; ref = String(ref);
+  var gp = garminErlaubt() && IST_NATIV && nativPlugin("BlocGarmin"), folge = ++garminWFolge; ref = String(ref);
   if(!gp || typeof gp.daten !== "function") return Promise.resolve(false);
   l = l || garminWorkoutTeile(ref); garminWId = ref;
   return new Promise(function(fertig){
@@ -503,7 +535,7 @@ function garminFehler(status){
   return true;
 }
 function garminSenden(o){
-  var gp = IST_NATIV && nativPlugin("BlocGarmin");
+  var gp = garminErlaubt() && IST_NATIV && nativPlugin("BlocGarmin");
   if(gp && typeof gp.daten === "function") return gp.daten({ json:JSON.stringify(o) }).catch(function(){});
 }
 /* Einträge der Garmin (Sätze, „fertig“, „verwerfen“, Vorschlag, Timer – dieselben Objekte wie von Wear) übernehmen; danach bestätigen, erst dann löscht die Uhr sie */
@@ -544,6 +576,7 @@ function garminLaufTeil(o){
 var garminLaufAm = 0;
 function garminVonUhr(o){
   if(!o || typeof o !== "object") return;
+  if(!garminErlaubt()) return garminOhneZustimmung(o);
   garminLaufAm = Date.now();   // die Garmin-App ist offen: Live-Stand eines Laufs geht auch an sie
   if(o.art === "stand"){ garminSync(null, true); uhrLaufSenden(); }
   else if(o.art === "b" && typeof o.b === "string") uhrBefehl(o.b === "start" && o.o && typeof o.o === "object" ? "start:"+JSON.stringify(o.o) : o.b);

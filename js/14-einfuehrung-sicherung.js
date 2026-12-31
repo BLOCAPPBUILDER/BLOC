@@ -357,6 +357,10 @@ function alleDatenLoeschen(){
       if(namen.some(function(k){ return localStorage.getItem(k) !== null; })) fehlt.push("speicher");
     }catch(e){ fehlt.push("speicher"); }
     bauEntwurf = null; stPlanAktiv = null; stPlanBauen = false; stPlanNeuId = null; pgNachBau = null; progKontext = null; coverDraft = null;
+    try{   // Garmin: Zustimmung verfällt, vorher bekommt die Uhr noch den leeren Stand („leer“, js/26-uhr.js)
+      if(localStorage.getItem("bloc-garmin-ok") === "1") localStorage.setItem("bloc-garmin-ok", "leer"); else localStorage.removeItem("bloc-garmin-ok");
+      localStorage.removeItem("bloc-garmin-w");
+    }catch(e){}
     state.db = frischDB(); save();
     DB_GERETTET = false;
     snapZeit = fehlt.indexOf("snap") > -1 ? null : 0;

@@ -5084,16 +5084,35 @@
     });
     wahr(gross > 0, "mindestens ein großes Workout im Katalog");
   });
+  test("Garmin: ohne Zustimmung geht nichts raus; gefragt wird erst, wenn sich die Uhr meldet", function () {
+    return uhr30(async function () {
+      var alt = W.nativPlugins.BlocGarmin, zu = localStorage.getItem("bloc-garmin-ok"), raus = [], ov = W.document.getElementById("overlayRoot"), warte = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+      try {
+        localStorage.removeItem("bloc-garmin-ok"); ov.innerHTML = ""; W.go("#home"); W.garminFrageUhr = 0; W.garminWartet = [];
+        W.nativPlugins.BlocGarmin = { daten: function (o) { raus.push(JSON.parse(o.json)); return Promise.resolve(); } };
+        W.garminSync(null, true); await W.garminWorkoutSenden("plan:r30"); W.garminSenden({ art: "ok" });
+        gleich(raus.length, 0, "ungefragt: nichts verschickt"); gleich(ov.innerHTML, "", "ohne Meldung der Uhr keine Frage");
+        W.garminVonUhr({ art: "stand" });
+        if (!W.document.hidden) {
+          wahr(ov.textContent.indexOf(W.t("garminFrageT")) > -1, "Frage steht da"); gleich(raus.length, 0, "vor der Antwort nichts");
+          ov.querySelector("[data-cancel]").click();
+        } else W.garminSetzen(false);
+        gleich(localStorage.getItem("bloc-garmin-ok"), "0", "nein gemerkt"); W.garminVonUhr({ art: "stand" }); gleich([raus.length, ov.innerHTML], [0, ""], "nach Nein: still, keine neue Frage");
+        W.garminSetzen(true); await warte(100); wahr(raus.length > 0 && raus[0].art === "index", "nach Ja geht das Verzeichnis raus");
+        W.garminSetzen(false); var n = raus.length; await warte(1500); gleich(raus.length, n, "Ausschalten bricht auch Laufendes ab");
+      } finally { clearTimeout(W.garminFrageUhr); W.garminFrageUhr = 0; W.garminWartet = []; ov.innerHTML = ""; if (alt) W.nativPlugins.BlocGarmin = alt; else delete W.nativPlugins.BlocGarmin; if (zu == null) localStorage.removeItem("bloc-garmin-ok"); else localStorage.setItem("bloc-garmin-ok", zu); }
+    });
+  });
   test("Test 30/16: geänderte BLOCs gehen von selbst zur Garmin; ein Übertragungsfehler kommt auf der Uhr an", function () {
     return uhr30(async function (c, pl, P) {
-      var alt = W.nativPlugins.BlocGarmin, st = localStorage.getItem("bloc-garmin-w"), raus = [];
+      var alt = W.nativPlugins.BlocGarmin, st = localStorage.getItem("bloc-garmin-w"), zu = localStorage.getItem("bloc-garmin-ok"), raus = [];
       try {
-        localStorage.removeItem("bloc-garmin-w"); W.nativPlugins.BlocGarmin = { daten: function (o) { raus.push(JSON.parse(o.json)); return Promise.resolve(); } };
+        localStorage.setItem("bloc-garmin-ok", "1"); localStorage.removeItem("bloc-garmin-w"); W.nativPlugins.BlocGarmin = { daten: function (o) { raus.push(JSON.parse(o.json)); return Promise.resolve(); } };
         await W.garminWorkoutSenden("plan:r30"); gleich(raus.length >= 1 && raus[0].id, "plan:r30", "geschickt"); gleich(W.garminWorkoutsNeu().length, 0, "nichts Neues");
         pl.werte[P].timer.work = 15; gleich(W.garminWorkoutsNeu().map(function (x) { return x.ref; }), ["plan:r30"], "geändert: geht noch einmal hin");
         await W.garminWorkoutSenden("plan:r30"); gleich(W.garminWorkoutsNeu().length, 0, "wieder aktuell"); raus = [];
         wahr(W.garminFehler("FAILURE_MESSAGE_TOO_LARGE"), "Fehler gehört zum Workout"); gleich([raus[0].art, raus[0].id, raus[0].fehlt, raus[0].text], ["workout", "plan:r30", 1, W.t("garminZuGross")], "Uhr bekommt den Grund"); wahr(!W.garminFehler("X"), "nur einmal");
-      } finally { if (alt) W.nativPlugins.BlocGarmin = alt; else delete W.nativPlugins.BlocGarmin; if (st == null) localStorage.removeItem("bloc-garmin-w"); else localStorage.setItem("bloc-garmin-w", st); }
+      } finally { if (zu == null) localStorage.removeItem("bloc-garmin-ok"); else localStorage.setItem("bloc-garmin-ok", zu); if (alt) W.nativPlugins.BlocGarmin = alt; else delete W.nativPlugins.BlocGarmin; if (st == null) localStorage.removeItem("bloc-garmin-w"); else localStorage.setItem("bloc-garmin-w", st); }
     });
   });
   test("Test 30/13: Sätze und Wiederholungen nur ganzzahlig, das Gewicht mit Komma", function () {

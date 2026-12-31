@@ -31,6 +31,7 @@ Lage: noch kein Gewerbe. Geplant ist eine kostenlose App; Trainingsplan und Kale
 ## 4. Erledigt
 
 - [x] Impressum mit Name, Anschrift und E-Mail (öffentlich seit 06.12.2026).
+- [x] Garmin erst nach Zustimmung, Puls-Erklärung auf der Wear-Uhr (Fassung 2026-12-31-2). Play-Formulare ausgefüllt (OneDrive, Ordner Store).
 - [x] Datenschutz: Verantwortlicher, GitHub, Google Play, Kauf, Gesundheitsdaten, Wear OS, Garmin, Health Connect, Rechte. Auf main und capacitor gleich.
 - [x] Sprachansagen: Clips in der Android-App und Rückfall auf die Sprachausgabe beschrieben (31.12.2026).
 - [x] Lizenzen: Bibliotheken inkl. Wear Ongoing, Stimmen, Nährwerte, Garmin SDK (31.12.2026).
