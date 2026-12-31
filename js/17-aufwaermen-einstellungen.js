@@ -419,7 +419,8 @@ function renderSettings(){
     einstMehr("app", t("mehrApp"), t("mehrAppSub"),
       zeile('data-intro role="button" tabindex="0"', t("introRow"), t("introRowSub"))+
       zeile('data-nav="#hilfe" role="button" tabindex="0"', t("hilfeRow"), t("hilfeRowSub"))+
-      zeile('data-nav="#install" role="button" tabindex="0"', t("installRow"), t("installRowSub")),
+      zeile('data-nav="#install" role="button" tabindex="0"', t("installRow"), t("installRowSub"))+
+      (IST_NATIV && nativPlugin("BlocGarmin") ? toggleRow("f-garmin", t("garminRow"), t("garminRowSub"), garminZustimmung() === "1") : ""),
       '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>')+
     einstLink("quellen.html", t("sourcesRow"), t("sourcesRowSub"), EINST_ICON.quellen)+
     einstLink("privacy.html", t("privacyRow"), t("privacyRowSub"), EINST_ICON.schutz)+
@@ -468,6 +469,7 @@ function renderSettings(){
   });
 
   bindToggle("f-sound", function(v){ s.sound=v; save(); });
+  if(app.querySelector("#f-garmin")) bindToggle("f-garmin", garminSetzen);
   bindToggle("f-space", function(v){ s.space=v; save(); applySpace(); phaseBeep("work"); });
   bindToggle("f-voice", function(v){ s.voice=v; save(); });
   function settingsNeu(){ var y = window.scrollY; renderSettings(); window.scrollTo(0, y); }

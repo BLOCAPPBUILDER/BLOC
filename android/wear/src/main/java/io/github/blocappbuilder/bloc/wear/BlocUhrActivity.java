@@ -70,10 +70,11 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
         testen(i);
     }
 
-    /** Nur in der Testfassung: Nachrichten vom Handy nachstellen (Extras „lauf“ bzw. „handy“ als JSON, „puls“) */
+    /** Nur in der Testfassung: Nachrichten vom Handy nachstellen (Extras „lauf“ bzw. „handy“ als JSON, „puls“, „pulsfrage“) */
     private void testen(android.content.Intent i) {
         if (i == null || (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0) return;
         try {
+            if (i.hasExtra("pulsfrage")) { pulsGefragt = false; pulsErklaeren(); }   // Emulator ohne Pulssensor
             if (i.hasExtra("lauf")) ansicht.laufLive(new JSONObject(new String(android.util.Base64.decode(i.getStringExtra("lauf"), 0), StandardCharsets.UTF_8)));
             if (i.hasExtra("handy")) ansicht.handy(new JSONObject(new String(android.util.Base64.decode(i.getStringExtra("handy"), 0), StandardCharsets.UTF_8)));
             if (i.hasExtra("datei")) { Daten d = Daten.ausJson(new String(java.nio.file.Files.readAllBytes(new java.io.File(getFilesDir(), i.getStringExtra("datei")).toPath()), StandardCharsets.UTF_8)); if (d != null) ansicht.neueDaten(d); }
@@ -197,13 +198,13 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
     @Override
     protected void onResume() {
         super.onResume();
-        ansicht.requestFocus();
+        if (erklaerung == null) ansicht.requestFocus();
         sichtbar = true;
         abmelden();   // nicht doppelt anmelden, wenn das Training im Dunkeln weiterlief
         ansicht.tagPruefen();
         if (pulsSensor != null) {
             if (checkSelfPermission(pulsRecht()) == PackageManager.PERMISSION_GRANTED) { pulsStarten(); hinweisRecht(); }
-            else rechteFragen();
+            else pulsErklaeren();
         }
         Wearable.getDataClient(this).addListener(this);
         datenHolen();
@@ -219,6 +220,30 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
         ansicht.ambient(false);
         takt.removeCallbacks(unsichtbar);
         if (ansicht.training()) takt.postDelayed(unsichtbar, 250); else abmelden();
+    }
+
+    /** Vor der Android-Frage nach dem Puls steht, wofür BLOC ihn braucht (Google: klare Erklärung vor Gesundheitsdaten). Höchstens einmal je App-Start,
+     *  nie im Training; nach zweimal „Nicht jetzt“ fragt BLOC nicht mehr (dann nur noch über die Einstellungen der Uhr). */
+    private PulsErklaerung erklaerung;
+    private boolean pulsGefragt = false;
+    private void pulsErklaeren() {
+        if (pulsGefragt || erklaerung != null || ansicht.training()) return;
+        final android.content.SharedPreferences p = getSharedPreferences("puls", MODE_PRIVATE);
+        if (p.getInt("nein", 0) >= 2) { hinweisRecht(); return; }
+        pulsGefragt = true;
+        erklaerung = new PulsErklaerung(this, ja -> {
+            pulsErklaerungWeg();
+            if (ja) rechteFragen();
+            else { p.edit().putInt("nein", p.getInt("nein", 0) + 1).apply(); hinweisRecht(); }
+        });
+        addContentView(erklaerung, new android.view.ViewGroup.LayoutParams(-1, -1));
+        erklaerung.requestFocus();
+    }
+    private void pulsErklaerungWeg() {
+        if (erklaerung == null) return;
+        ((android.view.ViewGroup) erklaerung.getParent()).removeView(erklaerung);
+        erklaerung = null;
+        ansicht.requestFocus();
     }
 
     /** Einmal fragen: Puls und (ab Android 13) Benachrichtigung, damit das Training auf dem Zifferblatt sichtbar bleibt */
@@ -312,6 +337,7 @@ public class BlocUhrActivity extends androidx.activity.ComponentActivity impleme
 
     @Override
     public void onBackPressed() {
+        if (erklaerung != null) { erklaerung.nein(); return; }
         if (!ansicht.zurueck()) super.onBackPressed();
     }
 
