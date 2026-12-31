@@ -171,7 +171,7 @@ function renderSearch(){
       el.addEventListener("click", function(ev){ ev.stopPropagation(); go("#playex/"+el.getAttribute("data-playex")); });
     });
     res.querySelectorAll("[data-exfav]").forEach(function(el){
-      el.addEventListener("click", function(ev){ ev.stopPropagation(); toggleExFav(el.getAttribute("data-exfav")); zeigen(); });
+      el.addEventListener("click", function(ev){ ev.stopPropagation(); exFavTipp(el.getAttribute("data-exfav"), zeigen); });
     });
     res.querySelectorAll("[data-exlang]").forEach(function(el){ langDruck(el, function(){ exZuProgramm(el.getAttribute("data-exlang")); }); });
     res.querySelectorAll("[data-studio]").forEach(function(el){
@@ -220,6 +220,7 @@ function renderHome(){
     heuteSicher(kopfNeuHTML, '<section class="kopf-neu"><div class="kn-zeile"><div class="marke-neu"><b>BLOC</b></div><div class="kn-sym">'+heuteSicher(function(){ return kopfSymboleNeu("home"); })+'</div></div></section>') +
     '<div class="woche-neu">'+heuteSicher(wocheHTML)+'</div>'+heuteSicher(runHeuteHTML)+heuteSicher(heroNeuHTML)+heuteSicher(installTipHTML)+heuteSicher(speicherFastHTML)+heuteSicher(backupTipHTML) +   // Kopf mit Foto, Woche darüber gelegt, heute geplant (die Bereiche stehen unter „Training“)
     heuteSicher(builderKarteHTML) +   // Reihenfolge (Kevin 2026-12-07): Meine Woche, Workout-Builder, Favoriten
+    heuteSicher(function(){ return freiKarteHTML(); }) +   // Freies Training (Kevin 31.12.): zwischen Workout-Builder und Favoriten
     '<div class="sec-head" data-favsek><div class="section-title">'+t("favorites")+'</div>'+
       (nFav > FAV_LIMIT && !heuteSicher(function(){ return favRondellAn(favEntries()); }, false) ? '<button type="button" class="sec-link" data-favall>'+(favShowAll ? t("favLess") : t("favAllShort"))+
         '<span class="sec-link-chev'+(favShowAll?' up':'')+'">'+ICON_CHEV+'</span></button>' : '')+
@@ -229,6 +230,7 @@ function renderHome(){
   bindCommon();
   heuteSicher(function(){ ruecksichtKarteBinden(app); });   // Rücksicht auf: einklappbare Karte, ändert sich an Ort und Stelle
   heuteSicher(bindBuilderKarte);
+  heuteSicher(function(){ bindFreiKarte(); });
   app.querySelectorAll("[data-bereich]:not([data-bereich=\"faq\"])").forEach(function(el){ langDruck(el, openBereicheSheet); });
   var entW = app.querySelector("[data-entwurfweiter]");
   if(entW) entW.addEventListener("click", function(){ var ep = stPlanFind(entW.getAttribute("data-entwurfweiter")); if(ep) katEntwurfWeiter(ep); });

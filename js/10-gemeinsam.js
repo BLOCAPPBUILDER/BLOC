@@ -219,7 +219,7 @@ function renderWorkoutEdit(id){
     '<div class="fig-grid">'+EXERCISES.filter(function(ex){
       return fuerBau(ex) && !libHidden("ex:"+ex.id) && (pickCat==="all" || ex.cats.indexOf(pickCat) > -1);
     }).map(function(ex){
-      return uebKachel({ bild:ex.id, name:tplText(ex.name), attr:'data-addex="'+ex.id+'"', cat:studioFarbe(ex), nr:exPos[ex.id] || [],
+      return uebKachel({ bild:ex.id, name:tplText(ex.name), attr:'data-addex="'+ex.id+'"', cat:studioFarbe(ex), nr:exPos[ex.id] || [], innen:exFavBtn(ex.id),
         unter:'<span class="st-sub">'+blockSpec(exBlock(ex))+'</span>' });
     }).join("")+'</div>';
 
@@ -255,6 +255,9 @@ function renderWorkoutEdit(id){
       window.scrollTo(0, y);
     });
   });
+  app.querySelectorAll("[data-exfav]").forEach(function(b){ b.addEventListener("click", function(e){
+    e.stopPropagation(); exFavTipp(b.getAttribute("data-exfav"), function(){ var y = window.scrollY; renderWorkoutEdit(id); window.scrollTo(0, y); });
+  }); });
   kachelKlick(app, "[data-addex]", function(el){
     var ex = findExercise(el.getAttribute("data-addex"));
     if(!ex) return;

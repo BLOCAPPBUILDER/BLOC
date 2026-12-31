@@ -2359,3 +2359,12 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 .satz-rpe .ii-lasche, .st-rpe .ii-lasche{ top:auto; bottom:calc(100% + 6px); }   /* unten am Bildschirm: nach oben aufziehen */
 .card.hat-lasche{ position:relative; z-index:20; overflow:visible; }
 .ii-text{ white-space:pre-line; }
+
+/* ---------- Freies Training (js/27-freies-training.js, Kevin 31.12.2026) ---------- */
+.frei-kopf{ align-items:center; } .frei-kopf .info-i{ margin-left:auto; }
+:root[data-layout="new"] .woche-neu.frei-neu{ margin:0 0 clamp(8px, 1.6vh, 16px) !important; z-index:auto; }
+.frei-neu .btn{ width:100%; margin:12px 0 4px; }
+.frei-rubriken button span{ white-space:normal; hyphens:manual; font-size:11.5px; left:4px; right:4px; } .frei-rubriken .an span{ font-size:19px; }
+.frei-knoepfe{ margin:0 0 14px; } .frei-knoepfe .btn{ margin:0; padding:12px 8px; font-size:14px; line-height:1.2; }
+.fr-ok{ position:absolute; left:4px; top:4px; z-index:2; min-width:22px; height:22px; padding:0 7px; border-radius:11px; background:var(--accent); color:#fff; font-size:12px; font-weight:700; line-height:22px; white-space:nowrap; }
+.fk-zeile:disabled{ opacity:.55; cursor:default; }

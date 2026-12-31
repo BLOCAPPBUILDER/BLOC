@@ -174,6 +174,7 @@ function timerTerminMerken(e){
 }
 function logHistory(partial){
   if(!playerState || playerState.logged || blocTimerSpeichern(partial)) return;
+  if(playerState.frei && playerState.frei.fertig){ playerState.logged = true; return; }   // Freies Training: es zählen die eingetragenen Sätze
   var steps = playerState.steps, idx = playerState.idx, ex = [], work = 0, dur = 0, iv = 0;
   steps.slice(0, idx+1).forEach(function(st, i){
     if(i < idx || st.phase === "done") dur += st.duration || 0;
@@ -504,7 +505,7 @@ function statFortschrittHTML(){
     var volAuf = !fehlt && d <= 0 && x.volP > 0;   // 1RM gleich, aber mehr geschafft: Volumen zeigen
     if(volAuf) d = 0.0001;
     var delta = x.assist ? (d > 0 ? (x.effektiv ? "+" : "−")+studioKg(d)+" kg" : d < 0 ? (x.effektiv ? "−" : "+")+studioKg(-d)+" kg" : t("statFortGleich")) : fehlt ? "–" : volAuf ? t("statFortVol", { p:x.volP }) : d > 0 ? "+"+studioKg(d)+einheit+(p ? " (+"+p+" %)" : "") : d < 0 ? "−"+studioKg(-d)+einheit : t("statFortGleich");
-    return uebKachel({ bild:x.id, name:x.name, attr:'data-sfuebung="'+esc(x.id)+'"', cat:studioFarbe(x.ex), ico:exSymbol(x.ex),
+    return uebKachel({ bild:x.id, name:x.name, attr:'data-sfuebung="'+esc(x.id)+'"', cat:studioFarbe(x.ex), ico:exSymbol(x.ex), innen:exFavBtn(x.id),
       unter:sfMiniLinie(x.reihe)+'<span class="st-sub an">'+esc(x.assist ? t(x.effektiv ? "statFortEffektiv" : "statFortAssist")+" "+studioKg(x.anzVon)+" → "+studioKg(x.anzBis)+" kg" : (x.mitKg ? t("statFort1rm")+" " : "")+(x.von > 0 || !x.mitKg ? studioKg(x.von) : "–")+" → ")+(x.assist ? '' : (x.best ? '<b class="sf-best">' : '')+esc((x.bis > 0 || !x.mitKg ? studioKg(x.bis) : "–")+einheit)+(x.best ? '</b>' : ''))+'</span><span class="sf-delta'+(d > 0 ? ' auf' : d < 0 ? ' ab' : '')+'">'+esc(delta)+'</span>'+
         '<span class="sf-einh">'+esc((statFortGr ? "" : statFortRubrikName(x.gr)+" · ")+t("statFortEinh", { n:x.n }))+'</span>' });
   }).join("");
@@ -518,6 +519,7 @@ function statFortschrittHTML(){
 /* Tipps im Logbuch: Übung öffnen (Auswertung), Rubrik wählen, mehr anzeigen, auf-/zuklappen; neu() zeichnet die Seite neu */
 function statFortBinden(neu){
   kachelKlick(app, ".stat-fort [data-sfuebung]", function(el){ openStudioStats(el.getAttribute("data-sfuebung")); });
+  app.querySelectorAll(".stat-fort [data-exfav]").forEach(function(b){ b.addEventListener("click", function(e){ e.stopPropagation(); exFavTipp(b.getAttribute("data-exfav"), neu); }); });
   app.querySelectorAll("[data-sfgr]").forEach(function(b){ b.addEventListener("click", function(){ statFortGr = b.getAttribute("data-sfgr"); statFortAnz = 6; neu(); }); });
   var m = app.querySelector("[data-sfmehr]");
   if(m) m.addEventListener("click", function(){ statFortAnz += 12; neu(); });
@@ -1094,10 +1096,10 @@ function einheitTagKey(ts){
   return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);
 }
 /* Wohin gehört das, was gerade trainiert wird: in den geöffneten Plan (wenn die Übung darin steht), sonst ins freie Training des Tages */
-function trainingFrei(){   // freies Training: alles, was in der offenen Runde eingetragen wurde
+function trainingFrei(){   // freies Training: alles, was in der offenen Runde eingetragen wurde - ohne die offenen Runden eines angefangenen BLOCs
   var alle = studioAlle();
   return { plan:null, ids:Object.keys(alle).filter(function(k){
-    var z = studioOffen(alle[k]);
+    var z = studioOffen({ log:rundenGetrennt(alle[k].log, null) });
     return z && z.s.length && findExercise(k);
   }) };
 }
@@ -1117,10 +1119,10 @@ function einheitHeute(plan){
   return gef;
 }
 function einheitAnhaengen(plan, d){
-  var pid = plan ? plan.id : "", ids = plan ? stPlanIds(plan) : trainingFrei().ids, key = einheitTagKey(trainingStart(ids) || Date.now()), gef = null;
+  var pid = plan ? plan.id : "", ids = plan ? stPlanIds(plan) : trainingFrei().ids, key = einheitTagKey(uhrMitBloc(plan, function(){ return trainingStart(ids); }) || Date.now()), gef = null;
   einheitenListe().forEach(function(x){ if(x && (x.plan || "") === pid && x.zu && (x.tag === key || Date.now() - (x.zuAt || 0) < EINHEIT_NACH)) gef = x; });   // auch über Mitternacht (Test 11, E)
   if(!gef) return null;
-  d = d || trainingHeute(ids);
+  d = d || trainingHeuteVon({ plan:plan, ids:ids });
   var schon = {}; (gef.ex || []).forEach(function(y){ schon[y.id] = y.s.length ? 2 : 1; });
   if(d.ex.length && d.ex.some(function(x){ return x.s.length ? schon[x.id] === 2 : schon[x.id] === 1; })) return null;   // eine Übung hat dort schon Sätze: neues Training (noch nichts Neues: das gespeicherte gilt, „Aktualisieren“)
   return gef;
@@ -1199,8 +1201,22 @@ function trainingOffenInfo(){
   });
   return best;
 }
+/* Zwei Trainings nebeneinander (angefangener BLOC und Freies Training, 31.12.): der Verlauf zählt die ganze Zeit in einem Eintrag. Jedem gehört dann nur die Zeit
+   seiner eigenen Runden (Lücken bis 5 Minuten sind Pausen und zählen mit). */
+function rundenDauer(runden){
+  var bis = 0, ms = 0;
+  runden.map(function(l){ return [l.at, (l.letzte || l.at) + 60000]; }).sort(function(a, b){ return a[0] - b[0]; }).forEach(function(z){
+    if(z[1] <= bis) return;
+    ms += z[1] - (bis && z[0] - bis < 300000 ? bis : z[0]); bis = z[1];
+  });
+  return ms/1000;
+}
+function nebenherOffen(runden){   // offene Runden, die zu einem anderen Training gehören
+  var alle = studioAlle();
+  return Object.keys(alle).some(function(id){ return ((alle[id] && alle[id].log) || []).slice(-6).some(function(l){ return l && !l.zu && l.letzte && (l.s || []).length && runden.indexOf(l) < 0 && rundeNochOffen(l); }); });
+}
 function trainingHeute(ids){
-  var heute = studioTag(Date.now()), hist = state.db.history || [], inHist = {}, ex = [], saetze = 0, vol = 0, rek = 0, dauer = 0, wdh = 0;
+  var runden = [], heute = studioTag(Date.now()), hist = state.db.history || [], inHist = {}, ex = [], saetze = 0, vol = 0, rek = 0, dauer = 0, wdh = 0;
   var zu = +state.db.settings.rundeZu || 0; if(studioTag(zu) !== heute) zu = 0;
   var start = trainingStart(ids);   // über Mitternacht: auch die Einträge seit dem Start zählen
   function neu(h){ return h && (studioTag(h.at) === heute || (start && h.at >= start)) && (h.studio || h.at) >= zu; }
@@ -1208,6 +1224,7 @@ function trainingHeute(ids){
   ids.forEach(function(id){
     var e = studioEintrag(id), g = studioEintragAlle(id), log = (g && g.log) || [], l = studioOffen(e), i = l ? log.indexOf(l) : -1;   // Rekorde: gegen die ganze Übung
     if(l && l.s.length){
+      runden.push(l);
       var vor = studioBestwerteGesamt(id, log, i), jetzt = studioBestwerte([l]);
       var rekord = (i > 0 || !!(g && g.best)) && !studioAssistiert(id) && !l.leicht && studioIstRekord(jetzt, vor);
       ex.push({ id:id, s:JSON.parse(JSON.stringify(l.s)), rekord:rekord });
@@ -1218,9 +1235,13 @@ function trainingHeute(ids){
     if(!neu(h)) return;
     if(h.studio || (h.ex || []).some(function(id){ return ids.indexOf(id) > -1; })) dauer += +h.dur || 0;
   });
+  if(runden.length && ((zu && start < zu) || nebenherOffen(runden))) dauer = rundenDauer(runden);
   return { ex:ex, saetze:saetze, vol:Math.round(vol), wdh:wdh, rek:rek, dauer:Math.round(dauer) };
 }
-function trainingSpeichern(k, notiz, still){   // still: nachgeführt (trainingNachSatz), ohne Meldung
+/* Es gilt immer der BLOC des Trainings (k.plan, sonst freies Training), nicht der zufällig geöffnete: sonst griffe das Speichern nach den Runden des anderen Trainings */
+function trainingHeuteVon(k){ return uhrMitBloc(k.plan, function(){ return trainingHeute(k.ids); }); }
+function trainingSpeichern(k, notiz, still){ return uhrMitBloc(k.plan, function(){ return trainingSpeichernJetzt(k, notiz, still); }); }
+function trainingSpeichernJetzt(k, notiz, still){   // still: nachgeführt (trainingNachSatz), ohne Meldung
   var d = trainingHeute(k.ids);
   if(!d.ex.length) return null;
   if(k.plan && k.plan.entwurf){ delete k.plan.entwurf; k.plan.updatedAt = Date.now(); }   // ein noch nicht gespeicherter Plan kommt mit dem Training unter Meine
@@ -1309,7 +1330,7 @@ function trainingUebungenHTML(ex){
 }
 /* Fenster „Training speichern“: Zusammenfassung des heutigen Trainings, Notiz, Speichern; k = trainingKontext(…), nachher läuft nach dem Speichern */
 function openTrainingSpeichern(k, nachher){
-  var root = document.getElementById("overlayRoot"), d = trainingHeute(k.ids), vorh = einheitHeute(k.plan) || einheitAnhaengen(k.plan, d);
+  var root = document.getElementById("overlayRoot"), d = trainingHeuteVon(k), vorh = einheitHeute(k.plan) || einheitAnhaengen(k.plan, d);
   var name = k.plan ? k.plan.name : t("trFrei");
   function zu(){ root.innerHTML = ""; }
   if(!d.ex.length){
@@ -1326,7 +1347,7 @@ function openTrainingSpeichern(k, nachher){
       '<button class="btn btn-primary" data-trok>✓ '+esc(t(vorh ? "trAktual" : "trSpeichern"))+'</button></div></div></div>';
     root.querySelector("[data-trok]").addEventListener("click", function(){
       trainingSpeichern(k, root.querySelector("#tr-notiz").value);
-      satzBasisSetzen(k.ids);   // das Satz-Training beginnt danach von vorn
+      satzBasisSetzen(k.ids, k.plan);   // das Satz-Training beginnt danach von vorn
       zu();
       if(saveOk){ showToast(t("trGespeichert")); speicherGeprueft = 0; } else speicherVollMelden();   // Test 23, E
       if(nachher) nachher();
@@ -1337,7 +1358,7 @@ function openTrainingSpeichern(k, nachher){
 }
 /* Leiste unten (Plan-Seite, Übungskarte): zeigt, was heute drin ist, und speichert */
 function trainingLeisteHTML(k){
-  var d = trainingHeute(k.ids), vorh = einheitHeute(k.plan) || einheitAnhaengen(k.plan, d);   // Teil-Training: „Aktualisieren“ hängt die neuen Sätze an
+  var d = trainingHeuteVon(k), vorh = einheitHeute(k.plan) || einheitAnhaengen(k.plan, d);   // Teil-Training: „Aktualisieren“ hängt die neuen Sätze an
   return '<div class="wb-leiste tr-leiste"><div class="wb-leiste-in"><span>'+
     (d.ex.length ? '<b>'+esc(trLeisteText(d.saetze, d.ex.length))+'</b>' : esc(t("trNochNichts")))+(vorh ? ' · '+esc(t("trGespeichertKurz")) : '')+'</span>'+
     '<span class="wb-knoepfe"><button type="button" class="btn btn-primary" data-trsave>✓ '+esc(t(vorh ? "trAktual" : "trSpeichern"))+'</button></span></div></div>';

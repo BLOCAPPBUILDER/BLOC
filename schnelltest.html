@@ -680,9 +680,13 @@
       await trainNur(["studio"]);   // die folgenden Schritte brauchen die Fitnessstudio-Übungen
       await bis(function () { return $('[data-sttrain="studio"].on') && !$('[data-sttrain="body"].on') && $("#st-q"); }, 2000, "Trainingsart Fitnessstudio im Übungskatalog");
       klick(auf('[data-studio="butterfly"]') + ' [data-exfav]');
-      var favZeile = await bis(function () { return $('details[data-katgr="fav"]'); }, 2000, "Bereich „Meine Übungen“");
+      var favZeile = await bis(function () { return $('details[data-katgr="fav"]'); }, 2000, "Bereich „Freies Training“");
       pruefe(favZeile.querySelector('[data-studio="butterfly"]:not([data-ortfremd])') && $$("details.kat-gr")[0] === favZeile, "Stern: Butterfly steht nicht oben");
       auf('details[data-katgr="fav"] [data-studio]'); klick(favZeile.querySelector('[data-exfav]'));
+      pruefe($("#overlayRoot [data-cancel]") && W.isExFav("butterfly"), "Stern wegnehmen fragt nicht nach");
+      klick("#overlayRoot [data-cancel]"); pruefe(W.isExFav("butterfly"), "Abbrechen nimmt den Stern trotzdem weg");
+      klick('details[data-katgr="fav"] [data-exfav]'); klick("#overlayRoot [data-ok]");
+      pruefe(!W.isExFav("butterfly") && !$('details[data-katgr="fav"]'), "Stern lässt sich nicht wegnehmen");
       W.scrollTo(0, 2000);
       klick('[data-studio="leg-press"]:not([data-ortfremd])');
       var kg = await bis(function () { return $("#st-kg"); }, 3000, "Karte");
@@ -724,7 +728,8 @@
       pruefe($$(".wb-mini").length === 3, "Ordnen verliert Übungen");
       klick(auf('[data-wbex="plank"]') + ' [data-exfav]');
       pruefe($('[data-wbex="plank"] .ex-fav.on'), "Stern lässt sich nicht setzen");
-      klick('[data-wbex="plank"] [data-exfav]');
+      klick('[data-wbex="plank"] [data-exfav]'); klick("#overlayRoot [data-ok]");
+      pruefe(!$('[data-wbex="plank"] .ex-fav.on'), "Stern lässt sich nicht wegnehmen");
       pruefe($(".wb-leiste [data-tocover]") && !$(".wb-leiste [data-tocover]").disabled, "Start-Leiste fehlt");
       // Trainingsart: Körpergewicht zeigt keine Geräte, Fitnessstudio nur Geräte, Hanteln, Kettlebells und Bänder (rot gekennzeichnet), Calisthenic-Park nur Stange und Barren; Dehnübungen nie
       pruefe($('[data-wbex="air-squats"]') && $('[data-wbex="leg-press"]') && $('[data-wbex="pull-ups"]') && !$('[data-wbex="cobra-lift"]'), "Ohne Wahl der Trainingsart fehlen Übungen oder eine Dehnübung steht in der Auswahl");
@@ -2372,6 +2377,23 @@
         klick(ii.querySelector("[data-infoiaktion]"));
         await bis(function () { return $('.kal-tag[data-kaltag="' + naechst + '"]'); }, 2000, "springt zur Plan-Woche");
       } finally { s.kalender = alt; W.kalBasis = null; W.save(); W.go("#home"); }
+    }],
+    ["Freies Training: Karte auf Heute zwischen Workout-Builder und Favoriten, Übungen wählen, Satz eintragen, speichern", async function () {
+      await heim(); await warte(500); $("#overlayRoot").innerHTML = "";
+      var s = W.state.db.settings, alt = JSON.stringify(W.state.db);
+      try {
+        s.exFavs = []; s.studio = {}; s.einheiten = []; s.stTrain = []; s.stAusr = []; W.save(); W.go("#home");
+        var karte = await bis(function () { return $("[data-freiauf]"); }, 3000, "Karte auf Heute");
+        pruefe($(".builder-neu").compareDocumentPosition(karte) & 4 && karte.compareDocumentPosition($("[data-favsek]")) & 4, "Reihenfolge auf Heute");
+        klick(karte); await bis(function () { return $$("[data-frrub]").length === 4 && $(".fav-platzhalter"); }, 2000, "leere Seite mit vier Rubriken");
+        klick("[data-frwahl]"); await bis(function () { return $("#fw-q"); }, 2000, "Übungen auswählen");
+        klick($('details[data-katgr="fw-beine"] > summary')); klick(auf('[data-freiex="leg-press"]')); klick("[data-freidazu]");
+        klick(await bis(function () { return $('.frei-grid [data-studio="leg-press"]'); }, 2000, "Karte der Beinpresse"));
+        (await bis(function () { return $("#st-kg"); }, 2000, "Übungskarte")).value = "80"; $("#st-w").value = "10"; klick("[data-stset]"); klick(".topbar .back");
+        await bis(function () { return $(".frei-grid .fr-ok"); }, 2000, "Haken auf der Karte"); klick("[data-trsave]");
+        klick(await bis(function () { return $("#overlayRoot [data-ok]") || $("#overlayRoot .btn-primary"); }, 2000, "Speichern-Fenster"));
+        await bis(function () { return (s.einheiten || []).length === 1; }, 2000, "gespeichert"); pruefe(s.einheiten[0].plan === "" && s.einheiten[0].saetze === 1 && s.einheiten[0].vol === 800, "Ergebnis: " + JSON.stringify(s.einheiten[0]));
+      } finally { $("#overlayRoot").innerHTML = ""; W.state.db = JSON.parse(alt); W.save(); W.go("#home"); }
     }],
     ["Keine Skriptfehler", async function () {
       pruefe(!fehler.length, fehler.slice(0, 3).join(" | "));

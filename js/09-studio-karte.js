@@ -93,7 +93,7 @@ function studioVorschlag(id){
 var PROG_SPRUNG = 0.10, PROG_PAUSE_TAGE = 14, KOERPER_MAX = 20, KOERPER_NEU = 10, RPE_LEICHT = 7, PROG_DOPPEL_MAX = 0.20;
 /* Tage seit der letzten Runde (jede Runde, auch Leichtwoche), in Kalendertagen - nicht in Millisekunden, sonst hängt es an der Uhrzeit (Test 3, P2) */
 function studioPauseTage(e, mitOffen){   // übungsweit: wer die Übung in einem anderen BLOC trainiert hat, macht keine Pause
-  var g = e && e.alleLog ? { log:e.alleLog } : e, o = studioOffen(g), l = ((g && g.log) || []).filter(function(x){ return x.s && x.s.length && (mitOffen || x !== o); });
+  var g = e && e.alleLog ? { log:e.alleLog } : e, l = ((g && g.log) || []).filter(function(x){ return x.s && x.s.length && (mitOffen || !rundeNochOffen(x)); });   // auch die offene Runde eines anderen Trainings von heute zählt nicht
   if(!l.length) return 0;
   var a = new Date(l[l.length-1].at), b = new Date(); a.setHours(12, 0, 0, 0); b.setHours(12, 0, 0, 0);
   return Math.round((b - a)/86400000);
@@ -932,7 +932,7 @@ function renderStudioKarte(id){
     blKontext = { art:blockArt(bl.ids.length), n:bl.ids.length, i:i, next:bl.ids[(i+1) % bl.ids.length], letzte:i === bl.ids.length-1 };
   })();
   var trKontext = trainingKontext(id);   // Training speichern ist auch mitten im Workout da: Leiste unten, sobald heute etwas eingetragen ist
-  if(!trainingHeute(trKontext.ids).ex.length) trKontext = { plan:trKontext.plan, ids:[] };
+  if(!trainingHeuteVon(trKontext).ex.length) trKontext = { plan:trKontext.plan, ids:[] };
   app.innerHTML =
     topbar(tplText(ex.name), { back:"#timers", right:exFavBtn(id) }) +
     '<div class="card st-hero" style="--cat:'+studioFarbe(ex)+'">'+
@@ -1115,7 +1115,7 @@ function renderStudioKarte(id){
   sgBinden(app, id, function(){ neu(); });
   sgProzentBinden(app, id, kgIn, wIn);
   an("[data-ststats]", function(){ openStudioStats(id); });
-  an(".topbar [data-exfav]", function(){ toggleExFav(id); neu(); });
+  an(".topbar [data-exfav]", function(){ exFavTipp(id, neu); });
   studioTimerBinden(id, eintrag, neu);
   app.querySelectorAll("[data-stpause]").forEach(function(b){ b.addEventListener("click", function(){ var en = eintrag(); en.pause = +b.getAttribute("data-stpause"); if(en.timer) delete en.timer.rest; studioSpiegeln(id); save(); neu(); }); });
   var notiz = app.querySelector("#st-notiz");

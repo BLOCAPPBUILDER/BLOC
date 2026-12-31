@@ -5,6 +5,16 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-31 · Freies Training (Fassung 2026-12-31-5, Handy 22)
+- **Heute:** neue Karte „Freies Training“ zwischen Workout-Builder und Favoriten, Aufbau wie „Neue Woche“, Erklärung als kleines i.
+- **Seite `#frei`** (js/27-freies-training.js): alle Übungen mit Stern, Rubriken Generell · Fitnessstudio · Calisthenic-Park · Körpergewicht. Übung antippen, Sätze eintragen, speichern.
+- **Stern** jetzt auch auf den Karten in „BLOC bauen“, in der Übungsauswahl für Timer und im Logbuch. Wegnehmen fragt überall nach („Wirklich entfernen?“). Eine Funktion für alle: `exFavTipp`.
+- **Übungen auswählen** (`#freiwahl`): bedient wie „BLOC bauen“; erst „Als Favorit hinzufügen“ setzt die Sterne. **Aus BLOCs übernehmen:** Übungen eigener BLOCs bekommen einen Stern.
+- **BLOC bauen:** Rubrik „Freies Training“ vor „Brust“, folgt dem Filter. Im Übungskatalog heißt „★ Meine Übungen“ jetzt ebenso.
+- **Getrennt gezählt:** Ein angefangener BLOC und ein freies Training am selben Tag vermischen sich nicht mehr (`rundenGetrennt`); beim Speichern gilt immer der BLOC des Trainings. Dauer dann aus den eigenen Runden.
+- **Timer im freien Training** trägt seine Sätze ein und führt zurück zur Übung.
+- Die kleine Meldung unten sitzt wieder in der Mitte.
+
 ## 2026-12-31 · Warnsätze bei riskanten Übungen (Fassung 2026-12-31-4, Handy 21)
 - 44 Übungen haben in der Übungs-Info hinter „Vermeiden“ einen kurzen Satz (DE/EN): Sprünge, Kettlebell- und Kurzhantel-Schwünge, olympische Züge, Gewicht nah am Kopf, Handstände, Ringe, Stange. Liste in daten.js („Warnsätze nur bei echtem Risiko“).
 - Sonst nichts Neues: kein Fenster, kein Häkchen, nichts im Training.

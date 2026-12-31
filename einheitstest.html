@@ -5833,6 +5833,63 @@
     } finally { s.lang = sp; }
   });
 
+  /* ===== Freies Training (Kevin 31.12.) ===== */
+  function freiWelt(fn) { return ntWelt(function (s, D) {
+    var alt = { exFavs: s.exFavs, stTrain: s.stTrain, stAusr: s.stAusr, rundeZu: s.rundeZu, satzBasis: s.satzBasis, blocKatalog: s.blocKatalog }, my = W.state.db.myWorkouts, stapel = W.navStack, rub = W.freiRub;
+    s.exFavs = []; s.satzBasis = {}; delete s.rundeZu; W.state.db.myWorkouts = []; W.freiWahl = []; W.freiRub = "alle";
+    try { return fn(s, D); } finally { Object.keys(alt).forEach(function (k) { if (alt[k] === undefined) delete s[k]; else s[k] = alt[k]; }); W.state.db.myWorkouts = my; W.navStack = stapel; W.freiRub = rub; W.freiWahl = []; W.freiQuery = ""; W.document.getElementById("playerRoot").innerHTML = ""; W.playerState = null; W.save(); W.render(); }
+  }); }
+  test("Freies Training: Stern setzen geht sofort, wegnehmen fragt nach; Abbrechen lässt ihn stehen", function () { freiWelt(function () {
+    var or = W.document.getElementById("overlayRoot"), n = 0; W.exFavTipp("plank", function () { n++; }); gleich([W.isExFav("plank"), or.innerHTML, n], [true, "", 1], "gesetzt");
+    W.exFavTipp("plank", function () { n++; }); wahr(/Wirklich entfernen\?|Really remove\?/.test(or.textContent) && W.isExFav("plank") && n === 1, "Frage"); klick(or.querySelector("[data-cancel]")); gleich([W.isExFav("plank"), n], [true, 1], "Abbrechen");
+    W.exFavTipp("plank", function () { n++; }); klick(or.querySelector("[data-ok]")); gleich([W.isExFav("plank"), n, W.freiIds()], [false, 2, []], "entfernt");
+  }); });
+  test("Freies Training: vier Rubriken, unter Generell alle; Ausgeblendetes und Gelöschtes fehlt", function () { freiWelt(function (s) {
+    var app = W.document.getElementById("app"), ids = function () { return Array.prototype.map.call(app.querySelectorAll(".frei-grid [data-studio]"), function (x) { return x.getAttribute("data-studio"); }); };
+    s.exFavs = ["leg-press", "pull-ups", "push-ups", "gibt-es-nicht"]; W.navStack = ["#home", "#frei"]; W.renderFrei();
+    gleich(ids(), ["leg-press", "pull-ups", "push-ups"], "Generell"); gleich(app.querySelectorAll("[data-frrub]").length, 4, "vier Rubriken");
+    [["studio", ["leg-press"]], ["cali", ["pull-ups"]], ["body", ["push-ups"]]].forEach(function (q) { klick(app.querySelector('[data-frrub="' + q[0] + '"]')); gleich(ids(), q[1], q[0]); gleich(app.querySelectorAll('[data-frrub][aria-pressed="true"]').length, 1, "eine gewählt"); });
+    klick(app.querySelector('[data-frrub="alle"]')); s.exFavs = []; W.renderFrei(); wahr(app.querySelector(".fav-platzhalter") && !app.querySelector(".frei-grid"), "leer: kurzer Hinweis"); wahr(app.querySelector(".info-i"), "Erklärung als kleines i");
+  }); });
+  test("Freies Training: Übungen aus eigenen BLOCs übernehmen – ohne Entwürfe, ohne Doppelte", function () { freiWelt(function (s) {
+    s.blocKatalog = undefined; s.stPlaene.push({ id: "ntE", name: "Entwurf", ids: ["plank"], entwurf: true, updatedAt: 9 }); s.exFavs = ["push-ups"]; W.state.db.myWorkouts = [{ id: "ntM", name: "Timer", items: [{ ex: "air-squats" }, { ex: "air-squats" }, { ex: "push-ups" }], updatedAt: 5 }];
+    var l = W.freiBlocs().filter(function (b) { return /^(Oberkörper|Entwurf|Timer)$/.test(b.name); }); gleich(l.map(function (b) { return b.name + ":" + b.ids.join(","); }), ["Timer:air-squats,push-ups", "Oberkörper:bench-press,lat-pulldown,push-ups"], "BLOCs");
+    var or = W.document.getElementById("overlayRoot"); W.openFreiAusBlocs(); wahr(or.querySelector("[data-ok]").disabled, "ohne Wahl gesperrt"); Array.prototype.forEach.call([0, 1], function (i) { klick(or.querySelectorAll("[data-frbloc]")[i]); }); klick(or.querySelector("[data-ok]"));
+    gleich([s.exFavs, or.innerHTML], [["push-ups", "air-squats", "bench-press", "lat-pulldown"], ""], "Sterne");
+  }); });
+  test("Freies Training neben einem angefangenen BLOC: die Sätze bleiben getrennt", function () { freiWelt(function (s) {
+    var A = "bench-press", B = "lat-pulldown"; W.stPlanAktiv = "ntP"; W.studioSatzLog(A, 60, 10); W.studioSatzLog(A, 60, 9); W.stPlanAktiv = null;
+    gleich(W.trainingFrei().ids, [], "der BLOC steht nicht im freien Training"); gleich(W.studioOffen(W.studioEintrag(A)), null, "frei: noch nichts offen");
+    W.studioSatzLog(A, 40, 12); W.studioSatzLog("leg-press", 100, 10); gleich(s.studio[A].log.map(function (l) { return [l.b || "", l.s.length]; }), [["ntP", 2], ["", 1]], "eigene Runde");
+    var k = W.trainingFrei(); gleich(k.ids.sort(), [A, "leg-press"], "freie Übungen"); W.trainingSpeichern(k, null); W.satzBasisSetzen(k.ids);
+    var e = s.einheiten[0]; gleich([s.einheiten.length, e.plan, e.saetze, e.vol], [1, "", 2, 1480], "freies Training"); gleich(s.studio[A].log.map(function (l) { return !!l.zu; }), [false, true], "nur die freie Runde ist zu");
+    W.stPlanAktiv = "ntP"; gleich(W.studioOffen(W.studioEintrag(A)) && W.studioOffen(W.studioEintrag(A)).s.length, 2, "der BLOC geht weiter"); W.studioSatzLog(A, 60, 8); W.studioSatzLog(B, 50, 10);
+    var kp = W.trainingKontext(A); W.trainingSpeichern(kp, null); W.satzBasisSetzen(kp.ids); e = s.einheiten[1]; gleich([s.einheiten.length, e.plan, e.saetze, e.vol], [2, "ntP", 4, 2120], "BLOC vollständig");
+  }); });
+  test("Freies Training: eine ältere offene Runde von heute lebt nicht wieder auf", function () { freiWelt(function (s) {
+    var j = Date.now(), r = function (b, zu) { var l = { at: j - 60000, letzte: j - 50000, s: [[50, 10]] }; if (b) l.b = b; if (zu) l.zu = true; return l; }, p = W.stPlanFind("ntP"), offen = function (log, q) { return W.studioOffen({ log: W.rundenGetrennt(log, q) }); };
+    [[[r("ntP"), r("ntP", 1)], p, -1], [[r(""), r("", 1)], null, -1], [[r("ntP"), r("", 1)], p, 0], [[r(""), r("ntP", 1)], null, 0], [[r("ntP"), r("")], p, 0], [[r("ntP"), r("")], null, 1], [[r("ntP")], null, -1], [[r("")], p, 0], [[r("weg")], null, 0]].forEach(function (q, i) { gleich(q[0].indexOf(offen(q[0], q[1])), q[2], "Fall " + (i + 1)); });
+  }); });
+  test("Freies Training: der Timer trägt Sätze ein, führt zurück und speichert nicht doppelt; ohne Freies Training wie bisher", function () { freiWelt(function (s) {
+    s.sound = false; s.exFavs = ["wall-sit"]; s.studio = { "wall-sit": { einheit: "zeit", log: [], ziel: { saetze: 2, wdh: 12 }, pause: 30, timer: { work: 20, n: 1, np: 5 } } };
+    W.navStack = ["#home", "#frei", "#studio/wall-sit", "#playst/wall-sit"]; W.launchPlayer(W.studioRun(W.findExercise("wall-sit")), { type: "studio", id: "wall-sit" }); wahr(W.playerState.frei, "freier Timer");
+    t30Lauf(); gleich(s.studio["wall-sit"].log[0].s.length, 2, "zwei Sätze"); W.exitPlayer(); gleich(W.navStack, ["#home", "#frei", "#studio/wall-sit"], "zurück zur Übung"); gleich(W.state.db.history.length, 1, "ein Eintrag im Verlauf"); gleich(W.trainingHeute(W.trainingFrei().ids).saetze, 2, "zählt");
+    s.studio["wall-sit"].log = []; W.state.db.history = []; W.navStack = ["#home", "#studio/wall-sit", "#playst/wall-sit"]; W.launchPlayer(W.studioRun(W.findExercise("wall-sit")), { type: "studio", id: "wall-sit" }); gleich(W.playerState.frei, null, "außerhalb kein freier Timer");
+    t30Lauf(); gleich(s.studio["wall-sit"].log.length, 0, "keine Sätze"); W.exitPlayer();
+  }); });
+  test("Übungen auswählen: Tippen merkt vor, erst der Knopf setzt die Sterne; Zurück fragt nach", function () { freiWelt(function (s) {
+    s.stTrain = []; s.stAusr = []; W.navStack = ["#home", "#frei", "#freiwahl"]; W.freiQuery = "beinpresse"; W.renderFreiWahl(); var app = W.document.getElementById("app"), or = W.document.getElementById("overlayRoot"), alt = W.parseHash, zur = 0, gb = W.goBack; W.parseHash = function () { return ["freiwahl"]; }; W.goBack = function () { zur++; };
+    try { wahr(app.querySelector("[data-freidazu]").disabled, "leer gesperrt"); klick(app.querySelector('[data-freiex="leg-press"]')); gleich([W.freiWahl, s.exFavs, app.querySelectorAll("[data-freiraus]").length], [["leg-press"], [], 1], "vorgemerkt");
+      wahr(W.freiWahlVerlassen() && or.querySelectorAll("[data-act]").length === 2, "fragt"); or.innerHTML = ""; klick(app.querySelector("[data-freidazu]")); gleich([s.exFavs, W.freiWahl, zur], [["leg-press"], [], 1], "hinzugefügt"); wahr(!W.freiWahlVerlassen(), "ohne Auswahl keine Frage"); } finally { W.parseHash = alt; W.goBack = gb; }
+  }); });
+  test("BLOC bauen: Rubrik „Freies Training“ steht vor Brust, nur mit Stern und nur Passendes zum Filter", function () { freiWelt(function (s) {
+    var app = W.document.getElementById("app"), gr = function () { return Array.prototype.map.call(app.querySelectorAll("details.kat-gr"), function (x) { return x.getAttribute("data-katgr"); }); };
+    s.stTrain = []; s.stAusr = []; s.stPlaene.push({ id: "ntB", name: "Neu", ids: [], entwurf: true, updatedAt: 1 }); W.stPlanAktiv = "ntB"; W.stPlanBauen = true;
+    try { W.renderStudioPlan(); wahr(gr().indexOf("pl-fav") < 0, "ohne Stern keine Rubrik"); s.exFavs = ["leg-press", "push-ups"]; W.renderStudioPlan(); gleich(gr().slice(0, 2), ["pl-fav", "pl-brust"], "vorn");
+      gleich(app.querySelectorAll('[data-katgr="pl-fav"] [data-planex]').length, 2, "beide"); s.stTrain = ["body"]; W.renderStudioPlan(); gleich(Array.prototype.map.call(app.querySelectorAll('[data-katgr="pl-fav"] [data-planex]'), function (x) { return x.getAttribute("data-planex"); }), ["push-ups"], "Filter");
+    } finally { W.stPlanBauen = false; W.stPlanAktiv = null; }
+  }); });
+
   function eintrag(name) { var li = document.createElement("li"); li.textContent = name + " …"; liste.appendChild(li); return li; }
   document.getElementById("los").addEventListener("click", async function () {
     var knopf = this;
