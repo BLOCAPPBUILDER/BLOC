@@ -33,7 +33,7 @@ function freiKarteHTML(){
       '<div class="schw-neu">'+esc(t("frLos"))+'</div><div class="schw-neu-sub">'+esc(sub)+'</div></div></div>'+
       '<svg class="schw-svg" viewBox="0 0 320 62" aria-hidden="true"><path d="M8 50C40 48 52 24 84 26S132 52 164 44 206 10 240 14 288 34 312 22" fill="none" stroke="var(--schw-alt)" stroke-width="1.1" stroke-dasharray="3 2.5"/>'+
         [[84, 26], [164, 44], [240, 14]].map(function(p){ return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.4" fill="var(--schw-punkt)" stroke="var(--accent)" stroke-width="1.5"/>'; }).join("")+'</svg>'+
-      '<button type="button" class="btn btn-primary">'+esc(t("trFrei"))+'</button></section></div>';
+      '<button type="button" class="btn btn-secondary btn-glas">'+esc(t("trFrei"))+'</button></section></div>';
 }
 function bindFreiKarte(){
   var k = app.querySelector("[data-freiauf]");
@@ -46,7 +46,7 @@ function freiRubrikenHTML(){
     var an = r === freiRub, name = (r === "alle" ? t("fkR_generell") : t("trArt_"+r)).replace("Fitnessstudio", "Fitness\u00adstudio").replace("Körpergewicht", "Körper\u00adgewicht").replace("Calisthenic", "Calis\u00adthenic").replace("Bodyweight", "Body\u00adweight");
     return '<button type="button" data-frrub="'+r+'" class="'+(an ? 'an' : '')+'" aria-pressed="'+an+'"><i style="background-image:url('+FREI_FOTO[r]+')" aria-hidden="true"></i><span>'+esc(name)+'</span></button>'; }).join("")+'</nav>';
 }
-/* Karte einer Übung: wie im Übungskatalog; heute schon Eingetragenes mit Haken, sonst der Punkt „Rücksicht auf“. Dehnübungen wie unter Mobility & Stretch */
+/* Karte einer Übung: dieselbe Kachel wie in „BLOC bauen“ (studioKachel); heute schon Eingetragenes mit Haken, sonst der Punkt „Rücksicht auf“. Dehnübungen wie unter Mobility & Stretch */
 function freiKachel(id){
   var ex = findExercise(id);
   if(exIsStretch(id)) return libExKachel(ex);
@@ -60,8 +60,8 @@ function renderFrei(){
   app.innerHTML =
     bereichKopfNeuHTML("frei", t("trFrei"), t("frKicker"), freiInfoHTML(), { klar:true, zurueck:"#home" })+
     freiRubrikenHTML()+
-    '<div class="btn-row frei-knoepfe"><button type="button" class="btn '+(alle.length ? 'btn-secondary' : 'btn-primary')+'" data-frwahl>'+esc(t("frAuswahl"))+'</button>'+
-      '<button type="button" class="btn btn-secondary" data-frblocs>'+esc(t("frAusBlocs"))+'</button></div>'+
+    '<div class="btn-row frei-knoepfe"><button type="button" class="btn btn-secondary btn-glas" data-frwahl>'+esc(t("frAuswahl"))+'</button>'+
+      '<button type="button" class="btn btn-secondary btn-glas" data-frblocs>'+esc(t("frAusBlocs"))+'</button></div>'+
     (ids.length ? '<div class="fig-grid frei-grid">'+ids.map(freiKachel).join("")+'</div>'
       : '<div class="fav-platzhalter"><span class="fp-ico" aria-hidden="true">&#9734;</span><span>'+esc(t(alle.length ? "frLeerRub" : "frLeer"))+'</span></div>')+
     (offen ? trainingLeisteHTML(k) : '')+
@@ -78,10 +78,9 @@ function renderFrei(){
   kachelKlick(app, "[data-studio]", function(el){ go("#studio/"+el.getAttribute("data-studio")); });
   app.querySelectorAll("[data-studio]").forEach(function(el){ langDruck(el, function(){ openExInfo(el.getAttribute("data-studio"), false); }); });
   app.querySelectorAll("[data-info]").forEach(function(el){ el.addEventListener("click", function(){
-    var id = el.getAttribute("data-info"); openExInfo(id, false, { onChange:neu, play:function(){ go("#playex/"+id); } });
+    libExOeffnen(el.getAttribute("data-info"), { onChange:neu });
   }); });
-  app.querySelectorAll("[data-exedit]").forEach(function(el){ el.addEventListener("click", function(){ go("#exedit/"+el.getAttribute("data-exedit")); }); });
-  app.querySelectorAll("[data-playex]").forEach(function(el){ el.addEventListener("click", function(e){ e.stopPropagation(); go("#playex/"+el.getAttribute("data-playex")); }); });
+  app.querySelectorAll("[data-exedit]").forEach(function(el){ el.addEventListener("click", function(){ libExOeffnen(el.getAttribute("data-exedit")); }); });
   airKachelBinden();
   if(offen) trainingLeisteBinden(k, neu);
 }
@@ -164,20 +163,21 @@ function freiWahlVerlassen(){
 }
 
 /* ---------- Aus BLOCs übernehmen ---------- */
-/* Die eigenen BLOCs wie unter „BLOCs“ (js/11-bibliothek-seite.js): selbst gebaute, eigene mit Timer und aus dem Katalog dazugelegte; je BLOC seine Übungen ohne „Rücksicht auf“-Ersatz */
+/* Die eigenen BLOCs wie unter „BLOCs“ (js/11-bibliothek-seite.js): selbst gebaute, eigene mit Timer und aus dem Katalog dazugelegte; je BLOC seine Übungen ohne „Rücksicht auf“-Ersatz.
+   Kevin 31.12.: die selbst gebauten stehen immer oben (fremd 0), darunter die aus Trainingsplänen und dem Katalog (fremd 1) */
 function freiBlocs(){
-  var out = [];
-  function dazu(name, ids, at){
+  var out = [], lauf = state.db.settings.laeuferBlocs || [];
+  function dazu(name, ids, at, fremd){
     ids = ids.filter(function(id, i){ return ids.indexOf(id) === i && findExercise(id) && !libHidden("ex:"+id); });
-    if(ids.length) out.push({ name:name, ids:ids, at:at || 0 });
+    if(ids.length) out.push({ name:name, ids:ids, at:at || 0, fremd:fremd ? 1 : 0 });
   }
-  stPlaene().forEach(function(p){ if(!p.entwurf) dazu(p.name, stPlanIdsRoh(p), p.updatedAt); });
+  stPlaene().forEach(function(p){ if(!p.entwurf) dazu(p.name, stPlanIdsRoh(p), p.updatedAt, p.gen || lauf.indexOf(p.id) > -1); });
   (state.db.myWorkouts || []).map(normMy).forEach(function(mw){
     if(mw.ws || (mw.fromPlan && stPlanFind(mw.fromPlan))) return;
     dazu(mw.name || t("untitled"), mw.items.map(function(it){ return it.schonStatt || it.ex; }), mw.updatedAt);
   });
-  blocKatalogListe().forEach(function(id){ var lw = findLibWorkout(id); if(lw && !libIstWarmDehn(lw) && !libHidden("wo:"+lw.id)) dazu(tplText(lw.name), lw.exercises.slice(), 0); });
-  return out.sort(function(a, b){ return b.at - a.at; });
+  blocKatalogListe().forEach(function(id){ var lw = findLibWorkout(id); if(lw && !libIstWarmDehn(lw) && !libHidden("wo:"+lw.id)) dazu(tplText(lw.name), lw.exercises.slice(), 0, true); });
+  return out.sort(function(a, b){ return a.fremd - b.fremd || b.at - a.at; });
 }
 function openFreiAusBlocs(nachher){
   var root = document.getElementById("overlayRoot"), l = freiBlocs(), wahl = {};
@@ -189,7 +189,8 @@ function openFreiAusBlocs(nachher){
     root.innerHTML = '<div class="confirm-overlay"><div class="confirm-sheet fk-sheet" role="dialog" aria-label="'+esc(t("frAusBlocs"))+'"><h3>'+esc(t("frAusBlocs"))+'</h3><p>'+esc(t("frBlocsText"))+'</p><div class="fk-liste">'+
       l.map(function(b, i){
         var n = neue(b.ids).length, an = !!wahl[i];
-        return '<button type="button" class="fk-zeile'+(an ? ' an' : '')+'" data-frbloc="'+i+'" aria-pressed="'+an+'"'+(n ? '' : ' disabled')+'><span>'+esc(b.name)+'<small>'+esc(planAnzahl(b.ids.length)+" · "+t(n ? "frNeu" : "frAlleDa", { n:n }))+'</small></span><i aria-hidden="true">'+(an ? '✓' : n ? '+' : '★')+'</i></button>';
+        var kopf = l[0].fremd !== l[l.length-1].fremd && (!i || l[i-1].fremd !== b.fremd) ? '<div class="fk-kopf">'+esc(t(b.fremd ? "frBlocsFremd" : "mineMy"))+'</div>' : '';
+        return kopf+'<button type="button" class="fk-zeile'+(an ? ' an' : '')+'" data-frbloc="'+i+'" aria-pressed="'+an+'"'+(n ? '' : ' disabled')+'><span>'+esc(b.name)+'<small>'+esc(planAnzahl(b.ids.length)+" · "+t(n ? "frNeu" : "frAlleDa", { n:n }))+'</small></span><i aria-hidden="true">'+(an ? '✓' : n ? '+' : '★')+'</i></button>';
       }).join("")+'</div><div class="btn-row"><button type="button" class="btn btn-secondary" data-cancel>'+esc(t("cancel"))+'</button><button type="button" class="btn btn-primary" data-ok'+(alle.length ? '' : ' disabled')+'>'+
       esc(alle.length ? t("frBlocsOk", { u:planAnzahl(alle.length) }) : t("frBlocsWahl"))+'</button></div></div></div>';
     var liste = root.querySelector(".fk-liste"); if(liste) liste.scrollTop = oben;

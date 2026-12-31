@@ -720,6 +720,7 @@ function uhrSpeichern(sid, auto){
     if(a){ a.s = a.s.concat(JSON.parse(JSON.stringify(q.l.s))); a.rekord = a.rekord || rekord; }
     else x.ex.push({ id:q.id, s:JSON.parse(JSON.stringify(q.l.s)), rekord:rekord });
     x.saetze += arbeitsSaetze(q.l).length; x.vol += studioVolumen(q.l, q.id); x.wdh += studioWdhSumme(q.l); if(rekord) x.rek++;
+    if(!q.l.leicht && g.log[g.log.length-1] === q.l) uhrMitBloc(p, function(){ studioStandard(q.id, q.l); });   // neuestes Training: sein Gewicht ist der neue Standard
     if(!q.l.zu){ q.l.zu = true; q.l.zuAt = bis; }
   });
   x.vol = Math.round(x.vol); x.dauer = Math.round((bis - von)/1000) + 60; x.at = bis; x.zu = true; x.zuAt = bis;

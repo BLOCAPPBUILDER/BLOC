@@ -85,6 +85,10 @@ function trainingEintragen(d, x){
   if(einheitenListe().length > 1000) einheitenListe().splice(0, einheitenListe().length - 1000);
   if(anders) ntVerlaufDazu(start, dauer, ids);
   Object.keys(kg).forEach(function(id){ einheitKgNeu(id, kg[id]); });
+  if(neu) Object.keys(kg).forEach(function(id){   // nachgetragen und das neueste Training der Übung: sein Gewicht ist der neue Standard
+    var g = studioEintragAlle(id), l = g.log[g.log.length-1], pl = d.plan ? stPlanFind(d.plan) : null;
+    if(l === kg[id][0] && (pl || !d.plan)) uhrMitBloc(pl, function(){ if(studioArbeitsKg(id) === rundeArbeitsKg(l)) studioStandard(id, l); });
+  });
   einheitRekordeNeu(Object.keys(alt).concat(ids).filter(function(id, i, l){ return l.indexOf(id) === i; }));
   save();
   return t0;

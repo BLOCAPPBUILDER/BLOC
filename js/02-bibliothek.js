@@ -1452,7 +1452,7 @@ function openExInfo(exId, live, lib, opt){   // opt: { gew:true = Startgewicht-Z
         '<figure>'+illuHTML(exId, "info-illu", true, seiteInfo)+'<figcaption>'+t({ top:"viewTop", side:"viewSide" }[ILLU_VIEW2[exId].typ] || "viewFront")+'</figcaption></figure></div>'
       : (ILLU[exId] ? illuHTML(exId, "info-illu", false, seiteInfo) : (ex.custom ? '<div class="info-views"><span class="ex-symbol big">'+exSymbol(ex)+'</span></div>' : "")))+'</div>'+
     (hatFoto(exId) ? fotoBuehneHTML(exId, tplText(ex.name), !!state.db.settings.infoBild) : '')+'</div>'+
-    (lib && lib.play ? infoStartHTML(exId) : '')+   // aus der Suche: erst die Karte, darin einklappbar „Einstellen & starten“
+    (lib && lib.play ? (lib.direkt ? '<button type="button" class="btn btn-primary info-play" data-infoplay>'+ICON_PLAY+' '+esc(t("infoStart"))+'</button>' : infoStartHTML(exId)) : '')+   // aus der Suche: erst die Karte, darin einklappbar „Einstellen & starten“
     gearChipsHTML(ex, live)+griffHTML(exId)+
     (live ? '' : sgZeileHTML(exId, "info", !!opt.gew))+   // Startgewicht: eingeklappt, beim ersten Mal aus dem Training offen (Kevin 17.12.)
     bandAnkerHTML(exId)+   // Band-Übungen: wo und wie das Band befestigt wird (aufklappbar, unter den Figuren)
@@ -1485,7 +1485,7 @@ function openExInfo(exId, live, lib, opt){   // opt: { gew:true = Startgewicht-Z
   '</div></div>';
   if(lib){
     var pl = root.querySelector("[data-infoplay]"), sb = root.querySelector(".info-start");
-    if(pl) pl.addEventListener("click", function(){ close(); lib.play(); });
+    if(pl) pl.addEventListener("click", function(){ close(); lib.play(exId); });   // exId: nach „Leichter/Schwerer“ die gezeigte Übung
     if(sb){
       sb.addEventListener("toggle", function(){ var auf = sb.open; if(!!state.db.settings.infoStartAuf !== auf){ state.db.settings.infoStartAuf = auf; save(); } });   // „toggle“ feuert auch beim ersten Zeichnen: dann nichts speichern
       sb.querySelectorAll("[data-infomodus]").forEach(function(b){ b.addEventListener("click", function(){
@@ -1497,7 +1497,7 @@ function openExInfo(exId, live, lib, opt){   // opt: { gew:true = Startgewicht-Z
     root.querySelector("[data-infoblock]").addEventListener("click", function(){
       adoptExercise(ex); showToast(t("adoptedBlock", { n:tplText(ex.name) }));
     });
-    if(lib.zu) root.querySelector("[data-infozu]").addEventListener("click", function(){ close(); lib.zu(); });
+    if(lib.zu) root.querySelector("[data-infozu]").addEventListener("click", function(){ close(); lib.zu(exId); });
     root.querySelector("[data-infohide]").addEventListener("click", function(){
       libHide("ex:"+exId); close(); if(lib.onChange) lib.onChange();
     });

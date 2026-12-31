@@ -104,6 +104,46 @@ function studioSpiegeln(id){
   var p = studioBlocFuer(id), w = p && p.werte && p.werte[id], e = studioEintragAlle(id);
   if(w && e) (p.einheit ? ["kg"] : ["kg", "pause", "ziel"]).forEach(function(k){ if(w[k] !== undefined) e[k] = studioWertKopie(w[k]); });
 }
+/* Kevin 31.12.: Ein neues Gewicht ist der neue Standard der Übung - im Freien Training und in jedem BLOC. Gilt beim Speichern eines Trainings (studioStandardAus),
+   beim Einstellen von Hand und beim Übernehmen eines Vorschlags. Ausnahme: BLOCs mit deutlich anderem Ziel (über STANDARD_WDH Wiederholungen Unterschied, Zeit statt
+   Wiederholungen) behalten ihr Gewicht, sonst stünden 100 kg aus 5 × 5 im Volumentag mit 3 × 10. Sätze, Wiederholungen und Pause bleiben Sache des BLOCs. */
+var STANDARD_WDH = 3;   // 10 und 12 gehören zusammen, 6 (Schwer) und 10 (Volumen) nicht
+function studioStandard(id, l){   // im BLOC des Trainings aufrufen (stPlanAktiv), frei: ohne; l: die Runde, aus der das Gewicht kommt (von Hand: ohne)
+  var hier = studioEintrag(id), kg = hier && hier.kg, e = studioEintragAlle(id), p = studioBlocPlan(id), ex = findExercise(id);
+  if(!e || !ex || !(kg > 0) || studioNurBlock(ex)) return;
+  var zeit = studioNachZeit(id), wdh = studioZiel(id).wdh, jetzt = Date.now();
+  if(l && !p){   // Freies Training: es zählt, was wirklich gemacht wurde - sein Ziel kann noch vom zuletzt trainierten BLOC stammen
+    var a = arbeitsSaetze(l).filter(function(s){ return s[0] === kg; }), n = a.map(function(s){ return s[1]; }).sort(function(x, y){ return x - y; });
+    if(n.length){ zeit = a[0][4] === 1; wdh = n[Math.floor((n.length - 1)/2)]; }
+  }
+  function aehnlich(q){ return uhrMitBloc(q, function(){ return studioNachZeit(id) === zeit && (zeit || Math.abs(studioZiel(id).wdh - wdh) <= STANDARD_WDH); }); }
+  if(!p || !(e.kg > 0) || aehnlich(null)) e.kg = kg;   // Freies Training: gleiche Regel, 5 schwere Wiederholungen sind kein Maß für 10
+  stPlaene().forEach(function(q){
+    var w = q.werte && q.werte[id]; if(!w || (p && q.id === p.id) || w.kg === kg) return;
+    if((e.log || []).some(function(l){ return l.b === q.id && (l.s || []).length && rundeNochOffen(l); })) return;   // dort läuft gerade ein Training mit dieser Übung
+    if(!aehnlich(q)) return;
+    if(kg > w.kg && w.zielBasis){ w.ziel = { saetze:(w.ziel && w.ziel.saetze) || 3, wdh:w.zielBasis }; delete w.zielBasis; }   // wie nach einer Steigerung: Wiederholungen wieder unten
+    delete w.ruecknahmeKg; delete w.ruecknahmeN;
+    if(l) w.std = { at:l.at, vor:w.kg === undefined ? null : w.kg, kg:kg }; else delete w.std;   // wird das Training korrigiert oder gelöscht, folgt das Gewicht (studioStandardFolgt)
+    w.kg = kg; w.manuell = jetzt;   // wie von Hand eingestellt: bis zum nächsten Training kein Vorschlag aus den alten Runden
+  });
+}
+/* Vertippt (650 statt 65 kg): Wird das Training, aus dem der Standard kam, korrigiert oder gelöscht, ziehen die anderen BLOCs mit. Nicht, wenn dort seither etwas Eigenes gilt */
+function studioStandardFolgt(id, betroffen){
+  var e = studioEintragAlle(id), log = (e && e.log) || [];
+  stPlaene().forEach(function(q){
+    var w = q.werte && q.werte[id], d = w && w.std; if(!d) return;
+    var l = betroffen.filter(function(x){ return x.at === d.at; })[0]; if(!l) return;
+    delete w.std;
+    if(w.kg !== d.kg || log.some(function(x){ return x.b === q.id && x.at > d.at && (x.s || []).length; })) return;
+    var neu = log.indexOf(l) > -1 ? rundeArbeitsKg(l) : d.vor;
+    if(neu == null) delete w.kg; else w.kg = neu;
+    if(log.indexOf(l) > -1) w.std = { at:d.at, vor:d.vor, kg:w.kg };
+  });
+}
+function studioStandardAus(ids){   // gespeichertes Training: seine Übungen mit Sätzen; Leichtwochen setzen keinen Standard
+  ids.forEach(function(id){ var l = studioOffen(studioEintrag(id)); if(l && l.s.length && !l.leicht) studioStandard(id, l); });
+}
 /* Ziel einer Übung: Sätze × Wiederholungen. Voreinstellung aus STUDIO_ZIEL, überschrieben von dem, was im Plan oder auf der Karte eingestellt wurde
    (settings.studio[id].ziel = { saetze, wdh }) - es gilt überall gleich: Plan, Übungskarte, Timer und die Steigerung nach der doppelten Progression. */
 function studioZiel(id){
@@ -130,12 +170,22 @@ function studioLogKuerzen(en){
   en.best = studioBestMerge(studioBestwerte(weg), studioBestAlt(en.best, weg.some(rundeNachZeit)));
   en.log = log.slice(-200);
 }
+/* Eine verworfene Runde: das Gewicht von vorher, im BLOC und im gemeinsamen Eintrag (Freies Training). Hat dort inzwischen ein anderes Training etwas gesetzt, bleibt das */
+function studioRundeZurueck(id, l){
+  var en = studioSchreib(id), g = studioEintragAlle(id), p = studioBlocFuer(id), meins = en.kg === g.kg;
+  if(l.kgVor !== undefined) en.kg = l.kgVor; else delete en.kg;
+  if(!p || !meins) return;
+  if(l.gVor) ["kg", "ziel", "pause"].forEach(function(k){ if(l.gVor[k] === undefined) delete g[k]; else g[k] = studioWertKopie(l.gVor[k]); });
+  else if(l.kgVor !== undefined) studioSpiegeln(id); else delete g.kg;
+}
 function studioRundeFuer(en, jetzt, id){   // die offene Runde der Übung (im BLOC: dieses BLOCs), sonst eine neue
   if(!en.log) en.log = [];
   var p = id ? studioBlocPlan(id) : null;
   var l = studioOffen({ log:rundenGetrennt(p ? en.log.filter(function(x){ return x.b == null || x.b === p.id; }) : en.log, p) });
   if(!l){
     l = { at:jetzt, s:[] }; if(p) l.b = p.id;
+    var ge = p && studioBlocFuer(id) ? studioEintragAlle(id) : null;
+    if(ge && ge.kg !== undefined) l.gVor = { kg:ge.kg, ziel:studioWertKopie(ge.ziel), pause:ge.pause };   // Stand fürs Freie Training: Verwerfen stellt auch ihn zurück
     if(en.kg !== undefined) l.kgVor = en.kg;   // zum Verwerfen des Trainings (Test 11, D)
     studioLogKuerzen(en);
     en.log.push(l);   // die neue Runde kostet noch keine alte: gekürzt wird beim Abschließen (Test 12, B: Verwerfen verliert nichts)
@@ -489,18 +539,14 @@ function studioFilterAlt(){
 var STUDIO_GRUPPEN_ICON = { beine:CAT_ICON.legs, brust:'<path d="M4 8c2.5-2 5.5-2 8 0 2.5-2 5.5-2 8 0v5c-2 3-5.5 4-8 1.5C9.5 17 6 16 4 13z"/>',
   ruecken:CAT_ICON.back, schulter:'<circle cx="12" cy="6" r="2.5"/><path d="M4 18c0-5 3.5-8.5 8-8.5s8 3.5 8 8.5"/>', arme:CAT_ICON.arms,
   bauch:'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h7M12 8.5v7"/>', rumpf:CAT_ICON.core, po:'<path d="M5 14c0-4 3-7 7-7s7 3 7 7c0 3-3 5-7 3-4 2-7 0-7-3z"/>', lh:CAT_ICON.weight, frei:EQUIP_ICON.kb, stange:EQUIP_ICON.bar, band:EQUIP_ICON.band, air:HOME_ICON.lib, eigene:'<path d="M12 5v14M5 12h14"/>' };
+/* Karte einer Übung im Katalog und im Freien Training: dieselbe Kachel wie in „BLOC bauen“ (uebKachel, Kevin 31.12.), ohne farbiges Feld hinter der Figur */
 function studioKachel(id, kurz, innen){   // kurz: nur die Hülle für einen zugeklappten Bereich (katFuellen, js/11b-katalog.js); innen: Zusatz im Bild (Freies Training)
   var ex = findExercise(id);
   if(!ex) return "";
-  var kopf = '<div class="fig-karte st-kachel'+(/^(weighted-)?russian-twists?$/.test(id) ? ' ua-kachel' : '')+'" role="button" tabindex="0" data-studio="'+id+'" data-q="'+esc(exSearchText(ex))+'" style="--cat:'+studioFarbe(ex)+'"';
-  if(kurz) return kopf+' data-spaet="1"><span class="fig-name">'+esc(tplText(ex.name))+'</span></div>';
-  var e = studioEintragAlle(id), last = e && e.log && e.log.length ? e.log[e.log.length-1] : null;
-  var la = last ? arbeitsSaetze(last) : [], sub = la.length ? (la[0][0] > 0 ? studioKg(la[0][0])+" kg · " : "")+la.length+" × "+(la[0][4] === 1 ? satzZeitZahl(la[0]).replace("×", " × ")+"\u00a0s" : la[0][1]) : t("stNoData");
-  if(studioNurBlock(ex) && !la.length && zielGesetzt(id)){ sub = satzKurz(id).replace("×", " × "); last = null; }   // ohne Eintrag das selbst gesetzte Ziel: „3 × 12“ bzw. „3 × 40 s“
-  return kopf+'>'+
-    '<span class="fig-bild">'+(ILLU[id] ? illuHTML(id, "fig-illu") : '<span class="st-ohne">'+(ex.custom ? exSymbol(ex) : svgIcon(EQUIP_ICON.gym || EQUIP_ICON.db))+'</span>')+(innen || '')+exFavBtn(id)+'</span>'+
-    '<span class="fig-name">'+esc(tplText(ex.name))+'</span>'+kachelMuskel(ex)+(sub === t("stNoData") ? '' : '<span class="st-sub'+(last ? ' an' : '')+'">'+esc(sub)+'</span>')+
-    (last ? wochenKurve(studioWochen(id), "st-spark") : '')+'</div>';
+  var o = { bild:id, name:tplText(ex.name), attr:'data-studio="'+id+'"', q:exSearchText(ex), cat:studioFarbe(ex) };
+  if(kurz) o.kurz = true;
+  else { o.ico = ex.custom ? exSymbol(ex) : svgIcon(EQUIP_ICON.gym || EQUIP_ICON.db); o.innen = (innen || '')+exFavBtn(id); o.unter = studioUnter(id); }
+  return uebKachel(o);
 }
 /* Anzahl der Übungen, die der Studio-Filter gerade zeigt (ohne Doppelte aus Favoriten/Zuletzt) */
 function studioAnzahl(gruppen, fGr, artOk){
@@ -1355,7 +1401,7 @@ function planZeilenBinden(root, fn, neuZeichnen, p){
           if(zk2){ zk2.querySelector("[data-zksumme]").textContent = zeitSummeText(zeitKastenLesen(zk2), zk2.hasAttribute("data-zkseite")); }
         });
       }
-      studioSpiegeln(id);
+      studioSpiegeln(id); if(feld === "kg") studioStandard(id);
       save();
       fn();
     }

@@ -1250,6 +1250,7 @@ function trainingSpeichern(k, notiz, still){ return uhrMitBloc(k.plan, function(
 function trainingSpeichernJetzt(k, notiz, still){   // still: nachgeführt (trainingNachSatz), ohne Meldung
   var d = trainingHeute(k.ids);
   if(!d.ex.length) return null;
+  if(!still) studioStandardAus(d.ex.map(function(x){ return x.id; }));   // Kevin 31.12.: das Gewicht ist der neue Standard der Übung
   if(k.plan && k.plan.entwurf){ delete k.plan.entwurf; k.plan.updatedAt = Date.now(); }   // ein noch nicht gespeicherter Plan kommt mit dem Training unter Meine
   var l = einheitenListe(), vorh = einheitHeute(k.plan), dran = vorh ? null : einheitAnhaengen(k.plan, d);
   if(dran){   // Teil-Training: nur Übungen, die im ersten Training noch fehlten - anhängen (Sätze je Übung dazu, Summen addieren)
@@ -1480,13 +1481,16 @@ function einheitKgNeu(id, betroffen){
     var hier = betroffen.filter(drin), rest = log.filter(drin); if(!hier.length) return;
     var neu = Math.max.apply(null, hier.map(function(l){ return l.at; }));
     if(rest.some(function(l){ return l.at > neu; })) return;
+    var bw = o === g && hier.map(function(l){ var q = l.b && stPlanFind(l.b); return +(q && q.werte && q.werte[id] && q.werte[id].manuell) || 0; });
+    if(Math.max.apply(null, [+o.manuell || 0].concat(bw || [])) > Math.max.apply(null, hier.map(function(l){ return l.zuAt || l.letzte || l.at; }))) return;   // danach von Hand eingestellt oder neuer Standard: das bleibt
     var kg = null;
     for(var i = rest.length - 1; i >= 0 && kg == null; i--) kg = rundeArbeitsKg(rest[i]);
     if(kg == null && !rest.length) kg = hier.slice().sort(function(a, b){ return a.at - b.at; })[0].kgVor;
     if(kg == null) delete o.kg; else o.kg = kg;
   }
   setzen(g, function(){ return true; });
-  stPlaene().forEach(function(p){ if(p.werte && p.werte[id]) setzen(p.werte[id], function(l){ return l.b == null || l.b === p.id; }); });
+  stPlaene().forEach(function(p){ if(p.werte && p.werte[id]) setzen(p.werte[id], function(l){ return l.b === p.id; }); });   // freie Trainings wirken nur über den Standard auf einen BLOC (studioStandardFolgt)
+  studioStandardFolgt(id, betroffen);
   var letzte = log[log.length - 1];
   if(letzte) g.zuletzt = letzte.letzte || letzte.zuAt || letzte.at; else delete g.zuletzt;
 }

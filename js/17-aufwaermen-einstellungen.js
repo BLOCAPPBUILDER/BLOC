@@ -203,8 +203,8 @@ function renderWarmStretch(){
   });
   app.querySelectorAll("[data-exlang]").forEach(function(el){ langDruck(el, function(){ exZuProgramm(el.getAttribute("data-exlang"), art); }); });
   on("[data-playex]", function(el){ go("#playex/"+el.getAttribute("data-playex")); });
-  on("[data-exedit]", function(el){ go("#exedit/"+el.getAttribute("data-exedit")); });
-  on("[data-info]", function(el){ var id = el.getAttribute("data-info"); openExInfo(id, false, { onChange:neu, zu:function(){ exZuProgramm(id, art); } }); });
+  on("[data-exedit]", function(el){ var id = el.getAttribute("data-exedit"); if(el.classList.contains("air-kachel")) libExOeffnen(id); else go("#exedit/"+id); });
+  on("[data-info]", function(el){ var id = el.getAttribute("data-info"); libExOeffnen(id, { onChange:neu, zu:function(x){ exZuProgramm(x, art); } }); });
   airKachelBinden();
   on("[data-exfav]", function(el){ exFavTipp(el.getAttribute("data-exfav"), neu); });
   on("[data-exmore]", function(el){

@@ -1577,6 +1577,8 @@ body.prot-sheet-offen{ overflow:hidden; }
 .kachel-korb.aktiv{ transform:translateX(-50%) scale(1.1); background:rgba(215,40,30,.98); }
 .fk-sheet .fk-liste{ max-height:52vh; overflow:auto; margin:6px 0 12px; }
 .fk-gruppe{ margin:12px 2px 4px; font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--text-dim); }
+.fk-kopf{ font-size:13px; font-weight:600; color:var(--text-dim); text-align:left; margin:12px 2px 6px; }
+.fk-kopf:first-child{ margin-top:0; }
 .fk-zeile{ display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; margin:4px 0; padding:13px 14px; border-radius:14px; text-align:left;
   background:color-mix(in srgb, var(--text) 7%, transparent); border:1px solid transparent; color:var(--text); font:inherit; font-size:15px; cursor:pointer; }
 .fk-zeile small{ display:block; margin-top:2px; font-size:12.5px; color:var(--text-dim); }
@@ -2363,6 +2365,9 @@ details.run-eigen[open], details.run-opt[open], details.run-ansage[open]{ positi
 /* ---------- Freies Training (js/27-freies-training.js, Kevin 31.12.2026) ---------- */
 .frei-kopf{ align-items:center; } .frei-kopf .info-i{ margin-left:auto; }
 :root[data-layout="new"] .woche-neu.frei-neu{ margin:0 0 clamp(8px, 1.6vh, 16px) !important; z-index:auto; }
+/* Glas-Knopf wie „Selber bauen“ im Workout-Builder (Kevin 31.12.): Freies Training auf Heute und auf seiner Seite. Dort liegt er auf einem Foto, hier auf heller Fläche: gleiche Tönung aus der Textfarbe */
+:root[data-layout] .btn.btn-glas{ background:rgba(43,42,40,.09); border:1px solid rgba(43,42,40,.3); color:var(--text); box-shadow:none; }
+:root[data-layout][data-glas] .btn.btn-glas{ background:rgba(255,255,255,.2); border-color:rgba(255,255,255,.34); }
 .frei-neu .btn{ width:100%; margin:12px 0 4px; }
 .frei-rubriken button span{ white-space:normal; hyphens:manual; font-size:11.5px; left:4px; right:4px; } .frei-rubriken .an span{ font-size:19px; }
 .frei-knoepfe{ margin:0 0 14px; } .frei-knoepfe .btn{ margin:0; padding:12px 8px; font-size:14px; line-height:1.2; }

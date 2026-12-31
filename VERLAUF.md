@@ -5,6 +5,14 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-31 · Kacheln überall wie in „BLOC bauen“, neues Gewicht ist Standard (Fassung 2026-12-31-9, Handy 26)
+- **Kacheln (Kevin):** Kein farbiges Feld mehr hinter der Figur. Freies Training und Übungskatalog nutzen dieselbe Kachel wie „BLOC bauen“ (`studioKachel` baut jetzt über `uebKachel`): Farbpunkt vor den Muskeln, darunter Ziel oder letzter Satz. Die kleine Verlaufslinie steht nur noch auf der Übungskarte.
+- **Heute (Kevin):** Der Knopf „Freies Training“ und die beiden Knöpfe auf der Seite „Freies Training“ sind nicht mehr orange, sondern Glas-Knöpfe wie „Selber bauen“ im Workout-Builder (`btn-glas`).
+- **Dehnübungen (Kevin):** Der grüne Startknopf ist von allen Kacheln weg, er verdeckte die Figur. Gestartet wird in der Info mit „Starten“, jetzt auch auf Mobility & Stretch; eigene Dehnübungen fragen beim Antippen: starten oder bearbeiten (`libExOeffnen`).
+- **Aus BLOCs übernehmen (Kevin):** Die eigenen BLOCs stehen immer oben, darunter die aus Trainingsplänen und dem Katalog.
+- **Gewicht (Kevin):** Ein neues Gewicht gilt nach dem Speichern, beim Einstellen von Hand und beim Übernehmen eines Vorschlags überall: im Freien Training und in jedem BLOC mit der Übung (`studioStandard`, js/07). Ausnahme: BLOCs (und das Freie Training) mit deutlich anderem Ziel (mehr als 3 Wiederholungen Unterschied, Zeit statt Wiederholungen) behalten ihres. Sätze, Wiederholungen und Pause bleiben je BLOC. Leichtwochen setzen keinen Standard.
+- **Gezielte Fehlersuche (Kevin):** Verwerfen eines BLOC-Trainings stellt auch das Gewicht im Freien Training zurück (`gVor`); ein vertipptes Gewicht wird nach Korrigieren oder Löschen auch in den anderen BLOCs berichtigt (`w.std`); leichtes freies Training ändert ein schweres BLOC-Gewicht nicht mehr; nachgetragene Trainings setzen den Standard; ein freies Training zu korrigieren oder zu löschen ändert nicht mehr alle BLOCs; „Leichter/Schwerer“ in der Info startet die gezeigte Übung statt der ersten.
+
 ## 2026-12-31 · Rücken rot bei „Rücksicht auf“, mit Hinweis (Fassung 2026-12-31-8, Handy 25)
 - Kevin: Der Rücken steht rot in der Figur, ist aber keine Auswahl. Ein Tipp zeigt: bei akuten Rückenschmerzen pausieren, schonen, ärztlich abklären; BLOC bietet dafür bewusst keinen schonenden Ersatz. Es wird nichts gespeichert und nichts getauscht.
 - „Schulter“ in der Figur sitzt etwas höher, damit „Rücken“ Platz hat.
