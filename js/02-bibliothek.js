@@ -435,6 +435,12 @@ function catTags(cats){
 /* Stern für einzelne Übungen - markierte stehen in Listen immer oben */
 function isExFav(id){ return (state.db.settings.exFavs || []).indexOf(id) > -1; }
 function toggleExFav(id){ state.db.settings.exFavs = selToggle(state.db.settings.exFavs || [], id); save(); }
+/* Stern antippen (überall gleich, Kevin 31.12.): setzen geht sofort und legt die Übung in „Freies Training“; wegnehmen fragt erst nach. nachher: Seite neu zeichnen */
+function exFavTipp(id, nachher){
+  if(!isExFav(id)){ toggleExFav(id); if(nachher) nachher(); showToast(t("frDrin")); return; }
+  var ex = findExercise(id);
+  confirmSheet(t("frWegQ"), t("frWegText", { n:ex ? tplText(ex.name) : "" }), t("favEntfernenOk"), function(){ if(isExFav(id)) toggleExFav(id); if(nachher) nachher(); });
+}
 function exFavBtn(id){
   var on = isExFav(id);
   return '<button type="button" class="fav-btn ex-fav'+(on?' on':'')+'" data-exfav="'+id+'" aria-pressed="'+on+'" title="'+t("favorite")+'" aria-label="'+t("favorite")+'">'+(on?'\u2605':'\u2606')+'</button>';
@@ -499,11 +505,14 @@ function kachelKlick(root, sel, fn){
 }
 /* Neu zeichnen und dabei die angetippte Kachel an ihrem Platz auf dem Bildschirm lassen: beim ersten Auswählen kommt oben etwas dazu (Ablauf,
    Körperkarte) und schöbe die Liste nach unten - die Seite wird um den Unterschied nachgeführt, man tippt einfach die nächste Übung an.
-   attr/wert: Attribut und Wert der Kachel (z. B. "data-planex", "air-squats"); neuZeichnen: die Zeichenfunktion der Seite (sie hält die Scrollposition). */
-function ankerNeuZeichnen(attr, wert, neuZeichnen){
+   attr/wert: Attribut und Wert der Kachel (z. B. "data-planex", "air-squats"); neuZeichnen: die Zeichenfunktion der Seite (sie hält die Scrollposition).
+   kachel (optional): die angetippte Kachel - dieselbe Übung kann zweimal dastehen (unter „Freies Training“ und bei ihrem Muskel), gemeint ist die im selben Bereich */
+function ankerNeuZeichnen(attr, wert, neuZeichnen, kachel){
+  function bereich(k){ var d = k && k.closest("details[data-katgr]"); return d ? d.getAttribute("data-katgr") : ""; }
+  var hier = bereich(kachel);
   function finden(){
     var l = app.querySelectorAll("["+attr+"]");
-    for(var i = 0; i < l.length; i++) if(l[i].getAttribute(attr) === wert) return l[i];
+    for(var i = 0; i < l.length; i++) if(l[i].getAttribute(attr) === wert && (!kachel || bereich(l[i]) === hier)) return l[i];
     return null;
   }
   var el = finden(), top = el ? el.getBoundingClientRect().top : null;

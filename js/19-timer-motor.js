@@ -168,7 +168,7 @@ function timerLaufMerken(){
   var h = (navStack.filter(function(x){ return /^#play/.test(x); }).pop() || "").replace(/^#/, "").split("/");
   var rest = ps.paused ? ps.remainingMs : Math.max(0, ps.endAt - Date.now());
   state.db.settings.timerLauf = { route:h[0] || "", id:h[1] || "", src:ps.source, idx:ps.idx, rest:Math.round(rest), at:Date.now(),
-    draft:ps.source.type === "draft" && coverDraft ? JSON.parse(JSON.stringify(coverDraft)) : null, gehalten:ps.gehalten, drin:ps.satzDrin };
+    draft:ps.source.type === "draft" && coverDraft ? JSON.parse(JSON.stringify(coverDraft)) : null, gehalten:ps.gehalten, drin:ps.satzDrin, frei:ps.frei ? 1 : 0 };
   save();
 }
 function timerLaufVergessen(){ if(state.db.settings.timerLauf){ delete state.db.settings.timerLauf; save(); } }
@@ -185,7 +185,7 @@ function timerLaufVerbuchen(){
   timerLaufVergessen();
   if(!w || playerState) return;
   var steps = buildSteps(w);
-  playerState = { workout:w, steps:steps, idx:Math.min(l.idx, steps.length - 1), source:l.src, bloc:blocTimerVon(l.src) };
+  playerState = { workout:w, steps:steps, idx:Math.min(l.idx, steps.length - 1), source:l.src, bloc:blocTimerVon(l.src), frei:l.frei ? { fertig:Object.keys(l.drin || {}).length } : null };
   if(playerState.bloc) playerState.bloc.fertig = Object.keys(l.drin || {}).length;
   try{ logHistory(true); } finally { playerState = null; }
 }
@@ -198,7 +198,8 @@ function timerLaufFortsetzen(){
   var steps = playerState.steps, idx = Math.min(l.idx, steps.length - 1), erl = playerState.erledigt = {};
   for(var q = 0; q < idx; q++) if(steps[q].phase === "work") erl[q] = true;
   playerState.idx = idx; playerState.gehalten = l.gehalten || {}; playerState.satzDrin = l.drin || {};
-  if(playerState.bloc) playerState.bloc.fertig = Object.keys(playerState.satzDrin).length;
+  if(l.frei && !playerState.bloc) playerState.frei = { fertig:0 };
+  if(playerState.bloc || playerState.frei) (playerState.bloc || playerState.frei).fertig = Object.keys(playerState.satzDrin).length;
   var dauer = (steps[idx].duration || 0)*1000, rest = Math.max(1000, Math.min(dauer, l.rest || dauer));
   enterStep(idx, { quiet:true, sprung:true, startAt:Date.now() - (dauer - rest) });
   var pb = document.getElementById("pl-playpause"); if(pb && !playerState.paused) pb.click();
@@ -224,7 +225,7 @@ function launchPlayer(w, source){
     workout: w, steps: steps, idx: 0,
     running: true, paused: false,
     endAt: 0, remainingMs: steps[0].duration*1000,
-    tickId: null, source: source, bloc: blocTimerVon(source)
+    tickId: null, source: source, bloc: blocTimerVon(source), frei: freiTimerVon(source)
   };
   if(playerState.bloc) stPlanAktiv = playerState.bloc.plan;   // Test 10, V1: es gelten die Werte dieses BLOCs
   document.getElementById("playerRoot").innerHTML = playerTemplate();
@@ -492,7 +493,8 @@ function enterStep(idx, opt){
       updateProgress();
       return;
     }
-    if(playerState.bloc && playerState.bloc.fertig){ var dp = doneBody.querySelector(".done-screen p"); if(dp) dp.textContent = playerState.workout.name+" · "+t("satzIvEingetragen", { n:satzName(playerState.bloc.fertig) }); }
+    var satzTimer = playerState.bloc || playerState.frei;
+    if(satzTimer && satzTimer.fertig){ var dp = doneBody.querySelector(".done-screen p"); if(dp) dp.textContent = playerState.workout.name+" · "+t("satzIvEingetragen", { n:satzName(satzTimer.fertig) }); }
     if(playerState.progWeiter === undefined) playerState.progWeiter = programmWeiter(programmRefAusQuelle(playerState.source));
     var pw = playerState.progWeiter, pwBtn = null;
     if(pw){

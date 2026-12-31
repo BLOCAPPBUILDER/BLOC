@@ -46,8 +46,25 @@ function studioErsatzWerte(p, id, q){
 }
 function studioEintrag(id){
   var e = studioEintragAlle(id), p = studioBlocFuer(id);
-  if(!p) return e;
-  return studioSicht(p, id, e);
+  if(p) return studioSicht(p, id, e);
+  var log = e && rundenGetrennt(e.log, studioBlocPlan(id));
+  if(!e || log === e.log) return e;
+  var v = Object.assign({}, e); v.log = log;
+  Object.defineProperty(v, "alleLog", { value:e.log || [], enumerable:false });
+  return v;
+}
+/* Angefangener BLOC und Freies Training am selben Tag (31.12.) vermischen sich nicht: außerhalb eines BLOCs zählen dessen offene Runden nicht mit,
+   in BLOC p zählt eine freie offene Runde nur, solange er für die Übung keine eigene offene hat. Die eigene offene Runde steht am Ende (studioOffen sieht nur dort nach),
+   auch wenn das andere Training danach angefangen und schon gespeichert wurde. Offen ist nur die letzte eigene Runde: eine ältere, auf die schon eine neue folgte, bleibt abgelöst. */
+function rundenGetrennt(log, p){
+  if(!log || !log.length) return log;
+  var ende = log.slice(-6), offen = ende.filter(rundeNochOffen);
+  if(!offen.length) return log;
+  function eigen(l){ return !!l && (p ? l.b === p.id : l.b == null || !stPlanFind(l.b)); }
+  var o = ende.filter(eigen).pop(); if(!rundeNochOffen(o)) o = null;
+  function fremd(l){ return offen.indexOf(l) > -1 && !eigen(l) && (!p || !!o); }
+  if(!offen.some(fremd) && (!o || log[log.length-1] === o)) return log;
+  return log.filter(function(l){ return l !== o && !fremd(l); }).concat(o ? [o] : []);
 }
 function studioSicht(p, id, e){   // die Übung, wie dieser BLOC sie sieht
   var ers = studioErsatzWerte(p, id, (p.werte && p.werte[id]) || e || {});
@@ -58,6 +75,7 @@ function studioSicht(p, id, e){   // die Übung, wie dieser BLOC sie sieht
   v.log = (e.log || []).filter(function(l){ return l.b == null || l.b === p.id; });
   /* Test 32, 4: Runden einer inzwischen ersetzten Übung (l.von) gelten auch in BLOCs, die noch keine eigene Runde haben */
   if(!v.log.some(function(l){ return l.s && l.s.length; })) v.log = (e.log || []).filter(function(l){ return l.b == null || l.b === p.id || (l.von && !rundeNochOffen(l)); });
+  v.log = rundenGetrennt(v.log, p);
   Object.defineProperty(v, "alleLog", { value:e.log || [], enumerable:false });
   return v;
 }
@@ -115,7 +133,7 @@ function studioLogKuerzen(en){
 function studioRundeFuer(en, jetzt, id){   // die offene Runde der Übung (im BLOC: dieses BLOCs), sonst eine neue
   if(!en.log) en.log = [];
   var p = id ? studioBlocPlan(id) : null;
-  var l = studioOffen(p ? { log:en.log.filter(function(x){ return x.b == null || x.b === p.id; }) } : en);
+  var l = studioOffen({ log:rundenGetrennt(p ? en.log.filter(function(x){ return x.b == null || x.b === p.id; }) : en.log, p) });
   if(!l){
     l = { at:jetzt, s:[] }; if(p) l.b = p.id;
     if(en.kg !== undefined) l.kgVor = en.kg;   // zum Verwerfen des Trainings (Test 11, D)
@@ -470,7 +488,7 @@ function studioFilterAlt(){
 var STUDIO_GRUPPEN_ICON = { beine:CAT_ICON.legs, brust:'<path d="M4 8c2.5-2 5.5-2 8 0 2.5-2 5.5-2 8 0v5c-2 3-5.5 4-8 1.5C9.5 17 6 16 4 13z"/>',
   ruecken:CAT_ICON.back, schulter:'<circle cx="12" cy="6" r="2.5"/><path d="M4 18c0-5 3.5-8.5 8-8.5s8 3.5 8 8.5"/>', arme:CAT_ICON.arms,
   bauch:'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h7M12 8.5v7"/>', rumpf:CAT_ICON.core, po:'<path d="M5 14c0-4 3-7 7-7s7 3 7 7c0 3-3 5-7 3-4 2-7 0-7-3z"/>', lh:CAT_ICON.weight, frei:EQUIP_ICON.kb, stange:EQUIP_ICON.bar, band:EQUIP_ICON.band, air:HOME_ICON.lib, eigene:'<path d="M12 5v14M5 12h14"/>' };
-function studioKachel(id, kurz){   // kurz: nur die Hülle für einen zugeklappten Bereich (katFuellen, js/11b-katalog.js)
+function studioKachel(id, kurz, innen){   // kurz: nur die Hülle für einen zugeklappten Bereich (katFuellen, js/11b-katalog.js); innen: Zusatz im Bild (Freies Training)
   var ex = findExercise(id);
   if(!ex) return "";
   var kopf = '<div class="fig-karte st-kachel'+(/^(weighted-)?russian-twists?$/.test(id) ? ' ua-kachel' : '')+'" role="button" tabindex="0" data-studio="'+id+'" data-q="'+esc(exSearchText(ex))+'" style="--cat:'+studioFarbe(ex)+'"';
@@ -479,7 +497,7 @@ function studioKachel(id, kurz){   // kurz: nur die Hülle für einen zugeklappt
   var la = last ? arbeitsSaetze(last) : [], sub = la.length ? (la[0][0] > 0 ? studioKg(la[0][0])+" kg · " : "")+la.length+" × "+(la[0][4] === 1 ? satzZeitZahl(la[0]).replace("×", " × ")+"\u00a0s" : la[0][1]) : t("stNoData");
   if(studioNurBlock(ex) && !la.length && zielGesetzt(id)){ sub = satzKurz(id).replace("×", " × "); last = null; }   // ohne Eintrag das selbst gesetzte Ziel: „3 × 12“ bzw. „3 × 40 s“
   return kopf+'>'+
-    '<span class="fig-bild">'+(ILLU[id] ? illuHTML(id, "fig-illu") : '<span class="st-ohne">'+(ex.custom ? exSymbol(ex) : svgIcon(EQUIP_ICON.gym || EQUIP_ICON.db))+'</span>')+exFavBtn(id)+'</span>'+
+    '<span class="fig-bild">'+(ILLU[id] ? illuHTML(id, "fig-illu") : '<span class="st-ohne">'+(ex.custom ? exSymbol(ex) : svgIcon(EQUIP_ICON.gym || EQUIP_ICON.db))+'</span>')+(innen || '')+exFavBtn(id)+'</span>'+
     '<span class="fig-name">'+esc(tplText(ex.name))+'</span>'+kachelMuskel(ex)+(sub === t("stNoData") ? '' : '<span class="st-sub'+(last ? ' an' : '')+'">'+esc(sub)+'</span>')+
     (last ? wochenKurve(studioWochen(id), "st-spark") : '')+'</div>';
 }
@@ -1454,10 +1472,17 @@ function renderStudioPlan(){
       var ex = findExercise(id);
       // Angaben wie bei Übungen: letzter Satz bzw. Zeit unter dem Namen
       if(kurz && ex) return uebKachel({ kurz:true, bild:id, name:tplText(ex.name), attr:'data-planex="'+id+'"', q:exSearchText(ex), cat:studioFarbe(ex), nr:pos[id] || [] });
-      return ex ? uebKachel({ bild:id, name:tplText(ex.name), attr:'data-planex="'+id+'"', q:exSearchText(ex), cat:studioFarbe(ex), nr:pos[id] || [], innen:schonKachelHTML(ex),
+      return ex ? uebKachel({ bild:id, name:tplText(ex.name), attr:'data-planex="'+id+'"', q:exSearchText(ex), cat:studioFarbe(ex), nr:pos[id] || [], innen:schonKachelHTML(ex)+exFavBtn(id),
         unter:studioUnter(id) }) : "";
     }
     planKachelVoll = planKachel;
+    /* Rubrik „Freies Training“ (Kevin 31.12.): die Übungen mit Stern stehen als erster Bereich da und zusätzlich bei ihrem Muskel */
+    var favs = freiIds().filter(function(id){ return da[id] && (!fGr.length || fGr.indexOf(da[id]) > -1) && artOk(id); });
+    if(favs.length){
+      var favAuf = katOffenStd("pl-fav", false), favGew = favs.filter(function(id){ return pos[id]; }).length;
+      html += katZeileHTML("pl-fav", ICON_STAR, t("trFrei"), favs.length, '<div class="fig-grid">'+favs.map(function(id){ return planKachel(id, !favAuf); }).join("")+'</div>', favAuf,
+        (favGew ? '<span class="kat-n">'+esc(t("katGewaehlt", { n:favGew }))+'</span>' : ''));
+    }
     gruppen.forEach(function(g){
       if(!g.immer && fGr.length && fGr.indexOf(g.id) < 0) return;
       var gids = g.immer ? g.ids : g.ids.filter(artOk);
@@ -1557,7 +1582,7 @@ function renderStudioPlan(){
     var id = el.getAttribute("data-planex"), l = stPlanIdsRoh(p), i = l.indexOf(id);
     if(i > -1) l.splice(i, 1); else l.push(id);
     stPlanSel = -1;
-    p.ids = l; p.updatedAt = Date.now(); save(); ankerNeuZeichnen("data-planex", id, neu);   // die Kachel bleibt, wo sie ist (oben kommen Körperkarte und Plan dazu)
+    p.ids = l; p.updatedAt = Date.now(); save(); ankerNeuZeichnen("data-planex", id, neu, el);   // die Kachel bleibt, wo sie ist (oben kommen Körperkarte und Plan dazu)
   });
   var streifen = stPlanBauen && app.querySelector("#plan-sticky .wb-streifen");
   if(streifen) planStreifenZiehen(streifen, p, neu);
@@ -1591,7 +1616,12 @@ function renderStudioPlan(){
     var fgB = selArr(sb.stGruppen).filter(function(id){ return gv[id]; });
     filterB = !!(fgB.length || studioTrainWahl().length || studioAusrWahl().length || studioSchwWahl().length || kkNorm(sb.stZonen).length);
     studioFilterBinden(fgB, studioTrainWahl(), studioAusrWahl(), kkNorm(sb.stZonen), neu);
-    katBinden(function(){ return stPlanQuery; }, function(el){ return planKachelVoll(el.getAttribute("data-planex")); });
+    function sternBinden(w){ w.querySelectorAll("[data-exfav]").forEach(function(b){ b.addEventListener("click", function(e){
+      e.stopPropagation(); var sid = b.getAttribute("data-exfav"), k = b.closest("[data-planex]");
+      exFavTipp(sid, function(){ ankerNeuZeichnen("data-planex", sid, neu, k); });
+    }); }); }
+    sternBinden(app);
+    katBinden(function(){ return stPlanQuery; }, function(el){ return planKachelVoll(el.getAttribute("data-planex")); }, sternBinden);
     var q = app.querySelector("#pl-q");
     if(q){
       var suchen = function(){

@@ -165,7 +165,7 @@ function playerRootKlick(e){
 }
 
 function exitPlayer(){
-  var satz = playerState && playerState.satz;
+  var satz = playerState && playerState.satz, frei = playerState && playerState.frei;
   var abbruch = !!playerState && playerState.steps[playerState.idx].phase !== "done", weg = navStack.filter(function(x){ return !/^#play/.test(x); });
   var ziel = (typeof programmKontextFuer === "function" && playerState && programmKontextFuer(programmRefAusQuelle(playerState.source))) ? "#koerper" : "#home";   // aus einem Trainingsplan zurück in die Arena
   try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
@@ -180,6 +180,7 @@ function exitPlayer(){
   document.getElementById("playerRoot").innerHTML = "";
   leistenFarbeAbgleichen();   // Statusleiste wieder passend zum gewählten Design
   if(satz){ satzIvZurueck(satz); return; }
+  if(frei){ navStack = freiAktiv() ? weg : ["#home", "#frei"]; navZeichnenZurueck(); return; }   // zurück zur Übungskarte: dort steht das Eingetragene und „Training speichern“
   if(abbruch && ziel === "#home" && /^#cover\//.test(weg[weg.length-1])){ navStack = weg; navZeichnenZurueck(); }   // Test 20, M4: abgebrochen geht es zurück zum Deckblatt
   else go(ziel);
   setTimeout(function(){ try{ if(!kalTimerFragen()) uhrTerminFragen(); }catch(e){} }, 900);   // abgebrochen: zählt der Termin? (Test 19, B)

@@ -9,9 +9,10 @@ var satzUhr = 0;   // Zähler der Satzpause (nur eine zugleich)
    Die Einträge selbst bleiben im Protokoll; Statistik und Tageswerte sehen weiterhin alle Sätze des Tages. */
 function satzBasisN(id){ var b = (state.db.settings.satzBasis || {})[id]; return b && b.tag === studioTag(Date.now()) ? b.n : 0; }
 /* Seit 2026-11-12 schließt das Speichern die Runde (l.zu, siehe studioOffen): weitere Sätze landen in einer neuen Runde. satzBasis bleibt für ältere Daten von heute. */
-function satzBasisSetzen(ids){
+function satzBasisSetzen(ids, plan){   // plan: das gespeicherte Training (null = freies); ohne Angabe die zuletzt offene Runde der Übung
   var s = state.db.settings, o = s.satzBasis || (s.satzBasis = {}), tag = studioTag(Date.now()), jetzt = Date.now();
-  ids.forEach(function(id){ var l = studioOffen(studioEintrag(id)); if(l){ l.zu = true; l.zuAt = jetzt; studioLogKuerzen(studioEintragAlle(id)); } o[id] = { tag:tag, n:0 }; });
+  function runde(id){ return plan !== undefined ? uhrMitBloc(plan, function(){ return studioOffen(studioEintrag(id)); }) : studioOffen(studioEintrag(id)) || studioOffen(studioEintragAlle(id)); }
+  ids.forEach(function(id){ var l = runde(id); if(l){ l.zu = true; l.zuAt = jetzt; studioLogKuerzen(studioEintragAlle(id)); } o[id] = { tag:tag, n:0 }; });
   s.rundeZu = jetzt + 1;   // was in derselben Millisekunde eingetragen wurde, gehört noch zur gespeicherten Runde (sonst zählte es doppelt)
   save();
 }
@@ -303,7 +304,7 @@ function satzIntervallStart(s){
    Seiten zusammen (zeitSatzWert): bestanden, nicht bestanden mit der echten Zeit oder kein Satz. Jeder Satz wird höchstens einmal eingetragen,
    auch wenn man über die Übungsleiste zurückspringt. */
 function zeitSatzSchritt(i, restMs){
-  var ps = playerState, st = ps.steps[i], z = ps.satz || ps.bloc, id = ps.satz ? ps.satz.id : st && st.ex;
+  var ps = playerState, st = ps.steps[i], z = ps.satz || ps.bloc || ps.frei, id = ps.satz ? ps.satz.id : st && st.ex;
   if(!st || !st.je || !z || (!ps.satz && exIsStretch(id))) return;   // Dehnen im BLOC bleibt ohne Sätze
   var g = ps.gehalten || (ps.gehalten = {}), drin = ps.satzDrin || (ps.satzDrin = {}), ist = 0, soll = 0;
   g[i] = Math.round(Math.max(0, st.duration*1000 - Math.max(0, restMs)));
@@ -348,7 +349,7 @@ function blocTimerSpeichern(partial){
       if(e.termin) te = kalFinde(e.termin);
       if(te){ delete e.termin; e.terminOffen = te.id; e.terminFrage = 1; e.anteil = ab; }
     }
-    satzBasisSetzen(ids);
+    satzBasisSetzen(ids, p);
     if(!saveOk) speicherVollMelden();
   } finally { stPlanAktiv = alt; }
   return true;
@@ -536,7 +537,7 @@ function renderSatzTraining(planId, start, offene){   // offene: ist die Übung 
   /* Ist heute schon ein Training dieses Plans gespeichert und hat eine Übung noch keinen Rundenstart (früher gespeichert, vor dem Neustart-Verhalten),
      beginnt das Satz-Training für sie von vorn - sonst stünde man wieder vor dem fertigen Stand. */
   var ohneBasis = ids.filter(function(id){ var b = (state.db.settings.satzBasis || {})[id]; return !(b && b.tag === studioTag(Date.now())); });
-  if(ohneBasis.length && einheitHeute(p)) satzBasisSetzen(ohneBasis);
+  if(ohneBasis.length && einheitHeute(p)) satzBasisSetzen(ohneBasis, p);
   if(offene){
     var nochOffen = ids.map(function(id){ var h = satzHeute(id); return !h || h.s.length < satzZielSaetze(id); });
     if(!nochOffen[start] && nochOffen.indexOf(true) > -1) start = nochOffen.indexOf(true);
@@ -604,7 +605,7 @@ function renderSatzTraining(planId, start, offene){   // offene: ist die Übung 
     var e = berichtEintrag();
     trainingSpeichern({ plan:p, ids:ids }, null);
     if(!saveOk) e.html = e.html.replace(/<small class="satz-stat-text[^"]*">[^<]*<\/small>/, '<small class="satz-stat-text satz-stat-fehler">'+esc(t("speicherVoll"))+'</small>');   // Test 28, M2: das Speichern am Ende ist gescheitert
-    satzBasisSetzen(ids);
+    satzBasisSetzen(ids, p);
     return e;
   }
   function auswertungZeigen(liste){

@@ -206,7 +206,7 @@ function renderWarmStretch(){
   on("[data-exedit]", function(el){ go("#exedit/"+el.getAttribute("data-exedit")); });
   on("[data-info]", function(el){ var id = el.getAttribute("data-info"); openExInfo(id, false, { onChange:neu, zu:function(){ exZuProgramm(id, art); } }); });
   airKachelBinden();
-  on("[data-exfav]", function(el){ toggleExFav(el.getAttribute("data-exfav")); neu(); });
+  on("[data-exfav]", function(el){ exFavTipp(el.getAttribute("data-exfav"), neu); });
   on("[data-exmore]", function(el){
     var ex = findExercise(el.getAttribute("data-exmore"));
     if(!ex) return;

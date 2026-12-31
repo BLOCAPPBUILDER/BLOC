@@ -752,8 +752,8 @@ function renderDraftPage(d, cfg){
     langDruck(el, function(){ openExInfo(id, false); });
     el.addEventListener("keydown", function(e){ if(e.target === el && (e.key === "i" || e.key === "I")){ e.preventDefault(); openExInfo(id, false); } });
   });
-  function sternTipp(e){ e.stopPropagation(); toggleExFav(e.currentTarget.getAttribute("data-exfav")); neu(); }
-  on("[data-exfav]", function(el, e){ e.stopPropagation(); toggleExFav(el.getAttribute("data-exfav")); neu(); });   // Stern: steht dann oben
+  function sternTipp(e){ e.stopPropagation(); exFavTipp(e.currentTarget.getAttribute("data-exfav"), neu); }
+  on("[data-exfav]", function(el, e){ e.stopPropagation(); exFavTipp(el.getAttribute("data-exfav"), neu); });   // Stern: steht dann oben
 
   // Übung im Ablauf: Aktionen
   function ablaufMenue(i){

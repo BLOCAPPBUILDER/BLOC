@@ -426,7 +426,7 @@ function renderKatalogUebungen(){
     var h = katZeileHTML(id, ico, name, da.length, '<div class="fig-grid">'+kacheln+(innenPlus || "")+'</div>', katOffenStd(id, offen), extra, gym);
     return da.length || !ids.length ? h : h.replace("<details ", '<details data-ortfremd="1" ');
   }
-  if(favs.length) html += zeile("fav", ICON_STAR, t("stFavs"), favs, false);
+  if(favs.length) html += zeile("fav", ICON_STAR, t("trFrei"), favs, false);
   if(zuletzt.length) html += zeile("zuletzt", KAT_ICON_UHR, t("stRecent"), zuletzt, false);
   gruppen.forEach(function(g){
     if(fGr.length && fGr.indexOf(g.id) < 0) return;
@@ -465,8 +465,8 @@ function renderKatalogUebungen(){
     langDruck(b, function(){ exZuProgramm(b.getAttribute("data-studio")); });   // lange drücken: in ein Workout oder einen Plan legen
   });
   function sternBinden(w){ w.querySelectorAll("[data-exfav]").forEach(function(b){ b.addEventListener("click", function(e){
-    e.stopPropagation(); toggleExFav(b.getAttribute("data-exfav"));
-    var y = window.scrollY; renderKatalogUebungen(); window.scrollTo(0, y);
+    e.stopPropagation(); var sid = b.getAttribute("data-exfav"), k = b.closest("[data-studio]");
+    exFavTipp(sid, function(){ ankerNeuZeichnen("data-studio", sid, neuZeichnen, k); });
   }); }); }
   sternBinden(app);
   function neuZeichnen(){ var y = window.scrollY; renderKatalogUebungen(); window.scrollTo(0, y); }

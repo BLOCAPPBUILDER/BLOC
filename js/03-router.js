@@ -143,7 +143,7 @@ function zurueckSchritt(){
   // 1b''. Satz-Training mit eingetragenen Sätzen: dieselbe Frage wie × (Test 26, V1)
   if(satzZurueckFrage()){ syncGuard(); return; }
   // 1c. Plan-Bau und Gewichtung liegen auf der Katalogseite: Zurück geht erst zur Liste (wie der Pfeil oben), nicht gleich zur Startseite
-  if(katPlanVerlassen()){ syncGuard(); return; }
+  if(katPlanVerlassen() || freiWahlVerlassen()){ syncGuard(); return; }
   // 2. laufender Timer: nicht einfach weg - erst nachfragen
   if(document.getElementById("playerRoot").innerHTML && playerState){
     var st = playerState.steps[playerState.idx];
@@ -353,7 +353,7 @@ var filterTagOffen = true;
 /* Kevin 28.12.: Wer das Bauen eines BLOCs beginnt oder verlässt, fängt ohne Filter an (Trainingsart, Ausrüstung, Muskel) - wie bei „Überrasch mich“ */
 var filterBauWar = "";
 function filterNachBau(route){
-  var an = stPlanAktiv && stPlanBauen ? "plan:"+stPlanAktiv : route === "mybuild" ? "zeit" : "";
+  var an = stPlanAktiv && stPlanBauen ? "plan:"+stPlanAktiv : route === "mybuild" ? "zeit" : route === "freiwahl" ? "frei" : "";
   if(route === "exedit" || route === "studio" || an === filterBauWar) return;   // kurz zur Übungskarte oder zu einer neuen Übung: die Wahl bleibt
   filterBauWar = an;
   FILTER_FELDER.forEach(function(k){ delete state.db.settings[k]; });
@@ -370,7 +370,7 @@ function filterTagPruefen(){
 document.addEventListener("visibilitychange", function(){
   if(document.visibilityState !== "visible" || !filterTagPruefen()) return;
   var route = parseHash()[0];
-  if(["katalog", "library", "uebungskatalog", "search", "warmstretch", "mybuild"].indexOf(route) < 0) return;   // nur Seiten mit Filter neu zeichnen
+  if(["katalog", "library", "uebungskatalog", "search", "warmstretch", "mybuild", "freiwahl"].indexOf(route) < 0) return;   // nur Seiten mit Filter neu zeichnen
   var y = window.scrollY; render(); window.scrollTo(0, y);
 });
 var renderErster = true;   // Test 23, C: der erste Aufbau nach dem Start (Neuladen)
@@ -443,6 +443,8 @@ function render(){
   if(route==="home") return renderHome();
   if(route==="training") return renderTraining();
   if(route==="faq") return renderFaq();
+  if(route==="frei") return renderFrei();
+  if(route==="freiwahl") return renderFreiWahl();
   if(route==="protein") return renderProtein();
   if(route==="satz") return renderSatzTraining(parts[1], parts[2], true);
   if(route==="warmstretch") return renderWarmStretch();
