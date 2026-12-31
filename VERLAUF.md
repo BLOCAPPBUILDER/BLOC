@@ -5,6 +5,10 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-31 · Warnsätze bei riskanten Übungen (Fassung 2026-12-31-4, Handy 21)
+- 44 Übungen haben in der Übungs-Info hinter „Vermeiden“ einen kurzen Satz (DE/EN): Sprünge, Kettlebell- und Kurzhantel-Schwünge, olympische Züge, Gewicht nah am Kopf, Handstände, Ringe, Stange. Liste in daten.js („Warnsätze nur bei echtem Risiko“).
+- Sonst nichts Neues: kein Fenster, kein Häkchen, nichts im Training.
+
 ## 2026-12-31 · Haftungstext: „Keine Gewähr“ ersetzt (Fassung 2026-12-31-3, Handy 20)
 - privacy.html (DE und EN): Der Absatz ohne Ausschluss von Richtigkeit und Eignung heißt jetzt „Zu den Inhalten“.
 - Store-Entwurf: nach „auf eigene Verantwortung“ steht „Die gesetzliche Haftung bleibt unberührt“.

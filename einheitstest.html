@@ -5816,6 +5816,13 @@
       klick(W.document.querySelector("[data-pgok]")); var b = or.querySelector(".pg-kalfrage [data-ok]"); wahr(b && b.classList.contains("btn-primary") && /Kalender/.test(b.textContent) && b.querySelector("svg"), "großer Knopf mit Kalender"); klick(b); wahr(W.kalListe().length >= 6, "Termine: " + W.kalListe().length);
     } finally { or.innerHTML = ""; dbZurueck(db); }
   });
+  test("Warnsätze: riskante Übungen haben in beiden Sprachen einen Hinweis, ruhige nicht", function () {
+    var p = W.EX_POSTURE;
+    wahr(/Herz-Kreislauf-Beschwerden/.test(p["jump-squats"][1]) && /heart problems/.test(p["jump-squats"][3]), "Sprung");
+    wahr(/fallen lassen/.test(p["kb-snatch"][1]) && /let it drop/.test(p["kb-snatch"][3]), "Schwung");
+    wahr(/Glaukom/.test(p["handstand-push-up"][1]) && /glaucoma/.test(p["handstand-push-up"][3]), "Handstand");
+    wahr(!/ärztlich/.test(p["plank"][1]) && !/ärztlich/.test(p["calf-raises"][1]), "ruhige Übung ohne Zusatz");
+  });
   test("Übungsnamen: gängige Namen, keine doppelten, alte Namen findet die Suche weiter; Haftungshinweis auf Seite 1", function () {
     var s = W.state.db.settings, sp = s.lang; try {
       ["de", "en"].forEach(function (l) { s.lang = l; var n = {}; W.EXERCISES.forEach(function (e) { if (e.custom) return; var x = W.tplText(e.name).toLowerCase(); wahr(!n[x], l + " doppelt: " + x + " (" + n[x] + ", " + e.id + ")"); n[x] = e.id; }); });
