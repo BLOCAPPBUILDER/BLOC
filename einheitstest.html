@@ -5870,6 +5870,12 @@
     var j = Date.now(), r = function (b, zu) { var l = { at: j - 60000, letzte: j - 50000, s: [[50, 10]] }; if (b) l.b = b; if (zu) l.zu = true; return l; }, p = W.stPlanFind("ntP"), offen = function (log, q) { return W.studioOffen({ log: W.rundenGetrennt(log, q) }); };
     [[[r("ntP"), r("ntP", 1)], p, -1], [[r(""), r("", 1)], null, -1], [[r("ntP"), r("", 1)], p, 0], [[r(""), r("ntP", 1)], null, 0], [[r("ntP"), r("")], p, 0], [[r("ntP"), r("")], null, 1], [[r("ntP")], null, -1], [[r("")], p, 0], [[r("weg")], null, 0]].forEach(function (q, i) { gleich(q[0].indexOf(offen(q[0], q[1])), q[2], "Fall " + (i + 1)); });
   }); });
+  test("Freies Training: offene freie Sätze übernimmt kein BLOC, Dauer zählt nicht doppelt, „gespeichert“ nur ohne neue Sätze", function () { freiWelt(function (s) {
+    var A = "bench-press"; W.navStack = ["#home", "#frei", "#studio/" + A]; W.studioSatzLog(A, 40, 12); W.navStack = ["#home"]; W.stPlanAktiv = "ntP"; gleich(W.studioOffen(W.studioEintrag(A)), null, "BLOC fängt bei null an"); W.studioSatzLog(A, 60, 8);
+    gleich(s.studio[A].log.map(function (l) { return [l.b || "", l.s.length]; }), [["", 1], ["ntP", 1]], "zwei Runden"); W.stPlanAktiv = null; gleich(W.trainingHeuteVon(W.trainingFrei()).vol, 480, "frei");
+    var k = W.trainingFrei(); W.trainingSpeichern(k, null); W.satzBasisSetzen(k.ids, null); s.studio[A].log = []; W.navStack = ["#home", "#frei"]; W.studioSatzLog("leg-press", 80, 10); var h = W.trainingLeisteHTML(W.trainingFrei()); wahr(!/gespeichert/.test(h) && /1 Satz/.test(h), "Leiste: " + h);
+    var j = Date.now(), M = 60000; s.einheiten = [{ id: "z", zu: true, von: j - 8 * M, dauer: 300, tag: W.einheitTagKey(), ex: [] }]; gleich(W.rundenDauer([{ at: j - 10 * M, letzte: j - M }]), 300, "10 Minuten minus 5 des anderen Trainings");
+  }); });
   test("Freies Training: der Timer trägt Sätze ein, führt zurück und speichert nicht doppelt; ohne Freies Training wie bisher", function () { freiWelt(function (s) {
     s.sound = false; s.exFavs = ["wall-sit"]; s.studio = { "wall-sit": { einheit: "zeit", log: [], ziel: { saetze: 2, wdh: 12 }, pause: 30, timer: { work: 20, n: 1, np: 5 } } };
     W.navStack = ["#home", "#frei", "#studio/wall-sit", "#playst/wall-sit"]; W.launchPlayer(W.studioRun(W.findExercise("wall-sit")), { type: "studio", id: "wall-sit" }); wahr(W.playerState.frei, "freier Timer");

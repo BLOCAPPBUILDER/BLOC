@@ -54,7 +54,7 @@ function studioEintrag(id){
   return v;
 }
 /* Angefangener BLOC und Freies Training am selben Tag (31.12.) vermischen sich nicht: außerhalb eines BLOCs zählen dessen offene Runden nicht mit,
-   in BLOC p zählt eine freie offene Runde nur, solange er für die Übung keine eigene offene hat. Die eigene offene Runde steht am Ende (studioOffen sieht nur dort nach),
+   in BLOC p zählt eine freie offene Runde nur, solange er für die Übung keine eigene offene hat und sie nicht aus „Freies Training“ kommt (l.f). Die eigene offene Runde steht am Ende (studioOffen sieht nur dort nach),
    auch wenn das andere Training danach angefangen und schon gespeichert wurde. Offen ist nur die letzte eigene Runde: eine ältere, auf die schon eine neue folgte, bleibt abgelöst. */
 function rundenGetrennt(log, p){
   if(!log || !log.length) return log;
@@ -62,7 +62,7 @@ function rundenGetrennt(log, p){
   if(!offen.length) return log;
   function eigen(l){ return !!l && (p ? l.b === p.id : l.b == null || !stPlanFind(l.b)); }
   var o = ende.filter(eigen).pop(); if(!rundeNochOffen(o)) o = null;
-  function fremd(l){ return offen.indexOf(l) > -1 && !eigen(l) && (!p || !!o); }
+  function fremd(l){ return offen.indexOf(l) > -1 && !eigen(l) && (!p || !!o || !!l.f); }
   if(!offen.some(fremd) && (!o || log[log.length-1] === o)) return log;
   return log.filter(function(l){ return l !== o && !fremd(l); }).concat(o ? [o] : []);
 }
@@ -141,6 +141,7 @@ function studioRundeFuer(en, jetzt, id){   // die offene Runde der Übung (im BL
     en.log.push(l);   // die neue Runde kostet noch keine alte: gekürzt wird beim Abschließen (Test 12, B: Verwerfen verliert nichts)
   }
   if(p) stPlanStattMerken(p, id);
+  else if(freiAktiv()) l.f = 1;   // aus „Freies Training“: diese offene Runde übernimmt kein BLOC (rundenGetrennt)
   l.letzte = jetzt;
   return l;
 }

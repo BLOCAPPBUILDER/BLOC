@@ -2385,6 +2385,7 @@
         s.exFavs = []; s.studio = {}; s.einheiten = []; s.stTrain = []; s.stAusr = []; W.save(); W.go("#home");
         var karte = await bis(function () { return $("[data-freiauf]"); }, 3000, "Karte auf Heute");
         pruefe($(".builder-neu").compareDocumentPosition(karte) & 4 && karte.compareDocumentPosition($("[data-favsek]")) & 4, "Reihenfolge auf Heute");
+        pruefe($("[data-favsek] .section-title").textContent === "Favoriten · BLOCs & Timer", "Überschrift der Favoriten: " + $("[data-favsek]").textContent);
         klick(karte); await bis(function () { return $$("[data-frrub]").length === 4 && $(".fav-platzhalter"); }, 2000, "leere Seite mit vier Rubriken");
         klick("[data-frwahl]"); await bis(function () { return $("#fw-q"); }, 2000, "Übungen auswählen");
         klick($('details[data-katgr="fw-beine"] > summary')); klick(auf('[data-freiex="leg-press"]')); klick("[data-freidazu]");
