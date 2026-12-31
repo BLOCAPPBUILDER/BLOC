@@ -5,6 +5,9 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2026-12-31 · Heute: Knopf „Freies Training“ wieder ohne orangen Rand (Fassung 2026-12-31-11, Handy 28)
+- **Kevin:** Gefällt ohne Rand besser, der neutrale Glas-Knopf aus Fassung -9 gilt wieder.
+
 ## 2026-12-31 · Heute: oranger Rand am Knopf „Freies Training“ (Fassung 2026-12-31-10, Handy 27)
 - **Kevin:** Der Glas-Knopf auf der Karte „Einfach loslegen“ hat einen feinen orangen Rand, dieselbe Linie wie der Kreis des vorderen Favoriten. Die Knöpfe auf der Seite „Freies Training“ bleiben neutral.
 
