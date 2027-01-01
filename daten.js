@@ -6219,6 +6219,39 @@ var LIB_WORKOUT_WEG = [
   });
 })();
 
+/* ===== Plyometrie 2027-01 (Kevin 01.01.: 15, 30 und 45 min, „überall mittel und schweren Bereich“) =====
+   Anders als die HIIT-Workouts: kurze Sätze (meist 4 bis 12 Wiederholungen, 15 bis 30 s), lange Pausen. 60 bis 130 Landungen je Einheit (Praxisfestlegung; eine Metaanalyse fand bei mehr
+   als 50 Sprüngen je Einheit die größeren Zuwächse, [F82]). Die Zeit in 30 und 45 min füllen Aufwärmen, Pausen und Kraftübungen, nicht immer mehr Sprünge.
+   Ohne Studio-Geräte; Kasten oder Stufe nur, wo der Text es sagt. Studienlage: faq.js „plyometrie“. */
+(function(){
+  var vor = ["Vorher 5 bis 10 Minuten aufwärmen. ", "Warm up for 5 to 10 minutes first. "], drin = ["Die Kniebeugen am Anfang wärmen auf, beginne sie locker. ", "The squats at the start warm you up, take them easy. "];
+  var regeln = ["Leise landen, die Knie zeigen in Richtung der Füße. Werden die Sprünge niedriger oder die Landungen lauter, ist der Satz zu Ende. Höchstens zwei- bis dreimal pro Woche, dazwischen mindestens ein Tag Pause. Bei Beschwerden an Knie, Sprunggelenk, Achillessehne oder Rücken, bei Herzproblemen und in der Schwangerschaft vorher ärztlich abklären. Mehr dazu im Wissensaustausch: „Plyometrisches Training“.",
+                "Land quietly, your knees point the same way as your feet. Once your jumps get lower or your landings louder, the set is over. Two to three times a week at most, with at least one day off in between. With knee, ankle, Achilles tendon, back or heart problems, or during pregnancy, check with a doctor first. More in Knowledge exchange: “Plyometric training”."];
+  var kasten = ["Der Box Jump hat 4 Sätze. Der Kasten muss fest stehen, und du steigst hinunter statt zu springen. ", "The box jump has 4 sets. The box must be stable, and you step down instead of jumping. "];
+  var klatsch = ["Den Klatsch-Liegestütz auf weichem Untergrund machen oder ohne Klatschen. ", "Do the clap push-up on a soft surface or leave out the clap. "];
+  var geuebt = ["Für Geübte, die „Aufbau“ sicher beherrschen. ", "For experienced people who have mastered “Build”. "];
+  [
+    ["plyo-15-mittel", 15, { "pogo-hops":[3,10,45,15], "jump-squats":[3,5,45,15], "broad-jump":[3,4,45,20], "star-jumps":[3,6,45,15], "calf-raises":[3,12,45,30] },
+      ["Wenige, saubere Sprünge mit langen Pausen, gut zum Kennenlernen. Spring schnell und federnd ab, es geht nicht um Ausdauer. "+vor[0], "A few clean jumps with long rests, good for getting started. Take off fast and springy, this is not about endurance. "+vor[1]]],
+    ["plyo-15-schwer", 15, { "box-jump":[4,4,60,15], "tuck-jumps":[3,5,60,15], "jump-lunges":[3,6,60,15], "lateral-box-jump":[3,4,60,15] },
+      [geuebt[0]+vor[0]+kasten[0], geuebt[1]+vor[1]+kasten[1]]],
+    ["plyo-30-mittel", 30, { "air-squats":[3,10,45,30], "pogo-hops":[3,10,45,15], "jump-forward-squats":[3,4,60,20], "skater-jumps":[3,8,60,15], "lateral-hops":[3,8,45,15], "alternate-leg-push-off":[3,6,60,15], "single-leg-glute-bridge":[3,10,45,30] },
+      ["Sprünge nach vorn, zur Seite und von der Stufe, am Ende Kraft für das Gesäß. "+drin[0]+"Die Stufe ist stabil und höchstens kniehoch. ", "Jumps forward, sideways and off a step, with glute strength at the end. "+drin[1]+"The step is stable and no higher than your knee. "]],
+    ["plyo-30-schwer", 30, { "pogo-hops":[3,12,45,15], "box-jump":[4,4,90,20], "broad-jump":[3,5,75,20], "jump-lunges":[3,6,75,15], "single-leg-hop":[3,5,45,15], "clap-push-ups":[3,5,75,15] },
+      [geuebt[0]+vor[0]+kasten[0]+klatsch[0], geuebt[1]+vor[1]+kasten[1]+klatsch[1]]],
+    ["plyo-45-mittel", 45, { "air-squats":[3,10,45,30], "pogo-hops":[3,10,45,15], "broad-jump":[3,4,60,20], "jump-squats":[3,5,60,15], "star-jumps":[3,6,60,15], "skater-jumps":[3,8,60,15], "pike-push-ups":[3,8,60,30], "single-leg-rdl":[3,8,45,30], "calf-raises":[3,12,45,30], "side-plank":[3,1,45,30] },
+      ["Erst springen, dann Kraft: Die Sprünge stehen vorn, solange du frisch bist, danach folgen Schultern, Beinrückseite, Waden und Rumpf. "+drin[0], "Jump first, then strength: the jumps come early while you are fresh, followed by shoulders, hamstrings, calves and trunk. "+drin[1]]],
+    ["plyo-45-schwer", 45, { "air-squats":[3,10,45,30], "pogo-hops":[3,12,45,15], "box-jump":[4,4,90,20], "tuck-jumps":[3,5,90,15], "lateral-box-jump":[3,4,75,15], "jump-lunges":[3,6,75,15], "single-leg-hop":[3,5,45,15], "clap-push-ups":[3,5,75,15], "calf-raises":[3,12,45,30], "hollow-hold":[3,1,45,20] },
+      [geuebt[0]+drin[0]+kasten[0]+klatsch[0], geuebt[1]+drin[1]+kasten[1]+klatsch[1]]]
+  ].forEach(function(r){
+    var mittel = /mittel$/.test(r[0]);
+    LIB_WORKOUT_ROWS.push([r[0], "Plyometrie "+r[1]+": "+(mittel ? "Aufbau" : "Sprungkraft"), "Plyometrics "+r[1]+": "+(mittel ? "Build" : "Jump Power"), "legs", Object.keys(r[2]).join(" "), 60]);
+    LIB_WORKOUT_ZIEL[r[0]] = r[2];
+    LIB_WORKOUT_INFO[r[0]] = [r[3][0]+regeln[0], r[3][1]+regeln[1]];
+  });
+  ["pogo-hops", "broad-jump", "box-jump", "lateral-box-jump", "single-leg-hop", "alternate-leg-push-off"].forEach(function(id){ EX_SUCH_ALIAS[id] = ((EX_SUCH_ALIAS[id] || "")+" plyometrisch plyometrie plyometric plyometrics polymetrisch sprungtraining sprungkraft").trim(); });
+})();
+
 /* Gruppen im Studio-Reiter und Bereichszuordnung: Studio-Übungen kommen in ihre Gruppe, „Cardio & Ausdauer“ ist neu (Battle Rope);
    Übungen ohne Gerät (air-…) laufen über die Hauptgruppen von Air. Battle Ropes und Haltegriffe zählen nach Zeit: Ziel in Sekunden statt Wiederholungen. */
 (function(){

@@ -37,7 +37,21 @@ function freiKarteHTML(){
 }
 function bindFreiKarte(){
   var k = app.querySelector("[data-freiauf]");
-  if(k) k.addEventListener("click", function(){ go("#frei"); });
+  if(!k) return;
+  k.addEventListener("click", function(){ go("#frei"); });
+  freiVorzeichnen();
+}
+/* Kevin 01.01.2027: die Figuren der Stern-Übungen entstehen schon auf Heute, wenn gerade nichts zu tun ist (ILLU zeichnet jede beim ersten Zugriff), dann öffnet die Seite ohne Hänger */
+var freiVorUhr = 0;
+function freiVorzeichnen(){
+  clearTimeout(freiVorUhr);
+  var ids = freiIds(), ruhe = window.requestIdleCallback ? function(f){ requestIdleCallback(f); } : function(f){ f(); };
+  (function weiter(ms){
+    freiVorUhr = setTimeout(function(){ ruhe(function(){
+      if(navTop() !== "#home" || !ids.length) return;
+      void ILLU[ids.shift()]; weiter(20);
+    }); }, ms);
+  })(600);
 }
 
 /* ---------- Seite ---------- */

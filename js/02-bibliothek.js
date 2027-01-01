@@ -1231,8 +1231,11 @@ function illuGeraeteLage(f){
   var zwei = f.seiteGesetzt === 2, a0 = zwei ? f.permA[0] : 0, l0 = zwei ? f.permL[0] : 0;
   f.gears.forEach(function(g, i){ (g.arm === a0 || g.leg === l0 ? f.glV : f.glH).appendChild(f.gearEls[i]); });
 }
+/* Kevin 01.01.2027 („Freies Training läuft weniger smooth“): Solange die Seite scrollt, stehen die Figuren, danach geht es an derselben Stelle weiter. illuVersatz = angehaltene Zeit in ms */
+var illuHaltBis = 0, illuHaltAb = 0, illuVersatz = 0, illuLetzt = 0;
+window.addEventListener("scroll", function(){ illuHaltBis = performance.now() + 140; }, { passive:true });
 function illuFrame(now){
-  illuRaf = 0;
+  illuRaf = 0; illuLetzt = now; now -= illuVersatz;
   illuFigs = illuFigs.filter(function(f){
     if(f.svg.isConnected) return true;
     if(illuIO) illuIO.unobserve(f.svg);
@@ -1252,6 +1255,9 @@ function illuStand(b, f){ return b.i+"|"+b.j+"|"+b.t.toFixed(3)+"|"+(f.wechsel ?
 function illuWeiter(){
   illuRaf = setTimeout(function nachsehen(){
     var jetzt = performance.now();
+    if(jetzt < illuHaltBis){ if(!illuHaltAb) illuHaltAb = illuLetzt; illuRaf = setTimeout(nachsehen, illuHaltBis - jetzt + 1); return; }
+    if(illuHaltAb){ illuVersatz += jetzt - illuHaltAb; illuHaltAb = 0; }
+    jetzt -= illuVersatz;
     if(illuFigs.some(function(f){ return !f.svg.isConnected || (f.vis && illuStand(illuBlend(jetzt, f), f) !== f.stand); })) illuRaf = requestAnimationFrame(illuFrame);
     else { illuFigs.forEach(function(f){ if(f.vis) f.zuletzt = jetzt; }); illuRaf = setTimeout(nachsehen, 33); }   // steht sichtbar still: gilt als gezeichnet, damit der Seitenwechsel weich überblendet (illuSeitenwahl)
   }, GERAET_RUHIG ? 26 : 9);
@@ -1263,10 +1269,28 @@ if(window.IntersectionObserver){
     });
   });
 }
+/* Kacheln (fig-illu) zeigen zuerst das Standbild. Das bewegliche Skelett entsteht erst kurz bevor sie ins Bild kommen, wenige je Bild und nicht beim Scrollen:
+   Freies Training und aufgeklappte Katalogbereiche bauten sonst alle Figuren auf einmal, auch die weit unten (Kevin 01.01.2027) */
+var illuWarte = [], illuWarteUhr = 0, illuNah = window.IntersectionObserver ? new IntersectionObserver(function(entries){
+  entries.forEach(function(e){
+    if(!e.isIntersecting) return;
+    illuNah.unobserve(e.target); illuWarte.push(e.target);
+  });
+  if(illuWarte.length && !illuWarteUhr) illuWarteUhr = setTimeout(illuNachbauen, 0);
+}, { rootMargin:"160px 0px" }) : null;
+function illuNachbauen(){
+  illuWarteUhr = 0;
+  var rest = illuHaltBis - performance.now(), n = 0;
+  if(rest <= 0) while(illuWarte.length && n < 3){ var svg = illuWarte.shift(); if(svg.isConnected){ illuSetup(svg); n++; } }
+  if(illuWarte.length) illuWarteUhr = setTimeout(illuNachbauen, rest > 0 ? rest + 1 : 16);
+}
 /* neue Figuren im Dokument automatisch in Bewegung setzen */
 new MutationObserver(function(){
   var neu = document.querySelectorAll("svg.illu-anim:not([data-rig])");
-  for(var i=0;i<neu.length;i++) illuSetup(neu[i]);
+  for(var i=0;i<neu.length;i++){
+    if(illuNah && neu[i].classList.contains("fig-illu")){ neu[i].setAttribute("data-rig", "0"); illuNah.observe(neu[i]); }
+    else illuSetup(neu[i]);
+  }
 }).observe(document.body, { childList:true, subtree:true });
 
 function musclesMain(ex){ var m = EX_MUSCLES[ex.id]; return m ? m[currentLang()==="en" ? 2 : 0] : ""; }
