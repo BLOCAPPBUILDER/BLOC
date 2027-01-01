@@ -5470,6 +5470,32 @@
     for (var q = 0; q < 12; q++) W.buildSurprise({ dur: 30, level: 2, train: ["cali"], avoid: false }).items.forEach(function (i) { wahr(i.ex !== "burpee-pull-ups", "Park, mittel: die Burpee-Regel bringt keinen Burpee-Klimmzug"); });
     var f = W.isExFav; W.isExFav = function (id) { return id === "muscle-ups"; }; try { for (var k = 0; k < 4; k++) wahr(!W.buildSurprise({ dur: 30, level: 3, train: ["cali"], avoid: false }).items.some(function (i) { return i.ex === "muscle-ups"; }), "auch mit Stern kein Muscle-up"); } finally { W.isExFav = f; }
   }); });
+  test("Plyometrie: kurze Sätze, lange Pausen, ohne Studio-Gerät; Text, Suche und Beitrag passen zusammen (Kevin 01.01.2027)", function () {
+    var l = fwAlle().filter(function (lw) { return /^plyo-/.test(lw.id); });
+    gleich(l.map(function (lw) { return W.woSchw(lw, fwUeb(lw)); }).join(), "mittel,schwer,mittel,schwer,mittel,schwer", "sechs Workouts");
+    l.forEach(function (lw) {
+      var z = W.LIB_WORKOUT_ZIEL[lw.id], exs = fwUeb(lw), arbeit = W.buildSteps(W.libWorkoutRun(lw)).filter(function (s) { return s.phase === "work"; });
+      gleich(Object.keys(z).sort(), lw.exercises.slice().sort(), lw.id + ": jede Übung hat ihre Vorgabe");
+      wahr(exs.every(function (ex) { return W.exTrainArt(ex) === "body"; }), lw.id + ": ohne Studio-Gerät");
+      wahr(arbeit.length && arbeit.every(function (s) { return s.duration <= 30; }), lw.id + ": kurze Sätze im Timer");
+      var d = W.workoutDuration(W.libWorkoutRun(lw)) / 60; var soll = +lw.id.split("-")[1]; wahr(Math.abs(d - soll) <= 2, lw.id + ": Dauer " + d);
+      fwAlle().forEach(function (o) { if (/^plyo-/.test(o.id)) return; var g = lw.exercises.filter(function (id) { return o.exercises.indexOf(id) > -1; }).length; wahr(g * 3 <= lw.exercises.length, lw.id + ": zu ähnlich wie " + o.id + " (" + g + ")"); });
+      ["de", "en"].forEach(function (sp, i) { wahr(W.BLOC_FAQ.fragen.some(function (f) { return f.id === "plyometrie" && JSON.stringify(f[sp]).indexOf(lw.name[sp].split(":")[0]) > -1 && W.LIB_WORKOUT_INFO[lw.id][i].indexOf(f[sp].t.split(":")[0]) > -1; }), lw.id + ": Beitrag und Workout nennen sich gegenseitig " + sp); });
+    });
+    ["plyometrisch", "polymetrisch", "Sprungtraining"].forEach(function (q) { wahr(W.faqTreffer(q).some(function (f) { return f.id === "plyometrie"; }), "Beitrag bei „" + q + "“"); wahr(W.suchPasst(W.exSearchText(W.findExercise("box-jump")), q), "Übung bei „" + q + "“"); });
+  });
+  test("Figuren: Kacheln weit unten bauen ihr Skelett erst, wenn sie ins Bild kommen; beim Scrollen stehen die Figuren (Kevin 01.01.2027)", async function () {
+    var s = W.state.db.settings, alt = s.exFavs;
+    try {
+      s.exFavs = W.EXERCISES.filter(function (e) { return e.main !== "stretch" && W.ILLU_POSES[e.id] && W.ILLU_POSES[e.id][1]; }).slice(0, 60).map(function (e) { return e.id; });
+      W.frameElement.style.cssText = "position:fixed;left:0;top:0;z-index:9"; W.go("#frei"); await warte(700);   // der Rahmen muss selbst im Bild sein, sonst kommt keine Figur in Sicht
+      var l = W.document.querySelectorAll("#app .fig-illu.illu-anim"), n = W.document.querySelectorAll('#app .fig-illu[data-rig="1"]').length;
+      wahr(l.length > 40 && n > 0 && n < l.length, "nur die nahen Figuren: " + n + " von " + l.length);
+      l[l.length - 1].scrollIntoView(); await warte(900);
+      gleich(l[l.length - 1].getAttribute("data-rig"), "1", "unten angekommen: auch die letzte bewegt sich");
+      W.illuHaltBis = W.performance.now() + 400; await warte(80); var v = l[l.length - 1].innerHTML; await warte(150); gleich(l[l.length - 1].innerHTML === v, true, "steht beim Scrollen");
+    } finally { W.frameElement.style.cssText = ""; s.exFavs = alt; W.go("#home"); await navRuhe(); }
+  });
   test("Skills: eigener Bereich im Katalog, bei Calisthenic-Park dabei, in keinem fertigen Programm außer „Calisthenics Skills“, nie automatisch gewählt", function () { ntWelt(function (s) {
     var gr = W.katalogGruppen(), sk = gr.filter(function (g) { return g.id === "skills"; })[0]; gleich(sk.ids, W.SKILL_IDS, "alle Skills in ihrem Bereich"); gleich(gr[gr.length - 1].id, "skills", "steht am Ende");
     gr.forEach(function (g) { if (g !== sk) g.ids.forEach(function (id) { wahr(!W.istSkill(id), id + " steht nur unter Skills, nicht bei " + g.id); }); });

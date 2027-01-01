@@ -5,6 +5,14 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2027-01-01 · Freies Training flüssiger, Plyometrie (Fassung 2027-01-01-1, Handy 29)
+- **Kevin:** „Freies Training läuft weit weniger smooth.“ Ursache: Der Fix vom 28.12. (`katFuellen`) gilt nur für zugeklappte Bereiche. Im Freien Training stehen alle Kacheln offen, alle Figuren wurden sofort aufgebaut und bewegten sich auch beim Scrollen.
+- **Figuren** (js/02): Kacheln zeigen zuerst das Standbild, das bewegliche Skelett entsteht kurz vor dem Bildrand (`illuNah`, `illuNachbauen`, drei je Bild). Beim Scrollen stehen die Figuren und laufen danach an derselben Stelle weiter (`illuHaltBis`, `illuVersatz`). Gilt auf allen Seiten.
+- **Vorzeichnen:** Heute zeichnet die Figuren der Stern-Übungen in Leerlaufzeiten vor (`freiVorzeichnen`).
+- **Gemessen** im Browser mit vierfach gebremstem Prozessor, 40 Sterne: Rechenzeit beim Scrollen 1.180–1.910 → 330–430 ms, beim Öffnen 930–1.100 → 690–850 ms. Auf einem echten Handy noch nicht gemessen.
+- **Sechs Workouts (Kevin):** „Plyometrie 15 / 30 / 45“, jeweils „Aufbau“ (mittel) und „Sprungkraft“ (schwer): kurze Sätze, lange Pausen, ohne Studio-Geräte (Box Jump braucht einen Kasten, 30 Aufbau eine Stufe). 30 und 45 min enthalten Kraftübungen und Aufwärmen statt immer mehr Sprünge. Suche findet auch „plyometrisch“, „polymetrisch“ und „Sprungtraining“.
+- **Wissensaustausch:** Beitrag „Plyometrisches Training“ mit sieben Quellen (F79–F85).
+
 ## 2026-12-31 · Heute: Knopf „Freies Training“ wieder ohne orangen Rand (Fassung 2026-12-31-11, Handy 28)
 - **Kevin:** Gefällt ohne Rand besser, der neutrale Glas-Knopf aus Fassung -9 gilt wieder.
 

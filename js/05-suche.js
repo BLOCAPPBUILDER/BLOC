@@ -415,9 +415,9 @@ function faqHTML(){
    Reihenfolge: Treffer im Titel, dann in der Kurzantwort, dann im Text. */
 var FAQ_GLEICH = {
   de: [["eiweiss", "protein"], ["kaffee", "koffein"], ["trinken", "wasser", "flussigkeit", "durst"], ["puls", "herzfrequenz"], ["abnehmen", "fettverbrennung", "bauchfett", "dick"], ["pause", "urlaub", "trainingspause"],
-       ["senioren", "alter", "altere", "ab 65"], ["warmup", "aufwarmen"], ["dehnen", "stretching", "beweglichkeit"], ["vegan", "vegetarisch", "pflanzlich"], ["joggen", "laufen", "ausdauer", "cardio"], ["deload", "leichtwoche"], ["creatin", "kreatin"]],
+       ["senioren", "alter", "altere", "ab 65"], ["warmup", "aufwarmen"], ["dehnen", "stretching", "beweglichkeit"], ["vegan", "vegetarisch", "pflanzlich"], ["joggen", "laufen", "ausdauer", "cardio"], ["deload", "leichtwoche"], ["creatin", "kreatin"], ["plyometrie", "plyometrisch", "polymetrisch", "sprungtraining", "sprungkraft"]],
   en: [["coffee", "caffeine"], ["drink", "water", "hydration", "fluid", "thirst"], ["pulse", "heart rate"], ["lose weight", "weight loss", "fat burning", "belly fat", "fat"], ["break", "holiday", "time off"],
-       ["seniors", "older", "from 65"], ["warmup", "warm up"], ["vegan", "vegetarian", "plant"], ["jogging", "running", "endurance", "cardio"], ["muscle ache", "soreness"], ["deload", "easier week"], ["fibre", "fiber"]]
+       ["seniors", "older", "from 65"], ["warmup", "warm up"], ["vegan", "vegetarian", "plant"], ["jogging", "running", "endurance", "cardio"], ["muscle ache", "soreness"], ["deload", "easier week"], ["fibre", "fiber"], ["plyometric", "plyometrics", "jump training"]]
 };
 function faqWortPasst(text, wort){
   if(wort.length < 4) return (" "+text).indexOf(" "+wort) > -1;   // kurze Wörter (RIR, RPE, „ei“) nur am Wortanfang
