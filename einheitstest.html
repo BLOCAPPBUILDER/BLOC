@@ -5488,13 +5488,26 @@
     var s = W.state.db.settings, alt = s.exFavs;
     try {
       s.exFavs = W.EXERCISES.filter(function (e) { return e.main !== "stretch" && W.ILLU_POSES[e.id] && W.ILLU_POSES[e.id][1]; }).slice(0, 60).map(function (e) { return e.id; });
-      W.frameElement.style.cssText = "position:fixed;left:0;top:0;z-index:9"; W.go("#frei"); await warte(700);   // der Rahmen muss selbst im Bild sein, sonst kommt keine Figur in Sicht
+      W.frameElement.style.cssText = "position:fixed;left:0;top:0;z-index:9"; W.go("#frei"); await warte(1500);   // der Rahmen muss selbst im Bild sein, sonst kommt keine Figur in Sicht
       var l = W.document.querySelectorAll("#app .fig-illu.illu-anim"), n = W.document.querySelectorAll('#app .fig-illu[data-rig="1"]').length;
       wahr(l.length > 40 && n > 0 && n < l.length, "nur die nahen Figuren: " + n + " von " + l.length);
       l[l.length - 1].scrollIntoView(); await warte(900);
       gleich(l[l.length - 1].getAttribute("data-rig"), "1", "unten angekommen: auch die letzte bewegt sich");
       W.illuHaltBis = W.performance.now() + 400; await warte(80); var v = l[l.length - 1].innerHTML; await warte(150); gleich(l[l.length - 1].innerHTML === v, true, "steht beim Scrollen");
     } finally { W.frameElement.style.cssText = ""; s.exFavs = alt; W.go("#home"); await navRuhe(); }
+  });
+  test("Freies Training: öffnet mit dem ersten Bildschirm, der Rest folgt von selbst; Rubriken blenden nur um; Zurück weiter unten steht sofort (Kevin 01.01.2027)", async function () {
+    var s = W.state.db.settings, alt = s.exFavs, app = W.document.getElementById("app");
+    function da() { return app.querySelectorAll(".frei-grid > :not([hidden])").length; }
+    try {
+      s.exFavs = W.EXERCISES.filter(function (e) { return e.main !== "stretch"; }).slice(0, 60).map(function (e) { return e.id; }); W.freiRub = "alle";
+      W.go("#frei"); var n = W.freiIds().length, erst = da(); wahr(erst >= 12 && erst < n, "zuerst " + erst + " von " + n);
+      await warte(1500); gleich(da(), n, "danach alle");
+      var k = app.querySelector(".frei-grid").firstElementChild; klick(app.querySelector('[data-frrub="body"]')); await warte(1200);
+      gleich(da(), W.freiIds().filter(function (id) { return W.trainPasst(W.findExercise(id), ["body"]); }).length, "Körpergewicht vollständig");
+      klick(app.querySelector('[data-frrub="alle"]')); wahr(app.querySelector(".frei-grid").firstElementChild === k, "dieselben Kacheln, nicht neu gebaut"); await warte(1200); gleich(da(), n, "wieder alle");
+      W.scrollTo(0, 1500); var y = W.scrollY; W.go("#studio/" + W.freiIds()[30]); W.goBack("#frei"); wahr(Math.abs(W.scrollY - y) < 3, "Zurück an dieselbe Stelle: " + y + " / " + W.scrollY);
+    } finally { s.exFavs = alt; W.go("#home"); await navRuhe(); }
   });
   test("Skills: eigener Bereich im Katalog, bei Calisthenic-Park dabei, in keinem fertigen Programm außer „Calisthenics Skills“, nie automatisch gewählt", function () { ntWelt(function (s) {
     var gr = W.katalogGruppen(), sk = gr.filter(function (g) { return g.id === "skills"; })[0]; gleich(sk.ids, W.SKILL_IDS, "alle Skills in ihrem Bereich"); gleich(gr[gr.length - 1].id, "skills", "steht am Ende");
@@ -5934,7 +5947,7 @@
     W.exFavTipp("plank", function () { n++; }); klick(or.querySelector("[data-ok]")); gleich([W.isExFav("plank"), n, W.freiIds()], [false, 2, []], "entfernt");
   }); });
   test("Freies Training: vier Rubriken, unter Generell alle; Ausgeblendetes und Gelöschtes fehlt", function () { freiWelt(function (s) {
-    var app = W.document.getElementById("app"), ids = function () { return Array.prototype.map.call(app.querySelectorAll(".frei-grid [data-studio]"), function (x) { return x.getAttribute("data-studio"); }); };
+    var app = W.document.getElementById("app"), ids = function () { return Array.prototype.map.call(app.querySelectorAll(".frei-grid [data-studio]:not([hidden])"), function (x) { return x.getAttribute("data-studio"); }); };
     s.exFavs = ["leg-press", "pull-ups", "push-ups", "gibt-es-nicht"]; W.navStack = ["#home", "#frei"]; W.renderFrei();
     gleich(ids(), ["leg-press", "pull-ups", "push-ups"], "Generell"); gleich(app.querySelectorAll("[data-frrub]").length, 4, "vier Rubriken");
     [["studio", ["leg-press"]], ["cali", ["pull-ups"]], ["body", ["push-ups"]]].forEach(function (q) { klick(app.querySelector('[data-frrub="' + q[0] + '"]')); gleich(ids(), q[1], q[0]); gleich(app.querySelectorAll('[data-frrub][aria-pressed="true"]').length, 1, "eine gewählt"); });
