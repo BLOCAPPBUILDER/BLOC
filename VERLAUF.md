@@ -5,6 +5,13 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2027-01-01 · Freies Training: Öffnen, Rubriken und Zurück ohne Hänger (Fassung 2027-01-01-2, Handy 30)
+- **Kevin:** „Es hakelt leider immer noch“, bei „BLOC bauen“ läuft es auch aufgeklappt flüssig. Im Emulator sind beide Seiten im Stand und beim Scrollen gleich schnell; der Unterschied lag beim Öffnen, Umschalten und Zurückgehen, weil jedes Mal die ganze Seite auf einmal entstand.
+- **Öffnen** (js/27): sofort stehen nur die Kacheln des ersten Bildschirms (`freiErste`), der Rest folgt nach 350 ms in Sechsergruppen. Zurück an eine Stelle weiter unten: bis dorthin sofort.
+- **Rubriken** blenden nur ein und aus, die Seite wird nicht neu gebaut.
+- **Figuren** (js/02): beweglich erst 300 ms nach dem Öffnen, eine je Bild (`illuErstAb`); `illuSetz` schreibt nur geänderte Werte.
+- **Gemessen** im Android-Emulator, Prozessor vierfach gebremst, 30 Sterne mit langem Log, längster Hänger (Median) alt → neu: Öffnen 295 → 165 ms, Zurück 274 → 135 ms, zurück auf „Generell“ 291 → 113 ms, andere Rubrik 111 → 82 ms. Auf einem echten Handy noch nicht gemessen. Ohne Wirkung und darum nicht geändert: Höhenlinien, Fotos, `content-visibility`, eigene Ebene je Figur.
+
 ## 2027-01-01 · Freies Training flüssiger, Plyometrie (Fassung 2027-01-01-1, Handy 29)
 - **Kevin:** „Freies Training läuft weit weniger smooth.“ Ursache: Der Fix vom 28.12. (`katFuellen`) gilt nur für zugeklappte Bereiche. Im Freien Training stehen alle Kacheln offen, alle Figuren wurden sofort aufgebaut und bewegten sich auch beim Scrollen.
 - **Figuren** (js/02): Kacheln zeigen zuerst das Standbild, das bewegliche Skelett entsteht kurz vor dem Bildrand (`illuNah`, `illuNachbauen`, drei je Bild). Beim Scrollen stehen die Figuren und laufen danach an derselben Stelle weiter (`illuHaltBis`, `illuVersatz`). Gilt auf allen Seiten.

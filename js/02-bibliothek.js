@@ -1133,36 +1133,38 @@ function illuPunkte(f, b){
   }
   return P;
 }
+/* Nur schreiben, was sich geändert hat: ruhende Glieder (Beine beim Bankdrücken, der Kopf im Stütz) lösen sonst bei jedem Bild ein Neuzeichnen aus */
+function illuSetz(el, name, wert){ var k = "_"+name; if(el[k] === wert) return; el[k] = wert; el.setAttribute(name, wert); }
 function illuDraw(f, b){
   var t = b.t, P = illuPunkte(f, b), Z = P;
   if(f.tauschW && f.seiteGesetzt === 2) Z = { arms:f.permA.map(function(i){ return P.arms[i]; }), legs:f.permL.map(function(i){ return P.legs[i]; }) };   // andere Seite: anderes Glied (illuSeitenwahl)
-  f.spine.setAttribute("d", ptsD(P.p, [P.m, P.s]));
-  f.brust.setAttribute("d", ptsD(P.s, [brustBis(P.s, P.m)]));
-  f.neck.setAttribute("d", ptsD(P.s, [P.n]));
-  f.head.setAttribute("cx", P.h[0].toFixed(1)); f.head.setAttribute("cy", P.h[1].toFixed(1));
+  illuSetz(f.spine, "d", ptsD(P.p, [P.m, P.s]));
+  illuSetz(f.brust, "d", ptsD(P.s, [brustBis(P.s, P.m)]));
+  illuSetz(f.neck, "d", ptsD(P.s, [P.n]));
+  illuSetz(f.head, "cx", P.h[0].toFixed(1)); illuSetz(f.head, "cy", P.h[1].toFixed(1));
   Z.legs.forEach(function(k, i){
-    f.legs[i].setAttribute("d", ptsD(P.p, k));
-    if(f.fersen[i] && k.length >= 3) f.fersen[i].setAttribute("d", ptsD(k[1], [fersePunkt(k[1], k[2])]));
+    illuSetz(f.legs[i], "d", ptsD(P.p, k));
+    if(f.fersen[i] && k.length >= 3) illuSetz(f.fersen[i], "d", ptsD(k[1], [fersePunkt(k[1], k[2])]));
   });
   Z.arms.forEach(function(k, i){
-    f.arms[i].setAttribute("d", ptsD(P.s, k));
+    illuSetz(f.arms[i], "d", ptsD(P.s, k));
     var e = k[k.length-1];
-    if(f.hands[i]){ f.hands[i].setAttribute("cx", e[0].toFixed(1)); f.hands[i].setAttribute("cy", e[1].toFixed(1)); }
+    if(f.hands[i]){ illuSetz(f.hands[i], "cx", e[0].toFixed(1)); illuSetz(f.hands[i], "cy", e[1].toFixed(1)); }
   });
   f.halos.forEach(function(el){
     var k = Z.arms[+el.getAttribute("data-halo")]; if(!k) return;
-    el.setAttribute("d", f.vornNeu ? (k.length > 1 ? ptsD(haloVornStart(k[0], k[1]), k.slice(1)) : "") : ptsD(haloStart(P.s, k[0]), k));
+    illuSetz(el, "d", f.vornNeu ? (k.length > 1 ? ptsD(haloVornStart(k[0], k[1]), k.slice(1)) : "") : ptsD(haloStart(P.s, k[0]), k));
   });
   f.gears.forEach(function(g, i){
     var hand = g.leg != null ? P.legs[g.leg][g.pt] : P.arms[g.arm][P.arms[g.arm].length-1], oa = g.o[b.i], ob = g.o[b.j];
     var ox = oa[0] + (ob[0]-oa[0])*t, oy = oa[1] + (ob[1]-oa[1])*t;
-    f.gearEls[i].setAttribute("transform", "translate("+(hand[0]+ox-g.at[0]).toFixed(1)+" "+(hand[1]+oy-g.at[1]).toFixed(1)+")");
+    illuSetz(f.gearEls[i], "transform", "translate("+(hand[0]+ox-g.at[0]).toFixed(1)+" "+(hand[1]+oy-g.at[1]).toFixed(1)+")");
   });
   if(f.bands) f.bandEls.forEach(function(el, n){
     var a = bandPunkte(f.bands[b.i][n], P), c = bandPunkte(f.bands[b.j][n], P), pts = a.map(function(p, m){ return [p[0] + (c[m][0]-p[0])*t, p[1] + (c[m][1]-p[1])*t]; });
-    if(f.bands[0][n].kabel){ el.setAttribute("d", ptsD(pts[0], pts.slice(1))); return; }   // Kabel: immer gerade gespannt, gleich dick (Stärke aus .gk)
+    if(f.bands[0][n].kabel){ illuSetz(el, "d", ptsD(pts[0], pts.slice(1))); return; }   // Kabel: immer gerade gespannt, gleich dick (Stärke aus .gk)
     var r = bandPfad(pts, f.bandRuhe[n]);
-    el.setAttribute("d", r.d); el.style.strokeWidth = r.w.toFixed(2);
+    illuSetz(el, "d", r.d); el.style.strokeWidth = r.w.toFixed(2);
   });
   if(f.gxa){ var x = b.i === 0 ? t : 1-t; f.gxa.style.opacity = (1-x).toFixed(2); f.gxb.style.opacity = x.toFixed(2); }
 }
@@ -1271,7 +1273,7 @@ if(window.IntersectionObserver){
 }
 /* Kacheln (fig-illu) zeigen zuerst das Standbild. Das bewegliche Skelett entsteht erst kurz bevor sie ins Bild kommen, wenige je Bild und nicht beim Scrollen:
    Freies Training und aufgeklappte Katalogbereiche bauten sonst alle Figuren auf einmal, auch die weit unten (Kevin 01.01.2027) */
-var illuWarte = [], illuWarteUhr = 0, illuNah = window.IntersectionObserver ? new IntersectionObserver(function(entries){
+var illuWarte = [], illuWarteUhr = 0, illuErstAb = 0, illuNah = window.IntersectionObserver ? new IntersectionObserver(function(entries){
   entries.forEach(function(e){
     if(!e.isIntersecting) return;
     illuNah.unobserve(e.target); illuWarte.push(e.target);
@@ -1280,8 +1282,8 @@ var illuWarte = [], illuWarteUhr = 0, illuNah = window.IntersectionObserver ? ne
 }, { rootMargin:"160px 0px" }) : null;
 function illuNachbauen(){
   illuWarteUhr = 0;
-  var rest = illuHaltBis - performance.now(), n = 0;
-  if(rest <= 0) while(illuWarte.length && n < 3){ var svg = illuWarte.shift(); if(svg.isConnected){ illuSetup(svg); n++; } }
+  var rest = Math.max(illuHaltBis, illuErstAb) - performance.now(), n = 0;   // illuErstAb: Freies Training öffnet erst fertig, dann werden die Figuren beweglich
+  if(rest <= 0) while(illuWarte.length && n < 1){ var svg = illuWarte.shift(); if(svg.isConnected){ illuSetup(svg); n++; } }
   if(illuWarte.length) illuWarteUhr = setTimeout(illuNachbauen, rest > 0 ? rest + 1 : 16);
 }
 /* neue Figuren im Dokument automatisch in Bewegung setzen */

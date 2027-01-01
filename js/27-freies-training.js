@@ -67,22 +67,48 @@ function freiKachel(id){
   var l = studioOffen(studioEintrag(id)), n = l ? l.s.length : 0;
   return studioKachel(id, false, n ? '<span class="fr-ok" aria-label="'+esc(satzName(n))+'">✓ '+n+'</span>' : schonKachelHTML(ex));
 }
-function renderFrei(){
+/* So viele Kacheln füllen den Bildschirm bis zur Scrollstelle y; der Rest folgt in kleinen Gruppen, sonst hakt das Öffnen (Kevin 01.01.2027) */
+function freiErste(y){
+  var spalten = window.innerWidth >= 640 ? Math.floor(window.innerWidth/134) : 3;
+  return spalten*(Math.max(4, Math.ceil((window.innerHeight - 330)/150)) + Math.ceil((y || 0)/120));
+}
+var freiRestUhr = 0;
+function renderFrei(y){
+  if(y == null){ var st = navRueck && navStellen[navStack.length-1]; y = st && st.h === navTop() ? st.y : 0; }   // Zurück an eine Stelle weiter unten: so weit muss die Seite sofort stehen
+  illuErstAb = performance.now() + 300;
+  var erste = freiErste(y);   // vor dem Einfügen messen: danach müsste der Browser dafür erst alle Kacheln anordnen
   stPlanAktiv = null; stPlanBauen = false;   // freies Training: kein BLOC gilt
-  var alle = freiIds(), ids = freiRub === "alle" ? alle : alle.filter(function(id){ return trainPasst(findExercise(id), [freiRub]); });
+  var alle = freiIds();
+  function passt(id){ return freiRub === "alle" || trainPasst(findExercise(id), [freiRub]); }
   var k = trainingFrei(), offen = trainingHeuteVon(k).ex.length > 0;
   app.innerHTML =
     bereichKopfNeuHTML("frei", t("trFrei"), t("frKicker"), freiInfoHTML(), { klar:true, zurueck:"#home" })+
     freiRubrikenHTML()+
     '<div class="btn-row frei-knoepfe"><button type="button" class="btn btn-secondary btn-glas" data-frwahl>'+esc(t("frAuswahl"))+'</button>'+
       '<button type="button" class="btn btn-secondary btn-glas" data-frblocs>'+esc(t("frAusBlocs"))+'</button></div>'+
-    (ids.length ? '<div class="fig-grid frei-grid">'+ids.map(freiKachel).join("")+'</div>'
-      : '<div class="fav-platzhalter"><span class="fp-ico" aria-hidden="true">&#9734;</span><span>'+esc(t(alle.length ? "frLeerRub" : "frLeer"))+'</span></div>')+
+    (alle.length ? '<div class="fig-grid frei-grid">'+alle.map(freiKachel).join("")+'</div>' : '')+
+    '<div class="fav-platzhalter"><span class="fp-ico" aria-hidden="true">&#9734;</span><span>'+esc(t(alle.length ? "frLeerRub" : "frLeer"))+'</span></div>'+
     (offen ? trainingLeisteHTML(k) : '')+
     '<div style="height:'+(offen ? 96 : 40)+'px"></div>';
   bindCommon();
-  function neu(){ var y = window.scrollY; renderFrei(); window.scrollTo(0, y); }
-  app.querySelectorAll("[data-frrub]").forEach(function(b){ b.addEventListener("click", function(){ freiRub = b.getAttribute("data-frrub"); neu(); }); });
+  function neu(){ var y = window.scrollY; renderFrei(y); window.scrollTo(0, y); }
+  /* Rubrik: nur ein- und ausblenden, nicht neu bauen – die Figuren laufen weiter, und der Wechsel ist sofort da (Kevin 01.01.2027) */
+  var grid = app.querySelector(".frei-grid"), leer = app.querySelector(".fav-platzhalter"), kacheln = grid ? [].slice.call(grid.children) : [];
+  function rubrik(){
+    var n = 0, rest = [];
+    clearTimeout(freiRestUhr);
+    kacheln.forEach(function(el){ var ok = passt(el.getAttribute("data-studio") || el.getAttribute("data-info") || el.getAttribute("data-exedit")); el.hidden = !ok || n >= erste; if(ok && n++ >= erste) rest.push(el); });
+    if(rest.length) freiRestUhr = setTimeout(function weiter(){
+      if(!grid.isConnected) return;
+      rest.splice(0, 6).forEach(function(el){ el.hidden = false; });
+      if(rest.length) freiRestUhr = setTimeout(weiter, 50);
+    }, 350);
+    if(grid) grid.hidden = !n;
+    leer.hidden = !!n;
+    app.querySelectorAll("[data-frrub]").forEach(function(b){ var an = b.getAttribute("data-frrub") === freiRub; b.classList.toggle("an", an); b.setAttribute("aria-pressed", String(an)); });
+  }
+  rubrik();
+  app.querySelectorAll("[data-frrub]").forEach(function(b){ b.addEventListener("click", function(){ freiRub = b.getAttribute("data-frrub"); rubrik(); }); });
   app.querySelector("[data-frwahl]").addEventListener("click", function(){
     go("#freiwahl");
     if(freiRub !== "alle"){ state.db.settings.stTrain = [freiRub]; save(); renderFreiWahl(); }   // aus einer Rubrik heraus steht deren Trainingsart schon im Filter
