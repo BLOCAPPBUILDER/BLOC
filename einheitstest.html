@@ -5842,6 +5842,15 @@
     }); });
     if (l === 1) wahr(gef * 4 > alle, "geführte Geräte kommen oft: " + gef + " von " + alle); if (l === 3) { wahr(gewSeen > n / 2, "Gewichte bleiben dabei"); wahr(pulsK * 2 > allK && pulsK < allK * .85, "ohne Gerät gut die Hälfte Pulstreiber, der Rest aus „Mittel“: " + pulsK + " von " + allK); }
   }); }); });
+  test("Überrasch mich · höchstens ein Burpee, auch bei „Intensiv“ und mit mehreren Burpee-Sternen; Tauschen bringt keinen zweiten (Kevin 01.01.2027)", function () { ntWelt(function (s) {
+    var b = function (d) { return d.items.map(function (i) { return i.ex; }).filter(function (x, i, a) { return /burpee/.test(x) && a.indexOf(x) === i; }); };
+    s.exFavs = ["burpees", "jump-forward-burpees", "burpee-squat-jumps"];
+    [["body"], ["cali"], ["studio"]].forEach(function (tr) { [2, 3].forEach(function (l) { for (var q = 0; q < 3; q++) {
+      var p = { dur: 30, level: l, train: tr, avoid: false }, d = W.buildSurprise(p), e = W.buildFokus({ brust: 30, beine: 40, bauch: 30 }, p);
+      wahr(b(d).length < 2, "Zufall " + tr + " " + l + ": " + b(d)); wahr(b(e).length < 2, "Schwerpunkt " + tr + " " + l + ": " + b(e));
+      if (b(d).length) d.items.forEach(function (it, i) { if (i > 5 || /burpee/.test(it.ex)) return; var x = W.wbTauschKandidat(d, i); wahr(!x || !W.istBurpee(x), it.ex + " → " + (x && x.id)); });
+    } }); });
+  }); });
   test("Überrasch mich · Leere Muskelbereiche füllt eine Übung aus den anderen Bereichen (Kevin 29.12.): Körpergewicht, Zuhause und Park; Leichtes nicht nach oben", function () { ntWelt(function () {
     var f = W.findExercise, wichtig = W.kkReihe().filter(W.kkWichtig);
     [[["body"], []], [["body"], ["heim"]], [["cali"], []]].forEach(function (q) { [1, 2, 3].forEach(function (l) { for (var k = 0; k < 5; k++) {

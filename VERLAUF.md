@@ -5,6 +5,10 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2027-01-01 · Höchstens ein Burpee je Training, auch bei „Intensiv“ (Fassung 2027-01-01-3, Handy 31)
+- **Fehler:** Die Sperre gegen einen zweiten Burpee galt nur bei „Mittel“. Bei „Intensiv“ kam selten einer dazu, mit mehreren Burpee-Sternen fast immer (139 von 168 Auslosungen).
+- **Jetzt** (js/13, `spZweiterBurpee`): eine Regel für Ziehen, Lückenschluss, Angleichen der Dauer, „Nach Schwerpunkt“ und Tauschen. Ausgelost: 0 von 1.920 mit zwei Burpees, Dauer unverändert getroffen.
+
 ## 2027-01-01 · Freies Training: Öffnen, Rubriken und Zurück ohne Hänger (Fassung 2027-01-01-2, Handy 30)
 - **Kevin:** „Es hakelt leider immer noch“, bei „BLOC bauen“ läuft es auch aufgeklappt flüssig. Im Emulator sind beide Seiten im Stand und beim Scrollen gleich schnell; der Unterschied lag beim Öffnen, Umschalten und Zurückgehen, weil jedes Mal die ganze Seite auf einmal entstand.
 - **Öffnen** (js/27): sofort stehen nur die Kacheln des ersten Bildschirms (`freiErste`), der Rest folgt nach 350 ms in Sechsergruppen. Zurück an eine Stelle weiter unten: bis dorthin sofort.
