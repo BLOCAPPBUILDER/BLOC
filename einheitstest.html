@@ -5496,6 +5496,16 @@
       W.illuHaltBis = W.performance.now() + 400; await warte(80); var v = l[l.length - 1].innerHTML; await warte(150); gleich(l[l.length - 1].innerHTML === v, true, "steht beim Scrollen");
     } finally { W.frameElement.style.cssText = ""; s.exFavs = alt; W.go("#home"); await navRuhe(); }
   });
+  test("Kacheln auf Android: bewegte Figur auf eigener Ebene, Höhenlinien als fertiges Bild in Hell und Dunkel (Pixel 10a, 300 → 12 ms je Bild, Kevin 01.01.2027)", async function () {
+    var de = W.document.documentElement, s = W.state.db.settings, alt = s.exFavs, ruhig = de.getAttribute("data-ruhig"), glas = de.getAttribute("data-glas"), stil = de.getAttribute("data-stil");
+    try {
+      s.exFavs = ["push-ups", "squat"]; de.setAttribute("data-stil", "ivory"); W.go("#frei"); var k = W.document.querySelector(".frei-grid .wb-kachel"), f = k.querySelector(".fig-illu");
+      de.removeAttribute("data-glas"); wahr(/hoehenlinien-hell-kachel\.webp/.test(W.getComputedStyle(k, "::before").backgroundImage), "hell: Bild statt SVG");
+      de.setAttribute("data-glas", ""); wahr(/hoehenlinien-dunkel-kachel\.webp/.test(W.getComputedStyle(k, "::before").backgroundImage), "dunkel: Bild statt SVG");
+      de.setAttribute("data-ruhig", "1"); f.setAttribute("data-rig", "0"); gleich(W.getComputedStyle(f).willChange, "auto", "Standbild ohne Ebene"); f.setAttribute("data-rig", "1"); gleich(W.getComputedStyle(f).willChange, "transform", "bewegte Figur mit Ebene");
+      var r = await W.fetch("img/hoehenlinien-hell-kachel.webp"), d = await W.fetch("img/hoehenlinien-dunkel-kachel.webp"); wahr(r.ok && d.ok, "beide Bilder da");
+    } finally { [["data-ruhig", ruhig], ["data-glas", glas], ["data-stil", stil]].forEach(function (a) { if (a[1] === null) de.removeAttribute(a[0]); else de.setAttribute(a[0], a[1]); }); s.exFavs = alt; W.go("#home"); await navRuhe(); }
+  });
   test("Freies Training: öffnet mit dem ersten Bildschirm, der Rest folgt von selbst; Rubriken blenden nur um; Zurück weiter unten steht sofort (Kevin 01.01.2027)", async function () {
     var s = W.state.db.settings, alt = s.exFavs, app = W.document.getElementById("app");
     function da() { return app.querySelectorAll(".frei-grid > :not([hidden])").length; }
