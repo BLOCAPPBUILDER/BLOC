@@ -262,8 +262,8 @@
    je Kachel ein anderer Ausschnitt; die Glasfläche darunter bleibt wie bei „Glas & Punkt“ */
 :root[data-stil="ivory"] .wb-kachel{ position:relative; isolation:isolate; }   /* Linien (::before, z-index -1) liegen über der Glasfläche, aber unter Figur und Text */
 :root[data-stil="ivory"] .wb-kachel::before{ content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; border-radius:inherit;
-  background:url("img/hoehenlinien-hell.svg") 50% 30%/300% auto no-repeat; opacity:.9; }
-:root[data-stil="ivory"][data-glas] .wb-kachel::before{ background-image:url("img/hoehenlinien-dunkel.svg"); opacity:1; }
+  background:url("img/hoehenlinien-hell-kachel.webp") 50% 30%/300% auto no-repeat; opacity:.9; }   /* fertiges Bild statt SVG: scripts/hoehenlinien-bauen.mjs */
+:root[data-stil="ivory"][data-glas] .wb-kachel::before{ background-image:url("img/hoehenlinien-dunkel-kachel.webp"); opacity:1; }
 :root[data-stil="ivory"] .wb-kachel:nth-child(3n+2)::before{ background-position:15% 65%; }
 :root[data-stil="ivory"] .wb-kachel:nth-child(3n)::before{ background-position:85% 10%; }
 :root[data-stil="ivory"] .wb-kachel.gewaehlt::before{ opacity:.55; }
@@ -656,6 +656,9 @@ label.gross-anf{ display:block; }
 :root[data-ruhig] .run-bg ~ .run-dock{ background:rgba(26,29,34,.94); }
 :root[data-ruhig][data-stil="ivory"]:not([data-glas]) .run-bg ~ .run-dock{ background:rgba(251,248,242,.97); }
 :root[data-ruhig] .wb-leiste{ background:var(--bg); }
+/* Jede bewegte Figur in den Kacheln auf ihrer eigenen Ebene: sonst zeichnet das Handy bei jedem Bild auch Kacheln, Linien und Schrift drumherum neu.
+   Gemessen auf Pixel 10a: 300 → 12 ms je Bild (Kevin 01.01.2027). Im Emulator ist davon nichts zu sehen. */
+:root[data-ruhig] .fig-illu[data-rig="1"]{ will-change:transform; }
 :root[data-ruhig] :is(.tk .tk-foto, .area-tile .at-foto, .pa-opt.pa-foto img, .ort-foto .of-bild, .ort-thumb img, .fk-rubriken i, .builder-neu::after){ filter:none !important; }
 :root[data-ruhig] .builder-neu::after{ filter:none !important; }
 :root[data-ruhig] :is(.tk .tk-foto, .at-foto)::before, :root[data-ruhig] :is(.tk .tk-foto, .at-foto)::after{ mix-blend-mode:normal !important; }

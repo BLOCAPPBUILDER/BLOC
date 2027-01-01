@@ -5,6 +5,11 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2027-01-01 · Übungskacheln flüssig, auf Kevins Pixel 10a gemessen (Fassung 2027-01-01-4, Handy 32)
+- **Ursache:** Jedes Bild einer bewegten Figur ließ das Handy auch Kachel, Schrift und die 42 langen Vektorpfade der Höhenlinien neu zeichnen. Betroffen waren alle Seiten mit Übungskacheln, auch die aufgeklappten Bereiche in „Übungen auswählen“. Im Emulator war das nicht zu sehen.
+- **Jetzt** (design-ivory.css): Auf Android liegt jede bewegte Figur in den Kacheln auf einer eigenen Ebene. Die Höhenlinien der Kacheln sind fertige Bilder (`img/hoehenlinien-*-kachel.webp`, `scripts/hoehenlinien-bauen.mjs`). Aussehen gleich.
+- **Gemessen** per USB auf dem Pixel 10a, helles Design, je zwei Durchgänge, Stile in der laufenden App eingesetzt: im Stand 300 → 12 ms je Bild, langsamstes Prozent beim Scrollen 350–400 → 15–20 ms; „Übungen auswählen“ 300 → 14 ms und 300–450 → 18–53 ms. Grafikspeicher rund 1,5 → 0,5 GB. Dunkles Design auf dem Handy noch nicht gemessen.
+
 ## 2027-01-01 · Höchstens ein Burpee je Training, auch bei „Intensiv“ (Fassung 2027-01-01-3, Handy 31)
 - **Fehler:** Die Sperre gegen einen zweiten Burpee galt nur bei „Mittel“. Bei „Intensiv“ kam selten einer dazu, mit mehreren Burpee-Sternen fast immer (139 von 168 Auslosungen).
 - **Jetzt** (js/13, `spZweiterBurpee`): eine Regel für Ziehen, Lückenschluss, Angleichen der Dauer, „Nach Schwerpunkt“ und Tauschen. Ausgelost: 0 von 1.920 mit zwei Burpees, Dauer unverändert getroffen.
