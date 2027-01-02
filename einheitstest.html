@@ -3182,7 +3182,7 @@
       W.state.db.workouts.push(w);
       W.state.db.settings.timerLauf = { route: "play", id: w.id };   // Kevin 15.12.: nur ein gemerkter laufender Timer führt zur Timer-Liste (sonst war er fertig → Heute)
       W.save(); syncAus();
-      fr = D.createElement("iframe"); fr.style.cssText = "width:375px;height:700px;position:fixed;left:-2000px;top:0"; fr.src = "index.html#play/" + w.id; D.body.appendChild(fr);
+      fr = document.createElement("iframe"); fr.style.cssText = "width:375px;height:700px;position:fixed;left:-2000px;top:0"; fr.src = "index.html#play/" + w.id; document.body.appendChild(fr);
       for (var mal = 1; mal <= 2; mal++) {
         await geladen(fr); await warte(1200);
         var F = fr.contentWindow;
@@ -4002,7 +4002,7 @@
     var dbAlt = dbSichern(), D = W.document, fr = null; syncAus();
     async function geladen(f) { for (var i = 0; i < 300; i++) { await warte(100); try { if (!f.contentWindow.vorNeuladen && f.contentWindow.state && f.contentWindow.state.db && f.contentWindow.document.getElementById("app").innerHTML) return; } catch (e) {} } }   // vorNeuladen: noch die alte Seite
     async function pruefen(start, was) {
-      fr = D.createElement("iframe"); fr.style.cssText = "width:375px;height:700px;position:fixed;left:-2000px;top:0"; fr.src = "index.html#home"; D.body.appendChild(fr);
+      fr = document.createElement("iframe"); fr.style.cssText = "width:375px;height:700px;position:fixed;left:-2000px;top:0"; fr.src = "index.html#home"; document.body.appendChild(fr);
       await geladen(fr); var F = fr.contentWindow;
       F.state.db.settings.introGesehen = true; await start(F); await warte(2500);
       wahr(F.document.getElementById("playerRoot").innerHTML !== "" && F.state.db.settings.timerLauf, was + ": Timer läuft und ist gemerkt");
@@ -4449,7 +4449,7 @@
       W.state.db.settings.introGesehen = true;
       for (var iw = 0; iw < 40 && !/Willkommen/.test(W.document.getElementById("overlayRoot").textContent); iw++) await warte(50);   // als erster Test: Willkommen-Fenster abwarten
       W.document.getElementById("overlayRoot").innerHTML = ""; W.syncGuard(); W.go("#home"); W.save();
-      fr = D.createElement("iframe"); fr.style.cssText = "width:375px;height:700px;position:fixed;left:-2000px;top:0"; fr.src = "index.html#home"; D.body.appendChild(fr);
+      fr = document.createElement("iframe"); fr.style.cssText = "width:375px;height:700px;position:fixed;left:-2000px;top:0"; fr.src = "index.html#home"; document.body.appendChild(fr);
       await geladen(fr); var A = fr.contentWindow; await warte(300);
       A.stPlaene().push({ id: "m3a", name: "Nur in A", ids: ["bench-press"], updatedAt: Date.now() }); A.save(); await warte(150);
       for (var ib = 0; ib < 100 && !W.stPlaene().some(function (p) { return p.name === "Nur in A"; }); ib++) await warte(50);   // unter Last kommt die Nachricht später; vorher speichern hieße: die Fenster-Frage erscheint (richtig so, aber hier nicht gemeint)
@@ -5537,6 +5537,20 @@
       W.ringLauf(h, 60000, 44980, true); wahr(h._an === an, "kein Neuaufbau"); W.ringLauf(h, 60000, 30000, false); wahr(an.every(function (a) { return a.playState === "paused" && Math.abs(a.currentTime - 30000) < 1; }), "angehalten auf der Hälfte");
       W.ringLauf(h, 20000, 20000, true); wahr(h._an !== an && Math.abs(h._an[0].currentTime) < 60, "neuer Schritt, neuer Lauf"); W.ringLauf(h, 20000, 0, false); gleich(W.getComputedStyle(h.querySelector('[data-r="k"]')).opacity, "0", "am Ende leer");
     } finally { h.remove(); }
+  });
+  test("Sperre gegen fremde Quellen: steht in index.html und greift (fehlte vom 14.11.2026 bis 02.01.2027 unbemerkt)", async function () {
+    var m = W.document.querySelector('meta[http-equiv="Content-Security-Policy"]'), c = m ? m.content : "";
+    wahr(c, "Sperre fehlt in index.html");
+    ["default-src 'self'", "connect-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'none'", "frame-src 'none'"].forEach(function (t) { wahr(c.indexOf(t) > -1, t); });
+    wahr(/script-src 'self'(;| 'unsafe-inline';)/.test(c), "Skripte nur aus eigener Quelle");
+    var gemeldet = await new Promise(function (ok) {
+      var zeit = setTimeout(function () { fertig(""); }, 3000);
+      function h(e) { if (/^img-src/.test(e.violatedDirective)) fertig(e.blockedURI); }
+      function fertig(x) { clearTimeout(zeit); W.document.removeEventListener("securitypolicyviolation", h); ok(x); }
+      W.document.addEventListener("securitypolicyviolation", h);
+      new W.Image().src = "https://fremd.invalid/x.png";
+    });
+    wahr(/fremd\.invalid/.test(gemeldet), "fremdes Bild wird blockiert");
   });
   test("Stile: keine :has-Regel, die bei jeder Textänderung die ganze Seite neu berechnen lässt (Ziel „*“ oder nur eine Pseudoklasse)", function () {
     var schlimm = [];
