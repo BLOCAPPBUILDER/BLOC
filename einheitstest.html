@@ -6050,6 +6050,24 @@
     s.studio["wall-sit"].log = []; W.state.db.history = []; W.navStack = ["#home", "#studio/wall-sit", "#playst/wall-sit"]; W.launchPlayer(W.studioRun(W.findExercise("wall-sit")), { type: "studio", id: "wall-sit" }); gleich(W.playerState.frei, null, "außerhalb kein freier Timer");
     t30Lauf(); gleich(s.studio["wall-sit"].log.length, 0, "keine Sätze"); W.exitPlayer();
   }); });
+  test("Freies Training: derselbe Satz-Screen wie im BLOC – Speichern mit Ton, Satz löschen, Werte über den Stift, ✓ speichert alles", function () { freiWelt(function (s) {
+    var A = "leg-press", D = W.document, or = D.getElementById("overlayRoot"), toene = [], pb = W.phaseBeep, gb = W.goBack, zur = [], q = function (x) { return D.querySelector("#satzRoot " + x); };
+    W.phaseBeep = function (a) { toene.push(a); }; W.goBack = function (h) { zur.push(h); };
+    try {
+      s.sound = true; s.studio = {}; s.einheiten = []; s.exFavs = [A]; W.navStack = ["#home", "#frei", "#studio/" + A]; W.renderStudioKarte(A);
+      wahr(q(".satz-tab") && !q(".satz-leiste") && !D.querySelector(".st-hero"), "Layout des BLOCs ohne Übungsleiste"); gleich(q("[data-satzset]").textContent, W.t("save"), "Knopf");
+      var satz = function (kg, w) { W.satzSperren = {}; q(".satz-kg").value = kg; q(".satz-w").value = w; klick(q("[data-satzset]")); if (or.querySelector("[data-ok]")) klick(or.querySelector("[data-ok]")); };
+      satz("100", "12"); gleich(toene, ["tick"], "Ton"); satz("100", "11"); gleich(s.studio[A].log[0].s.length, 2, "zwei Sätze"); gleich(s.studio[A].log[0].f, 1, "freie Runde"); wahr(!q("[data-satzweiter]") && !q("[data-satzfertig]"), "noch nicht fertig");
+      klick(q('[data-satzedit="0"]')); klick(q("[data-satzweg]")); gleich(s.studio[A].log[0].s.map(function (x) { return x[1]; }), [11], "erster Satz gelöscht");
+      klick(q("[data-zielauf]")); wahr(!q("[data-zieleinheit]"), "Einheit mitten im Training fest"); klick(q('[data-zielfeld="pause"] [data-zielp]')); gleich(W.satzPauseSek(A), 75, "Pause"); var n = q(".sz-notiz"); n.value = "Sitz 4"; n.dispatchEvent(new W.Event("input")); gleich(s.studio[A].notiz, "Sitz 4", "Notiz");
+      klick(q('[data-zielfeld="saetze"] [data-zielm]')); satz("100", "10"); wahr(q("[data-satzweiter]"), "zwei von zwei: weiter zur Übersicht");
+      W.studioSatzLog("push-ups", 0, 15); klick(q("[data-satzsave]")); klick(or.querySelector("[data-trok]")); gleich([s.einheiten.length, s.einheiten[0].plan, s.einheiten[0].saetze, zur], [1, "", 3, ["#frei"]], "ein freies Training mit beiden Übungen");
+    } finally { W.phaseBeep = pb; W.goBack = gb; W.studioPauseStop(); or.innerHTML = ""; D.getElementById("app").innerHTML = ""; }
+  }); });
+  test("Meldung mit Knopf steht in der Bildschirmmitte", function () {
+    var el = W.toastKnopf("Gehört zum Training von 13:55", "Eigenes Training", function () {}, 500), r = el.getBoundingClientRect(), b = W.document.documentElement.clientWidth;
+    wahr(Math.abs((r.left + r.right) / 2 - b / 2) < 2, "Mitte " + (r.left + r.right) / 2 + " von " + b); el.remove();
+  });
   test("Übungen auswählen: Tippen merkt vor, erst der Knopf setzt die Sterne; Zurück fragt nach", function () { freiWelt(function (s) {
     s.stTrain = []; s.stAusr = []; W.navStack = ["#home", "#frei", "#freiwahl"]; W.freiQuery = "beinpresse"; W.renderFreiWahl(); var app = W.document.getElementById("app"), or = W.document.getElementById("overlayRoot"), alt = W.parseHash, zur = 0, gb = W.goBack; W.parseHash = function () { return ["freiwahl"]; }; W.goBack = function () { zur++; };
     try { wahr(app.querySelector("[data-freidazu]").disabled, "leer gesperrt"); klick(app.querySelector('[data-freiex="leg-press"]')); gleich([W.freiWahl, s.exFavs, app.querySelectorAll("[data-freiraus]").length], [["leg-press"], [], 1], "vorgemerkt");

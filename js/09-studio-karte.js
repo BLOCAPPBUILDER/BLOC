@@ -913,6 +913,7 @@ function openScheibenSheet(kgWert){
 function renderStudioKarte(id){
   var ex = findExercise(id);
   if(!ex){ go("#timers"); return; }
+  if(freiSatzAn(id)) return renderFreiSatz(id);   // Freies Training: derselbe Satz-Screen wie im BLOC (js/22-satz-training.js)
   var koerper = studioNurBlock(ex);   // Übung ohne Gewicht (Air): Sätze × Wiederholungen oder Timer, kein Gewichtsfeld
   if(studioPause && studioPause.id !== id) studioPauseStop();
   var e = studioEintrag(id) || {}, z = studioZiel(id), bereich = studioBereich(id);
@@ -983,11 +984,8 @@ function renderStudioKarte(id){
         '<div class="st-feld"><label>'+esc(t("stReps"))+'</label><div class="stepper st-step">'+
           '<button type="button" data-wminus>&minus;</button><input type="number" inputmode="numeric" id="st-w" value="'+v.wdh+'"><button type="button" data-wplus>&plus;</button></div></div>'+
       '</div>'+
-      (!koerper && !studioNachZeit(id) ? '<div class="sg-pct" data-sgpct="'+esc(id)+'"></div>' : '')+   // „≈ x % deines Maximums“
-      // einstellbarer Schritt der +/−-Knöpfe; bei Langhantel-Übungen dazu der Scheibenrechner
-      (koerper ? '' : '<div class="st-schritt">'+esc(t("stSchritt"))+': '+[1, 2.5, 5, 10].map(function(sc){
-        return '<button type="button" class="fc-chip'+(z.schritt === sc ? ' on' : '')+'" data-stschritt="'+sc+'">'+studioKg(sc)+'</button>'; }).join("")+
-        (studioLanghantel(ex) ? '<button type="button" class="st-scheiben" data-stscheiben>'+esc(t("scheibenLink"))+'</button>' : '')+'</div>')+
+      // Schrittwahl und „≈ x % deines Maximums“ sind hier weg (Kevin 02.01.2027: Gewicht kommt meist über die Tastatur); bei Langhantel-Übungen bleibt der Scheibenrechner
+      (!koerper && studioLanghantel(ex) ? '<div class="st-schritt"><button type="button" class="st-scheiben" data-stscheiben>'+esc(t("scheibenLink"))+'</button></div>' : '')+
       '<button type="button" class="btn btn-primary st-los" data-stset>✓ '+esc(t("stSetDone"))+' '+((h ? h.s.length : 0)+1)+'</button>'+
       (studioPR ? '<div class="st-pr" role="status"><span class="st-pr-stern" aria-hidden="true">★</span><div><b>'+esc(t(studioPR.art === "rm" ? "stPrRm" : "stPrTitel"))+'</b><small>'+
         esc(studioPR.art === "wdh" ? t("stPrWdhText", { w:studioPR.w, v:studioPR.vorher }) :
@@ -1053,13 +1051,6 @@ function renderStudioKarte(id){
         app.querySelectorAll("[data-strpe]").forEach(function(c){ var an = +c.getAttribute("data-strpe") === studioRpeWahl; c.classList.toggle("on", an); c.setAttribute("aria-pressed", an); });
       });
     });
-    app.querySelectorAll("[data-stschritt]").forEach(function(b){
-      b.addEventListener("click", function(){
-        z.schritt = +b.getAttribute("data-stschritt");
-        eintrag().schritt = z.schritt; save();
-        app.querySelectorAll("[data-stschritt]").forEach(function(c){ c.classList.toggle("on", c === b); });
-      });
-    });
     an("[data-stscheiben]", function(){ openScheibenSheet(kgWert()); });
   }
   an("[data-stset]", function stSatz(ok){
@@ -1086,6 +1077,7 @@ function renderStudioKarte(id){
     trainingNachSatz(id);
     save();
     vibrate([40, 30, 70]);
+    if(state.db.settings.sound) phaseBeep("tick");   // derselbe Ton wie im BLOC
     satzFeedback(l.s.length, satzText(satz), !!studioPR);   // große Bestätigung mitten auf dem Bildschirm
     if(blKontext && !blKontext.letzte) studioPauseStop(); else studioPauseStart(id, pause);   // im Block geht es ohne Pause zur nächsten Übung
     neu();
@@ -1113,7 +1105,6 @@ function renderStudioKarte(id){
   an("[data-stblock]", function(){ studioPauseStop(); go("#studio/"+app.querySelector("[data-stblock]").getAttribute("data-stblock")); });
   an("[data-stinfo]", function(){ openExInfo(id, false, null, { nachher:neu }); });
   sgBinden(app, id, function(){ neu(); });
-  sgProzentBinden(app, id, kgIn, wIn);
   an("[data-ststats]", function(){ openStudioStats(id); });
   an(".topbar [data-exfav]", function(){ exFavTipp(id, neu); });
   studioTimerBinden(id, eintrag, neu);
