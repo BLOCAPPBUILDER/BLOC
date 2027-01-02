@@ -53,6 +53,7 @@ function uhrMitBloc(p, fn){
   try{ return fn(); } finally { stPlanAktiv = alt; }
 }
 function uhrWorkout(ref, figuren){
+  if(ref === "frei") return uhrFrei(figuren);
   var plan = String(ref).indexOf("plan:") === 0 ? stPlanFind(ref.slice(5)) : null;
   return uhrMitBloc(plan, function(){ return uhrWorkoutBauen(ref, figuren); });
 }
@@ -91,6 +92,28 @@ function uhrPlanRun(p){
   var vorh = (state.db.myWorkouts || []).filter(function(x){ return x.fromPlan === p.id; })[0];
   return myRun({ id:vorh ? vorh.id : "uhr-"+p.id, name:p.name, mode:"individual", reps:6, work:30, rest:10, blockRest:p.blockRest != null ? p.blockRest : 60, items:planMitItems(p), fromPlan:p.id });
 }
+/* Eine Übung für „Satz für Satz“ auf der Uhr, mit den Werten des gerade geltenden BLOCs (uhrMitBloc) */
+function uhrUebung(id, figuren){
+  var ex = findExercise(id), z = studioZiel(id), b = studioBereich(id), l = studioLetzte(id, true), koerper = studioNurBlock(ex), zeit = studioNachZeit(id);
+  figuren[id] = 1;
+  /* schritt/pause/mitKg/zeit: was die Uhr zum Ändern braucht (Test 17, D); tipp: auf dem Handy wartet ein Vorschlag */
+  var u = { id:id, name:uhrExName(id), fig:id, saetze:z.saetze, wdh:zeit ? studioTimer(id).work : z.wdh, kg:koerper ? 0 : studioArbeitsKg(id), zuletzt:l ? studioLetzteText(l) : "",
+            schritt:z.schritt, pause:satzPauseSek(id), mitKg:koerper ? 0 : 1 };
+  /* Test 30, 14/15: n × wdh Sekunden je Satz mit np Sekunden dazwischen, seite = links und rechts. Ältere Uhr-Fassungen überlesen diese Felder. */
+  if(zeit){ var tz = studioTimer(id); u.zeit = 1; if(tz.n > 1){ u.n = tz.n; u.np = tz.np; } } else u.ziel = b.min+"–"+b.max;
+  if(ex && ex.perSide) u.seite = 1;
+  return u;
+}
+/* Freies Training auf der Uhr (Kevin 02.01.2027): die Übungen mit Stern als eine Liste, kein BLOC gilt. frei = 1: die Uhr zeigt erst die Liste, jede Übung ist einzeln wählbar,
+   und das Training endet nie von selbst. Dehnübungen haben keine Sätze und fehlen. Sätze kommen mit workout "frei" zurück (uhrSatzEintragen). null = keine Übung mit Stern */
+var UHR_FREI_MAX = 60;
+function uhrFrei(figuren){
+  return uhrMitBloc(null, function(){
+    var ids = freiIds().filter(function(id){ return !exIsStretch(id); }).slice(0, UHR_FREI_MAX);
+    if(!ids.length) return null;
+    return { id:"frei", name:t("trFrei"), info:planAnzahl(ids.length), art:"saetze", frei:1, uebungen:ids.map(function(id){ return uhrUebung(id, figuren); }) };
+  });
+}
 function uhrWorkoutBauen(ref, figuren){
   try{
     var o = kalAufloesen(progEintrag(ref));
@@ -106,19 +129,10 @@ function uhrWorkoutBauen(ref, figuren){
         studioTippsWartend = wartendAlt;
         if(leicht.length) w.leicht = leicht;
         w.uebungen = stPlanIds(p).map(function(id){
-          var ex = findExercise(id), z = studioZiel(id), b = studioBereich(id), e = studioEintrag(id) || {}, l = studioLetzte(id, true), koerper = studioNurBlock(ex), zeit = studioNachZeit(id);
-          figuren[id] = 1;
-          /* schritt/pause/mitKg/zeit: was die Uhr zum Ändern braucht (Test 17, D); tipp: auf dem Handy wartet ein Vorschlag */
-          var u = { id:id, name:uhrExName(id), fig:id, saetze:z.saetze, wdh:zeit ? studioTimer(id).work : z.wdh, kg:koerper ? 0 : studioArbeitsKg(id), zuletzt:l ? studioLetzteText(l) : "",
-                    schritt:z.schritt, pause:satzPauseSek(id), mitKg:koerper ? 0 : 1 };
-          /* Test 30, 14/15: n × wdh Sekunden je Satz mit np Sekunden dazwischen, seite = links und rechts, bl = Übungen mit derselben Kennung sind ein Supersatz oder Zirkel.
-             Ältere Uhr-Fassungen überlesen diese Felder. */
-          if(zeit){ var tz = studioTimer(id); u.zeit = 1; if(tz.n > 1){ u.n = tz.n; u.np = tz.np; } } else u.ziel = b.min+"–"+b.max;
-          if(ex && ex.perSide) u.seite = 1;
-          var blk = planBlockVon(p, id); if(blk) u.bl = String(blk.b);
-          if(leicht.length) u.saetzeLeicht = leichtSaetze(z.saetze);
+          var u = uhrUebung(id, figuren), blk = planBlockVon(p, id), tw = uhrTippWerte(id, tipps[id]);
+          if(blk) u.bl = String(blk.b);   // Übungen mit derselben Kennung sind ein Supersatz oder Zirkel
+          if(leicht.length) u.saetzeLeicht = leichtSaetze(u.saetze);
           if(tipps[id]) u.tipp = 1;
-          var tw = uhrTippWerte(id, tipps[id]);
           if(tw) Object.keys(tw).forEach(function(k){ u[k] = tw[k]; });
           return u;
         });
@@ -217,6 +231,7 @@ function uhrDaten(){
     grenze:coachModus() !== "aus" && runHrMax() ? Math.round(COACH_ANTEIL*runHrMax()) : 0,   // Coach, wenn die Uhr allein läuft
     hfmax:(typeof runHrMax === "function" && runHrMax()) ? Math.round(runHrMax()) : 190,
     favoriten:liste(favRefs),
+    frei:uhrWorkout("frei", figuren),
     workout:{ blocs:liste(lw.blocs), katalog:katalog(lw) },
     mobility:{ blocs:liste(lm.blocs.concat(ls.blocs)), katalog:katalog(lm, "Mobility").concat(katalog(ls, "Stretch")) },
     timer:liste((state.db.workouts || []).filter(function(x){ return x.items && x.items.length; }).map(function(x){ return "tw:"+x.id; }))
@@ -361,14 +376,17 @@ function garminStand(){ try{ var l = JSON.parse(localStorage.getItem(GARMIN_W) |
 function garminPruefzahl(s){ var h = 5381; for(var i = 0; i < s.length; i++) h = (h*33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36)+"."+s.length; }
 function garminMerken(ref, h){
   var l = garminStand().filter(function(x){ return x[0] !== ref; }); if(h) l.unshift([ref, h]);
-  try{ localStorage.setItem(GARMIN_W, JSON.stringify(l.slice(0, 10))); }catch(e){}
+  try{ localStorage.setItem(GARMIN_W, JSON.stringify(l.filter(function(x, i){ return i < 10 || x[0] === "frei"; }))); }catch(e){}
 }
 function garminWorkoutsNeu(){
-  return garminStand().filter(function(x){ return /^(plan|my|tw):/.test(x[0]); }).map(function(x){
+  return garminStand().filter(function(x){ return /^(plan|my|tw):|^frei$/.test(x[0]); }).map(function(x){
     var l = garminWorkoutTeile(x[0]); return l[0].fehlt || garminPruefzahl(JSON.stringify(l)) === x[1] ? null : { ref:x[0], l:l };
   }).filter(Boolean);
 }
 function garminEintrag(w){ return w ? [String(w.id), String(w.name || ""), String(w.info || ""), w.art === "saetze" ? "s" : "t"] : null; }
+function garminFreiEintrag(u){
+  return [u.id, u.name, u.saetze+" × "+(u.n > 1 ? u.n+"×" : "")+u.wdh+(u.zeit ? " s" : "")+(u.mitKg && u.kg > 0 ? " · "+String(u.kg).replace(".", currentLang() === "en" ? "." : ",")+" kg" : "")];
+}
 function garminRubriken(l){
   var pos = {}, r = [];
   l.forEach(function(w){ if(!(w.g in pos)){ pos[w.g] = r.length; r.push([w.g, []]); } r[pos[w.g]][1].push(garminEintrag(w)); });
@@ -391,10 +409,10 @@ function garminIndex(d){
 /* Connect IQ weist große Nachrichten ab (FAILURE_MESSAGE_TOO_LARGE, gemessen bei rund 18 KB): der Katalog (wk, mk) geht in Stücken hinterher */
 var GARMIN_TEIL = 5000, garminFolge = 0;
 function garminNachrichten(d){
-  var x = garminIndex(d), kat = { wk:x.wk, mk:x.mk };
+  var x = garminIndex(d), kat = { wk:x.wk, mk:x.mk, fr:d.frei ? [["", d.frei.uebungen.map(garminFreiEintrag)]] : [] };   // fr: Freies Training, je Übung [Kennung, Name, Angaben]
   delete x.wk; delete x.mk;
   var l = [{ art:"index", d:x }];
-  ["wk", "mk"].forEach(function(k){
+  ["wk", "mk", "fr"].forEach(function(k){
     var teile = [[]], n = 0;
     kat[k].forEach(function(rubrik){ rubrik[1].forEach(function(e){
       var lang = JSON.stringify(e).length, t = teile[teile.length-1];
@@ -643,7 +661,7 @@ function uhrSatzEintragen(s){
   }
   if(!l){
     l = { at:s.at, s:[], letzte:s.at, uhr:s.sid };
-    if(b) l.b = b;
+    if(b) l.b = b; else if(s.workout === "frei") l.f = 1;   // wie auf dem Handy: diese offene Runde übernimmt kein BLOC (rundenGetrennt)
     var kgVor = uhrMitBloc(p, function(){ var e = studioEintrag(s.uebung); return e ? e.kg : undefined; });
     if(kgVor !== undefined) l.kgVor = kgVor;
     if(b && planLeichtAm(b, kalTagKey(s.at))) l.leicht = true;
@@ -707,8 +725,9 @@ function uhrSpeichern(sid, auto){
   var r = uhrRunden(sid);
   if(!r.length) return null;
   var b = r[0].l.b || "", p = b ? stPlanFind(b) : null, tag = studioTag(r[0].l.at), x = uhrEinheit(sid), neu = !x;
-  if(neu && b){   // auf dem Handy begonnene Übungen desselben Trainings gehören dazu
-    Object.keys(studioAlle()).forEach(function(id){ ((studioAlle()[id] || {}).log || []).forEach(function(l){ if(!l.zu && !l.uhr && l.letzte && l.b === b && studioTag(l.at) === tag && (l.s || []).length) l.uhr = sid; }); });
+  var frei = !b && r.some(function(q){ return q.l.f; });
+  if(neu && (b || frei)){   // auf dem Handy begonnene Übungen desselben Trainings gehören dazu
+    Object.keys(studioAlle()).forEach(function(id){ ((studioAlle()[id] || {}).log || []).forEach(function(l){ if(!l.zu && !l.uhr && l.letzte && (b ? l.b === b : l.b == null && l.f) && studioTag(l.at) === tag && (l.s || []).length) l.uhr = sid; }); });
     r = uhrRunden(sid);
   }
   var von = Math.min.apply(null, r.map(function(q){ return q.l.at; })), bis = Math.max.apply(null, r.map(function(q){ return q.l.letzte || q.l.at; }));
@@ -939,7 +958,7 @@ function uhrNachUebernahme(l, erg){
     else if(erg.unmoeglich) showToast(t("uhrUnmoeglich", { n:erg.unmoeglich }));
     if(erg.n || erg.korrigiert || erg.verworfen || erg.timer || erg.lauf || erg.trainings.length){   // Startseite und Kalender zeigen es gleich
       var seite = parseHash()[0] || "home", ov = document.getElementById("overlayRoot");
-      if(["home", "kalender", "stats"].indexOf(seite) > -1 && !(ov && ov.innerHTML)){ var y = window.scrollY; render(); window.scrollTo(0, y); }
+      if(["home", "kalender", "stats", "frei"].indexOf(seite) > -1 && !(ov && ov.innerHTML)){ var y = window.scrollY; render(); window.scrollTo(0, y); }
     }
     if(!uhrTerminFragen()) kalTimerFragen();
 }
