@@ -5,6 +5,17 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2027-01-02 · Freies Training: Sätze eintragen wie im BLOC (Fassung 2027-01-02-3, Handy 35)
+- **Kevin:** Layout genau wie im BLOC, angefangene Sätze entfernen können, unten nur „Speichern“, Ton beim Speichern eines Satzes, Schrittwahl weg, Meldung nicht in der Mitte.
+- **Jetzt** (js/22, `renderFreiSatz`): dieselbe Seite wie „Satz für Satz“ mit einer Übung, ohne Übungsleiste. Unten „Speichern“ je Satz, erledigte Sätze antippen = ändern oder löschen, derselbe Ton. Nach dem letzten Satz „Nächste Übung“ zurück zur Übersicht; ✓ oben speichert das ganze freie Training. Übungen nach Zeit laufen mit „Los“.
+- **Stift** neben dem Ziel: Sätze, Wiederholungen oder Zeit, Pause und Notiz (stehen beim BLOC auf der BLOC-Seite). Satztyp (Aufwärmen, Drop) gibt es hier wie im BLOC nicht mehr.
+- **Übungskarte** außerhalb (Suche, Katalog): Schrittwahl und „≈ %“ sind weg, der Ton kommt auch dort. Früher gewählte Schritte gelten weiter.
+- **Fehler:** Meldungen mit Knopf („Eigenes Training“) saßen zur Hälfte links außerhalb (`translateX(-50%)` blieb stehen).
+
+## 2027-01-02 · Freies Training als feste Rubrik im Uhr-Menü (Wear 0.30-test und Garmin, Web unverändert)
+- **Kevin:** soll direkt bei Favoriten, Workout usw. eine eigene Rubrik sein. Bisher war der Eintrag ausgeblendet, solange die Uhr keine Stern-Übungen vom Handy hatte.
+- **Jetzt:** Er steht immer unter „Favoriten“. Ohne Stern-Übungen zeigt er „0 Übungen“ und innen den Hinweis, sie in BLOC mit Stern zu merken.
+
 ## 2027-01-02 · Freies Training auf der Uhr, Pixel Watch und Garmin (Fassung 2027-01-02-2, Handy 34, Wear 0.29-test)
 - **Kevin:** Auf der Uhr durch die Favoriten scrollen und frei trainieren, auch auf der Garmin. „Favoriten“ und „Freies Training“ sind zwei eigene Einträge im Menü.
 - **Uhr:** „Freies Training“ zeigt die Stern-Übungen mit Sätzen und Gewicht. Antippen öffnet die Übung; sind ihre Sätze und die Pause vorbei, geht es zurück zur Liste. ⏭ und Zurück führen auch dorthin, das Training bleibt offen („Offen · 3 Sätze“). Beendet wird nur über „Training speichern“.

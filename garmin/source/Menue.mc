@@ -143,8 +143,8 @@ class MenueView extends WatchUi.View {
             else { heuteText = T("Kein Programm aktiv", "No programme active"); }
             add("Play", heuteText, :play, true, "s:play");
             add(T("Favoriten", "Favourites"), (l("fav").size() + l("lfav").size()) + T(" gespeichert", " saved"), :stern, false, "s:fav");
-            var fl = freiListe();
-            if (fl.size() > 0) { add(T("Freies Training", "Free training"), freiSaetze() > 0 ? T("Offen · ", "Open · ") + satzWort(freiSaetze()) : fl.size() + (fl.size() == 1 ? T(" Übung", " exercise") : T(" Übungen", " exercises")), :figur, false, "s:frei"); }
+            var fl = freiListe();   // feste Rubrik, auch ohne Stern-Übungen
+            add(T("Freies Training", "Free training"), freiSaetze() > 0 ? T("Offen · ", "Open · ") + satzWort(freiSaetze()) : fl.size() + (fl.size() == 1 ? T(" Übung", " exercise") : T(" Übungen", " exercises")), :figur, false, "s:frei");
             add("Workout", T("BLOCs & Katalog", "BLOCs & catalogue"), :hantel, false, "s:workout");
             add("Mobility & Stretch", T("BLOCs & Katalog", "BLOCs & catalogue"), :mobil, false, "s:mob");
             add("Timer", T("Gespeicherte Timer", "Saved timers"), :uhr, false, "s:timer");

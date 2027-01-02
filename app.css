@@ -658,7 +658,7 @@ body.dz-mode{ user-select:none; -webkit-user-select:none; cursor:grabbing; }
   animation:toastIn .18s ease both; transition:opacity .35s;   /* eigene Bewegung: fabIn hob translateX(-50%) auf, die Meldung saß rechts statt in der Mitte */
 }
 .toast.weg{ opacity:0; }
-.toast.toast-knopf{ left:0; right:0; margin:0 auto; display:flex; align-items:center; gap:14px; pointer-events:auto; width:max-content; text-align:left; padding:8px 10px 8px 18px; }
+.toast.toast-knopf{ left:0; right:0; margin:0 auto; transform:none; display:flex; align-items:center; gap:14px; pointer-events:auto; width:max-content; text-align:left; padding:8px 10px 8px 18px; }
 .toast-knopf span{ min-width:0; }   /* Meldung mit Knopf (Teil-Training angehängt) */
 .toast-knopf button{ flex:none; border:none; background:none; color:var(--accent); font:inherit; font-weight:700; padding:6px 8px; cursor:pointer; white-space:nowrap; }
 /* Piktogramme: Strichfigur, zwei Posen im Wechsel */
@@ -2727,6 +2727,9 @@ details > summary{ min-height:44px; box-sizing:border-box; }
 .sg-ok:focus-visible, .sg-weiss:focus-visible, .sg-zeilenknopf:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
 .sg-karte{ margin:4px 0 8px; }
 .sz-ziel{ margin:6px 0 8px; padding:10px 12px 12px; font-size:14px; }   /* Zielwerte beim ersten Mal (Satz-Training) */
+.satz-root .sz-notiz{ width:100%; margin-top:10px; padding:10px 12px; border:1px solid var(--tr-rand, rgba(255,255,255,.25)); border-radius:12px; background:transparent; color:inherit; font:inherit; font-size:16px; resize:vertical; }
+.satz-stift{ border:0; background:none; color:inherit; opacity:.65; padding:8px 10px; margin:-8px 0; vertical-align:middle; cursor:pointer; }
+.satz-stift svg{ width:15px; height:15px; display:block; }
 .sz-kopf{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 8px; }
 .sz-kopf b{ flex:none; font-size:14px; font-weight:650; }
 .sz-kopf .pz-einheit{ flex:1; max-width:250px; margin:0; }

@@ -1655,11 +1655,7 @@
       var logH = daten().settings.studio["leg-press"].log, lastL = logH[logH.length - 1];
       pruefe(lastL.s[lastL.s.length - 1][2] === "w", "Satztyp nicht gespeichert: " + JSON.stringify(lastL.s));
       pruefe(!$(".st-pr") && $('[data-sttyp="n"].on'), "Aufwärmsatz meldet einen Rekord oder der Typ springt nicht zurück");
-      klick('[data-stschritt="5"]');
-      pruefe(daten().settings.studio["leg-press"].schritt === 5, "Schritt nicht gespeichert");
-      eingeben($("#st-kg"), "60");
-      klick("[data-kgplus]");
-      pruefe($("#st-kg").value === "65", "Schritt 5 wirkt nicht: " + $("#st-kg").value);
+      pruefe(!$(".st-schritt") && !$("[data-sgpct]"), "Schrittwahl und „≈ %“ stehen noch auf der Karte");
       klick("[data-stundo]");   // den Aufwärmsatz wieder entfernen, damit die weiteren Prüfungen von einem Satz ausgehen
       await bis(function () { return !/Aufw\./.test($(".st-heute").textContent); }, 3000, "Aufwärmsatz gelöscht");
       // Statistik: Sichten Gewicht · 1RM · Volumen, Rekord-Stern an der Einheit mit Steigerung
@@ -1741,7 +1737,7 @@
       W.studioModusSetzen("push-ups", "saetze");   // die Übungskarte darf weiter Satz für Satz oder mit Timer laufen; hier Satz für Satz
       W.go("#studio/push-ups");
       await bis(function () { return $("#st-w"); }, 3000, "Karte im Satz-Modus ohne Gewichtsfeld");
-      pruefe(!$("#st-kg") && !$("[data-stschritt]") && !$("[data-stscheiben]"), "Ohne Gewicht: kein kg-Feld, kein Schritt");
+      pruefe(!$("#st-kg") && !$("[data-stscheiben]"), "Ohne Gewicht: kein kg-Feld");
       eingeben($("#st-w"), "15");
       klick("[data-stset]");
       await bis(function () { return /15 Wdh\./.test($(".st-heute").textContent); }, 3000, "Satz ohne Gewicht steht unter Heute");
@@ -2409,7 +2405,7 @@
         klick("[data-frwahl]"); await bis(function () { return $("#fw-q"); }, 2000, "Übungen auswählen");
         klick($('details[data-katgr="fw-beine"] > summary')); klick(auf('[data-freiex="leg-press"]')); klick("[data-freidazu]");
         klick(await bis(function () { return $('.frei-grid [data-studio="leg-press"]'); }, 2000, "Karte der Beinpresse"));
-        (await bis(function () { return $("#st-kg"); }, 2000, "Übungskarte")).value = "80"; $("#st-w").value = "10"; klick("[data-stset]"); klick(".topbar .back");
+        (await bis(function () { return $("#satzRoot .satz-kg"); }, 2000, "Satz-Screen wie im BLOC")).value = "80"; $("#satzRoot .satz-w").value = "10"; klick("#satzRoot [data-satzset]"); klick("#satzRoot [data-satzexit]");
         await bis(function () { return $(".frei-grid .fr-ok"); }, 2000, "Haken auf der Karte"); klick("[data-trsave]");
         klick(await bis(function () { return $("#overlayRoot [data-ok]") || $("#overlayRoot .btn-primary"); }, 2000, "Speichern-Fenster"));
         await bis(function () { return (s.einheiten || []).length === 1; }, 2000, "gespeichert"); pruefe(s.einheiten[0].plan === "" && s.einheiten[0].saetze === 1 && s.einheiten[0].vol === 800, "Ergebnis: " + JSON.stringify(s.einheiten[0]));

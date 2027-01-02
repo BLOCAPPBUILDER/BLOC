@@ -67,7 +67,8 @@ class MenueBildschirm extends Bildschirm {
                 kopf = "";
                 add("Play", h != null || lh != null ? Texte.s("Heute: ", "Today: ") + (h == null ? lauf(lh) : lh == null ? h.name : h.name + " & " + (lh.rad ? "Bike" : "Run")) : d.programmName.isEmpty() ? Texte.s("Kein Programm aktiv", "No programme active") : Texte.s("Heute nichts geplant", "Nothing planned today"), PLAY, true, () -> oeffne("play", true));
                 add(Texte.s("Favoriten", "Favourites"), d.favoriten.size() + d.laufFavs.size() + Texte.s(" gespeichert", " saved"), STERN, false, () -> oeffne("fav", true));
-                if (d.frei != null) { Sitzung fs = freiOffen(); add(Texte.s("Freies Training", "Free training"), fs != null ? Texte.s("Offen · ", "Open · ") + saetze(fs.gesamt()) : d.frei.info, freiIcon(), false, () -> oeffne("frei", true)); }
+                Sitzung fs = freiOffen();   // feste Rubrik, auch ohne Stern-Übungen (Kevin 02.01.2027)
+                add(Texte.s("Freies Training", "Free training"), fs != null ? Texte.s("Offen · ", "Open · ") + saetze(fs.gesamt()) : d.frei == null ? Texte.s("0 Übungen", "0 exercises") : d.frei.info, freiIcon(), false, () -> oeffne("frei", true));
                 add("Workout", Texte.s("BLOCs & Katalog", "BLOCs & catalogue"), HANTEL, false, () -> oeffne("workout", true));
                 add("Mobility & Stretch", Texte.s("BLOCs & Katalog", "BLOCs & catalogue"), MOBIL, false, () -> oeffne("mob", true));
                 add("Timer", Texte.s("Gespeicherte Timer", "Saved timers"), UHR, false, () -> oeffne("timer", true));
@@ -172,7 +173,7 @@ class MenueBildschirm extends Bildschirm {
         return (z, c, x, y, g, col) -> f.zeichne(c, z.p, x, y, g * 1.55f, z.alpha, SystemClock.uptimeMillis(), false);
     }
     /** Im Startmenü: die Figur der ersten Stern-Übung, damit es nicht wie „Favoriten“ aussieht */
-    private Zeichner.Icon freiIcon() { Daten.Workout w = uhr.daten.frei; return w == null || w.uebungen.isEmpty() ? HANTEL : figurIcon(w.uebungen.get(0).fig); }
+    private Zeichner.Icon freiIcon() { Daten.Workout w = uhr.daten.frei; return w == null || w.uebungen.isEmpty() ? FIGUR : figurIcon(w.uebungen.get(0).fig); }
 
     /** Wert geändert: sichern und an derselben Stelle neu zeichnen */
     private void einstellen() {
@@ -408,6 +409,14 @@ class MenueBildschirm extends Bildschirm {
         p.addRoundRect(new RectF(19, 8, 22.5f, 16), 1, 1, Path.Direction.CW);
         p.addRect(new RectF(9, 10.8f, 15, 13.2f), Path.Direction.CW);
         f(z, c, p, x, y, g, col, false, 0);
+    };
+    /** Freies Training ohne Stern-Übungen: Figur mit erhobenen Armen, wie auf der Garmin */
+    static final Zeichner.Icon FIGUR = (z, c, x, y, g, col) -> {
+        Path p = new Path();
+        p.moveTo(4.5f, 4); p.lineTo(8, 9.5f); p.lineTo(16, 9.5f); p.lineTo(19.5f, 4); p.moveTo(12, 9.5f); p.lineTo(12, 15);
+        p.moveTo(8, 21.5f); p.lineTo(12, 15); p.lineTo(16, 21.5f);
+        f(z, c, p, x, y, g, col, true, 2.4f);
+        Path k = new Path(); k.addCircle(12, 4.6f, 2.5f, Path.Direction.CW); f(z, c, k, x, y, g, col, false, 0);
     };
     static final Zeichner.Icon MOBIL = (z, c, x, y, g, col) -> {
         Path p = new Path();

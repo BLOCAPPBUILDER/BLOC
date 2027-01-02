@@ -120,7 +120,7 @@ Pause, Play, Stopp, Kreuz, Weiter (Play mit Strich), Haken, Stift, Schloss, Neu,
 ### 5.2 Startseite (Reihenfolge)
 1. **Play** (Haupteintrag, orange): „Heute: Name“ / „Heute: Name & Run“ / „Kein Programm aktiv“ / „Heute nichts geplant“.
 2. **Favoriten**: „n gespeichert“ (BLOCs und Lauf-Setups).
-3. **Freies Training**: „n Übungen“, mit begonnenen Sätzen „Offen · n Sätze“.
+3. **Freies Training**: „n Übungen“, mit begonnenen Sätzen „Offen · n Sätze“. Steht immer da, ohne Stern-Übungen „0 Übungen“.
 4. **Workout**: „BLOCs & Katalog“.
 5. **Mobility & Stretch**: „BLOCs & Katalog“.
 6. **Timer**: „Gespeicherte Timer“.
