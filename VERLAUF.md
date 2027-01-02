@@ -5,6 +5,12 @@ Kurze Notizen zu den **letzten Änderungen** (ab 2026-10-05), jeweils mit der Fa
 
 „Sportwissenschaftler“ meint in diesen Notizen eine KI-gestützte Durchsicht nach veröffentlichten Quellen, keine Prüfung durch eine Fachperson. Eine solche Prüfung steht aus (siehe [FACHPRUEFUNG](docs/FACHPRUEFUNG.md)).
 
+## 2027-01-02 · Freies Training auf der Uhr, Pixel Watch und Garmin (Fassung 2027-01-02-2, Handy 34, Wear 0.29-test)
+- **Kevin:** Auf der Uhr durch die Favoriten scrollen und frei trainieren, auch auf der Garmin. „Favoriten“ und „Freies Training“ sind zwei eigene Einträge im Menü.
+- **Uhr:** „Freies Training“ zeigt die Stern-Übungen mit Sätzen und Gewicht. Antippen öffnet die Übung; sind ihre Sätze und die Pause vorbei, geht es zurück zur Liste. ⏭ und Zurück führen auch dorthin, das Training bleibt offen („Offen · 3 Sätze“). Beendet wird nur über „Training speichern“.
+- **Handy** (js/26): schickt höchstens 60 Stern-Übungen mit (`uhrFrei`, Garmin-Stück `fr`), Dehnübungen nicht, weil sie keine Sätze haben. Sätze von der Uhr zählen als freies Training und nie in einen BLOC (`l.f`).
+- **Geprüft:** ganzer Ablauf bis zum Speichern im Wear-Emulator und im Garmin-Simulator (Venu 2S, fēnix 5S Plus), jeweils ohne echte Handy-Verbindung; neuer Einheitstest für den Weg Handy ↔ Uhr. Auf echten Uhren mit Handy noch nicht ausprobiert.
+
 ## 2027-01-02 · Sperre gegen fremde Quellen in der Web-Version wieder da (Fassung 2027-01-02-1, Handy 33)
 - **Fehler:** Die Content-Security-Policy stand nur auf `main` in `index.html` und ging am 14.11.2026 beim Angleichen der Zweige verloren (8e14719). Die Android-App hatte ihre eigene durchgehend.
 - **Jetzt:** Sie steht auf beiden Zweigen gleich in `index.html`; `scripts/www-bauen.mjs` ersetzt sie für die App durch deren Fassung. Der Einheitstest prüft, dass sie da ist und ein fremdes Bild blockiert.

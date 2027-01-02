@@ -26,19 +26,27 @@ class SatzView extends WatchUi.View {
     hidden var sid = "", saetze = {}, letzteMs = 0l, geoeffnet = 0l;
     hidden var takt;
 
-    function initialize(workout) {
+    hidden var frei = false;   // Freies Training: Übungen einzeln aus der Liste, es endet nie von selbst
+
+    // ab: mit dieser Übung beginnen (Freies Training), -1 = die erste offene; schluss: gleich „Training fertig?“ zeigen
+    function initialize(workout, ab, schluss) {
         View.initialize();
         w = workout;
+        frei = w["frei"] == 1;
         ue = w["uebungen"] instanceof Array ? w["uebungen"] : [];
         leicht = w["leicht"] instanceof Array && w["leicht"].indexOf(heuteTag()) >= 0;
         geoeffnet = Tr.jetztMs();
         sitzungLaden();
         for (var k = 0; k < ue.size(); k++) { if (!fertig(k)) { i = k; break; } }   // nach einer Unterbrechung dort weiter
+        if (ab >= 0 && ab < ue.size()) { i = ab; }
         if (ue.size() > 0) { laden(); }
         letzt = System.getTimer(); wechsel = letzt;
+        ende = schluss && gesamt() > 0;
         takt = new Takt();
+        if (frei) { takt.vorher = method(:rausPruefen); }
         Tr.vib(60);
-        if (gesamt() > 0) { Hinweis.zeige(T("Weiter bei Satz ", "Continue at set ") + satz); }
+        if (ende) { return; }
+        if (frei ? satz > 1 : gesamt() > 0) { Hinweis.zeige(T("Weiter bei Satz ", "Continue at set ") + satz); }
         else if (leicht) { Hinweis.zeige(T("Leichtwoche: weniger Sätze", "Easy week: fewer sets")); }
     }
 
@@ -78,8 +86,10 @@ class SatzView extends WatchUi.View {
     hidden function zeit(x) { return zahl(x["zeit"], 0) == 1; }
     hidden function einheit(x) { return zeit(x) ? "s" : T("Wdh.", "reps"); }
     hidden function fertig(k) { var x = ue[k]; return n(x["id"]) >= ziel(x); }
-    hidden function allesFertig() { for (var k = 0; k < ue.size(); k++) { if (!fertig(k)) { return false; } } return true; }
+    hidden function geuebt() { var k = saetze.keys(), s = 0; for (var j = 0; j < k.size(); j++) { if (saetze[k[j]] > 0) { s++; } } return s; }
+    hidden function allesFertig() { if (frei) { return false; } for (var k = 0; k < ue.size(); k++) { if (!fertig(k)) { return false; } } return true; }
     hidden function naechsteOffene() {
+        if (frei) { return i; }
         for (var k = 1; k <= ue.size(); k++) { var j = (i + k) % ue.size(); if (!fertig(j)) { return j; } }
         return i;
     }
@@ -165,11 +175,24 @@ class SatzView extends WatchUi.View {
     hidden function wechsle(r) { if (ue.size() < 2) { return; } zu((i + r + ue.size()) % ue.size()); }
     // Test 32, 3: der Pfeil geht nur zu Übungen mit offenen Sätzen; gibt es keine andere, bleibt die Uhr stehen und sagt es
     hidden function ueberspringen() {
+        if (frei) { zurListe(); return; }
         var k = naechsteOffene();
         if (k != i) { zu(k); Hinweis.zeige(T("Nächste Übung", "Next exercise")); return; }
         Tr.vib(20);
         Hinweis.zeige(fertig(i) ? T("Alle Sätze sind drin", "All sets are done") : T("Nur noch diese offen", "Only this one left"));
     }
+    // Freies Training: zurück zu den Stern-Übungen, das Training bleibt offen
+    hidden function zurListe() {
+        Tr.tonStopp();
+        pauseLaeuft = false; ivWeiter = false; ende = false;
+        Tr.vib(20);
+        merken();
+        Tr.freiMerken(w);
+        Hinweis.zeige(T("Übung wählen", "Choose an exercise"));
+        if (imBild) { raus = true; } else { schliessen(); }   // nie mitten im Zeichnen schließen: der nächste Takt macht es
+    }
+    hidden var imBild = false, raus = false;
+    function rausPruefen() { if (!raus) { return false; } raus = false; schliessen(); return true; }
     hidden function werte(x, wd, k) { return mitKg(x) && k > 0 ? wd + (zeit(x) ? " s" : "") + " × " + Tr.kg(k) + " kg" : wd + " " + einheit(x); }
 
     // Vorschlag vor Satz 1 (Test 20, L): erst annehmen oder ablehnen; UP = später, DOWN = nächste Übung
@@ -251,6 +274,7 @@ class SatzView extends WatchUi.View {
         if (gleich >= 0) { pauseLaeuft = false; ivWeiter = false; zu(gleich); return; }   // Supersatz: ohne Pause zur nächsten Übung
         if (zahl(x["pause"], 90) <= 0) {   // Test 30, 6: Pause 0 = gleich weiter
             pauseLaeuft = false;
+            if (frei && fertig(i)) { zurListe(); return; }
             if (danach() != i) { zu(danach()); }
             if (ivWeiter && zeit(u()) && i == lUe && !fertig(i)) { ivStart(0); } else { ivWeiter = false; }
             return;
@@ -290,6 +314,12 @@ class SatzView extends WatchUi.View {
     }
     hidden function satzLos() {
         pauseLaeuft = false; angehalten = false; mod = 0;
+        if (frei && fertig(i)) {   // alle geplanten Sätze dieser Übung sind drin: die nächste wählt man selbst (oder dieselbe noch einmal)
+            if (selbst) { Tr.tonStopp(); } else { Tr.tonWechsel("work"); }
+            Tr.vib(300);
+            zurListe();
+            return;
+        }
         if (danach() != i) { zu(danach()); }
         wechsel = System.getTimer();
         if (ivWeiter && zeit(u()) && i == lUe && !fertig(i)) {   // derselbe Satz nach Zeit läuft von allein weiter; Pause übersprungen: mit Vorlauf
@@ -317,7 +347,7 @@ class SatzView extends WatchUi.View {
         Hinweis.zeige(T("Nicht gespeichert", "Not saved"));
         schliessen();
     }
-    hidden function schliessen() { takt.aus(); Tr.pulsStopp(); WatchUi.popView(WatchUi.SLIDE_RIGHT); }
+    hidden function schliessen() { takt.aus(); takt.vorher = null; Tr.pulsStopp(); WatchUi.popView(WatchUi.SLIDE_RIGHT); }
     hidden function dauer() {
         var ab = geoeffnet;
         if (sid.length() > 1) { var z = sid.substring(1, sid.length()).toLong(); if (z != null) { ab = z; } }
@@ -327,10 +357,12 @@ class SatzView extends WatchUi.View {
 
     // ---------- Bedienung (k: 1 X, 2 Mitte, 3 rechts; wie Wear) ----------
     function knopf(k) {
+        if (raus) { return; }
         if (ue.size() == 0) { if (k == 1 || k == 2) { schliessen(); } return; }
         if (korr) { if (k == 1) { korrEnde(false); } else if (k == 2) { korrEnde(true); } else if (k == 3) { modWeiter(); } }
         else if (ende) {
             if (k == 2) { fertigMelden(); }
+            else if (k == 3 && !gesendet && frei) { zurListe(); }
             else if (k == 3 && !gesendet) { ende = false; wechsel = System.getTimer(); if (!pauseLaeuft && fertig(i) && naechsteOffene() != i) { zu(naechsteOffene()); } }
             else if (k == 1 && gesendet) { schliessen(); }
             else if (k == 1 && Tr.xZweimal(T("Nochmal = nicht speichern", "Again = don’t save"))) { verwerfen(); }
@@ -346,6 +378,7 @@ class SatzView extends WatchUi.View {
         } else if (k == 1) {
             Tr.tonStopp();
             if (gesamt() > 0) { ende = true; mod = 0; Tr.vib(20); }   // schon Sätze drin: speichern, weiter oder ohne Speichern raus
+            else if (frei) { zurListe(); }   // noch kein Satz: nichts zu verlieren
             else if (Tr.xZweimal(null)) { Tr.vib(200); Hinweis.zeige(T("Abgebrochen", "Cancelled")); schliessen(); }
         } else if (k == 3) {
             if (pauseLaeuft) { Hinweis.zeige(T("Pause beendet", "Rest ended")); selbst = true; satzLos(); selbst = false; }
@@ -399,6 +432,7 @@ class SatzView extends WatchUi.View {
     function zurueck() {
         if (korr) { korrEnde(false); WatchUi.requestUpdate(); return; }
         if (ivPh > 0) { Hinweis.zeige(T("X zweimal = Satz abbrechen", "X twice = cancel set")); WatchUi.requestUpdate(); return; }
+        if (frei && !gesendet) { zurListe(); return; }
         if (gesendet || gesamt() == 0) { schliessen(); return; }
         if (!ende) { ende = true; Tr.vib(20); WatchUi.requestUpdate(); return; }
         Hinweis.zeige(T("Offen: auf dem Handy weiter", "Open: continue on phone"));
@@ -406,7 +440,8 @@ class SatzView extends WatchUi.View {
     }
 
     // ---------- Zeichnen ----------
-    function onUpdate(dc) {
+    function onUpdate(dc) { imBild = true; zeichne(dc); imBild = false; }
+    hidden function zeichne(dc) {
         var j = System.getTimer();
         R.setzen(dc);
         R.grund(dc, false);
@@ -477,14 +512,14 @@ class SatzView extends WatchUi.View {
         // Seiten
         // Test 31, 3: steht in der Pause schon die nächste Übung, gehört auch der Zähler zu ihr
         // Test 32, 3: ein Satz über den Plan hinaus steht so da („3/2“)
-        var sSoll = ziel(zeig), gez = korr ? lSatz : zeigeI != i ? n(zeig["id"]) + 1 : satz;
+        var sSoll = ziel(zeig), gez = korr ? lSatz : frei && pauseSicht && fertig(i) ? satz - 1 : zeigeI != i ? n(zeig["id"]) + 1 : satz;
         Tr.seiteMit(dc, true, gez + "/" + sSoll, T("SATZ", "SET"), :hantel);
         var p = Tr.pulsJetzt();
         Tr.seiteMit(dc, false, p > 0 ? p.toString() : "--", Tr.pulsText(), :herz);
 
         var f = [];
         for (var k = 0; k < ue.size(); k++) { f.add(fertig(k)); }
-        Tr.punkte(dc, ue.size(), zeigeI, f);
+        if (!frei) { Tr.punkte(dc, ue.size(), zeigeI, f); }
 
         // unten
         if (korr) { Tr.unten(dc, T("SATZ ", "SET ") + lSatz + T(" KORRIGIEREN", " · EDIT"), T("bisher ", "was ") + satzText(x, lWdh, lKg, lX), true); }
@@ -525,6 +560,7 @@ class SatzView extends WatchUi.View {
     hidden function zeichneEnde(dc) {
         var ist = 0, soll = 0, nicht = 0, drin = 0;   // drin: alle gemachten Sätze, auch über den Plan hinaus
         for (var k = 0; k < ue.size(); k++) { var x = ue[k], z = ziel(x), m = n(x["id"]); soll += z; drin += m; ist += m < z ? m : z; nicht += verfehlt[x["id"]] == null ? 0 : verfehlt[x["id"]]; }
+        if (frei) { soll = drin > 0 ? drin : 1; ist = soll; }   // es gibt keinen Plan: jeder Satz zählt, nichts ist offen
         var alles = ist >= soll, gez = drin > nicht ? drin - nicht : 0;   // gez: vor und nach dem Speichern dieselbe Zahl, wie auf dem Handy (Test 32, 3)
         R.bogen(dc, 88, -120, 120, 2.2, R.BOGEN_GRUND);
         if (soll > 0 && ist > 0) { R.bogen(dc, 88, -120, -120 + 240.0 * ist / soll, 2.8, alles ? R.WEISS : R.ORANGE); }
@@ -542,9 +578,9 @@ class SatzView extends WatchUi.View {
             if (gTasten) { Tasten.marken(dc, [[:start, :haken, true]]); } else { Tr.knopfGross(dc, R.WEISS, R.TINTE, :haken); }
         } else {
             R.text(dc, 96, 64, R.fk, alles ? T("TRAINING FERTIG?", "WORKOUT DONE?") : T("SCHON FERTIG?", "DONE ALREADY?"), R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER);
-            var mehr = drin > ist;   // Zusatzsätze: ohne „/4“, sonst sähe 3 + 1 nach allen vier geplanten aus; dafür steht da, was offen ist
+            var mehr = frei || drin > ist, gu = geuebt();   // Zusatzsätze: ohne „/4“, sonst sähe 3 + 1 nach allen vier geplanten aus; dafür steht da, was offen ist
             R.text(dc, 96, 86, R.schrift(21, true), mehr ? gez.toString() : gez + "/" + soll, R.WEISS, Graphics.TEXT_JUSTIFY_CENTER);
-            R.text(dc, 96, 104, R.fk, (mehr && gez == 1 ? T("Satz", "set") : T("Sätze", "sets")) + (mehr && !alles ? " · " + (soll - ist) + T(" offen", " open") : nicht > 0 ? " · " + nicht + " ×" : ""), R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER);
+            R.text(dc, 96, 104, R.fk, (mehr && gez == 1 ? T("Satz", "set") : T("Sätze", "sets")) + (frei ? " · " + gu + (gu == 1 ? T(" Übung", " exercise") : T(" Übungen", " exercises")) : mehr && !alles ? " · " + (soll - ist) + T(" offen", " open") : nicht > 0 ? " · " + nicht + " ×" : ""), R.NEBEN, Graphics.TEXT_JUSTIFY_CENTER);
             Tr.unten(dc, T("HAKEN = SPEICHERN", "CHECK = SAVE"), T("X = ohne Speichern", "X = don’t save"), false);
             if (gTasten) {
                 Tasten.marken(dc, lUe >= 0 ? [[:start, :haken, true], [:back, :x, false], [:down, :weiter, false], [:up, :stift, false]]

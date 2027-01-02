@@ -2785,6 +2785,26 @@
       gleich(c.s.stPlaene[0].werte[c.A].kg, 120, "Gewicht bleibt"); var log = c.s.studio[c.A].log; wahr(log.every(function (q, i) { return !i || q.at >= log[i - 1].at; }), "Protokoll zeitlich sortiert");
     });
   });
+  test("Freies Training auf der Uhr: Stern-Übungen gehen hin, Sätze landen im freien Training und nie im BLOC", function () {
+    return uhrWelt(async function (c) {
+      c.s.exFavs = []; wahr(W.uhrDaten().frei === null, "ohne Stern nichts"); gleich(W.garminNachrichten(W.uhrDaten()).filter(function (x) { return x.k === "fr"; })[0].r, [], "Garmin: leere Liste räumt die alte weg");
+      var dehn = W.EXERCISES.filter(function (e) { return W.exIsStretch(e.id); })[0]; wahr(dehn, "Dehnübung vorhanden");
+      c.s.exFavs = [c.B, dehn.id, c.A, "gibt-es-nicht"]; c.s.studio[c.A].kg = 92.5;
+      var d = W.uhrDaten(), f = d.frei; gleich([f.id, f.art, f.frei], ["frei", "saetze", 1], "Art"); gleich(f.uebungen.map(function (u) { return u.id; }), [c.B, c.A], "nur mit Sätzen, Reihenfolge der Sterne");
+      gleich([f.uebungen[1].kg, f.uebungen[1].saetze, f.uebungen[1].bl], [92.5, 3, undefined], "Werte ohne BLOC"); wahr(d.figuren[c.A], "Figur dabei"); gleich(W.stPlanAktiv, "pv", "geöffneter BLOC bleibt");
+      var fr = W.garminNachrichten(d).filter(function (x) { return x.k === "fr"; })[0].r[0][1]; gleich(fr[1], [c.A, f.uebungen[1].name, "3 × " + f.uebungen[1].wdh + " · 92,5 kg"], "Garmin-Liste"); gleich(W.garminWorkoutGanz("frei").w.uebungen.length, 2, "Garmin lädt es wie ein Workout");
+      var t = Date.now() - 600000, log = c.s.studio[c.A].log, n = log.length;
+      log.push({ at: t - 60000, b: "ps", letzte: t - 60000, s: [[112.5, 6]] });   // angefangener BLOC
+      c.s.studio[c.B].log.push({ at: t - 50000, f: 1, letzte: t - 50000, s: [[60, 9]] });   // auf dem Handy schon frei trainiert
+      c.setze([c.satz(c.A, 1, 95, 8, t, { workout: "frei", sid: "uf" })]); var r = await W.uhrSaetzeAbholen(); gleich([r.n, r.trainings.length], [1, 0], "offen");
+      var l = log[log.length - 1]; gleich([log.length - n, l.f, l.b, l.uhr], [2, 1, undefined, "uf"], "eigene freie Runde"); gleich(log[n].s.length, 1, "BLOC-Runde unberührt");
+      wahr(W.trainingFrei().ids.indexOf(c.A) > -1, "steht im freien Training"); gleich(W.uhrMitBloc(c.s.stPlaene[0], function () { return W.studioOffen(W.studioEintrag(c.A)).s; }), [[112.5, 6]], "BLOC sieht seine Runde");
+      c.setze([c.satz(c.A, 2, 95, 7, t + 120000, { workout: "frei", sid: "uf" }), JSON.stringify({ art: "fertig", workout: "frei", sid: "uf", at: t + 180000 })]); r = await W.uhrSaetzeAbholen();
+      gleich(r.trainings.length, 1, "gespeichert"); var x = r.trainings[0]; gleich([x.plan, x.name, x.saetze, x.termin], ["", "", 3, undefined], "freies Training mit der Übung vom Handy"); wahr(!log[n].zu, "BLOC bleibt offen");
+      gleich(c.s.stPlaene[0].werte[c.A].kg, 112.5, "Gewicht im schweren BLOC bleibt");
+      c.setze([c.satz(c.A, 1, 90, 8, Date.now() - 1000, { workout: "frei", sid: "uw" })]); await W.uhrSaetzeAbholen(); c.setze([JSON.stringify({ art: "verwerfen", workout: "frei", sid: "uw", at: Date.now() })]); r = await W.uhrSaetzeAbholen(); gleich(r.verworfen, 1, "verwerfen nimmt ihn zurück"); gleich(c.s.studio[c.A].log.length - n, 2, "nichts übrig");
+    });
+  });
   test("Test 17 B/C/D: Uhr bekommt Werte und „heute“ wie das Handy, dazu Pause, Schritt, Termine und Leichtwoche", function () {
     return uhrWelt(function (c) {
       function bloc(d, id) { return d.workout.blocs.filter(function (w) { return w.id === id; })[0]; }

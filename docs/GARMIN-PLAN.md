@@ -120,18 +120,20 @@ Pause, Play, Stopp, Kreuz, Weiter (Play mit Strich), Haken, Stift, Schloss, Neu,
 ### 5.2 Startseite (Reihenfolge)
 1. **Play** (Haupteintrag, orange): „Heute: Name“ / „Heute: Name & Run“ / „Kein Programm aktiv“ / „Heute nichts geplant“.
 2. **Favoriten**: „n gespeichert“ (BLOCs und Lauf-Setups).
-3. **Workout**: „BLOCs & Katalog“.
-4. **Mobility & Stretch**: „BLOCs & Katalog“.
-5. **Timer**: „Gespeicherte Timer“.
-6. **Run**: eingestellte Laufart, ohne Daten „GPS übers Handy“.
-7. **Bike**: eingestellte Fahrtart.
-8. **Einstellungen**: „Ton, Vibration, GPS“.
+3. **Freies Training**: „n Übungen“, mit begonnenen Sätzen „Offen · n Sätze“.
+4. **Workout**: „BLOCs & Katalog“.
+5. **Mobility & Stretch**: „BLOCs & Katalog“.
+6. **Timer**: „Gespeicherte Timer“.
+7. **Run**: eingestellte Laufart, ohne Daten „GPS übers Handy“.
+8. **Bike**: eingestellte Fahrtart.
+9. **Einstellungen**: „Ton, Vibration, GPS“.
 
 ### 5.3 Unterseiten
 | Seite | Inhalt |
 |---|---|
 | Play | Info-Zeile mit Programmname und Info. Gibt es Aufwärmen vor dem Hauptteil: „Aufwärmen · Teil 1 von 3 · …“ (Play, orange) und darunter „Hauptteil · Gleich zum Hauptteil“ (Doppelpfeil). Sonst „Starten · Name · Info“. Steht heute ein Lauf/eine Fahrt an: Eintrag „Run/Bike“ bzw. „Starten“ mit Ziel. Darunter „Anderer Tag / Tag wählen“ (alle Tage des Programms). Die Liste startet auf „Starten“. |
 | Favoriten | erst die Lauf-/Fahrt-Setups („Lange Fahrt · Bike · 90 min“, Symbol der Art), dann die Workout-Favoriten mit Figuren. |
+| Freies Training | Stern-Übungen (höchstens 60, ohne Dehnübungen) mit Sätzen und Gewicht, geübte mit „✓ n“. Mit Sätzen oben „Training speichern“. Antippen öffnet die Übung; nach ihren Sätzen, mit ⏭ oder Zurück wieder zur Liste, das Training bleibt offen. |
 | Workout | „Meine BLOCs“ (n BLOCs) und „Katalog“ (Fertige Workouts). |
 | Meine BLOCs | Workouts mit Typ „Sätze“ oder „Timer“, Info und Figuren. |
 | Katalog | erst die Rubriken der App (Ganzkörper, Brust …) mit „n Workouts“ und je bis zu 6 Figuren aus den ersten Workouts; dann die Workouts der Rubrik. Gibt es nur eine Rubrik, gleich die Workouts. |
@@ -254,6 +256,7 @@ Die Wear-Daten sind rund 1 MB (Schritte aller Katalog-Workouts, Figuren als SVG)
 | `ansage` | `{ je, was:[km, pace, schnitt, zeit, kcal, hm, puls] }` für Läufe der Uhr allein |
 | `programm` | `name, info, tag, heute (Workout), kette [ids], teile, tage [{name, info, w}], termine [{tag, id, kette, teile}], vorrat [Workouts]` |
 | `favoriten`, `workout.blocs`, `workout.katalog`, `mobility.blocs`, `mobility.katalog`, `timer` | Listen von Workouts |
+| `frei` | Workout `frei` mit allen Stern-Übungen, fehlt ohne Sterne; Garmin: Stück `kat` mit `k: "fr"` |
 | `lauf`, `rad` | Lauf-/Fahrtarten `{typ, n, u, akt, f:[Feld]}` |
 | `laufFavs` | Lauf-Setups mit Stern `{rad, typ, n, u, f}` |
 | `laufTermine` | Lauf/Fahrt aus dem Kalender `{tag, id, rad, typ, n, u, w}` (auch aus Trainingsplan-Terminen) |

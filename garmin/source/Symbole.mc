@@ -63,6 +63,7 @@ module S {
         else if (n == :muell) { strich(dc, 2.3); linie(dc, 6, 8, 18, 8); zug(dc, [9, 8, 9, 5.5, 15, 5.5, 15, 8]); zug(dc, [7.5, 8, 8.5, 19, 15.5, 19, 16.5, 8]); }
         else if (n == :vor) { flaeche(dc, [4, 4.5, 12, 12, 4, 19.5]); flaeche(dc, [12, 4.5, 20, 12, 12, 19.5]); }
         else if (n == :herz) { punkt(dc, 8.3, 9.6, 4.4); punkt(dc, 15.7, 9.6, 4.4); flaeche(dc, [4.1, 11.2, 19.9, 11.2, 12, 20]); }
+        else if (n == :figur) { strich(dc, 2.4); linie(dc, 12, 9, 12, 15); zug(dc, [4.5, 4, 8, 9.5, 16, 9.5, 19.5, 4]); zug(dc, [8, 21.5, 12, 15, 16, 21.5]); punkt(dc, 12, 4.6, 2.5); }   // Freies Training
         else if (n == :stern) {
             var p = [];
             for (var i = 0; i < 10; i++) {

@@ -29,6 +29,7 @@ class BlocApp extends Application.AppBase {
             if (gIdx != null) {
                 gIdx["wk"] = Application.Storage.getValue("wk");
                 gIdx["mk"] = Application.Storage.getValue("mk");
+                gIdx["fr"] = Application.Storage.getValue("fr");
             }
         } catch (e) { gIdx = null; }
         if (gIdx == null) { gIdx = WatchUi.loadResource(Rez.JsonData.Beispiel); }   // bis das Handy etwas schickt
@@ -49,8 +50,8 @@ class BlocApp extends Application.AppBase {
         var art = d["art"];
         if ("index".equals(art) && d["d"] instanceof Dictionary) {
             var neu = d["d"];   // der Katalog kommt getrennt (art "kat"), bis dahin gilt der alte
-            var namen = ["wk", "mk"];
-            for (var i = 0; i < 2; i++) {
+            var namen = ["wk", "mk", "fr"];   // fr: Freies Training
+            for (var i = 0; i < namen.size(); i++) {
                 if (neu[namen[i]] == null) { neu[namen[i]] = gIdx != null && gIdx[namen[i]] != null ? gIdx[namen[i]] : []; }
             }
             gIdx = neu;
@@ -78,7 +79,7 @@ class BlocApp extends Application.AppBase {
         }
     }
 
-    // Katalog in Stücken: { k:"wk"|"mk", i, n, r:[[Rubrik, Einträge]] }; erst vollständig übernehmen
+    // Katalog in Stücken: { k:"wk"|"mk"|"fr", i, n, r:[[Rubrik, Einträge]] }; erst vollständig übernehmen
     hidden var teile = {};
     hidden function katalogTeil(d) {
         var k = d["k"], i = d["i"], n = d["n"], r = d["r"];
@@ -105,11 +106,12 @@ class BlocApp extends Application.AppBase {
         try {
             var rest = {}, k = x.keys();
             for (var i = 0; i < k.size(); i++) {
-                if (!"wk".equals(k[i]) && !"mk".equals(k[i])) { rest[k[i]] = x[k[i]]; }
+                if (!"wk".equals(k[i]) && !"mk".equals(k[i]) && !"fr".equals(k[i])) { rest[k[i]] = x[k[i]]; }
             }
             Application.Storage.setValue("idx", rest);
             Application.Storage.setValue("wk", x["wk"]);
             Application.Storage.setValue("mk", x["mk"]);
+            Application.Storage.setValue("fr", x["fr"]);
         } catch (e) { }
     }
 

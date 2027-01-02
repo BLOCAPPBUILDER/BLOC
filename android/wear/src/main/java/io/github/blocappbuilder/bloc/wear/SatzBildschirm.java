@@ -106,14 +106,20 @@ class SatzBildschirm extends Bildschirm {
         uhr.menue();
     }
 
-    SatzBildschirm(UhrAnsicht uhr, Daten.Workout w) {
+    SatzBildschirm(UhrAnsicht uhr, Daten.Workout w) { this(uhr, w, -1, false); }
+
+    /** ab: mit dieser Übung beginnen (Freies Training), -1 = die erste offene; abschluss: gleich „Training fertig?“ zeigen */
+    SatzBildschirm(UhrAnsicht uhr, Daten.Workout w, int ab, boolean abschluss) {
         super(uhr);
         this.w = w;
         sitzung = Sitzung.fuer(uhr.activity, w.id);
         for (int i = 0; i < w.uebungen.size(); i++) if (!fertig(i)) { ue = i; break; }   // nach einer Unterbrechung dort weiter
+        if (ab >= 0 && ab < w.uebungen.size()) ue = ab;
         if (!w.uebungen.isEmpty()) laden();
         uhr.activity.vibriere(60);
-        if (sitzung.gesamt() > 0) uhr.hinweis(Texte.s("Weiter bei Satz ", "Continue at set ") + satz);
+        ende = abschluss && sitzung.gesamt() > 0;
+        if (ende) return;
+        if (w.frei ? satz > 1 : sitzung.gesamt() > 0) uhr.hinweis(Texte.s("Weiter bei Satz ", "Continue at set ") + satz);
         else if (w.leichtHeute()) uhr.hinweis(Texte.s("Leichtwoche: weniger Sätze", "Easy week: fewer sets"));
     }
 
@@ -122,9 +128,10 @@ class SatzBildschirm extends Bildschirm {
     private void laden() { Daten.Uebung u = u(); satz = sitzung.saetze(u.id) + 1; wdh = u.wdh; kg = u.kg; mod = 0; schwerBis = 0; }
     private void merken() { Daten.Uebung u = u(); u.wdh = wdh; u.kg = kg; }
     private boolean fertig(int i) { Daten.Uebung x = w.uebungen.get(i); return sitzung.saetze(x.id) >= ziel(x); }
-    private boolean allesFertig() { for (int i = 0; i < w.uebungen.size(); i++) if (!fertig(i)) return false; return true; }
+    private boolean allesFertig() { if (w.frei) return false; for (int i = 0; i < w.uebungen.size(); i++) if (!fertig(i)) return false; return true; }
     /** Nächste Übung mit offenen Sätzen (reihum), sonst die eigene */
     private int naechsteOffene() {
+        if (w.frei) return ue;
         for (int k = 1; k <= w.uebungen.size(); k++) { int i = (ue + k) % w.uebungen.size(); if (!fertig(i)) return i; }
         return ue;
     }
@@ -231,10 +238,20 @@ class SatzBildschirm extends Bildschirm {
     }
     /** Test 32, 3: der Pfeil geht nur zu Übungen mit offenen Sätzen; gibt es keine andere, bleibt die Uhr stehen und sagt es */
     private void ueberspringen() {
+        if (w.frei) { zurListe(); return; }
         int n = naechsteOffene();
         if (n != ue) { zu(n, 1); uhr.hinweis(Texte.s("Nächste Übung", "Next exercise")); return; }
         uhr.activity.vibriere(20);
         uhr.hinweis(fertig(ue) ? Texte.s("Alle Sätze sind drin", "All sets are done") : Texte.s("Nur noch diese offen", "Only this one left"));
+    }
+
+    /** Freies Training: zurück zu den Stern-Übungen, das Training bleibt offen */
+    private void zurListe() {
+        tonStopp(); merken();
+        pauseLaeuft = false; ivWeiter = false; ende = false;
+        uhr.activity.vibriere(20);
+        uhr.hinweis(Texte.s("Übung wählen", "Choose an exercise"));
+        uhr.menue();
     }
 
     private String werte(Daten.Uebung u, int wd, float k) { return u.mitKg && k > 0 ? wd + (u.zeit ? " s" : "") + " × " + kg(k) + " kg" : wd + " " + u.einheit(); }
@@ -346,14 +363,14 @@ class SatzBildschirm extends Bildschirm {
         // Seiten
         // Test 31, 3: steht in der Pause schon die nächste Übung, gehört auch der Zähler zu ihr
         // Test 32, 3: ein Satz über den Plan hinaus steht so da („3/2“)
-        int sSoll = ziel(zeig), sZeig = korr ? lSatz : zeigeI != ue ? sitzung.saetze(zeig.id) + 1 : satz;
+        int sSoll = ziel(zeig), sZeig = korr ? lSatz : w.frei && pauseSicht && fertig(ue) ? satz - 1 : zeigeI != ue ? sitzung.saetze(zeig.id) + 1 : satz;
         z.mitte(c, sZeig + "/" + sSoll, 35, 82, 12, z.fett, Zeichner.WEISS);
         z.text(c, Texte.s("SATZ", "SET"), 35, 91, 5.4f, z.fett, 0xA6FFFFFF, 0.18f, android.graphics.Paint.Align.CENTER);
         z.mitte(c, uhr.puls > 0 ? String.valueOf(uhr.puls) : "–", 157, 82, 12, z.fett, Zeichner.WEISS);
         z.text(c, uhr.pulsText(this), 157, 91, 5.4f, z.fett, 0xA6FFFFFF, 0.18f, android.graphics.Paint.Align.CENTER);
 
         // Übungs-Kreise
-        uebungsPunkte(c, w.uebungen.size(), zeigeI, this::fertig);
+        if (!w.frei) uebungsPunkte(c, w.uebungen.size(), zeigeI, this::fertig);
 
         // unten
         if (korr) {
@@ -396,6 +413,7 @@ class SatzBildschirm extends Bildschirm {
     private void zeichneEnde(Canvas c, long jetzt) {
         int ist = 0, soll = 0, verfehlt = 0, drin = 0;   // drin: alle gemachten Sätze, auch über den Plan hinaus
         for (Daten.Uebung x : w.uebungen) { soll += ziel(x); drin += sitzung.saetze(x.id); ist += Math.min(sitzung.saetze(x.id), ziel(x)); verfehlt += sitzung.verfehlt(x.id); }
+        if (w.frei) soll = ist = Math.max(1, drin);   // es gibt keinen Plan: jeder Satz zählt, nichts ist offen
         boolean alles = ist >= soll;
         int zahl = Math.max(0, drin - verfehlt);   // Test 32, 3: vor und nach dem Speichern dieselbe Zahl, wie auf dem Handy (ohne ✕)
         z.bogen(c, 88, -120, 120, 2.2f, 0x2EFFFFFF);
@@ -420,9 +438,9 @@ class SatzBildschirm extends Bildschirm {
             } else z.text(c, w.id.isEmpty() ? Texte.s("NUR BEISPIELDATEN", "SAMPLE DATA ONLY") : Texte.s("DAS HANDY ÜBERNIMMT ES", "YOUR PHONE TAKES OVER"), 96, 135, 5.4f, z.fett, 0x99FFFFFF, 0.14f, android.graphics.Paint.Align.CENTER);
         } else {
             z.text(c, alles ? Texte.s("TRAINING FERTIG?", "WORKOUT DONE?") : Texte.s("SCHON FERTIG?", "DONE ALREADY?"), 96, 68, 5.4f, z.fett, 0xA6FFFFFF, 0.16f, android.graphics.Paint.Align.CENTER);
-            boolean mehr = drin > ist;   // Zusatzsätze: ohne „/4“, sonst sähe 3 + 1 nach allen vier geplanten aus; dafür steht da, was offen ist
+            boolean mehr = w.frei || drin > ist;   // Zusatzsätze: ohne „/4“, sonst sähe 3 + 1 nach allen vier geplanten aus; dafür steht da, was offen ist
             z.mitte(c, mehr ? String.valueOf(zahl) : zahl + "/" + soll, 96, 91, 21, z.fett, Zeichner.WEISS);
-            z.mitte(c, (mehr && zahl == 1 ? Texte.s("Satz", "set") : Texte.s("Sätze", "sets")) + (mehr && !alles ? " · " + (soll - ist) + Texte.s(" offen", " open") : verfehlt > 0 ? " · " + verfehlt + " ✕" : ""), 96, 103, 7, z.normal, 0xBFFFFFFF);
+            z.mitte(c, (mehr && zahl == 1 ? Texte.s("Satz", "set") : Texte.s("Sätze", "sets")) + (w.frei ? " · " + sitzung.uebungen() + Texte.s(sitzung.uebungen() == 1 ? " Übung" : " Übungen", sitzung.uebungen() == 1 ? " exercise" : " exercises") : mehr && !alles ? " · " + (soll - ist) + Texte.s(" offen", " open") : verfehlt > 0 ? " · " + verfehlt + " ✕" : ""), 96, 103, 7, z.normal, 0xBFFFFFFF);
             z.text(c, Texte.s("HAKEN = SPEICHERN", "CHECK = SAVE"), 96, 128.5f, 5.4f, z.fett, 0x99FFFFFF, 0.14f, android.graphics.Paint.Align.CENTER);
             z.mitte(c, Texte.s("X = ohne Speichern", "X = don’t save"), 96, 137, 6.4f, z.halbfett, Zeichner.WEISS);
             xKnopf(c, jetzt);
@@ -473,6 +491,12 @@ class SatzBildschirm extends Bildschirm {
 
     private void satzLos() {
         pauseLaeuft = false; angehalten = false; mod = 0;
+        if (w.frei && fertig(ue)) {   // alle geplanten Sätze dieser Übung sind drin: die nächste wählt man selbst (oder dieselbe noch einmal)
+            if (selbst) tonStopp(); else tonWechsel("work");
+            uhr.activity.vibriere(300);
+            zurListe();
+            return;
+        }
         if (danach() != ue) zu(danach(), 1);
         wechselZeit = SystemClock.uptimeMillis();
         if (ivWeiter && u().zeit && ue == lUe && !fertig(ue)) {   // derselbe Satz nach Zeit läuft von allein weiter; Pause übersprungen: mit Vorlauf
@@ -527,6 +551,7 @@ class SatzBildschirm extends Bildschirm {
 
     private void ohnePause() {
         pauseLaeuft = false;
+        if (w.frei && fertig(ue)) { zurListe(); return; }
         if (danach() != ue) zu(danach(), 1);
         if (ivWeiter && u().zeit && ue == lUe && !fertig(ue)) ivStart(0); else ivWeiter = false;
     }
@@ -599,6 +624,7 @@ class SatzBildschirm extends Bildschirm {
         if (ende) {
             if (k == 2) fertigMelden();
             else if (k == 1 && gesendet && uhr.naechsterTeil(w) != null) uhr.menue();
+            else if (k == 3 && !gesendet && w.frei) zurListe();
             else if (k == 3 && !gesendet) { ende = false; wechselZeit = SystemClock.uptimeMillis(); if (!pauseLaeuft && fertig(ue) && naechsteOffene() != ue) zu(naechsteOffene(), 1); }
             else if (k == 1 && !gesendet && xZweimal(Texte.s("Nochmal = nicht speichern", "Again = don’t save"))) verwerfen();
             return;
@@ -617,6 +643,7 @@ class SatzBildschirm extends Bildschirm {
         } else if (k == 1) {
             tonStopp();
             if (sitzung.gesamt() > 0) { ende = true; mod = 0; uhr.activity.vibriere(20); }   // schon Sätze drin: speichern, weiter oder ohne Speichern raus
+            else if (w.frei) zurListe();   // noch kein Satz: nichts zu verlieren
             else if (xZweimal()) { uhr.activity.vibriere(200); uhr.hinweis(Texte.s("Abgebrochen", "Cancelled")); uhr.menue(); }
         } else if (k == 3) {
             if (pauseLaeuft) { uhr.hinweis(Texte.s("Pause beendet", "Rest ended")); handyPause = false; selbst = true; satzLos(); selbst = false; pauseAnHandy(); }
@@ -653,6 +680,7 @@ class SatzBildschirm extends Bildschirm {
     @Override boolean zurueck() {
         if (korr) { korrEnde(false); return true; }
         if (ivPh > 0) { uhr.hinweis(Texte.s("X zweimal = Satz abbrechen", "X twice = cancel set")); return true; }
+        if (w.frei && !gesendet) { zurListe(); return true; }
         if (gesendet || sitzung.gesamt() == 0) return false;
         if (!ende) { ende = true; uhr.activity.vibriere(20); return true; }
         uhr.hinweis(Texte.s("Offen: auf dem Handy weiter", "Open: continue on phone"));

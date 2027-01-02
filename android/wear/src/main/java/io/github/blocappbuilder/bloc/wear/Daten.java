@@ -64,6 +64,8 @@ final class Daten {
             }
             return figuren;
         }
+        /** Freies Training: die Übungen mit Stern, einzeln wählbar; es endet nie von selbst */
+        boolean frei = false;
         final List<String> leicht = new ArrayList<>();
         boolean leichtHeute() { return leicht.contains(heuteTag()); }
         int saetze(Uebung u) { return u.saetzeLeicht > 0 && leichtHeute() ? u.saetzeLeicht : u.saetze; }
@@ -179,6 +181,8 @@ final class Daten {
         if (id != null) for (Workout w : vorrat) if (w.id.equals(id)) return w;
         return null;
     }
+    /** Freies Training (Übungen mit Stern) oder null */
+    Workout frei = null;
     final List<Tag> tage = new ArrayList<>();
     final List<Workout> favoriten = new ArrayList<>(), workoutBlocs = new ArrayList<>(), workoutKatalog = new ArrayList<>(),
             mobBlocs = new ArrayList<>(), mobKatalog = new ArrayList<>(), timer = new ArrayList<>();
@@ -235,6 +239,7 @@ final class Daten {
                 }
             }
             liste(o.optJSONArray("favoriten"), d.favoriten);
+            if (o.optJSONObject("frei") != null) d.frei = workout(o.getJSONObject("frei"));
             JSONObject w = o.optJSONObject("workout");
             if (w != null) { liste(w.optJSONArray("blocs"), d.workoutBlocs); liste(w.optJSONArray("katalog"), d.workoutKatalog); }
             JSONObject m = o.optJSONObject("mobility");
@@ -276,6 +281,7 @@ final class Daten {
         w.id = o.optString("id"); w.name = o.optString("name"); w.info = o.optString("info");
         w.art = o.optString("art", "timer");
         w.gruppe = o.optString("g");
+        w.frei = o.optInt("frei") == 1;
         JSONArray lt = o.optJSONArray("leicht");
         if (lt != null) for (int i = 0; i < lt.length(); i++) w.leicht.add(lt.optString(i));
         JSONArray u = o.optJSONArray("uebungen");
@@ -357,6 +363,8 @@ final class Daten {
         Tag t4 = new Tag(); t4.name = Texte.s("Tag 4 · Ganzkörper", "Day 4 · Full body"); t4.info = Texte.s("Intervall · 24 min", "Interval · 24 min"); t4.w = ganz;
         d.tage.add(t1); d.tage.add(t2); d.tage.add(t4);
         d.favoriten.add(beine); d.favoriten.add(mob); d.favoriten.add(tabata);
+        d.frei = saetzeWorkout(Texte.s("Freies Training", "Free training"), Texte.s("3 Übungen", "3 exercises"), beine.uebungen.toArray(new Uebung[0]));
+        d.frei.frei = true;
         d.workoutBlocs.add(beine); d.workoutBlocs.add(ganz);
         d.workoutKatalog.add(timerWorkout("Bodyweight Basics", Texte.s("20 min · ohne Geräte", "20 min · no equipment"), 40, 20, 10, "Basics", hiit));
         d.mobBlocs.add(mob);

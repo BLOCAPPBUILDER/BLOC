@@ -29,6 +29,9 @@ final class Sitzung {
     int verfehlt(String uebung) { Integer n = verfehlt.get(uebung); return n == null ? 0 : Math.min(n, saetze(uebung)); }
     int gesamt() { int n = 0; for (int x : saetze.values()) n += x; return n; }
 
+    /** Übungen mit mindestens einem Satz */
+    int uebungen() { int n = 0; for (int x : saetze.values()) if (x > 0) n++; return n; }
+
     private static SharedPreferences ablage(Context c) { return c.getSharedPreferences(ABLAGE, Context.MODE_PRIVATE); }
 
     /** Weiter mit dem offenen Training dieses BLOCs, sonst ein neues */

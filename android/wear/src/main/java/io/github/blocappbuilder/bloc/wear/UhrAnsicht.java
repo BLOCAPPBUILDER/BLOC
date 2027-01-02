@@ -129,6 +129,8 @@ public class UhrAnsicht extends View {
         activity.training(an, screen instanceof LaufBildschirm ? "Run / Bike" : "Training");
     }
 
+    /** Gerade aus einem freien Training zurück: die Liste stellt sich auf die Übung, aus der man kommt */
+    boolean freiZurueck = false;
     /** Zuletzt gezeigtes Menü: nach einem Training geht es dorthin zurück, nicht auf Start (Test 20, M8) */
     private MenueBildschirm letztesMenue;
     void zeige(Bildschirm b) {
@@ -186,6 +188,7 @@ public class UhrAnsicht extends View {
     void menue() {
         if (screen instanceof TimerBildschirm && ((TimerBildschirm) screen).handyKey != null) verlassen = ((TimerBildschirm) screen).handyKey;
         if (screen instanceof SatzBildschirm && ((SatzBildschirm) screen).handyKey != null) verlassen = ((SatzBildschirm) screen).handyKey;
+        freiZurueck = screen instanceof SatzBildschirm && ((SatzBildschirm) screen).workout().frei;
         if (letztesMenue == null) letztesMenue = new MenueBildschirm(this);
         else letztesMenue.neuAufbauen();   // Daten und „heute“ können sich geändert haben
         zeige(letztesMenue);

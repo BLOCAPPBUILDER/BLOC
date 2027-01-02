@@ -228,8 +228,44 @@ module Tr {
     // ---------- Workout vom Handy holen und starten ----------
     // Test 30, 16: ist das Handy da, bis zu 3 s auf den frischen Stand warten, sonst den gespeicherten nehmen (wartAb)
     var wartetAuf = null, wartAb = null, wartUhr = null;
+    // Freies Training (Übungen mit Stern, workout "frei"): mit welcher Übung es losgeht, "" = gleich der Abschluss, null = kein freies Training.
+    // Ist die Übung schon auf der Uhr, geht es ohne Warten los: geänderte Werte schickt das Handy von selbst (garminWorkoutsSchicken).
+    var freiUe = null;
+    function starteFrei(ue) {
+        freiUe = ue;
+        var ab = geladen("frei");
+        if (ab != null && ("".equals(ue) || freiNr(ab["w"], ue) >= 0)) { warteEnde(); loslegen(ab); return; }
+        starte(["frei", T("Freies Training", "Free training"), "", "s"]);
+    }
+    // geänderte Werte (Gewicht, zuletzt) gelten beim nächsten Öffnen der Übung, auch bevor das Handy den neuen Stand schickt
+    function freiMerken(w) {
+        var alt = Application.Storage.getValue("w_frei");
+        if (!"frei".equals(w["id"]) || !(alt instanceof Dictionary)) { return; }
+        alt["w"] = w;
+        try { Application.Storage.setValue("w_frei", alt); } catch (e) { }
+    }
+    function freiNr(w, ue) {
+        var l = w["uebungen"] instanceof Array ? w["uebungen"] : [];
+        for (var i = 0; i < l.size(); i++) { if (ue.equals(l[i]["id"])) { return i; } }
+        return -1;
+    }
+    // Gespeichertes Workout; die Figuren des freien Trainings liegen in eigenen Stücken (je Wert höchstens 32 KB)
+    function geladen(id) {
+        var ab = Application.Storage.getValue("w_" + id);
+        if (!(ab instanceof Dictionary) || !(ab["w"] instanceof Dictionary)) { return null; }
+        if (ab["fn"] != null) {
+            var fig = {};
+            for (var i = 0; i < ab["fn"]; i++) {
+                var t = Application.Storage.getValue("f_" + id + i);
+                if (t instanceof Dictionary) { var k = t.keys(); for (var j = 0; j < k.size(); j++) { fig[k[j]] = t[k[j]]; } }
+            }
+            ab["fig"] = fig;
+        }
+        return ab;
+    }
     function starte(e) {
-        var id = e[0], ab = Application.Storage.getValue("w_" + id), da = ab instanceof Dictionary && ab["w"] instanceof Dictionary;
+        var id = e[0], ab = geladen(id), da = ab != null;
+        if (!"frei".equals(id)) { freiUe = null; }
         if (!da && gIdx != null && gIdx["beispiel"] != null) { loslegen(beispiel(e)); return; }
         if (!System.getDeviceSettings().phoneConnected || (gIdx != null && gIdx["beispiel"] != null)) {
             if (da) { loslegen(ab); } else { Hinweis.zeige(T("Handy nicht verbunden", "Phone not connected")); }
@@ -295,6 +331,17 @@ module Tr {
     // Zuletzt geladene Workouts bleiben auf der Uhr (je Wert höchstens 32 KB), damit sie auch ohne Handy starten
     function merken(id, ab) {
         try {
+            if ("frei".equals(id)) {   // viele Übungen: Figuren zu je 15 getrennt; zählt nicht zu den zehn zuletzt geladenen
+                var fig = ab["fig"], k = fig.keys(), n = 0;
+                for (var a = 0; a < k.size(); a += 15) {
+                    var t = {};
+                    for (var b = a; b < a + 15 && b < k.size(); b++) { t[k[b]] = fig[k[b]]; }
+                    Application.Storage.setValue("f_frei" + n, t);
+                    n++;
+                }
+                Application.Storage.setValue("w_frei", {"w" => ab["w"], "fn" => n});
+                return;
+            }
             Application.Storage.setValue("w_" + id, ab);
             var l = Application.Storage.getValue("wl");
             if (!(l instanceof Array)) { l = []; }
@@ -313,7 +360,9 @@ module Tr {
         }
         Fig.daten = fig;
         if ("saetze".equals(w["art"])) {
-            var v = new SatzView(w);
+            var ab0 = -1, schluss = false;
+            if (w["frei"] == 1 && freiUe != null) { schluss = "".equals(freiUe); ab0 = freiNr(w, freiUe); }
+            var v = new SatzView(w, ab0, schluss);
             WatchUi.pushView(v, new SatzDelegate(v), WatchUi.SLIDE_LEFT);
         } else {
             var v2 = new TimerView(w);
@@ -324,7 +373,7 @@ module Tr {
     // Beispieldaten (Simulator, ohne Handy): kleines Workout aus dem Eintrag
     function beispiel(e) {
         if ("s".equals(e[3])) {
-            return {"w" => {"id" => "", "name" => e[1], "art" => "saetze", "uebungen" => [
+            return {"w" => {"id" => "", "name" => e[1], "art" => "saetze", "frei" => "frei".equals(e[0]) ? 1 : 0, "uebungen" => [
                 {"id" => "bench-press", "name" => T("Bankdrücken", "Bench press"), "fig" => "bench-press", "saetze" => 3, "wdh" => 10, "kg" => 60, "zuletzt" => "10 × 57,5 kg", "schritt" => 2.5, "pause" => 90, "mitKg" => 1},
                 {"id" => "barbell-squat", "name" => T("Kniebeuge", "Squat"), "fig" => "barbell-squat", "saetze" => 3, "wdh" => 8, "kg" => 80, "zuletzt" => "", "schritt" => 2.5, "pause" => 120, "mitKg" => 1, "tippKg" => 82.5, "tippWdh" => 8, "tippSaetze" => 3},
                 {"id" => "push-ups", "name" => T("Liegestütze", "Push-ups"), "fig" => "push-ups", "saetze" => 2, "wdh" => 15, "kg" => 0, "zuletzt" => "15 Wdh.", "schritt" => 1, "pause" => 60, "mitKg" => 0}]},
@@ -372,8 +421,9 @@ module Tr {
 // Ein Takt für Trainingsbildschirme (Anzeige ~4/s, Animation solange nötig)
 class Takt {
     hidden var uhr;
+    var vorher = null;   // vor dem Bild aufrufen; true = Ansicht wird geschlossen
     function initialize() { uhr = new Timer.Timer(); }
     function an(ms) { uhr.stop(); uhr.start(method(:tick), ms, true); }
     function aus() { uhr.stop(); }
-    function tick() { WatchUi.requestUpdate(); }
+    function tick() { if (vorher != null && vorher.invoke()) { return; } WatchUi.requestUpdate(); }
 }

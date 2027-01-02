@@ -1,6 +1,7 @@
 // Menü wie MenueBildschirm (Wear): senkrechte Liste aus Glas-Pillen, der Eintrag in der Mitte ist gewählt.
-// Seiten: start, play, tage, fav, workout, wblocs, wkat, wkat:n, mob, mblocs, mkat, mkat:n, timer, run, bike, einst (GARMIN-PLAN Abschnitt 5).
+// Seiten: start, play, tage, fav, frei, workout, wblocs, wkat, wkat:n, mob, mblocs, mkat, mkat:n, timer, run, bike, einst (GARMIN-PLAN Abschnitt 5).
 // Tasten: UP/DOWN = Liste, START = öffnen, BACK = eine Ebene hoch (oben: App schließen). Touch: Eintrag antippen.
+import Toybox.Application;
 import Toybox.Attention;
 import Toybox.Graphics;
 import Toybox.Lang;
@@ -22,7 +23,9 @@ class MenueView extends WatchUi.View {
 
     function onShow() {
         gMenueVorn = true;
-        if (stand != gStand) { neuAufbauen(); }
+        if (seite.equals("frei")) { oeffne(seite, false); }   // zurück aus einer Übung: neue Haken, die Liste steht wieder bei ihr
+        else if (seite.equals("start") && stand == gStand) { var alt = ziel; oeffne(seite, false); ziel = grenze(alt); pos = ziel; }   // „Offen · 3 Sätze“ kann sich geändert haben
+        else if (stand != gStand) { neuAufbauen(); }
     }
     function onHide() {
         gMenueVorn = false;
@@ -93,6 +96,18 @@ class MenueView extends WatchUi.View {
         for (var i = 0; i < arten.size(); i++) { add(arten[i]["n"], arten[i]["u"], S.art(arten[i]["typ"], rad), false, w + ":" + i); }
     }
 
+    // Freies Training: Übungen mit Stern [Kennung, Name, Angaben] (kommt wie eine Rubrik des Katalogs) und die Sätze des offenen Trainings
+    hidden var freiUe = "", freiBei = -1;
+    hidden function freiListe() { var r = l("fr"); return r.size() > 0 && r[0][1] instanceof Array ? freiAlle(r) : []; }
+    hidden function freiAlle(r) { var a = []; for (var i = 0; i < r.size(); i++) { a.addAll(r[i][1]); } return a; }
+    hidden function freiSitzung() {
+        var o = Application.Storage.getValue("sitzung");
+        if (o instanceof Dictionary && "frei".equals(o["workout"]) && o["letzte"] != null && Tr.jetztMs() - o["letzte"] < 4 * 3600000l && o["saetze"] instanceof Dictionary) { return o["saetze"]; }
+        return {};
+    }
+    hidden function freiSaetze() { var s = freiSitzung(), k = s.keys(), n = 0; for (var i = 0; i < k.size(); i++) { n += s[k[i]]; } return n; }
+    hidden function satzWort(n) { return n + (n == 1 ? T(" Satz", " set") : T(" Sätze", " sets")); }
+
     // Workouts einer Liste (für „w:quelle:i“)
     hidden function quelle(q) {
         if (q.equals("fav")) { return l("fav"); }
@@ -128,6 +143,8 @@ class MenueView extends WatchUi.View {
             else { heuteText = T("Kein Programm aktiv", "No programme active"); }
             add("Play", heuteText, :play, true, "s:play");
             add(T("Favoriten", "Favourites"), (l("fav").size() + l("lfav").size()) + T(" gespeichert", " saved"), :stern, false, "s:fav");
+            var fl = freiListe();
+            if (fl.size() > 0) { add(T("Freies Training", "Free training"), freiSaetze() > 0 ? T("Offen · ", "Open · ") + satzWort(freiSaetze()) : fl.size() + (fl.size() == 1 ? T(" Übung", " exercise") : T(" Übungen", " exercises")), :figur, false, "s:frei"); }
             add("Workout", T("BLOCs & Katalog", "BLOCs & catalogue"), :hantel, false, "s:workout");
             add("Mobility & Stretch", T("BLOCs & Katalog", "BLOCs & catalogue"), :mobil, false, "s:mob");
             add("Timer", T("Gespeicherte Timer", "Saved timers"), :uhr, false, "s:timer");
@@ -147,6 +164,17 @@ class MenueView extends WatchUi.View {
             var lf = l("lfav");
             for (var i = 0; i < lf.size(); i++) { add(lf[i]["n"], (lf[i]["rad"] == 1 ? "Bike · " : "Run · ") + lf[i]["u"], S.art(lf[i]["typ"], lf[i]["rad"] == 1), false, "lfav:" + i); }
             if (l("fav").size() > 0 || lf.size() == 0) { workouts(l("fav"), :stern, "fav"); }
+        } else if (id.equals("frei")) {
+            kopf = T("FREIES TRAINING", "FREE TRAINING");
+            var fr = freiListe(), so = freiSitzung(), ges = freiSaetze();
+            if (fr.size() == 0) { info(T("Noch nichts da", "Nothing here yet"), T("In BLOC mit Stern merken", "Mark with a star in BLOC")); }
+            if (ges > 0) { add(T("Training speichern", "Save workout"), satzWort(ges), :haken, true, "fr:"); }
+            freiBei = -1;
+            for (var i = 0; i < fr.size(); i++) {
+                var n = so[fr[i][0]];
+                if (fr[i][0].equals(freiUe)) { freiBei = liste.size() + (gTasten ? 0 : 1); }
+                add(fr[i][1], (n != null && n > 0 ? "✓ " + n + " · " : "") + fr[i][2], :hantel, false, "fr:" + fr[i][0]);
+            }
         } else if (id.equals("workout")) {
             kopf = "WORKOUT";
             add(T("Meine BLOCs", "My BLOCs"), l("wb").size() + " BLOCs", :hantel, false, "s:wblocs");
@@ -174,6 +202,7 @@ class MenueView extends WatchUi.View {
         var vorn = (id.equals("start") || gTasten) ? 0 : 1;   // ohne Zurück-Zeile beginnt die Liste beim ersten Eintrag
         var erst = liste.size() > vorn ? vorn : 0;
         if (id.equals("play") && (h != null || lh != null)) { erst = vorn + 1; }
+        if (id.equals("frei") && freiBei >= 0 && freiBei < liste.size()) { erst = freiBei; }
         pos = mitten.size() == 0 ? 0.0 : mitten[erst];
         ziel = pos;
         WatchUi.requestUpdate();
@@ -251,6 +280,12 @@ class MenueView extends WatchUi.View {
     hidden function aktion(a) {
         if (a.equals("zur")) { zurueck(); return; }
         if (a.find("s:") == 0) { oeffne(a.substring(2, a.length()), true); return; }
+        if (a.find("fr:") == 0) {   // Freies Training: „fr:Kennung“, ohne Kennung = Training speichern
+            var fu = a.substring(3, a.length());
+            if (!"".equals(fu)) { freiUe = fu; }
+            Tr.starteFrei(fu);
+            return;
+        }
         if (a.find("e:") == 0) { einstellen(a.substring(2, a.length())); return; }
         if (a.find("w:") == 0) {   // Workout: „w:quelle:i“ (die Quelle kann selbst „:“ enthalten)
             var r = a.substring(2, a.length()), k = r.length() - 1;

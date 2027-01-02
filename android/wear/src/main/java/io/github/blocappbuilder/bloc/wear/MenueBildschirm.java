@@ -13,7 +13,7 @@ import java.util.Locale;
 
 /**
  * Startseite: Liste wie bei Wear OS (Krone oder Wischen), Einträge werden zum Rand hin kleiner.
- * Aufbau wie die App: Play, Favoriten, Workout, Mobility & Stretch, Timer, Run.
+ * Aufbau wie die App: Play, Favoriten, Freies Training, Workout, Mobility & Stretch, Timer, Run.
  */
 class MenueBildschirm extends Bildschirm {
 
@@ -41,7 +41,8 @@ class MenueBildschirm extends Bildschirm {
     /** Neu zeichnen, ohne zu springen; nur Play stellt sich wieder auf „Starten“ */
     void neuAufbauen() {
         float alt = ziel;
-        boolean erst = liste.isEmpty() || seite.equals("play");
+        boolean erst = liste.isEmpty() || seite.equals("play") || (seite.equals("frei") && uhr.freiZurueck);
+        uhr.freiZurueck = false;
         oeffne(seite, false);
         if (!erst) { pos = ziel = grenze(alt); einrasten(); pos = ziel; }
     }
@@ -66,6 +67,7 @@ class MenueBildschirm extends Bildschirm {
                 kopf = "";
                 add("Play", h != null || lh != null ? Texte.s("Heute: ", "Today: ") + (h == null ? lauf(lh) : lh == null ? h.name : h.name + " & " + (lh.rad ? "Bike" : "Run")) : d.programmName.isEmpty() ? Texte.s("Kein Programm aktiv", "No programme active") : Texte.s("Heute nichts geplant", "Nothing planned today"), PLAY, true, () -> oeffne("play", true));
                 add(Texte.s("Favoriten", "Favourites"), d.favoriten.size() + d.laufFavs.size() + Texte.s(" gespeichert", " saved"), STERN, false, () -> oeffne("fav", true));
+                if (d.frei != null) { Sitzung fs = freiOffen(); add(Texte.s("Freies Training", "Free training"), fs != null ? Texte.s("Offen · ", "Open · ") + saetze(fs.gesamt()) : d.frei.info, freiIcon(), false, () -> oeffne("frei", true)); }
                 add("Workout", Texte.s("BLOCs & Katalog", "BLOCs & catalogue"), HANTEL, false, () -> oeffne("workout", true));
                 add("Mobility & Stretch", Texte.s("BLOCs & Katalog", "BLOCs & catalogue"), MOBIL, false, () -> oeffne("mob", true));
                 add("Timer", Texte.s("Gespeicherte Timer", "Saved timers"), UHR, false, () -> oeffne("timer", true));
@@ -108,6 +110,7 @@ class MenueBildschirm extends Bildschirm {
                 for (Daten.Laufart l : d.laufFavs) add(l.name, (l.rad ? "Bike · " : "Run · ") + l.unter, artIcon(l.typ, l.rad), false, () -> uhr.zeige(new LaufBildschirm(uhr, l.rad, l, l.felder.isEmpty() ? null : Daten.werte(l.felder))));
                 if (!d.favoriten.isEmpty() || d.laufFavs.isEmpty()) workouts(d.favoriten, STERN);
                 break;
+            case "frei": kopf = Texte.s("FREIES TRAINING", "FREE TRAINING"); frei(d.frei); break;
             case "workout":
                 kopf = "WORKOUT";
                 add(Texte.s("Meine BLOCs", "My BLOCs"), d.workoutBlocs.size() + " BLOCs", HANTEL, false, () -> oeffne("wblocs", true));
@@ -134,8 +137,42 @@ class MenueBildschirm extends Bildschirm {
         for (Eintrag e : liste) { mitten.add(y + e.h() / 2); y += e.h() + 5; }
         int erst = id.equals("start") ? 0 : Math.min(1, liste.size() - 1);
         if (id.equals("play") && (h != null || lh != null)) erst = 2;   // Test 18, D: „Starten“ steht gleich in der Mitte, die Programm-Info darüber
+        if (id.equals("frei") && freiBei >= 0) erst = Math.min(freiBei, liste.size() - 1);
         pos = ziel = mitten.isEmpty() ? 0 : mitten.get(erst);
     }
+
+    /** Freies Training: zuletzt gewählte Übung (id) und ihre Zeile; dort steht die Liste wieder, auch wenn oben „Training speichern“ dazukommt */
+    private String freiUe = "";
+    private int freiBei = -1;
+    private Sitzung freiOffen() {
+        Daten.Workout w = uhr.daten.frei;
+        if (w == null) return null;
+        Sitzung s = Sitzung.fuer(uhr.activity, w.id);
+        return s.gesamt() > 0 ? s : null;
+    }
+    private static String saetze(int n) { return n + Texte.s(n == 1 ? " Satz" : " Sätze", n == 1 ? " set" : " sets"); }
+    /** Die Übungen mit Stern, jede einzeln wählbar; mit Sätzen oben „Training speichern“ */
+    private void frei(Daten.Workout w) {
+        freiBei = -1;
+        if (w == null || w.uebungen.isEmpty()) { Eintrag e = add(Texte.s("Noch nichts da", "Nothing here yet"), Texte.s("Übungen in BLOC mit ★ merken", "Mark exercises with ★ in BLOC"), null, false, null); e.info = true; return; }
+        Sitzung s = freiOffen();
+        if (s != null) add(Texte.s("Training speichern", "Save workout"), saetze(s.gesamt()) + " · " + s.uebungen() + Texte.s(s.uebungen() == 1 ? " Übung" : " Übungen", s.uebungen() == 1 ? " exercise" : " exercises"), Zeichner.HAKEN, true, () -> { uhr.kette = new ArrayList<>(); uhr.zeige(new SatzBildschirm(uhr, w, -1, true)); });
+        for (int i = 0; i < w.uebungen.size(); i++) {
+            final Daten.Uebung u = w.uebungen.get(i);
+            final int nr = i, n = s == null ? 0 : s.saetze(u.id);
+            add(u.name, (n > 0 ? "✓ " + n + " · " : "") + u.saetze + " × " + (u.zeit && u.n > 1 ? u.n + "×" : "") + u.wdh + (u.zeit ? " s" : "") + (u.mitKg && u.kg > 0 ? " · " + kg(u.kg) + " kg" : ""),
+                    figurIcon(u.fig), false, () -> { freiUe = u.id; uhr.kette = new ArrayList<>(); uhr.zeige(new SatzBildschirm(uhr, w, nr, false)); });
+            if (u.id.equals(freiUe)) freiBei = liste.size();   // „Zurück“ kommt noch davor
+        }
+    }
+    /** Strichfigur der Übung als Symbol, ohne Figur die Hantel */
+    private static Zeichner.Icon figurIcon(String id) {
+        final Figur f = Figur.hole(id);
+        if (f == null) return HANTEL;
+        return (z, c, x, y, g, col) -> f.zeichne(c, z.p, x, y, g * 1.55f, z.alpha, SystemClock.uptimeMillis(), false);
+    }
+    /** Im Startmenü: die Figur der ersten Stern-Übung, damit es nicht wie „Favoriten“ aussieht */
+    private Zeichner.Icon freiIcon() { Daten.Workout w = uhr.daten.frei; return w == null || w.uebungen.isEmpty() ? HANTEL : figurIcon(w.uebungen.get(0).fig); }
 
     /** Wert geändert: sichern und an derselben Stelle neu zeichnen */
     private void einstellen() {
